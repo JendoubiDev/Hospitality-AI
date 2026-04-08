@@ -16,14 +16,18 @@ export default function KpiCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("p-4", className)}>
-      <CardContent className="p-0 space-y-1">
-        <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
-          <span>{icon}</span>
-          {label}
+    <Card className={cn("overflow-hidden", className)}>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {label}
+          </span>
+          <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            {icon}
+          </div>
         </div>
-        <div className="text-2xl font-bold text-card-foreground">{value}</div>
-        {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
+        <div className="text-3xl font-extrabold text-foreground tracking-tight">{value}</div>
+        {subtitle && <div className="text-sm text-muted-foreground mt-1">{subtitle}</div>}
       </CardContent>
     </Card>
   );

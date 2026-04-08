@@ -2,10 +2,10 @@ import KpiCard from "@/components/manager/KpiCard";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { TaskCheckbox } from "./task-checkbox";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Euro, Percent, LogIn, LogOut } from "lucide-react";
+import { Euro, Percent, LogIn, LogOut, Activity, BedDouble, ClipboardList } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,6 @@ export default async function HomePage() {
   const supabase = await createClient();
   const todayStr = new Date().toISOString().split("T")[0];
 
-  // Fetch all data in parallel
   const [bookingsRes, roomsRes, tasksRes] = await Promise.all([
     supabase
       .from("bookings")
@@ -44,7 +43,6 @@ export default async function HomePage() {
       ? Math.round((checkedIn.length / rooms.length) * 100)
       : 0;
 
-  // Active bookings for today's activity
   const todayActivity = bookings
     .filter(
       (b) =>
@@ -54,7 +52,6 @@ export default async function HomePage() {
     )
     .slice(0, 4);
 
-  // Room status
   function getRoomStatus(roomId: string) {
     if (bookings.some((b) => b.room_id === roomId && b.status === "checked-in"))
       return "occupied";
@@ -82,147 +79,154 @@ export default async function HomePage() {
   };
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 lg:p-0 space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         <KpiCard
-          icon={<Euro size={16} />}
-          label="Today's Revenue"
+          icon={<Euro size={18} />}
+          label="Revenue"
           value={`€${todayRevenue}`}
+          subtitle="Today"
         />
         <KpiCard
-          icon={<Percent size={16} />}
+          icon={<Percent size={18} />}
           label="Occupancy"
           value={`${occupancy}%`}
-          subtitle={`${checkedIn.length}/${rooms.length} rooms`}
+          subtitle={`${checkedIn.length} of ${rooms.length} rooms`}
         />
         <KpiCard
-          icon={<LogIn size={16} />}
+          icon={<LogIn size={18} />}
           label="Check-ins"
           value={`${todayCheckIns.length}`}
           subtitle="Today"
         />
         <KpiCard
-          icon={<LogOut size={16} />}
+          icon={<LogOut size={18} />}
           label="Check-outs"
           value={`${todayCheckOuts.length}`}
           subtitle="Today"
         />
       </div>
 
-      <Separator />
-
+      {/* Main content grid */}
       <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-6 lg:space-y-0">
-      {/* Today's Activity */}
-      <section>
-        <h2 className="text-lg font-semibold text-foreground mb-3">
-          Today&apos;s Activity
-        </h2>
-        {todayActivity.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground text-sm">
-              No activity today yet
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {todayActivity.map((b) => (
-              <Card key={b.id}>
-                <CardContent className="flex items-center gap-3 p-3">
-                  <span className="text-2xl">{b.rooms?.emoji || "🏠"}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-card-foreground text-sm truncate">
-                      {b.guests?.name || "Guest"}
+        {/* Today's Activity */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Activity size={16} className="text-primary" />
+              <CardTitle className="text-sm">Today&apos;s Activity</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {todayActivity.length === 0 ? (
+              <div className="py-6 text-center text-muted-foreground text-sm">
+                No activity today yet
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {todayActivity.map((b) => (
+                  <div key={b.id} className="flex items-center gap-3">
+                    <span className="text-2xl">{b.rooms?.emoji || "🏠"}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-card-foreground text-sm truncate">
+                        {b.guests?.name || "Guest"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {b.rooms?.name || "Room"}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {b.rooms?.name || "Room"}
-                    </div>
+                    <StatusBadge status={b.status} />
                   </div>
-                  <StatusBadge status={b.status} />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Room Status */}
-      <section>
-        <h2 className="text-lg font-semibold text-foreground mb-3">
-          Room Status
-        </h2>
-        <div className="space-y-2">
-          {rooms.map((room) => {
-            const status = getRoomStatus(room.id);
-            return (
-              <Card key={room.id}>
-                <CardContent className="flex items-center gap-3 p-3">
-                  <span className="text-2xl">{room.emoji || "🏠"}</span>
-                  <div className="flex-1">
-                    <div className="font-medium text-card-foreground text-sm">
-                      {room.name}
+        {/* Room Status */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <BedDouble size={16} className="text-primary" />
+              <CardTitle className="text-sm">Room Status</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {rooms.map((room) => {
+                const status = getRoomStatus(room.id);
+                return (
+                  <div key={room.id} className="flex items-center gap-3">
+                    <span className="text-2xl">{room.emoji || "🏠"}</span>
+                    <div className="flex-1">
+                      <div className="font-medium text-card-foreground text-sm">
+                        {room.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {room.type} · {room.size_sqm}m²
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {room.type} · {room.size_sqm}m²
-                    </div>
+                    <Badge variant={statusVariantMap[status]}>
+                      {status}
+                    </Badge>
                   </div>
-                  <Badge variant={statusVariantMap[status]}>
-                    {status}
-                  </Badge>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Tasks */}
-      <section>
-        <h2 className="text-lg font-semibold text-foreground mb-3">Tasks</h2>
-        {tasks.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground text-sm">
-              No tasks yet
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {tasks.map((task) => (
-              <Card key={task.id}>
-                <CardContent className="flex items-start gap-3 p-3">
-                  <TaskCheckbox id={task.id} status={task.status} />
-                  <div className="flex-1 min-w-0">
-                    <div
-                      className={`text-sm font-medium ${
-                        task.status === "done"
-                          ? "line-through text-muted-foreground"
-                          : "text-card-foreground"
-                      }`}
-                    >
-                      {task.description}
-                    </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      {task.assignee && (
-                        <span className="text-xs text-muted-foreground">
-                          {task.assignee}
-                        </span>
-                      )}
-                      <span
-                        className={`text-xs font-medium ${priorityColors[task.priority as keyof typeof priorityColors] || "text-muted-foreground"}`}
+        {/* Tasks */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <ClipboardList size={16} className="text-primary" />
+              <CardTitle className="text-sm">Tasks</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {tasks.length === 0 ? (
+              <div className="py-6 text-center text-muted-foreground text-sm">
+                No tasks yet
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {tasks.map((task) => (
+                  <div key={task.id} className="flex items-start gap-3">
+                    <TaskCheckbox id={task.id} status={task.status} />
+                    <div className="flex-1 min-w-0">
+                      <div
+                        className={`text-sm font-medium ${
+                          task.status === "done"
+                            ? "line-through text-muted-foreground"
+                            : "text-card-foreground"
+                        }`}
                       >
-                        {task.priority}
-                      </span>
+                        {task.description}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        {task.assignee && (
+                          <span className="text-xs text-muted-foreground">
+                            {task.assignee}
+                          </span>
+                        )}
+                        <span
+                          className={`text-xs font-medium ${priorityColors[task.priority as keyof typeof priorityColors] || "text-muted-foreground"}`}
+                        >
+                          {task.priority}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Total bookings */}
+      {/* Footer */}
       <div className="text-center text-xs text-muted-foreground pb-4">
         {bookings.length} total booking{bookings.length !== 1 ? "s" : ""}
       </div>
