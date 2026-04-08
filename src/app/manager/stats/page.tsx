@@ -10,6 +10,7 @@ export default function StatsPage() {
     <div className="p-4 space-y-6">
       <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-6 lg:space-y-0">
       {/* Revenue Chart */}
       <Card>
         <CardHeader className="pb-2">
@@ -33,8 +34,6 @@ export default function StatsPage() {
         </CardContent>
       </Card>
 
-      <Separator />
-
       {/* Occupancy */}
       <Card>
         <CardHeader className="pb-2">
@@ -48,8 +47,9 @@ export default function StatsPage() {
         </CardContent>
       </Card>
 
-      <Separator />
+      </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-6 lg:space-y-0">
       {/* Channels */}
       <Card>
         <CardHeader className="pb-2">
@@ -67,8 +67,6 @@ export default function StatsPage() {
           ))}
         </CardContent>
       </Card>
-
-      <Separator />
 
       {/* Top Rooms */}
       <Card>
@@ -89,6 +87,7 @@ export default function StatsPage() {
           ))}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

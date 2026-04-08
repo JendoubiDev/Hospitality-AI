@@ -84,7 +84,7 @@ export default async function HomePage() {
   return (
     <div className="p-4 space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
           icon={<Euro size={16} />}
           label="Today's Revenue"
@@ -112,6 +112,7 @@ export default async function HomePage() {
 
       <Separator />
 
+      <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-6 lg:space-y-0">
       {/* Today's Activity */}
       <section>
         <h2 className="text-lg font-semibold text-foreground mb-3">
@@ -145,8 +146,6 @@ export default async function HomePage() {
         )}
       </section>
 
-      <Separator />
-
       {/* Room Status */}
       <section>
         <h2 className="text-lg font-semibold text-foreground mb-3">
@@ -176,8 +175,6 @@ export default async function HomePage() {
           })}
         </div>
       </section>
-
-      <Separator />
 
       {/* Tasks */}
       <section>
@@ -223,6 +220,7 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+      </div>
 
       {/* Total bookings */}
       <div className="text-center text-xs text-muted-foreground pb-4">

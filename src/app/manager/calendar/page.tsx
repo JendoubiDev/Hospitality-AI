@@ -88,8 +88,8 @@ export default function CalendarPage() {
       </div>
 
       <Card>
-        <CardContent className="p-3 overflow-x-auto">
-          <div className="min-w-[600px]">
+        <CardContent className="p-3 overflow-x-auto lg:overflow-x-visible">
+          <div className="min-w-[600px] lg:min-w-0">
             <div className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
               <div />
               {days.map((d, i) => {

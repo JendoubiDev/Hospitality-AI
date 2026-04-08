@@ -19,7 +19,7 @@ export default function BottomTabBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
       <div className="mx-auto flex max-w-lg">
         {tabs.map((tab) => {
           const active = pathname.startsWith(tab.href);

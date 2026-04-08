@@ -59,7 +59,7 @@ export default function RoomForm({ room }: { room?: RoomData }) {
   };
 
   return (
-    <Card>
+    <Card className="lg:max-w-xl">
       <CardContent className="p-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Emoji picker */}

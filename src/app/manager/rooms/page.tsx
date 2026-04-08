@@ -25,7 +25,7 @@ export default async function RoomsPage() {
         </Button>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
         {(rooms ?? []).map((room) => (
           <Card key={room.id}>
             <CardContent className="p-4">

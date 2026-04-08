@@ -67,6 +67,7 @@ export default function BookingDetailPage() {
         <StatusBadge status={booking.status} />
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4">
       {/* Guest Info */}
       <Card>
         <CardHeader className="pb-2">
@@ -106,6 +107,7 @@ export default function BookingDetailPage() {
           </div>
         </CardContent>
       </Card>
+      </div>
 
       {/* Extras */}
       {Array.isArray(booking.extras) && booking.extras.length > 0 && (
