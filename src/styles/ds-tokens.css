@@ -1,0 +1,341 @@
+@import "tailwindcss";
+
+@source "./components/**/*.{ts,tsx}";
+@source "./lib/**/*.{ts,tsx}";
+
+@custom-variant dark (&:where(.dark, [data-theme="dark"] *));
+
+@theme inline {
+  --color-background:              hsl(var(--background));
+  --color-foreground:              hsl(var(--foreground));
+
+  --color-card:                    hsl(var(--card));
+  --color-card-foreground:         hsl(var(--card-foreground));
+  --color-popover:                 hsl(var(--popover));
+  --color-popover-foreground:      hsl(var(--popover-foreground));
+
+  --color-primary:                 hsl(var(--primary));
+  --color-primary-foreground:      hsl(var(--primary-foreground));
+
+  --color-secondary:               hsl(var(--secondary));
+  --color-secondary-foreground:    hsl(var(--secondary-foreground));
+
+  --color-muted:                   hsl(var(--muted));
+  --color-muted-foreground:        hsl(var(--muted-foreground));
+
+  --color-accent:                  hsl(var(--accent));
+  --color-accent-foreground:       hsl(var(--accent-foreground));
+
+  --color-destructive:             hsl(var(--destructive));
+  --color-destructive-foreground:  hsl(var(--destructive-foreground));
+
+  --color-border:                  hsl(var(--border));
+  --color-input:                   hsl(var(--input));
+  --color-ring:                    hsl(var(--ring));
+
+  --color-sidebar:                         hsl(var(--sidebar));
+  --color-sidebar-foreground:              hsl(var(--sidebar-foreground));
+  --color-sidebar-primary:                 hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground:      hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent:                  hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground:       hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border:                  hsl(var(--sidebar-border));
+  --color-sidebar-ring:                    hsl(var(--sidebar-ring));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --radius-sm:   calc(var(--radius) - 4px);
+  --radius-md:   calc(var(--radius) - 2px);
+  --radius-lg:   var(--radius);
+  --radius-xl:   calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+
+  --animate-accordion-down:       accordion-down 0.2s ease-out;
+  --animate-accordion-up:         accordion-up 0.2s ease-out;
+  --animate-fade-in:              fade-in 0.2s ease-out;
+  --animate-slide-in-from-bottom: slide-in-from-bottom 0.2s ease-out;
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to   { height: var(--radix-accordion-content-height); }
+}
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to   { height: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slide-in-from-bottom {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+@keyframes slide-up {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes slide-down {
+  from { transform: translateY(-12px); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes scale-in {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* ============================================================
+   AGENCY DESIGN SYSTEM — CSS Custom Properties
+   Generated from token JSON. Do not edit manually.
+   Edit /packages/tokens/ instead.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   BASE THEME — Light mode (agency default)
+   ------------------------------------------------------------ */
+:root {
+  /* Backgrounds */
+  --background:       0 0% 100%;
+  --foreground:       222 47% 11%;
+
+  /* Surfaces */
+  --card:             0 0% 100%;
+  --card-foreground:  222 47% 11%;
+  --popover:          0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  /* Brand / Primary */
+  --primary:          221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+
+  /* Secondary */
+  --secondary:        0 0% 100%;
+  --secondary-foreground: 215 25% 27%;
+
+  /* Muted */
+  --muted:            220 14% 96%;
+  --muted-foreground: 215 16% 47%;
+
+  /* Accent */
+  --accent:           210 20% 98%;
+  --accent-foreground: 222 47% 11%;
+
+  /* Destructive */
+  --destructive:      0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  /* Borders */
+  --border:           220 13% 91%;
+  --input:            220 13% 91%;
+  --ring:             221 83% 53%;
+
+  /* Radius */
+  --radius:           0.5rem;
+
+  /* Sidebar */
+  --sidebar:          210 20% 98%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-primary:  221 83% 53%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent:   220 14% 96%;
+  --sidebar-accent-foreground: 222 47% 11%;
+  --sidebar-border:   220 13% 91%;
+  --sidebar-ring:     221 83% 53%;
+
+  /* Charts */
+  --chart-1: 210 100% 63%;
+  --chart-2: 210 100% 56%;
+  --chart-3: 212 100% 48%;
+  --chart-4: 212 87% 42%;
+  --chart-5: 213 74% 24%;
+}
+
+/* ------------------------------------------------------------
+   DARK MODE
+   ------------------------------------------------------------ */
+.dark,
+[data-theme="dark"] {
+  --background:       222 84% 5%;
+  --foreground:       210 40% 98%;
+
+  --card:             222 47% 11%;
+  --card-foreground:  210 40% 98%;
+  --popover:          215 28% 17%;
+  --popover-foreground: 210 40% 98%;
+
+  --primary:          213 94% 61%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary:        215 28% 17%;
+  --secondary-foreground: 210 40% 98%;
+
+  --muted:            215 28% 17%;
+  --muted-foreground: 215 20% 65%;
+
+  --accent:           222 47% 11%;
+  --accent-foreground: 210 40% 98%;
+
+  --destructive:      0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border:           215 28% 27%;
+  --input:            215 28% 17%;
+  --ring:             213 94% 61%;
+
+  --sidebar:          222 47% 11%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary:  213 94% 61%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent:   215 28% 17%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-border:   215 28% 27%;
+  --sidebar-ring:     213 94% 61%;
+}
+
+/* ------------------------------------------------------------
+   CLIENTE A — Indigo brand, rounder corners
+   Apply via: <html data-theme="cliente-a">
+   ------------------------------------------------------------ */
+[data-theme="cliente-a"] {
+  --primary:            239 84% 59%;
+  --primary-foreground: 0 0% 100%;
+  --ring:               239 84% 67%;
+  --sidebar-primary:    239 84% 59%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring:       239 84% 67%;
+  --secondary:          230 100% 97%;
+  --secondary-foreground: 234 62% 26%;
+  --accent:             230 100% 97%;
+  --accent-foreground:  234 48% 34%;
+  --radius:             0.75rem;
+}
+
+/* ------------------------------------------------------------
+   AIRBNB — Rausch pink, warm tones, soft radius
+   Apply via: <html data-theme="airbnb">
+   ------------------------------------------------------------ */
+[data-theme="airbnb"] {
+  /* Backgrounds */
+  --background:       0 0% 100%;
+  --foreground:       0 0% 13%;
+
+  /* Surfaces */
+  --card:             0 0% 100%;
+  --card-foreground:  0 0% 13%;
+  --popover:          0 0% 100%;
+  --popover-foreground: 0 0% 13%;
+
+  /* Brand / Primary — Rausch pink */
+  --primary:          349 100% 59%;
+  --primary-foreground: 0 0% 100%;
+
+  /* Secondary — Warm gray */
+  --secondary:        30 20% 96%;
+  --secondary-foreground: 0 0% 27%;
+
+  /* Muted */
+  --muted:            30 14% 95%;
+  --muted-foreground: 0 0% 44%;
+
+  /* Accent — Soft pink tint */
+  --accent:           349 100% 97%;
+  --accent-foreground: 349 80% 40%;
+
+  /* Destructive */
+  --destructive:      0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  /* Borders — Light warm gray */
+  --border:           0 0% 88%;
+  --input:            0 0% 88%;
+  --ring:             349 100% 59%;
+
+  /* Radius — Soft, rounded */
+  --radius:           0.75rem;
+
+  /* Sidebar */
+  --sidebar:          0 0% 98%;
+  --sidebar-foreground: 0 0% 13%;
+  --sidebar-primary:  349 100% 59%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent:   30 14% 95%;
+  --sidebar-accent-foreground: 0 0% 13%;
+  --sidebar-border:   0 0% 88%;
+  --sidebar-ring:     349 100% 59%;
+
+  /* Charts */
+  --chart-1: 349 100% 59%;
+  --chart-2: 349 80% 70%;
+  --chart-3: 174 72% 46%;
+  --chart-4: 36 100% 57%;
+  --chart-5: 0 0% 27%;
+}
+
+/* ------------------------------------------------------------
+   AIRBNB DARK
+   Apply via: <html data-theme="airbnb" class="dark">
+   ------------------------------------------------------------ */
+[data-theme="airbnb"].dark,
+[data-theme="airbnb-dark"] {
+  --background:       0 0% 7%;
+  --foreground:       0 0% 95%;
+
+  --card:             0 0% 11%;
+  --card-foreground:  0 0% 95%;
+  --popover:          0 0% 14%;
+  --popover-foreground: 0 0% 95%;
+
+  --primary:          349 100% 62%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary:        0 0% 15%;
+  --secondary-foreground: 0 0% 90%;
+
+  --muted:            0 0% 15%;
+  --muted-foreground: 0 0% 60%;
+
+  --accent:           349 50% 15%;
+  --accent-foreground: 349 100% 75%;
+
+  --destructive:      0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border:           0 0% 20%;
+  --input:            0 0% 15%;
+  --ring:             349 100% 62%;
+
+  --sidebar:          0 0% 9%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-primary:  349 100% 62%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent:   0 0% 15%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border:   0 0% 20%;
+  --sidebar-ring:     349 100% 62%;
+}
+
+/* ------------------------------------------------------------
+   UTILITY LAYER
+   ------------------------------------------------------------ */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Focus visible ring — applies to all interactive elements */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}

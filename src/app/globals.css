@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "../styles/ds-tokens.css";
+
+@source "../components/**/*.{ts,tsx}";
