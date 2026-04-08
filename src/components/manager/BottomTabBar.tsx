@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/manager/home", label: "Home", icon: "🏠" },
@@ -20,16 +22,20 @@ export default function BottomTabBar() {
         {tabs.map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
-            <Link
+            <Button
               key={tab.href}
-              href={tab.href}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs transition-colors ${
+              variant="ghost"
+              asChild
+              className={cn(
+                "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs",
                 active ? "text-primary font-semibold" : "text-muted-foreground"
-              }`}
+              )}
             >
-              <span className="text-xl">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </Link>
+              <Link href={tab.href}>
+                <span className="text-xl">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </Link>
+            </Button>
           );
         })}
       </div>

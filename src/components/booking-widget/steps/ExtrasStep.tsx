@@ -2,11 +2,15 @@
 
 import { useBookingStore } from "../store";
 import { EXTRAS, type Extra } from "../data";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 function calcExtraPrice(extra: Extra, nights: number): number {
   switch (extra.unit) {
     case "person/night":
-      return extra.price * nights; // simplified: 1 person
+      return extra.price * nights;
     case "night":
       return extra.price * nights;
     case "one-way":
@@ -52,51 +56,40 @@ export default function ExtrasStep() {
             const totalPrice = calcExtraPrice(extra, nights);
 
             return (
-              <button
+              <Card
                 key={extra.id}
-                type="button"
-                onClick={() => toggleExtra(extra.id)}
-                className={`w-full text-left flex items-center gap-4 rounded-2xl border-2 p-4 transition-all ${
+                className={cn(
+                  "cursor-pointer transition-all border-2",
                   isSelected
                     ? "border-primary bg-primary/5"
-                    : "border-border bg-card hover:border-primary/30"
-                }`}
+                    : "border-border hover:border-primary/30"
+                )}
+                onClick={() => toggleExtra(extra.id)}
               >
-                <span className="text-2xl shrink-0">{extra.icon}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-foreground text-sm">
-                    {extra.name}
+                <CardContent className="p-4 flex items-center gap-4">
+                  <span className="text-2xl shrink-0">{extra.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-foreground text-sm">
+                      {extra.name}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      &euro;{extra.price}
+                      {unitLabel(extra.unit)}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    &euro;{extra.price}
-                    {unitLabel(extra.unit)}
+                  <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                    <div className="text-sm font-semibold text-foreground">
+                      &euro;{totalPrice}
+                    </div>
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => toggleExtra(extra.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="h-5 w-5"
+                    />
                   </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-sm font-semibold text-foreground">
-                    &euro;{totalPrice}
-                  </div>
-                  <div
-                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center mt-1 ml-auto transition-colors ${
-                      isSelected
-                        ? "bg-primary border-primary"
-                        : "border-border"
-                    }`}
-                  >
-                    {isSelected && (
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <path
-                          d="M2.5 6l2.5 2.5 4.5-4.5"
-                          stroke="white"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-                  </div>
-                </div>
-              </button>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
@@ -112,13 +105,12 @@ export default function ExtrasStep() {
             </span>
           </div>
         )}
-        <button
-          type="button"
+        <Button
           onClick={next}
-          className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl py-3.5 h-auto"
         >
           {selectedExtras.length > 0 ? "Continue" : "Skip \u2014 No extras"}
-        </button>
+        </Button>
       </div>
     </div>
   );

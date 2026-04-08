@@ -1,6 +1,9 @@
 "use client";
 
 import { MOCK_MESSAGES } from "@/lib/mock-data";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 const channelIcons: Record<string, string> = {
   whatsapp: "💬",
@@ -10,43 +13,44 @@ const channelIcons: Record<string, string> = {
 };
 
 export default function InboxPage() {
+  const unreadCount = MOCK_MESSAGES.filter((m) => m.unread).length;
+
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Inbox</h2>
-        <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-          {MOCK_MESSAGES.filter((m) => m.unread).length}
-        </span>
+        <Badge>{unreadCount}</Badge>
       </div>
 
       <div className="space-y-2">
-        {MOCK_MESSAGES.map((msg) => (
-          <div
+        {MOCK_MESSAGES.map((msg, index) => (
+          <Card
             key={msg.id}
-            className={`flex items-start gap-3 rounded-2xl border p-4 transition-colors ${
-              msg.unread ? "border-primary/30 bg-primary/5" : "border-border bg-card"
-            }`}
+            className={msg.unread ? "border-primary/30 bg-primary/5" : ""}
           >
-            <div className="h-10 w-10 shrink-0 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
-              {msg.guest_name.split(" ").map((n) => n[0]).join("")}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className={`text-sm truncate ${msg.unread ? "font-bold text-foreground" : "font-medium text-card-foreground"}`}>
-                  {msg.guest_name}
-                </span>
-                <span className="text-xs text-muted-foreground shrink-0">{msg.time}</span>
+            <CardContent className="flex items-start gap-3 p-4">
+              <div className="h-10 w-10 shrink-0 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
+                {msg.guest_name.split(" ").map((n) => n[0]).join("")}
               </div>
-              <p className={`text-sm truncate mt-0.5 ${msg.unread ? "text-foreground" : "text-muted-foreground"}`}>
-                {msg.preview}
-              </p>
-              <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
-                <span>{channelIcons[msg.channel]}</span>
-                <span className="capitalize">{msg.channel}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-sm truncate ${msg.unread ? "font-bold text-foreground" : "font-medium text-card-foreground"}`}>
+                    {msg.guest_name}
+                  </span>
+                  <span className="text-xs text-muted-foreground shrink-0">{msg.time}</span>
+                </div>
+                <p className={`text-sm truncate mt-0.5 ${msg.unread ? "text-foreground" : "text-muted-foreground"}`}>
+                  {msg.preview}
+                </p>
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  <Badge variant="secondary" className="text-xs py-0">
+                    {channelIcons[msg.channel]} {msg.channel}
+                  </Badge>
+                </div>
               </div>
-            </div>
-            {msg.unread && <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
-          </div>
+              {msg.unread && <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
+            </CardContent>
+          </Card>
         ))}
       </div>
     </div>

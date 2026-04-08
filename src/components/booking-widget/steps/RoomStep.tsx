@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { useBookingStore } from "../store";
 import { ROOMS as FALLBACK_ROOMS, type Room } from "../data";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -23,73 +28,74 @@ function RoomCard({
   const total = room.pricePerNight * nights;
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`w-full text-left rounded-2xl border-2 p-4 transition-all ${
+    <Card
+      className={cn(
+        "cursor-pointer transition-all border-2",
         isSelected
           ? "border-primary bg-primary/5"
-          : "border-border bg-card hover:border-primary/30"
-      }`}
+          : "border-border hover:border-primary/30"
+      )}
+      onClick={onSelect}
     >
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex items-center gap-3">
-          <span className="text-3xl">{room.emoji}</span>
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">{room.emoji}</span>
+            <div>
+              <div className="font-semibold text-foreground">{room.name}</div>
+              <Badge variant="secondary" className="mt-1">
+                {room.type}
+              </Badge>
+            </div>
+          </div>
+          {isSelected && (
+            <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path
+                  d="M3 7l3 3 5-5"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
+
+        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+          {room.description}
+        </p>
+
+        <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+          <span>{room.sizeSqm}m&sup2;</span>
+          <span>&middot;</span>
+          <span>Max {room.maxGuests} guests</span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {room.amenities.map((a) => (
+            <Badge key={a} variant="secondary" className="text-[11px]">
+              {a}
+            </Badge>
+          ))}
+        </div>
+
+        <Separator className="mb-3" />
+
+        <div className="flex items-baseline justify-between">
           <div>
-            <div className="font-semibold text-foreground">{room.name}</div>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-              {room.type}
+            <span className="text-lg font-bold text-foreground">
+              &euro;{room.pricePerNight}
             </span>
+            <span className="text-sm text-muted-foreground">/night</span>
+          </div>
+          <div className="text-sm font-semibold text-foreground">
+            Total &euro;{total}
           </div>
         </div>
-        {isSelected && (
-          <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path
-                d="M3 7l3 3 5-5"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-        )}
-      </div>
-
-      <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-        {room.description}
-      </p>
-
-      <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-        <span>{room.sizeSqm}m&sup2;</span>
-        <span>&middot;</span>
-        <span>Max {room.maxGuests} guests</span>
-      </div>
-
-      <div className="flex flex-wrap gap-1.5 mb-3">
-        {room.amenities.map((a) => (
-          <span
-            key={a}
-            className="text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-lg"
-          >
-            {a}
-          </span>
-        ))}
-      </div>
-
-      <div className="flex items-baseline justify-between border-t border-border pt-3">
-        <div>
-          <span className="text-lg font-bold text-foreground">
-            &euro;{room.pricePerNight}
-          </span>
-          <span className="text-sm text-muted-foreground">/night</span>
-        </div>
-        <div className="text-sm font-semibold text-foreground">
-          Total &euro;{total}
-        </div>
-      </div>
-    </button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -163,16 +169,15 @@ export default function RoomStep() {
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card">
-        <button
-          type="button"
+        <Button
           disabled={!selectedRoom}
           onClick={next}
-          className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl py-3.5 h-auto"
         >
           {selectedRoom
             ? `Continue with ${selectedRoom.name} \u00B7 \u20AC${selectedRoom.pricePerNight * nights}`
             : "Select a room"}
-        </button>
+        </Button>
       </div>
     </div>
   );

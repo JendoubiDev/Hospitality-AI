@@ -4,6 +4,8 @@ import { useCallback } from "react";
 import { useBookingStore } from "../store";
 import Calendar from "../components/Calendar";
 import { ROOMS } from "../data";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -21,15 +23,12 @@ export default function DateStep() {
   const handleSelect = useCallback(
     (date: Date) => {
       if (!checkIn || (checkIn && checkOut)) {
-        // Start new selection
         setCheckIn(date);
         setCheckOut(null);
       } else {
-        // Second tap
         if (date > checkIn) {
           setCheckOut(date);
         } else {
-          // If before check-in, restart
           setCheckIn(date);
           setCheckOut(null);
         }
@@ -53,22 +52,26 @@ export default function DateStep() {
 
         {/* Date pills */}
         <div className="flex gap-3 mb-5">
-          <div className="flex-1 rounded-xl border border-border bg-card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-              Check-in
-            </div>
-            <div className="text-sm font-semibold text-foreground">
-              {formatDate(checkIn)}
-            </div>
-          </div>
-          <div className="flex-1 rounded-xl border border-border bg-card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-              Check-out
-            </div>
-            <div className="text-sm font-semibold text-foreground">
-              {formatDate(checkOut)}
-            </div>
-          </div>
+          <Card className="flex-1">
+            <CardContent className="p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
+                Check-in
+              </div>
+              <div className="text-sm font-semibold text-foreground">
+                {formatDate(checkIn)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="flex-1">
+            <CardContent className="p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
+                Check-out
+              </div>
+              <div className="text-sm font-semibold text-foreground">
+                {formatDate(checkOut)}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <Calendar
@@ -100,14 +103,13 @@ export default function DateStep() {
             /night
           </div>
         </div>
-        <button
-          type="button"
+        <Button
           disabled={!canContinue}
           onClick={next}
-          className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl py-3.5 h-auto"
         >
           Continue
-        </button>
+        </Button>
       </div>
     </div>
   );

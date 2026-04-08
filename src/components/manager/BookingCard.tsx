@@ -1,5 +1,7 @@
 import Link from "next/link";
 import StatusBadge from "./StatusBadge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import type { BookingStatus } from "@/lib/supabase/types";
 
 export default function BookingCard({
@@ -24,26 +26,27 @@ export default function BookingCard({
   total: number;
 }) {
   return (
-    <Link
-      href={`/manager/bookings/${id}`}
-      className="block rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/50 active:bg-muted"
-    >
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
-          <div className="font-semibold text-card-foreground">{guestName}</div>
-          <div className="text-sm text-muted-foreground">
-            {roomEmoji} {roomName}
+    <Card className="transition-colors hover:bg-muted/50 active:bg-muted">
+      <Link href={`/manager/bookings/${id}`} className="block">
+        <CardContent className="p-4">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1">
+              <div className="font-semibold text-card-foreground">{guestName}</div>
+              <div className="text-sm text-muted-foreground">
+                {roomEmoji} {roomName}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {checkIn} &rarr; {checkOut}
+              </div>
+            </div>
+            <div className="text-right space-y-1.5">
+              <StatusBadge status={status} />
+              <div className="text-sm font-bold text-card-foreground">&euro;{total}</div>
+              <div className="text-xs text-muted-foreground">#{bookingRef}</div>
+            </div>
           </div>
-          <div className="text-xs text-muted-foreground">
-            {checkIn} → {checkOut}
-          </div>
-        </div>
-        <div className="text-right space-y-1.5">
-          <StatusBadge status={status} />
-          <div className="text-sm font-bold text-card-foreground">€{total}</div>
-          <div className="text-xs text-muted-foreground">#{bookingRef}</div>
-        </div>
-      </div>
-    </Link>
+        </CardContent>
+      </Link>
+    </Card>
   );
 }

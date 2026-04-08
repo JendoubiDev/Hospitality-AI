@@ -1,4 +1,5 @@
 import RoomForm from "../room-form";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function NewRoomPage() {
   return (

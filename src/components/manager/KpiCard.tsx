@@ -1,22 +1,29 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
 export default function KpiCard({
   icon,
   label,
   value,
   subtitle,
+  className,
 }: {
   icon: string;
   label: string;
   value: string;
   subtitle?: string;
+  className?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 space-y-1">
-      <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
-        <span className="text-base">{icon}</span>
-        {label}
-      </div>
-      <div className="text-2xl font-bold text-card-foreground">{value}</div>
-      {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
-    </div>
+    <Card className={cn("p-4", className)}>
+      <CardContent className="p-0 space-y-1">
+        <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wide">
+          <span className="text-base">{icon}</span>
+          {label}
+        </div>
+        <div className="text-2xl font-bold text-card-foreground">{value}</div>
+        {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
+      </CardContent>
+    </Card>
   );
 }

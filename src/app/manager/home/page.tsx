@@ -2,6 +2,9 @@ import KpiCard from "@/components/manager/KpiCard";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { TaskCheckbox } from "./task-checkbox";
 import { createClient } from "@/lib/supabase/server";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 export const dynamic = "force-dynamic";
 
@@ -66,10 +69,10 @@ export default async function HomePage() {
     return "available";
   }
 
-  const statusColors = {
-    occupied: "bg-primary/10 text-primary",
-    available: "bg-green-100 text-green-700",
-    cleaning: "bg-yellow-100 text-yellow-700",
+  const statusVariantMap: Record<string, "default" | "success" | "warning"> = {
+    occupied: "default",
+    available: "success",
+    cleaning: "warning",
   };
   const priorityColors = {
     high: "text-red-500",
@@ -106,37 +109,42 @@ export default async function HomePage() {
         />
       </div>
 
+      <Separator />
+
       {/* Today's Activity */}
       <section>
         <h2 className="text-lg font-semibold text-foreground mb-3">
           Today&apos;s Activity
         </h2>
         {todayActivity.length === 0 ? (
-          <div className="text-center text-muted-foreground py-8 text-sm rounded-xl border border-border bg-card">
-            No activity today yet
-          </div>
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground text-sm">
+              No activity today yet
+            </CardContent>
+          </Card>
         ) : (
           <div className="space-y-2">
             {todayActivity.map((b) => (
-              <div
-                key={b.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
-              >
-                <span className="text-2xl">{b.rooms?.emoji || "🏠"}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-card-foreground text-sm truncate">
-                    {b.guests?.name || "Guest"}
+              <Card key={b.id}>
+                <CardContent className="flex items-center gap-3 p-3">
+                  <span className="text-2xl">{b.rooms?.emoji || "🏠"}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-card-foreground text-sm truncate">
+                      {b.guests?.name || "Guest"}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {b.rooms?.name || "Room"}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {b.rooms?.name || "Room"}
-                  </div>
-                </div>
-                <StatusBadge status={b.status} />
-              </div>
+                  <StatusBadge status={b.status} />
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}
       </section>
+
+      <Separator />
 
       {/* Room Status */}
       <section>
@@ -147,69 +155,69 @@ export default async function HomePage() {
           {rooms.map((room) => {
             const status = getRoomStatus(room.id);
             return (
-              <div
-                key={room.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
-              >
-                <span className="text-2xl">{room.emoji || "🏠"}</span>
-                <div className="flex-1">
-                  <div className="font-medium text-card-foreground text-sm">
-                    {room.name}
+              <Card key={room.id}>
+                <CardContent className="flex items-center gap-3 p-3">
+                  <span className="text-2xl">{room.emoji || "🏠"}</span>
+                  <div className="flex-1">
+                    <div className="font-medium text-card-foreground text-sm">
+                      {room.name}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {room.type} · {room.size_sqm}m²
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {room.type} · {room.size_sqm}m²
-                  </div>
-                </div>
-                <span
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize ${statusColors[status]}`}
-                >
-                  {status}
-                </span>
-              </div>
+                  <Badge variant={statusVariantMap[status]}>
+                    {status}
+                  </Badge>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
       </section>
 
+      <Separator />
+
       {/* Tasks */}
       <section>
         <h2 className="text-lg font-semibold text-foreground mb-3">Tasks</h2>
         {tasks.length === 0 ? (
-          <div className="text-center text-muted-foreground py-8 text-sm rounded-xl border border-border bg-card">
-            No tasks yet
-          </div>
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground text-sm">
+              No tasks yet
+            </CardContent>
+          </Card>
         ) : (
           <div className="space-y-2">
             {tasks.map((task) => (
-              <div
-                key={task.id}
-                className="flex items-start gap-3 rounded-xl border border-border bg-card p-3"
-              >
-                <TaskCheckbox id={task.id} status={task.status} />
-                <div className="flex-1 min-w-0">
-                  <div
-                    className={`text-sm font-medium ${
-                      task.status === "done"
-                        ? "line-through text-muted-foreground"
-                        : "text-card-foreground"
-                    }`}
-                  >
-                    {task.description}
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    {task.assignee && (
-                      <span className="text-xs text-muted-foreground">
-                        {task.assignee}
-                      </span>
-                    )}
-                    <span
-                      className={`text-xs font-medium ${priorityColors[task.priority as keyof typeof priorityColors] || "text-muted-foreground"}`}
+              <Card key={task.id}>
+                <CardContent className="flex items-start gap-3 p-3">
+                  <TaskCheckbox id={task.id} status={task.status} />
+                  <div className="flex-1 min-w-0">
+                    <div
+                      className={`text-sm font-medium ${
+                        task.status === "done"
+                          ? "line-through text-muted-foreground"
+                          : "text-card-foreground"
+                      }`}
                     >
-                      {task.priority}
-                    </span>
+                      {task.description}
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      {task.assignee && (
+                        <span className="text-xs text-muted-foreground">
+                          {task.assignee}
+                        </span>
+                      )}
+                      <span
+                        className={`text-xs font-medium ${priorityColors[task.priority as keyof typeof priorityColors] || "text-muted-foreground"}`}
+                      >
+                        {task.priority}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}

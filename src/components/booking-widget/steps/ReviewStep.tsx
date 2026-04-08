@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { useBookingStore, saveReturningGuest } from "../store";
 import { EXTRAS, type Extra } from "../data";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -83,114 +88,130 @@ export default function ReviewStep() {
           Review &amp; Pay
         </h2>
 
-        {/* Room & Dates — tappable */}
-        <button
-          type="button"
+        {/* Dates */}
+        <Card
+          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => goTo("dates")}
-          className="w-full text-left rounded-2xl border border-border bg-card p-4 mb-3 hover:bg-muted/50 transition-colors"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Dates
-            </span>
-            <span className="text-xs text-primary font-medium">Edit</span>
-          </div>
-          <div className="text-sm text-foreground">
-            {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
-          </div>
-          <div className="text-xs text-muted-foreground mt-0.5">
-            {nights} night{nights !== 1 ? "s" : ""}
-          </div>
-        </button>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Dates
+              </span>
+              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                Edit
+              </Badge>
+            </div>
+            <div className="text-sm text-foreground">
+              {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {nights} night{nights !== 1 ? "s" : ""}
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Room — tappable */}
-        <button
-          type="button"
+        {/* Room */}
+        <Card
+          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => goTo("rooms")}
-          className="w-full text-left rounded-2xl border border-border bg-card p-4 mb-3 hover:bg-muted/50 transition-colors"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Room
-            </span>
-            <span className="text-xs text-primary font-medium">Edit</span>
-          </div>
-          {selectedRoom && (
-            <div className="flex items-center gap-2">
-              <span className="text-xl">{selectedRoom.emoji}</span>
-              <div>
-                <div className="text-sm font-semibold text-foreground">
-                  {selectedRoom.name}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  &euro;{selectedRoom.pricePerNight}/night &times; {nights} ={" "}
-                  &euro;{roomTotal}
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Room
+              </span>
+              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                Edit
+              </Badge>
+            </div>
+            {selectedRoom && (
+              <div className="flex items-center gap-2">
+                <span className="text-xl">{selectedRoom.emoji}</span>
+                <div>
+                  <div className="text-sm font-semibold text-foreground">
+                    {selectedRoom.name}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    &euro;{selectedRoom.pricePerNight}/night &times; {nights} ={" "}
+                    &euro;{roomTotal}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </button>
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Extras — tappable */}
-        <button
-          type="button"
+        {/* Extras */}
+        <Card
+          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => goTo("extras")}
-          className="w-full text-left rounded-2xl border border-border bg-card p-4 mb-3 hover:bg-muted/50 transition-colors"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Extras
-            </span>
-            <span className="text-xs text-primary font-medium">Edit</span>
-          </div>
-          {selectedExtrasData.length > 0 ? (
-            <div className="space-y-1">
-              {selectedExtrasData.map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center justify-between text-sm"
-                >
-                  <span className="text-foreground">
-                    {e.icon} {e.name}
-                  </span>
-                  <span className="text-muted-foreground">
-                    &euro;{calcExtraPrice(e, nights)}
-                  </span>
-                </div>
-              ))}
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Extras
+              </span>
+              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                Edit
+              </Badge>
             </div>
-          ) : (
-            <div className="text-sm text-muted-foreground">No extras</div>
-          )}
-        </button>
+            {selectedExtrasData.length > 0 ? (
+              <div className="space-y-1">
+                {selectedExtrasData.map((e) => (
+                  <div
+                    key={e.id}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="text-foreground">
+                      {e.icon} {e.name}
+                    </span>
+                    <span className="text-muted-foreground">
+                      &euro;{calcExtraPrice(e, nights)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground">No extras</div>
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Guest info — tappable */}
-        <button
-          type="button"
+        {/* Guest info */}
+        <Card
+          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => goTo("guest-info")}
-          className="w-full text-left rounded-2xl border border-border bg-card p-4 mb-3 hover:bg-muted/50 transition-colors"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Guest
-            </span>
-            <span className="text-xs text-primary font-medium">Edit</span>
-          </div>
-          <div className="text-sm text-foreground">{guestInfo.name}</div>
-          <div className="text-xs text-muted-foreground">
-            {guestInfo.email} &middot; {guestInfo.phone}
-          </div>
-        </button>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Guest
+              </span>
+              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                Edit
+              </Badge>
+            </div>
+            <div className="text-sm text-foreground">{guestInfo.name}</div>
+            <div className="text-xs text-muted-foreground">
+              {guestInfo.email} &middot; {guestInfo.phone}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Total */}
-        <div className="rounded-2xl border-2 border-primary/20 bg-primary/5 p-4 mb-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-foreground">Total</span>
-            <span className="text-2xl font-bold text-foreground">
-              &euro;{grandTotal}
-            </span>
-          </div>
-        </div>
+        <Card className="border-2 border-primary/20 bg-primary/5 mb-5">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-foreground">Total</span>
+              <span className="text-2xl font-bold text-foreground">
+                &euro;{grandTotal}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Separator className="mb-4" />
 
         {/* Payment method */}
         <div className="mb-4">
@@ -199,15 +220,16 @@ export default function ReviewStep() {
           </h3>
           <div className="space-y-2">
             {paymentMethods.map((pm) => (
-              <button
+              <Button
                 key={pm.id}
-                type="button"
+                variant="outline"
                 onClick={() => setPaymentMethod(pm.id)}
-                className={`w-full flex items-center gap-3 rounded-xl border-2 px-4 py-3 transition-all ${
+                className={cn(
+                  "w-full justify-start gap-3 h-auto px-4 py-3 rounded-xl border-2 transition-all",
                   paymentMethod === pm.id
                     ? "border-primary bg-primary/5"
-                    : "border-border bg-card hover:border-primary/30"
-                }`}
+                    : "border-border hover:border-primary/30"
+                )}
               >
                 <span className="text-lg w-6 text-center">{pm.icon}</span>
                 <span className="text-sm font-medium text-foreground">
@@ -231,7 +253,7 @@ export default function ReviewStep() {
                     </svg>
                   </div>
                 )}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -245,14 +267,13 @@ export default function ReviewStep() {
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card">
-        <button
-          type="button"
+        <Button
           disabled={!paymentMethod || isProcessing}
           onClick={handlePay}
-          className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl py-3.5 h-auto"
         >
           {isProcessing ? "Processing..." : `Pay \u20AC${grandTotal}`}
-        </button>
+        </Button>
       </div>
     </div>
   );

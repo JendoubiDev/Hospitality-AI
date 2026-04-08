@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useBookingStore, checkReturningGuest } from "../store";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, next } = useBookingStore();
@@ -12,7 +16,6 @@ export default function GuestInfoStep() {
     guestInfo.email.includes("@") &&
     guestInfo.phone.length > 5;
 
-  // Returning guest auto-fill
   const handleEmailBlur = useCallback(() => {
     if (!guestInfo.email || autoFilled) return;
     const returning = checkReturningGuest(guestInfo.email);
@@ -40,100 +43,70 @@ export default function GuestInfoStep() {
 
         <div className="space-y-4">
           {/* Name */}
-          <div>
-            <label
-              htmlFor="guest-name"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
-            >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="guest-name" className="text-xs uppercase tracking-wider">
               Full Name
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="5" r="3" stroke="currentColor" strokeWidth="1.5"/>
-                  <path d="M2.5 14c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </span>
-              <input
-                id="guest-name"
-                type="text"
-                value={guestInfo.name}
-                onChange={(e) => setGuestInfo({ name: e.target.value })}
-                placeholder="e.g. Maria Rossi"
-                className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
+            </Label>
+            <Input
+              id="guest-name"
+              type="text"
+              value={guestInfo.name}
+              onChange={(e) => setGuestInfo({ name: e.target.value })}
+              placeholder="e.g. Maria Rossi"
+              className="h-11 rounded-xl"
+            />
           </div>
 
           {/* Email */}
-          <div>
-            <label
-              htmlFor="guest-email"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
-            >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="guest-email" className="text-xs uppercase tracking-wider">
               Email
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="1.5" y="3" width="13" height="10" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-                  <path d="M1.5 5l6.5 4 6.5-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </span>
-              <input
-                id="guest-email"
-                type="email"
-                value={guestInfo.email}
-                onChange={(e) => setGuestInfo({ email: e.target.value })}
-                onBlur={handleEmailBlur}
-                placeholder="your@email.com"
-                className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
+            </Label>
+            <Input
+              id="guest-email"
+              type="email"
+              value={guestInfo.email}
+              onChange={(e) => setGuestInfo({ email: e.target.value })}
+              onBlur={handleEmailBlur}
+              placeholder="your@email.com"
+              className="h-11 rounded-xl"
+            />
           </div>
 
           {/* Phone */}
-          <div>
-            <label
-              htmlFor="guest-phone"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
-            >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="guest-phone" className="text-xs uppercase tracking-wider">
               Phone (WhatsApp)
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <rect x="4" y="1.5" width="8" height="13" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-                  <line x1="6.5" y1="12" x2="9.5" y2="12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </span>
-              <input
-                id="guest-phone"
-                type="tel"
-                value={guestInfo.phone}
-                onChange={(e) => setGuestInfo({ phone: e.target.value })}
-                placeholder="+41 79 123 45 67"
-                className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
+            </Label>
+            <Input
+              id="guest-phone"
+              type="tel"
+              value={guestInfo.phone}
+              onChange={(e) => setGuestInfo({ phone: e.target.value })}
+              placeholder="+41 79 123 45 67"
+              className="h-11 rounded-xl"
+            />
           </div>
         </div>
 
-        <p className="text-xs text-muted-foreground mt-4">
-          Your information is only used for this booking. We never share your data with third parties.
-        </p>
+        <Card className="mt-4 bg-transparent shadow-none border-0">
+          <CardContent className="p-0">
+            <p className="text-xs text-muted-foreground">
+              Your information is only used for this booking. We never share your data with third parties.
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card">
-        <button
-          type="button"
+        <Button
           disabled={!isValid}
           onClick={next}
-          className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl py-3.5 h-auto"
         >
           Review Booking
-        </button>
+        </Button>
       </div>
     </div>
   );

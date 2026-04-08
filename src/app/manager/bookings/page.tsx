@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import BookingCard from "@/components/manager/BookingCard";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import type { BookingStatus } from "@/lib/supabase/types";
 
 type BookingRow = {
@@ -27,7 +28,6 @@ const filters: { label: string; value: BookingStatus | "all" }[] = [
 ];
 
 export default function BookingsPage() {
-  const [filter, setFilter] = useState<BookingStatus | "all">("all");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -39,57 +39,58 @@ export default function BookingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered =
-    filter === "all" ? bookings : bookings.filter((b) => b.status === filter);
-
   return (
     <div className="p-4 space-y-4">
       <h2 className="text-lg font-semibold text-foreground">Bookings</h2>
 
-      <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
-        {filters.map((f) => (
-          <button
-            key={f.value}
-            onClick={() => setFilter(f.value)}
-            className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-              filter === f.value
-                ? "bg-primary text-primary-foreground"
-                : "bg-card border border-border text-muted-foreground"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <Tabs defaultValue="all">
+        <TabsList className="w-full overflow-x-auto">
+          {filters.map((f) => (
+            <TabsTrigger key={f.value} value={f.value}>
+              {f.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {loading ? (
-        <div className="text-center text-muted-foreground py-12 text-sm">
-          Loading...
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <div className="text-center text-muted-foreground py-12 text-sm">
-              No bookings found
-            </div>
-          ) : (
-            filtered.map((b) => (
-              <BookingCard
-                key={b.id}
-                id={b.id}
-                bookingRef={b.booking_ref}
-                guestName={b.guests?.name || "Guest"}
-                roomName={b.rooms?.name || "Room"}
-                roomEmoji={b.rooms?.emoji || "🏠"}
-                checkIn={b.check_in}
-                checkOut={b.check_out}
-                status={b.status}
-                total={Number(b.total)}
-              />
-            ))
-          )}
-        </div>
-      )}
+        {loading ? (
+          <div className="text-center text-muted-foreground py-12 text-sm">
+            Loading...
+          </div>
+        ) : (
+          filters.map((f) => (
+            <TabsContent key={f.value} value={f.value}>
+              {(() => {
+                const filtered =
+                  f.value === "all"
+                    ? bookings
+                    : bookings.filter((b) => b.status === f.value);
+                return filtered.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-12 text-sm">
+                    No bookings found
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filtered.map((b) => (
+                      <BookingCard
+                        key={b.id}
+                        id={b.id}
+                        bookingRef={b.booking_ref}
+                        guestName={b.guests?.name || "Guest"}
+                        roomName={b.rooms?.name || "Room"}
+                        roomEmoji={b.rooms?.emoji || "🏠"}
+                        checkIn={b.check_in}
+                        checkOut={b.check_out}
+                        status={b.status}
+                        total={Number(b.total)}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
+            </TabsContent>
+          ))
+        )}
+      </Tabs>
     </div>
   );
 }
