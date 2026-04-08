@@ -1,0 +1,144 @@
+import { resend } from "./resend";
+
+interface BookingEmailData {
+  guestName: string;
+  guestEmail: string;
+  bookingRef: string;
+  roomName: string;
+  roomEmoji: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  total: number;
+  extras: Array<{ name: string; price: number }>;
+  propertyName: string;
+  propertyAddress: string;
+}
+
+export async function sendBookingConfirmation(data: BookingEmailData) {
+  const extrasHtml = data.extras.length > 0
+    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${e.name}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${e.price}</td></tr>`).join("")
+    : "";
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5">
+  <div style="max-width:560px;margin:0 auto;padding:40px 20px">
+
+    <!-- Header -->
+    <div style="text-align:center;margin-bottom:32px">
+      <h1 style="font-size:24px;font-weight:800;color:#1a1a1a;margin:0">${data.propertyName}</h1>
+      <p style="font-size:13px;color:#888;margin:4px 0 0">Booking Confirmation</p>
+    </div>
+
+    <!-- Main Card -->
+    <div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
+
+      <!-- Success Banner -->
+      <div style="background:#FF385C;padding:24px;text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">✓</div>
+        <h2 style="color:#fff;font-size:20px;font-weight:700;margin:0">Booking Confirmed!</h2>
+        <p style="color:rgba(255,255,255,0.85);font-size:14px;margin:8px 0 0">
+          Thank you, ${data.guestName.split(" ")[0]}!
+        </p>
+      </div>
+
+      <!-- Booking Details -->
+      <div style="padding:24px">
+
+        <!-- Booking Ref -->
+        <div style="text-align:center;margin-bottom:24px">
+          <span style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888">Booking Reference</span>
+          <div style="font-size:24px;font-weight:800;color:#1a1a1a;font-family:monospace;margin-top:4px">#${data.bookingRef}</div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #eee;margin:0 0 20px" />
+
+        <!-- Room -->
+        <div style="margin-bottom:20px">
+          <span style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888">Room</span>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+            <span style="font-size:28px">${data.roomEmoji}</span>
+            <div>
+              <div style="font-weight:700;color:#1a1a1a">${data.roomName}</div>
+              <div style="font-size:13px;color:#888">${data.nights} night${data.nights > 1 ? "s" : ""}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dates -->
+        <div style="display:flex;gap:12px;margin-bottom:20px">
+          <div style="flex:1;background:#f8f8f8;border-radius:12px;padding:12px">
+            <div style="font-size:11px;text-transform:uppercase;color:#888;font-weight:600">Check-in</div>
+            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${formatDateEmail(data.checkIn)}</div>
+            <div style="font-size:12px;color:#888">After 3:00 PM</div>
+          </div>
+          <div style="flex:1;background:#f8f8f8;border-radius:12px;padding:12px">
+            <div style="font-size:11px;text-transform:uppercase;color:#888;font-weight:600">Check-out</div>
+            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${formatDateEmail(data.checkOut)}</div>
+            <div style="font-size:12px;color:#888">Before 11:00 AM</div>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #eee;margin:0 0 16px" />
+
+        <!-- Price Breakdown -->
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <tr>
+            <td style="padding:8px 0;color:#666">Room (${data.nights} × night)</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">€${data.total - data.extras.reduce((s, e) => s + e.price, 0)}</td>
+          </tr>
+          ${extrasHtml}
+          <tr>
+            <td colspan="2"><hr style="border:none;border-top:1px solid #eee;margin:8px 0" /></td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;font-weight:700;font-size:16px;color:#1a1a1a">Total</td>
+            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">€${data.total}</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- What's Next -->
+      <div style="background:#f8f8f8;padding:20px 24px;border-top:1px solid #eee">
+        <div style="font-weight:700;font-size:14px;color:#1a1a1a;margin-bottom:12px">What happens next?</div>
+        <div style="font-size:13px;color:#666;line-height:2">
+          → Digital guide 3 days before arrival<br>
+          → Smart access code 1 day before<br>
+          → Self check-in on arrival day
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="text-align:center;margin-top:24px;font-size:12px;color:#999">
+      <p>${data.propertyName} · ${data.propertyAddress}</p>
+      <p>Questions? Reply to this email and we'll get back to you.</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  if (!resend) {
+    console.log("Resend not configured — skipping email for booking", data.bookingRef);
+    return;
+  }
+
+  await resend.emails.send({
+    from: `${data.propertyName} <onboarding@resend.dev>`,
+    to: data.guestEmail,
+    subject: `Booking Confirmed — #${data.bookingRef} | ${data.propertyName}`,
+    html,
+  });
+}
+
+function formatDateEmail(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
