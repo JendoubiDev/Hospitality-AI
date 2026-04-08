@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const onboardingAgent = new ToolLoopAgent({
-  model: anthropic("claude-sonnet-4.5"),
+  model: anthropic("claude-sonnet-4-20250514"),
   instructions: `You are KeyStay's onboarding assistant. You help property managers set up their B&B on KeyStay in a friendly, conversational way.
 
 Your goal: Guide the user through setting up their property so they can start receiving direct bookings. The setup should feel like chatting with a helpful friend, not filling out a form.
