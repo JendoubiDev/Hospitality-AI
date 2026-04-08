@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { AlertTriangle } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -37,6 +38,7 @@ export default function ReviewStep() {
     checkOut,
     nights,
     selectedRoom,
+    selectRoom,
     selectedExtras,
     guestInfo,
     paymentMethod,
@@ -60,10 +62,33 @@ export default function ReviewStep() {
 
   const grandTotal = roomTotal + extrasTotal;
 
+  const [roomUnavailable, setRoomUnavailable] = useState(false);
+
   const handlePay = async () => {
-    if (!paymentMethod) return;
+    if (!paymentMethod || !selectedRoom || !checkIn || !checkOut) return;
     setIsProcessing(true);
     setError(null);
+    setRoomUnavailable(false);
+
+    // Re-check availability before payment
+    try {
+      const ci = checkIn.toISOString().split("T")[0];
+      const co = checkOut.toISOString().split("T")[0];
+      const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`);
+      const available = await res.json();
+      if (Array.isArray(available)) {
+        const stillAvailable = available.some(
+          (r: { id: string }) => r.id === selectedRoom.id
+        );
+        if (!stillAvailable) {
+          setRoomUnavailable(true);
+          setIsProcessing(false);
+          return;
+        }
+      }
+    } catch {
+      // If check fails (offline), proceed anyway — booking API will catch conflicts
+    }
 
     try {
       saveReturningGuest(guestInfo);
@@ -257,6 +282,34 @@ export default function ReviewStep() {
             ))}
           </div>
         </div>
+
+        {roomUnavailable && (
+          <Card className="border-destructive/30 bg-destructive/5 mb-4">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} className="text-destructive shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold text-foreground text-sm">
+                    Room no longer available
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Sorry, {selectedRoom?.name} was booked by someone else while you were reviewing.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  selectRoom(null);
+                  goTo("rooms");
+                }}
+              >
+                Choose another room
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
         {error && (
           <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive mb-4">

@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useBookingStore } from "../store";
+import { Card, CardContent } from "@/components/ui/card";
+import { WifiOff, Wifi } from "lucide-react";
+
+export default function OfflineBanner() {
+  const { isOffline, pendingBooking, retryPendingBooking } = useBookingStore();
+  const setOffline = useBookingStore((s) => s.setOffline);
+  const [showReconnected, setShowReconnected] = useState(false);
+
+  useEffect(() => {
+    const goOffline = () => setOffline(true);
+    const goOnline = () => {
+      setOffline(false);
+      setShowReconnected(true);
+      setTimeout(() => setShowReconnected(false), 2000);
+      // Retry pending booking when back online
+      if (pendingBooking) {
+        retryPendingBooking();
+      }
+    };
+
+    if (!navigator.onLine) setOffline(true);
+
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
+    return () => {
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
+    };
+  }, [setOffline, pendingBooking, retryPendingBooking]);
+
+  if (!isOffline && !showReconnected) return null;
+
+  return (
+    <div className="px-4 pt-2">
+      <Card className={isOffline ? "border-destructive/30 bg-destructive/5" : "border-green-300 bg-green-50"}>
+        <CardContent className="flex items-center gap-3 p-3">
+          {isOffline ? (
+            <>
+              <WifiOff size={16} className="text-destructive shrink-0" />
+              <span className="text-sm font-medium text-destructive">
+                No internet connection
+              </span>
+              <span className="ml-auto h-2 w-2 rounded-full bg-destructive animate-pulse" />
+            </>
+          ) : (
+            <>
+              <Wifi size={16} className="text-green-700 shrink-0" />
+              <span className="text-sm font-medium text-green-700">
+                Back online{pendingBooking ? " — retrying booking..." : ""}
+              </span>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useBookingStore } from "./store";
 import ProgressBar from "./components/ProgressBar";
+import OfflineBanner from "./components/OfflineBanner";
 import DateStep from "./steps/DateStep";
 import RoomStep from "./steps/RoomStep";
 import ExtrasStep from "./steps/ExtrasStep";
@@ -80,6 +81,9 @@ export default function BookingWidget() {
             <X className="h-4 w-4" />
           </Button>
         </SheetHeader>
+
+        {/* Offline banner */}
+        <OfflineBanner />
 
         {/* Progress bar */}
         <ProgressBar />

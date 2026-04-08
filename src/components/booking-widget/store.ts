@@ -26,6 +26,16 @@ export interface GuestInfo {
   phone: string;
 }
 
+export interface PendingBooking {
+  room_id: string;
+  check_in: string;
+  check_out: string;
+  guest: GuestInfo;
+  extras: { id: string; name: string; price: number }[];
+  total: number;
+  payMethod: "apple-pay" | "google-pay" | "card" | null;
+}
+
 export interface BookingState {
   /* widget open/close */
   isOpen: boolean;
@@ -73,6 +83,16 @@ export interface BookingState {
   savedAt: number | null;
   save: () => void;
   restore: () => boolean;
+
+  /* session timeout */
+  lastActivity: number;
+  touchActivity: () => void;
+
+  /* offline / retry */
+  isOffline: boolean;
+  setOffline: (offline: boolean) => void;
+  pendingBooking: PendingBooking | null;
+  retryPendingBooking: () => void;
 }
 
 function calcNights(checkIn: Date | null, checkOut: Date | null): number {
@@ -118,19 +138,19 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   goTo: (step) => {
     const current = STEPS.indexOf(get().step);
     const target = STEPS.indexOf(step);
-    set({ step, direction: target > current ? "forward" : "back" });
+    set({ step, direction: target > current ? "forward" : "back", lastActivity: Date.now() });
   },
   next: () => {
     const idx = STEPS.indexOf(get().step);
     if (idx < STEPS.length - 1) {
-      set({ step: STEPS[idx + 1], direction: "forward" });
+      set({ step: STEPS[idx + 1], direction: "forward", lastActivity: Date.now() });
     }
   },
   back: () => {
     const idx = STEPS.indexOf(get().step);
     if (idx > 0) {
       const prevStep = STEPS[idx - 1];
-      set({ step: prevStep, direction: "back" });
+      set({ step: prevStep, direction: "back", lastActivity: Date.now() });
     }
   },
 
@@ -175,26 +195,35 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const s = get();
     if (!s.selectedRoom || !s.checkIn || !s.checkOut) return;
 
+    const bookingPayload: PendingBooking = {
+      room_id: s.selectedRoom.id,
+      check_in: s.checkIn.toISOString().split("T")[0],
+      check_out: s.checkOut.toISOString().split("T")[0],
+      guest: s.guestInfo,
+      extras: s.selectedExtras.map((id) => ({ id, name: id, price: 0 })),
+      total: s.selectedRoom.pricePerNight * s.nights,
+      payMethod: s.paymentMethod,
+    };
+
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          room_id: s.selectedRoom.id,
-          check_in: s.checkIn.toISOString().split("T")[0],
-          check_out: s.checkOut.toISOString().split("T")[0],
-          guest: s.guestInfo,
-          extras: s.selectedExtras.map((id) => ({ id, name: id, price: 0 })),
-          total:
-            s.selectedRoom.pricePerNight * s.nights,
-          payMethod: s.paymentMethod,
-        }),
+        body: JSON.stringify(bookingPayload),
       });
       const data = await res.json();
-      set({ bookingId: data.bookingRef, step: "confirmation" });
-    } catch {
-      // Fallback to client-side ID
-      set({ bookingId: generateBookingId(), step: "confirmation" });
+      set({ bookingId: data.bookingRef, step: "confirmation", pendingBooking: null });
+    } catch (err) {
+      // If network error, save pending booking for retry
+      if (
+        err instanceof TypeError &&
+        (err.message.includes("fetch") || err.message.includes("network") || err.message.includes("Failed"))
+      ) {
+        set({ pendingBooking: bookingPayload });
+        throw err;
+      }
+      // Fallback to client-side ID for other errors
+      set({ bookingId: generateBookingId(), step: "confirmation", pendingBooking: null });
     }
 
     if (typeof window !== "undefined") {
@@ -218,6 +247,31 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     });
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_KEY);
+    }
+  },
+
+  lastActivity: Date.now(),
+  touchActivity: () => set({ lastActivity: Date.now() }),
+
+  isOffline: false,
+  setOffline: (offline) => set({ isOffline: offline }),
+  pendingBooking: null,
+  retryPendingBooking: async () => {
+    const s = get();
+    if (!s.pendingBooking) return;
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s.pendingBooking),
+      });
+      const data = await res.json();
+      set({ bookingId: data.bookingRef, step: "confirmation", pendingBooking: null });
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Still offline, keep pending
     }
   },
 

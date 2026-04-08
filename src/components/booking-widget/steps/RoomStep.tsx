@@ -2,16 +2,32 @@
 
 import { useEffect, useState } from "react";
 import { useBookingStore } from "../store";
-import { ROOMS as FALLBACK_ROOMS, type Room } from "../data";
+import { type Room } from "../data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { CalendarSearch, Bell, ArrowLeft, Check } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function mapRoom(r: Record<string, unknown>): Room {
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    emoji: (r.emoji as string) || "🏠",
+    type: r.type as string,
+    pricePerNight: Number(r.price),
+    maxGuests: r.max_guests as number,
+    sizeSqm: r.size_sqm as number,
+    amenities: r.amenities as string[],
+    description: (r.description as string) || "",
+  };
 }
 
 function RoomCard({
@@ -50,15 +66,7 @@ function RoomCard({
           </div>
           {isSelected && (
             <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path
-                  d="M3 7l3 3 5-5"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <Check size={14} className="text-primary-foreground" />
             </div>
           )}
         </div>
@@ -99,38 +107,78 @@ function RoomCard({
   );
 }
 
+type AlternativeDate = {
+  checkIn: Date;
+  checkOut: Date;
+  roomCount: number;
+};
+
 export default function RoomStep() {
-  const { checkIn, checkOut, nights, selectedRoom, selectRoom, next } =
+  const { checkIn, checkOut, nights, selectedRoom, selectRoom, next, setCheckIn, setCheckOut, goTo } =
     useBookingStore();
-  const [rooms, setRooms] = useState<Room[]>(FALLBACK_ROOMS);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
+  const [alternatives, setAlternatives] = useState<AlternativeDate[]>([]);
+  const [loadingAlts, setLoadingAlts] = useState(false);
+  const [waitlisted, setWaitlisted] = useState(false);
 
   useEffect(() => {
     if (!checkIn || !checkOut) return;
+    setLoading(true);
+    setAlternatives([]);
+    setWaitlisted(false);
     const ci = checkIn.toISOString().split("T")[0];
     const co = checkOut.toISOString().split("T")[0];
     fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`)
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setRooms(
-            data.map((r: Record<string, unknown>) => ({
-              id: r.id as string,
-              name: r.name as string,
-              emoji: (r.emoji as string) || "🏠",
-              type: r.type as string,
-              pricePerNight: Number(r.price),
-              maxGuests: r.max_guests as number,
-              sizeSqm: r.size_sqm as number,
-              amenities: r.amenities as string[],
-              description: (r.description as string) || "",
-            }))
-          );
+        if (Array.isArray(data)) {
+          setRooms(data.map(mapRoom));
+          if (data.length === 0) {
+            findAlternatives();
+          }
         }
       })
-      .catch(() => {})
+      .catch(() => setRooms([]))
       .finally(() => setLoading(false));
   }, [checkIn, checkOut]);
+
+  async function findAlternatives() {
+    if (!checkIn || !checkOut) return;
+    setLoadingAlts(true);
+    const alts: AlternativeDate[] = [];
+    const stayLength = nights;
+
+    for (const offset of [-1, 1, -2, 2, -3, 3]) {
+      const altIn = new Date(checkIn);
+      altIn.setDate(altIn.getDate() + offset);
+      const altOut = new Date(altIn);
+      altOut.setDate(altOut.getDate() + stayLength);
+
+      if (altIn < new Date()) continue;
+
+      const ci = altIn.toISOString().split("T")[0];
+      const co = altOut.toISOString().split("T")[0];
+      try {
+        const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          alts.push({ checkIn: altIn, checkOut: altOut, roomCount: data.length });
+        }
+      } catch { /* skip */ }
+
+      if (alts.length >= 3) break;
+    }
+    setAlternatives(alts);
+    setLoadingAlts(false);
+  }
+
+  function selectAlternative(alt: AlternativeDate) {
+    setCheckIn(alt.checkIn);
+    setCheckOut(alt.checkOut);
+  }
+
+  const noRooms = !loading && rooms.length === 0;
 
   return (
     <div className="flex flex-col h-full">
@@ -139,7 +187,6 @@ export default function RoomStep() {
           Choose your room
         </h2>
 
-        {/* Date summary */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-5">
           <span>{formatDate(checkIn)}</span>
           <span>&rarr;</span>
@@ -150,35 +197,119 @@ export default function RoomStep() {
           </span>
         </div>
 
-        {loading && rooms === FALLBACK_ROOMS && (
-          <div className="text-center text-muted-foreground py-8 text-sm">Loading rooms...</div>
+        {loading && (
+          <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+            <Spinner className="h-4 w-4" />
+            Loading rooms...
+          </div>
         )}
 
-        <div className="space-y-3">
-          {rooms.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              nights={nights}
-              isSelected={selectedRoom?.id === room.id}
-              onSelect={() => selectRoom(room)}
-            />
-          ))}
-        </div>
+        {/* No rooms available */}
+        {noRooms && (
+          <div className="space-y-4">
+            <Card className="border-destructive/30 bg-destructive/5">
+              <CardContent className="p-5 text-center space-y-3">
+                <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
+                <div className="font-semibold text-foreground">
+                  No rooms available for these dates
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  All rooms are booked for {formatDate(checkIn)} &rarr; {formatDate(checkOut)}.
+                  Try different dates or join the waitlist.
+                </p>
+                <div className="flex gap-2 pt-1">
+                  <Button variant="outline" className="flex-1" onClick={() => goTo("dates")}>
+                    <ArrowLeft size={16} />
+                    Change dates
+                  </Button>
+                  <Button
+                    variant={waitlisted ? "secondary" : "default"}
+                    className="flex-1"
+                    disabled={waitlisted}
+                    onClick={() => setWaitlisted(true)}
+                  >
+                    <Bell size={16} />
+                    {waitlisted ? "On waitlist!" : "Join waitlist"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Alternative dates */}
+            {loadingAlts && (
+              <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-sm">
+                <Spinner className="h-4 w-4" />
+                Checking nearby dates...
+              </div>
+            )}
+
+            {alternatives.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Available nearby dates
+                </h3>
+                {alternatives.map((alt, i) => (
+                  <Card
+                    key={i}
+                    className="cursor-pointer border-2 border-border hover:border-primary/30 transition-all"
+                    onClick={() => selectAlternative(alt)}
+                  >
+                    <CardContent className="flex items-center justify-between p-3">
+                      <div>
+                        <div className="text-sm font-medium text-foreground">
+                          {formatDate(alt.checkIn)} &rarr; {formatDate(alt.checkOut)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {nights} night{nights !== 1 ? "s" : ""}
+                        </div>
+                      </div>
+                      <Badge variant="success">
+                        {alt.roomCount} room{alt.roomCount !== 1 ? "s" : ""} available
+                      </Badge>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {!loadingAlts && alternatives.length === 0 && !loading && (
+              <p className="text-sm text-muted-foreground text-center py-2">
+                No availability found in nearby dates. Try changing your dates.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Room list */}
+        {!noRooms && !loading && (
+          <div className="space-y-3">
+            {rooms.map((room) => (
+              <RoomCard
+                key={room.id}
+                room={room}
+                nights={nights}
+                isSelected={selectedRoom?.id === room.id}
+                onSelect={() => selectRoom(room)}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-border px-6 py-4 bg-card">
-        <Button
-          disabled={!selectedRoom}
-          onClick={next}
-          className="w-full rounded-xl py-3.5 h-auto"
-        >
-          {selectedRoom
-            ? `Continue with ${selectedRoom.name} \u00B7 \u20AC${selectedRoom.pricePerNight * nights}`
-            : "Select a room"}
-        </Button>
-      </div>
+      {!noRooms && (
+        <div className="border-t border-border px-6 py-4 bg-card">
+          <Button
+            disabled={!selectedRoom}
+            onClick={next}
+            className="w-full rounded-xl py-3.5 h-auto"
+          >
+            {selectedRoom
+              ? `Continue with ${selectedRoom.name} \u00B7 \u20AC${selectedRoom.pricePerNight * nights}`
+              : "Select a room"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
