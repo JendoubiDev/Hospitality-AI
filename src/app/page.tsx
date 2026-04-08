@@ -23,6 +23,9 @@ import {
   Shield,
 } from "lucide-react";
 
+const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
+const MAP_IMAGE = "https://images.unsplash.com/photo-1523531294919-4bcd7c65e216?w=800&q=80&auto=format&fit=crop";
+
 const ROOMS = [
   {
     name: "Olive Suite",
@@ -33,6 +36,7 @@ const ROOMS = [
     guests: 2,
     amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"],
     desc: "Sun-drenched suite with olive grove views and private balcony.",
+    image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600&q=80&auto=format&fit=crop",
   },
   {
     name: "Lavender Room",
@@ -43,6 +47,7 @@ const ROOMS = [
     guests: 2,
     amenities: ["Wi-Fi", "A/C", "Garden View"],
     desc: "Cozy twin room overlooking the lavender garden.",
+    image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600&q=80&auto=format&fit=crop",
   },
   {
     name: "Rosemary Loft",
@@ -53,6 +58,7 @@ const ROOMS = [
     guests: 4,
     amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"],
     desc: "Spacious loft with kitchenette, perfect for families.",
+    image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600&q=80&auto=format&fit=crop",
   },
 ];
 
@@ -141,10 +147,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Property image placeholder */}
+      {/* Property image */}
       <section className="mx-auto max-w-5xl px-6 -mt-4">
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary/10 via-accent/5 to-muted h-48 lg:h-72 flex items-center justify-center">
-          <p className="text-muted-foreground text-sm">Property photos coming soon</p>
+        <div className="rounded-2xl overflow-hidden h-48 lg:h-80">
+          <img
+            src={HERO_IMAGE}
+            alt="Casa Galati — Boutique Rooms in Tuscany"
+            className="w-full h-full object-cover"
+          />
         </div>
       </section>
 
@@ -176,9 +186,13 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {ROOMS.map((room) => (
             <Card key={room.name} className="overflow-hidden hover:shadow-lg transition-shadow">
-              {/* Image placeholder */}
-              <div className="h-40 bg-gradient-to-br from-primary/10 to-muted flex items-center justify-center">
-                <span className="text-5xl">{room.emoji}</span>
+              {/* Room image */}
+              <div className="h-40 overflow-hidden">
+                <img
+                  src={room.image}
+                  alt={room.name}
+                  className="w-full h-full object-cover transition-transform hover:scale-105"
+                />
               </div>
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-start justify-between">
@@ -255,13 +269,20 @@ export default function Home() {
       {/* Location & Contact */}
       <section className="mx-auto max-w-5xl px-6 py-12 lg:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Map placeholder */}
+          {/* Location image */}
           <Card className="overflow-hidden">
-            <div className="h-64 bg-gradient-to-br from-muted to-accent/10 flex items-center justify-center">
-              <div className="text-center space-y-2">
-                <MapPin size={32} className="mx-auto text-primary" />
-                <p className="font-semibold text-foreground">Via delle Rose 15</p>
-                <p className="text-sm text-muted-foreground">Toscana, Italy</p>
+            <div className="h-64 relative">
+              <img
+                src={MAP_IMAGE}
+                alt="Tuscany landscape"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                <div className="text-center space-y-2">
+                  <MapPin size={32} className="mx-auto text-white" />
+                  <p className="font-semibold text-white">Via delle Rose 15</p>
+                  <p className="text-sm text-white/80">Toscana, Italy</p>
+                </div>
               </div>
             </div>
           </Card>
