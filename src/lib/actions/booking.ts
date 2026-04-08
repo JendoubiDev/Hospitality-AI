@@ -42,22 +42,25 @@ export async function submitBooking(data: {
     (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
   );
 
-  sendBookingConfirmation({
-    guestName: data.guest.name,
-    guestEmail: data.guest.email,
-    bookingRef: booking.booking_ref,
-    roomName: room?.name || "Room",
-    roomEmoji: room?.emoji || "🏠",
-    checkIn: data.check_in,
-    checkOut: data.check_out,
-    nights,
-    total: data.total,
-    extras: data.extras,
-    propertyName: "Casa Serena",
-    propertyAddress: "Via delle Rose 15, Toscana, Italy",
-  }).catch((err) => {
-    console.error("Failed to send confirmation email:", err);
-  });
+  // Send confirmation email (awaited to ensure delivery)
+  try {
+    await sendBookingConfirmation({
+      guestName: data.guest.name,
+      guestEmail: data.guest.email,
+      bookingRef: booking.booking_ref,
+      roomName: room?.name || "Room",
+      roomEmoji: room?.emoji || "🏠",
+      checkIn: data.check_in,
+      checkOut: data.check_out,
+      nights,
+      total: data.total,
+      extras: data.extras,
+      propertyName: "Casa Serena",
+      propertyAddress: "Via delle Rose 15, Toscana, Italy",
+    });
+  } catch {
+    // Email failure should not block booking
+  }
 
   return { bookingRef: booking.booking_ref, bookingId: booking.id };
 }
