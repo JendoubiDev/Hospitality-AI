@@ -308,7 +308,7 @@ export default function Home() {
                   <Mail size={18} className="text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">hello@casaserena.com</p>
+                  <p className="text-sm font-medium text-foreground">hello@casagalati.com</p>
                   <p className="text-xs text-muted-foreground">We reply within 2 hours</p>
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default function Home() {
                   <Globe size={18} className="text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">@casaserenaTuscany</p>
+                  <p className="text-sm font-medium text-foreground">@casagalatiTuscany</p>
                   <p className="text-xs text-muted-foreground">Follow us for updates</p>
                 </div>
               </div>
