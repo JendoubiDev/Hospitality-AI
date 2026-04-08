@@ -128,18 +128,21 @@ Your goal: Guide the user through setting up their property so they can start re
     }),
 
     setupComplete: tool({
-      description: "Mark the onboarding as complete and generate the booking link",
+      description: "Mark the onboarding as complete and generate the embed codes for the booking widget",
       inputSchema: z.object({
+        propertyId: z.string().describe("The property ID returned from createProperty"),
         propertyName: z.string(),
         roomCount: z.number(),
         extrasCount: z.number(),
       }),
-      execute: async ({ propertyName, roomCount, extrasCount }) => {
+      execute: async ({ propertyId, propertyName, roomCount, extrasCount }) => {
         return {
           success: true,
-          bookingLink: `https://booking-system-design-forward.vercel.app`,
+          propertyId,
+          propertyName,
           dashboardLink: `https://booking-system-design-forward.vercel.app/manager/login`,
           summary: `${propertyName} is now live with ${roomCount} room${roomCount !== 1 ? "s" : ""} and ${extrasCount} extra${extrasCount !== 1 ? "s" : ""}!`,
+          instructions: "The embed codes (direct link, iframe, and script) are shown below. The user can copy any of them to add the booking widget to their website.",
         };
       },
     }),
