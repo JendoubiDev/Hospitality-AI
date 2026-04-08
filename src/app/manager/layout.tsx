@@ -1,4 +1,5 @@
 import BottomTabBar from "@/components/manager/BottomTabBar";
+import { SignOutButton } from "./sign-out-button";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,9 +10,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
             <h1 className="text-lg font-bold text-foreground">Dashboard</h1>
             <p className="text-xs text-muted-foreground">Casa Serena</p>
           </div>
-          <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
-            CS
-          </div>
+          <SignOutButton />
         </div>
       </header>
       <main className="mx-auto max-w-lg pb-20">{children}</main>

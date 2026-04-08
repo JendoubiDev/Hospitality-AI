@@ -1,9 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import BookingCard from "@/components/manager/BookingCard";
-import { MOCK_BOOKINGS } from "@/lib/mock-data";
 import type { BookingStatus } from "@/lib/supabase/types";
+
+type BookingRow = {
+  id: string;
+  booking_ref: string;
+  room_id: string;
+  check_in: string;
+  check_out: string;
+  status: BookingStatus;
+  total: number;
+  channel: string;
+  rooms: { name: string; emoji: string; type: string } | null;
+  guests: { name: string; email: string; phone: string } | null;
+};
 
 const filters: { label: string; value: BookingStatus | "all" }[] = [
   { label: "All", value: "all" },
@@ -16,7 +28,19 @@ const filters: { label: string; value: BookingStatus | "all" }[] = [
 
 export default function BookingsPage() {
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
-  const bookings = filter === "all" ? MOCK_BOOKINGS : MOCK_BOOKINGS.filter((b) => b.status === filter);
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/bookings-list")
+      .then((r) => r.json())
+      .then((data) => setBookings(Array.isArray(data) ? data : []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered =
+    filter === "all" ? bookings : bookings.filter((b) => b.status === filter);
 
   return (
     <div className="p-4 space-y-4">
@@ -38,28 +62,34 @@ export default function BookingsPage() {
         ))}
       </div>
 
-      <div className="space-y-3">
-        {bookings.length === 0 ? (
-          <div className="text-center text-muted-foreground py-12 text-sm">
-            No bookings found
-          </div>
-        ) : (
-          bookings.map((b) => (
-            <BookingCard
-              key={b.id}
-              id={b.id}
-              bookingRef={b.booking_ref}
-              guestName={b.guest_name}
-              roomName={b.room_name}
-              roomEmoji={b.room_emoji}
-              checkIn={b.check_in}
-              checkOut={b.check_out}
-              status={b.status}
-              total={b.total}
-            />
-          ))
-        )}
-      </div>
+      {loading ? (
+        <div className="text-center text-muted-foreground py-12 text-sm">
+          Loading...
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.length === 0 ? (
+            <div className="text-center text-muted-foreground py-12 text-sm">
+              No bookings found
+            </div>
+          ) : (
+            filtered.map((b) => (
+              <BookingCard
+                key={b.id}
+                id={b.id}
+                bookingRef={b.booking_ref}
+                guestName={b.guests?.name || "Guest"}
+                roomName={b.rooms?.name || "Room"}
+                roomEmoji={b.rooms?.emoji || "🏠"}
+                checkIn={b.check_in}
+                checkOut={b.check_out}
+                status={b.status}
+                total={Number(b.total)}
+              />
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }

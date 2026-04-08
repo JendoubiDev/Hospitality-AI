@@ -1,0 +1,61 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+export async function createRoom(formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("rooms").insert({
+    property_id: "00000000-0000-0000-0000-000000000001",
+    name: formData.get("name") as string,
+    type: formData.get("type") as string,
+    price: Number(formData.get("price")),
+    max_guests: Number(formData.get("max_guests")),
+    size_sqm: Number(formData.get("size_sqm")) || null,
+    amenities: (formData.get("amenities") as string)
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean),
+    description: (formData.get("description") as string) || null,
+    emoji: (formData.get("emoji") as string) || "🏠",
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/manager");
+  redirect("/manager/rooms");
+}
+
+export async function updateRoom(id: string, formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("rooms")
+    .update({
+      name: formData.get("name") as string,
+      type: formData.get("type") as string,
+      price: Number(formData.get("price")),
+      max_guests: Number(formData.get("max_guests")),
+      size_sqm: Number(formData.get("size_sqm")) || null,
+      amenities: (formData.get("amenities") as string)
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean),
+      description: (formData.get("description") as string) || null,
+      emoji: (formData.get("emoji") as string) || "🏠",
+    })
+    .eq("id", id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/manager");
+  redirect("/manager/rooms");
+}
+
+export async function toggleRoomActive(id: string, active: boolean) {
+  const supabase = await createClient();
+  await supabase.from("rooms").update({ active }).eq("id", id);
+  revalidatePath("/manager");
+}
