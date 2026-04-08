@@ -153,7 +153,7 @@ export default function ConfirmationStep() {
           <Button
             variant="outline"
             onClick={() => {
-              const title = `Stay at Casa Serena - ${selectedRoom?.name}`;
+              const title = `Stay at Casa Galati - ${selectedRoom?.name}`;
               const start = checkIn?.toISOString().replace(/[-:]/g, "").split(".")[0] ?? "";
               const end = checkOut?.toISOString().replace(/[-:]/g, "").split(".")[0] ?? "";
               const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${start}/${end}`;

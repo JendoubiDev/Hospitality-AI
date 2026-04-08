@@ -12,7 +12,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
           <div className="mx-auto flex max-w-lg lg:max-w-full items-center justify-between px-4 lg:px-8 py-4">
             {/* Mobile: property name */}
             <div className="lg:hidden">
-              <h1 className="text-lg font-bold text-foreground">Casa Serena</h1>
+              <h1 className="text-lg font-bold text-foreground">Casa Galati</h1>
               <p className="text-xs text-muted-foreground">Boutique Rooms</p>
             </div>
             {/* Desktop: greeting */}

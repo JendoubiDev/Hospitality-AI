@@ -83,7 +83,7 @@ export default function Home() {
           {/* Nav */}
           <nav className="flex items-center justify-between mb-16">
             <div>
-              <h1 className="text-xl font-bold text-foreground tracking-tight">Casa Serena</h1>
+              <h1 className="text-xl font-bold text-foreground tracking-tight">Casa Galati</h1>
               <p className="text-xs text-muted-foreground">Boutique Rooms · Toscana</p>
             </div>
             <Button onClick={open} size="sm">
@@ -314,11 +314,11 @@ export default function Home() {
         <div className="mx-auto max-w-5xl px-6 py-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <p className="font-bold text-foreground">Casa Serena</p>
+              <p className="font-bold text-foreground">Casa Galati</p>
               <p className="text-xs text-muted-foreground">Boutique Rooms · Toscana, Italy</p>
             </div>
             <p className="text-xs text-muted-foreground">
-              © 2026 Casa Serena. All rights reserved.
+              © 2026 Casa Galati. All rights reserved.
             </p>
           </div>
         </div>

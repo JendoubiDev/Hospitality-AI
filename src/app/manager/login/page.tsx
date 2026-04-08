@@ -32,7 +32,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
             CS
           </div>
-          <CardTitle className="text-2xl">Casa Serena</CardTitle>
+          <CardTitle className="text-2xl">Casa Galati</CardTitle>
           <CardDescription>Sign in to your dashboard</CardDescription>
         </CardHeader>
 
@@ -44,7 +44,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 name="email"
-                placeholder="manager@casaserena.com"
+                placeholder="manager@casagalati.com"
                 required
               />
             </div>

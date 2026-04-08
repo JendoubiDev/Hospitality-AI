@@ -55,7 +55,7 @@ export async function submitBooking(data: {
       nights,
       total: data.total,
       extras: data.extras,
-      propertyName: "Casa Serena",
+      propertyName: "Casa Galati",
       propertyAddress: "Via delle Rose 15, Toscana, Italy",
     });
   } catch {

@@ -23,7 +23,7 @@ export default function Sidebar() {
     <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-card">
       {/* Property branding */}
       <div className="flex h-20 flex-col justify-center px-6">
-        <span className="text-lg font-bold text-foreground tracking-tight">Casa Serena</span>
+        <span className="text-lg font-bold text-foreground tracking-tight">Casa Galati</span>
         <span className="text-xs text-muted-foreground">Boutique Rooms · Toscana</span>
       </div>
 
