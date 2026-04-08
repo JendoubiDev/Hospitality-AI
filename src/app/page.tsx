@@ -2,50 +2,337 @@
 
 import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  MapPin,
+  Star,
+  Wifi,
+  Wind,
+  UtensilsCrossed,
+  Car,
+  TreePine,
+  Phone,
+  Mail,
+  Globe,
+  ChevronDown,
+  CalendarCheck,
+  Clock,
+  Shield,
+} from "lucide-react";
+
+const ROOMS = [
+  {
+    name: "Olive Suite",
+    emoji: "🫒",
+    type: "Double",
+    price: 89,
+    size: "28m²",
+    guests: 2,
+    amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"],
+    desc: "Sun-drenched suite with olive grove views and private balcony.",
+  },
+  {
+    name: "Lavender Room",
+    emoji: "💜",
+    type: "Twin",
+    price: 72,
+    size: "22m²",
+    guests: 2,
+    amenities: ["Wi-Fi", "A/C", "Garden View"],
+    desc: "Cozy twin room overlooking the lavender garden.",
+  },
+  {
+    name: "Rosemary Loft",
+    emoji: "🌿",
+    type: "Family",
+    price: 115,
+    size: "38m²",
+    guests: 4,
+    amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"],
+    desc: "Spacious loft with kitchenette, perfect for families.",
+  },
+];
+
+const REVIEWS = [
+  { name: "Maria R.", country: "Italy", rating: 5, text: "Absolutely magical stay! The olive grove views from our balcony were breathtaking. Can't wait to come back.", date: "March 2026" },
+  { name: "Hans W.", country: "Germany", rating: 5, text: "Perfect location, spotless rooms, and the breakfast was incredible. Best B&B in Tuscany.", date: "February 2026" },
+  { name: "Sophie M.", country: "France", rating: 5, text: "Travelled with kids and the Rosemary Loft was perfect. Kitchenette was a lifesaver. Highly recommend!", date: "January 2026" },
+];
+
+const FEATURES = [
+  { icon: Wifi, label: "Free Wi-Fi" },
+  { icon: Wind, label: "Air Conditioning" },
+  { icon: UtensilsCrossed, label: "Breakfast Available" },
+  { icon: Car, label: "Free Parking" },
+  { icon: TreePine, label: "Garden" },
+  { icon: Shield, label: "Self Check-in" },
+];
 
 export default function Home() {
   const open = useBookingStore((s) => s.open);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
-      <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold tracking-tight text-foreground">
-          Booking System
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-md">
-          A simpler, faster way to manage your rooms and delight your guests.
-        </p>
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-accent/10" />
+        <div className="relative mx-auto max-w-5xl px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
+          {/* Nav */}
+          <nav className="flex items-center justify-between mb-16">
+            <div>
+              <h1 className="text-xl font-bold text-foreground tracking-tight">Casa Serena</h1>
+              <p className="text-xs text-muted-foreground">Boutique Rooms · Toscana</p>
+            </div>
+            <Button onClick={open} size="sm">
+              Book Now
+            </Button>
+          </nav>
 
-      <div className="flex gap-4">
-        <button
-          onClick={open}
-          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
-        >
-          Book a Room
-        </button>
-        <button className="rounded-xl border border-border bg-secondary px-6 py-3 text-sm font-semibold text-secondary-foreground hover:bg-muted transition-colors">
-          Manager Login
-        </button>
-      </div>
+          {/* Hero content */}
+          <div className="text-center max-w-2xl mx-auto space-y-6">
+            <Badge variant="secondary" className="text-xs">
+              <Star size={12} className="mr-1 text-yellow-500" /> 4.9 rating · 47 reviews
+            </Badge>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl w-full">
-        {[
-          { title: "3-Tap Booking", desc: "Guests book in under 90 seconds" },
-          { title: "Smart Access", desc: "Digital wallet key for room entry" },
-          { title: "AI-Powered", desc: "Auto-translate, smart replies, concierge" },
-        ].map((feature) => (
-          <div
-            key={feature.title}
-            className="rounded-2xl border border-border bg-card p-5 space-y-2"
-          >
-            <h3 className="font-semibold text-card-foreground">{feature.title}</h3>
-            <p className="text-sm text-muted-foreground">{feature.desc}</p>
+            <h2 className="text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+              Your peaceful escape in the heart of Tuscany
+            </h2>
+
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              A charming boutique guesthouse nestled in the Tuscan hills, offering
+              personalized hospitality and stunning olive grove views. Book in 90 seconds.
+            </p>
+
+            <div className="flex items-center justify-center gap-3 text-sm text-muted-foreground">
+              <MapPin size={16} className="text-primary" />
+              Via delle Rose 15, Toscana, Italy
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+              <Button onClick={open} size="lg" className="w-full sm:w-auto px-8">
+                <CalendarCheck size={18} />
+                Check Availability
+              </Button>
+              <Button variant="outline" size="lg" className="w-full sm:w-auto px-8" onClick={() => document.getElementById("rooms")?.scrollIntoView({ behavior: "smooth" })}>
+                View Rooms
+                <ChevronDown size={18} />
+              </Button>
+            </div>
+
+            {/* Trust signals */}
+            <div className="flex items-center justify-center gap-6 pt-6 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5">
+                <Clock size={14} />
+                <span>Book in 90 sec</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Shield size={14} />
+                <span>No account needed</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <CalendarCheck size={14} />
+                <span>Instant confirmation</span>
+              </div>
+            </div>
           </div>
-        ))}
+        </div>
+      </section>
+
+      {/* Property image placeholder */}
+      <section className="mx-auto max-w-5xl px-6 -mt-4">
+        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary/10 via-accent/5 to-muted h-48 lg:h-72 flex items-center justify-center">
+          <p className="text-muted-foreground text-sm">Property photos coming soon</p>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="mx-auto max-w-5xl px-6 py-12 lg:py-16">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-4">
+          {FEATURES.map((f) => (
+            <div key={f.label} className="flex flex-col items-center gap-2 text-center">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <f.icon size={18} className="text-primary" />
+              </div>
+              <span className="text-xs font-medium text-muted-foreground">{f.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-6">
+        <Separator />
+      </div>
+
+      {/* Rooms */}
+      <section id="rooms" className="mx-auto max-w-5xl px-6 py-12 lg:py-16 scroll-mt-8">
+        <div className="text-center mb-10">
+          <h3 className="text-2xl lg:text-3xl font-bold text-foreground tracking-tight">Our Rooms</h3>
+          <p className="text-muted-foreground mt-2">From €72/night · All rooms include breakfast option</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {ROOMS.map((room) => (
+            <Card key={room.name} className="overflow-hidden hover:shadow-lg transition-shadow">
+              {/* Image placeholder */}
+              <div className="h-40 bg-gradient-to-br from-primary/10 to-muted flex items-center justify-center">
+                <span className="text-5xl">{room.emoji}</span>
+              </div>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-bold text-foreground">{room.name}</h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="secondary">{room.type}</Badge>
+                      <span className="text-xs text-muted-foreground">{room.size} · Max {room.guests}</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xl font-bold text-foreground">€{room.price}</span>
+                    <span className="text-xs text-muted-foreground block">/night</span>
+                  </div>
+                </div>
+
+                <p className="text-sm text-muted-foreground">{room.desc}</p>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {room.amenities.map((a) => (
+                    <Badge key={a} variant="secondary" className="text-[11px]">{a}</Badge>
+                  ))}
+                </div>
+
+                <Button onClick={open} className="w-full mt-2">
+                  Book this room
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-6">
+        <Separator />
+      </div>
+
+      {/* Reviews */}
+      <section className="mx-auto max-w-5xl px-6 py-12 lg:py-16">
+        <div className="text-center mb-10">
+          <h3 className="text-2xl lg:text-3xl font-bold text-foreground tracking-tight">What guests say</h3>
+          <div className="flex items-center justify-center gap-1 mt-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star key={i} size={18} className="text-yellow-500 fill-yellow-500" />
+            ))}
+            <span className="text-sm text-muted-foreground ml-2">4.9 average · 47 reviews</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {REVIEWS.map((r) => (
+            <Card key={r.name}>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} size={14} className={i <= r.rating ? "text-yellow-500 fill-yellow-500" : "text-border"} />
+                  ))}
+                </div>
+                <p className="text-sm text-foreground leading-relaxed">&ldquo;{r.text}&rdquo;</p>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="font-medium">{r.name} · {r.country}</span>
+                  <span>{r.date}</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-6">
+        <Separator />
+      </div>
+
+      {/* Location & Contact */}
+      <section className="mx-auto max-w-5xl px-6 py-12 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Map placeholder */}
+          <Card className="overflow-hidden">
+            <div className="h-64 bg-gradient-to-br from-muted to-accent/10 flex items-center justify-center">
+              <div className="text-center space-y-2">
+                <MapPin size={32} className="mx-auto text-primary" />
+                <p className="font-semibold text-foreground">Via delle Rose 15</p>
+                <p className="text-sm text-muted-foreground">Toscana, Italy</p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Contact */}
+          <div className="space-y-6">
+            <h3 className="text-2xl font-bold text-foreground tracking-tight">Get in touch</h3>
+            <p className="text-muted-foreground">
+              Have questions? We&apos;re happy to help. Reach out via phone, email, or WhatsApp.
+            </p>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Phone size={18} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">+39 0577 123 456</p>
+                  <p className="text-xs text-muted-foreground">Mon-Sun, 8am-8pm</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Mail size={18} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">hello@casaserena.com</p>
+                  <p className="text-xs text-muted-foreground">We reply within 2 hours</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Globe size={18} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">@casaserenaTuscany</p>
+                  <p className="text-xs text-muted-foreground">Follow us for updates</p>
+                </div>
+              </div>
+            </div>
+            <Button onClick={open} size="lg" className="w-full lg:w-auto px-8">
+              <CalendarCheck size={18} />
+              Book Your Stay
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border bg-card">
+        <div className="mx-auto max-w-5xl px-6 py-8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <p className="font-bold text-foreground">Casa Serena</p>
+              <p className="text-xs text-muted-foreground">Boutique Rooms · Toscana, Italy</p>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              © 2026 Casa Serena. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Floating CTA - mobile */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-background/95 backdrop-blur border-t border-border lg:hidden">
+        <Button onClick={open} className="w-full" size="lg">
+          <CalendarCheck size={18} />
+          Check Availability — from €72/night
+        </Button>
       </div>
 
       <BookingWidget />
-    </main>
+    </div>
   );
 }
