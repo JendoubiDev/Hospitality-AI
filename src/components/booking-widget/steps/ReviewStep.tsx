@@ -38,6 +38,7 @@ export default function ReviewStep() {
     checkOut,
     nights,
     selectedRoom,
+    selectedRooms,
     selectRoom,
     selectedExtras,
     guestInfo,
@@ -50,7 +51,7 @@ export default function ReviewStep() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
+  const roomTotal = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
 
   const selectedExtrasData = EXTRAS.filter((e) =>
     selectedExtras.includes(e.id)
@@ -65,7 +66,7 @@ export default function ReviewStep() {
   const [roomUnavailable, setRoomUnavailable] = useState(false);
 
   const handlePay = async () => {
-    if (!paymentMethod || !selectedRoom || !checkIn || !checkOut) return;
+    if (!paymentMethod || selectedRooms.length === 0 || !checkIn || !checkOut) return;
     setIsProcessing(true);
     setError(null);
     setRoomUnavailable(false);
@@ -77,17 +78,16 @@ export default function ReviewStep() {
       const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`);
       const available = await res.json();
       if (Array.isArray(available)) {
-        const stillAvailable = available.some(
-          (r: { id: string }) => r.id === selectedRoom.id
-        );
-        if (!stillAvailable) {
+        const availableIds = new Set(available.map((r: { id: string }) => r.id));
+        const allAvailable = selectedRooms.every((r) => availableIds.has(r.id));
+        if (!allAvailable) {
           setRoomUnavailable(true);
           setIsProcessing(false);
           return;
         }
       }
     } catch {
-      // If check fails (offline), proceed anyway — booking API will catch conflicts
+      // If check fails (offline), proceed anyway
     }
 
     try {
@@ -136,7 +136,7 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
-        {/* Room */}
+        {/* Room(s) */}
         <Card
           className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => goTo("rooms")}
@@ -144,26 +144,28 @@ export default function ReviewStep() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Room
+                {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
               </span>
               <Badge variant="outline" className="text-xs text-primary border-0 px-0">
                 Edit
               </Badge>
             </div>
-            {selectedRoom && (
-              <div className="flex items-center gap-2">
-                <span className="text-xl">{selectedRoom.emoji}</span>
-                <div>
-                  <div className="text-sm font-semibold text-foreground">
-                    {selectedRoom.name}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    &euro;{selectedRoom.pricePerNight}/night &times; {nights} ={" "}
-                    &euro;{roomTotal}
+            <div className="space-y-2">
+              {selectedRooms.map((room) => (
+                <div key={room.id} className="flex items-center gap-2">
+                  <span className="text-xl">{room.emoji}</span>
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">
+                      {room.name}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      &euro;{room.pricePerNight}/night &times; {nights} ={" "}
+                      &euro;{room.pricePerNight * nights}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
           </CardContent>
         </Card>
 

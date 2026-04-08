@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { CalendarSearch, Bell, ArrowLeft, Check } from "lucide-react";
+import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -34,12 +34,14 @@ function RoomCard({
   room,
   nights,
   isSelected,
-  onSelect,
+  onToggle,
+  multiMode,
 }: {
   room: Room;
   nights: number;
   isSelected: boolean;
-  onSelect: () => void;
+  onToggle: () => void;
+  multiMode: boolean;
 }) {
   const total = room.pricePerNight * nights;
 
@@ -51,7 +53,7 @@ function RoomCard({
           ? "border-primary bg-primary/5"
           : "border-border hover:border-primary/30"
       )}
-      onClick={onSelect}
+      onClick={onToggle}
     >
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-2">
@@ -64,11 +66,12 @@ function RoomCard({
               </Badge>
             </div>
           </div>
-          {isSelected && (
-            <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
-              <Check size={14} className="text-primary-foreground" />
-            </div>
-          )}
+          <div className={cn(
+            "w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors",
+            isSelected ? "bg-primary" : multiMode ? "border-2 border-border" : "opacity-0"
+          )}>
+            {isSelected && <Check size={14} className="text-primary-foreground" />}
+          </div>
         </div>
 
         <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
@@ -114,13 +117,18 @@ type AlternativeDate = {
 };
 
 export default function RoomStep() {
-  const { checkIn, checkOut, nights, selectedRoom, selectRoom, next, setCheckIn, setCheckOut, goTo } =
-    useBookingStore();
+  const {
+    checkIn, checkOut, nights,
+    selectedRoom, selectedRooms, selectRoom, toggleRoom,
+    next, setCheckIn, setCheckOut, goTo,
+  } = useBookingStore();
+
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [alternatives, setAlternatives] = useState<AlternativeDate[]>([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
   const [waitlisted, setWaitlisted] = useState(false);
+  const [multiMode, setMultiMode] = useState(false);
 
   useEffect(() => {
     if (!checkIn || !checkOut) return;
@@ -134,165 +142,180 @@ export default function RoomStep() {
       .then((data) => {
         if (Array.isArray(data)) {
           setRooms(data.map(mapRoom));
-          if (data.length === 0) {
-            findAlternatives();
-          }
+          if (data.length === 0) findAlternatives();
         }
       })
       .catch(() => setRooms([]))
       .finally(() => setLoading(false));
   }, [checkIn, checkOut]);
 
+  // Sync multiMode with selectedRooms
+  useEffect(() => {
+    if (selectedRooms.length > 1) setMultiMode(true);
+  }, [selectedRooms]);
+
   async function findAlternatives() {
     if (!checkIn || !checkOut) return;
     setLoadingAlts(true);
     const alts: AlternativeDate[] = [];
-    const stayLength = nights;
-
     for (const offset of [-1, 1, -2, 2, -3, 3]) {
       const altIn = new Date(checkIn);
       altIn.setDate(altIn.getDate() + offset);
       const altOut = new Date(altIn);
-      altOut.setDate(altOut.getDate() + stayLength);
-
+      altOut.setDate(altOut.getDate() + nights);
       if (altIn < new Date()) continue;
-
-      const ci = altIn.toISOString().split("T")[0];
-      const co = altOut.toISOString().split("T")[0];
       try {
-        const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`);
+        const res = await fetch(`/api/rooms?checkIn=${altIn.toISOString().split("T")[0]}&checkOut=${altOut.toISOString().split("T")[0]}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           alts.push({ checkIn: altIn, checkOut: altOut, roomCount: data.length });
         }
       } catch { /* skip */ }
-
       if (alts.length >= 3) break;
     }
     setAlternatives(alts);
     setLoadingAlts(false);
   }
 
-  function selectAlternative(alt: AlternativeDate) {
-    setCheckIn(alt.checkIn);
-    setCheckOut(alt.checkOut);
+  function handleRoomClick(room: Room) {
+    if (multiMode) {
+      toggleRoom(room);
+    } else {
+      selectRoom(selectedRoom?.id === room.id ? null : room);
+    }
   }
 
+  const totalPrice = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
   const noRooms = !loading && rooms.length === 0;
 
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-1">
-          Choose your room
+          Choose your room{multiMode ? "s" : ""}
         </h2>
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-5">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
           <span>{formatDate(checkIn)}</span>
           <span>&rarr;</span>
           <span>{formatDate(checkOut)}</span>
           <span>&middot;</span>
-          <span>
-            {nights} night{nights !== 1 ? "s" : ""}
-          </span>
+          <span>{nights} night{nights !== 1 ? "s" : ""}</span>
         </div>
 
         {loading && (
           <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
-            <Spinner className="h-4 w-4" />
-            Loading rooms...
+            <Spinner className="h-4 w-4" /> Loading rooms...
           </div>
         )}
 
-        {/* No rooms available */}
+        {/* No rooms */}
         {noRooms && (
           <div className="space-y-4">
             <Card className="border-destructive/30 bg-destructive/5">
               <CardContent className="p-5 text-center space-y-3">
                 <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
-                <div className="font-semibold text-foreground">
-                  No rooms available for these dates
-                </div>
+                <div className="font-semibold text-foreground">No rooms available for these dates</div>
                 <p className="text-sm text-muted-foreground">
                   All rooms are booked for {formatDate(checkIn)} &rarr; {formatDate(checkOut)}.
-                  Try different dates or join the waitlist.
                 </p>
                 <div className="flex gap-2 pt-1">
                   <Button variant="outline" className="flex-1" onClick={() => goTo("dates")}>
-                    <ArrowLeft size={16} />
-                    Change dates
+                    <ArrowLeft size={16} /> Change dates
                   </Button>
-                  <Button
-                    variant={waitlisted ? "secondary" : "default"}
-                    className="flex-1"
-                    disabled={waitlisted}
-                    onClick={() => setWaitlisted(true)}
-                  >
-                    <Bell size={16} />
-                    {waitlisted ? "On waitlist!" : "Join waitlist"}
+                  <Button variant={waitlisted ? "secondary" : "default"} className="flex-1" disabled={waitlisted} onClick={() => setWaitlisted(true)}>
+                    <Bell size={16} /> {waitlisted ? "On waitlist!" : "Join waitlist"}
                   </Button>
                 </div>
               </CardContent>
             </Card>
-
-            {/* Alternative dates */}
             {loadingAlts && (
               <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-sm">
-                <Spinner className="h-4 w-4" />
-                Checking nearby dates...
+                <Spinner className="h-4 w-4" /> Checking nearby dates...
               </div>
             )}
-
             {alternatives.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Available nearby dates
-                </h3>
+                <h3 className="text-sm font-semibold text-foreground">Available nearby dates</h3>
                 {alternatives.map((alt, i) => (
-                  <Card
-                    key={i}
-                    className="cursor-pointer border-2 border-border hover:border-primary/30 transition-all"
-                    onClick={() => selectAlternative(alt)}
-                  >
+                  <Card key={i} className="cursor-pointer border-2 border-border hover:border-primary/30 transition-all" onClick={() => { setCheckIn(alt.checkIn); setCheckOut(alt.checkOut); }}>
                     <CardContent className="flex items-center justify-between p-3">
                       <div>
-                        <div className="text-sm font-medium text-foreground">
-                          {formatDate(alt.checkIn)} &rarr; {formatDate(alt.checkOut)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {nights} night{nights !== 1 ? "s" : ""}
-                        </div>
+                        <div className="text-sm font-medium text-foreground">{formatDate(alt.checkIn)} &rarr; {formatDate(alt.checkOut)}</div>
+                        <div className="text-xs text-muted-foreground">{nights} night{nights !== 1 ? "s" : ""}</div>
                       </div>
-                      <Badge variant="success">
-                        {alt.roomCount} room{alt.roomCount !== 1 ? "s" : ""} available
-                      </Badge>
+                      <Badge variant="success">{alt.roomCount} room{alt.roomCount !== 1 ? "s" : ""}</Badge>
                     </CardContent>
                   </Card>
                 ))}
               </div>
             )}
-
             {!loadingAlts && alternatives.length === 0 && !loading && (
-              <p className="text-sm text-muted-foreground text-center py-2">
-                No availability found in nearby dates. Try changing your dates.
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-2">No availability found nearby. Try changing your dates.</p>
             )}
           </div>
         )}
 
         {/* Room list */}
         {!noRooms && !loading && (
-          <div className="space-y-3">
-            {rooms.map((room) => (
-              <RoomCard
-                key={room.id}
-                room={room}
-                nights={nights}
-                isSelected={selectedRoom?.id === room.id}
-                onSelect={() => selectRoom(room)}
-              />
-            ))}
-          </div>
+          <>
+            {/* Multi-room toggle */}
+            {!multiMode && selectedRooms.length <= 1 && rooms.length > 1 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mb-4"
+                onClick={() => setMultiMode(true)}
+              >
+                <Plus size={14} /> Need multiple rooms?
+              </Button>
+            )}
+
+            {/* Selected rooms summary (multi mode) */}
+            {multiMode && selectedRooms.length > 0 && (
+              <Card className="mb-4 border-primary/20 bg-primary/5">
+                <CardContent className="p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Selected rooms ({selectedRooms.length})
+                    </span>
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-muted-foreground" onClick={() => { setMultiMode(false); selectRoom(selectedRooms[0] || null); }}>
+                      Single room mode
+                    </Button>
+                  </div>
+                  {selectedRooms.map((r) => (
+                    <div key={r.id} className="flex items-center justify-between text-sm">
+                      <span className="text-foreground">{r.emoji} {r.name}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">&euro;{r.pricePerNight * nights}</span>
+                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); toggleRoom(r); }}>
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  <Separator />
+                  <div className="flex items-center justify-between text-sm font-semibold">
+                    <span className="text-foreground">Total</span>
+                    <span className="text-foreground">&euro;{totalPrice}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <div className="space-y-3">
+              {rooms.map((room) => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  nights={nights}
+                  isSelected={selectedRooms.some((r) => r.id === room.id)}
+                  onToggle={() => handleRoomClick(room)}
+                  multiMode={multiMode}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -300,13 +323,15 @@ export default function RoomStep() {
       {!noRooms && (
         <div className="border-t border-border px-6 py-4 bg-card">
           <Button
-            disabled={!selectedRoom}
+            disabled={selectedRooms.length === 0}
             onClick={next}
             className="w-full rounded-xl py-3.5 h-auto"
           >
-            {selectedRoom
-              ? `Continue with ${selectedRoom.name} \u00B7 \u20AC${selectedRoom.pricePerNight * nights}`
-              : "Select a room"}
+            {selectedRooms.length === 0
+              ? "Select a room"
+              : selectedRooms.length === 1
+              ? `Continue with ${selectedRooms[0].name} \u00B7 \u20AC${totalPrice}`
+              : `Continue with ${selectedRooms.length} rooms \u00B7 \u20AC${totalPrice}`}
           </Button>
         </div>
       )}

@@ -58,7 +58,10 @@ export interface BookingState {
 
   /* room */
   selectedRoom: Room | null;
+  selectedRooms: Room[];
   selectRoom: (r: Room | null) => void;
+  toggleRoom: (r: Room) => void;
+  removeRoom: (id: string) => void;
 
   /* extras */
   selectedExtras: string[];
@@ -161,16 +164,29 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const checkOut = get().checkOut;
     const nights = calcNights(d, checkOut);
     // If dates change, reset room selection
-    set({ checkIn: d, nights, selectedRoom: null });
+    set({ checkIn: d, nights, selectedRoom: null, selectedRooms: [] });
   },
   setCheckOut: (d) => {
     const checkIn = get().checkIn;
     const nights = calcNights(checkIn, d);
-    set({ checkOut: d, nights, selectedRoom: null });
+    set({ checkOut: d, nights, selectedRoom: null, selectedRooms: [] });
   },
 
   selectedRoom: null,
-  selectRoom: (r) => set({ selectedRoom: r }),
+  selectedRooms: [],
+  selectRoom: (r) => set({ selectedRoom: r, selectedRooms: r ? [r] : [] }),
+  toggleRoom: (r) => {
+    const current = get().selectedRooms;
+    const exists = current.find((room) => room.id === r.id);
+    const updated = exists
+      ? current.filter((room) => room.id !== r.id)
+      : [...current, r];
+    set({ selectedRooms: updated, selectedRoom: updated[0] || null });
+  },
+  removeRoom: (id) => {
+    const updated = get().selectedRooms.filter((r) => r.id !== id);
+    set({ selectedRooms: updated, selectedRoom: updated[0] || null });
+  },
 
   selectedExtras: [],
   toggleExtra: (id) => {
@@ -193,36 +209,49 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   confirmBooking: async () => {
     const s = get();
-    if (!s.selectedRoom || !s.checkIn || !s.checkOut) return;
+    if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
-    const bookingPayload: PendingBooking = {
-      room_id: s.selectedRoom.id,
-      check_in: s.checkIn.toISOString().split("T")[0],
-      check_out: s.checkOut.toISOString().split("T")[0],
+    const checkIn = s.checkIn.toISOString().split("T")[0];
+    const checkOut = s.checkOut.toISOString().split("T")[0];
+    const groupRef = s.selectedRooms.length > 1 ? generateBookingId() : undefined;
+
+    const payloads = s.selectedRooms.map((room) => ({
+      room_id: room.id,
+      check_in: checkIn,
+      check_out: checkOut,
       guest: s.guestInfo,
       extras: s.selectedExtras.map((id) => ({ id, name: id, price: 0 })),
-      total: s.selectedRoom.pricePerNight * s.nights,
+      total: room.pricePerNight * s.nights,
       payMethod: s.paymentMethod,
-    };
+      group_ref: groupRef,
+    }));
 
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bookingPayload),
+      const results = await Promise.all(
+        payloads.map((payload) =>
+          fetch("/api/bookings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }).then((r) => r.json())
+        )
+      );
+      const firstRef = results[0]?.bookingRef || generateBookingId();
+      set({
+        bookingId: groupRef
+          ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
+          : firstRef,
+        step: "confirmation",
+        pendingBooking: null,
       });
-      const data = await res.json();
-      set({ bookingId: data.bookingRef, step: "confirmation", pendingBooking: null });
     } catch (err) {
-      // If network error, save pending booking for retry
       if (
         err instanceof TypeError &&
         (err.message.includes("fetch") || err.message.includes("network") || err.message.includes("Failed"))
       ) {
-        set({ pendingBooking: bookingPayload });
+        set({ pendingBooking: payloads[0] as PendingBooking });
         throw err;
       }
-      // Fallback to client-side ID for other errors
       set({ bookingId: generateBookingId(), step: "confirmation", pendingBooking: null });
     }
 
@@ -239,6 +268,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       checkOut: null,
       nights: 0,
       selectedRoom: null,
+      selectedRooms: [],
       selectedExtras: [],
       guestInfo: { ...initialGuestInfo },
       paymentMethod: null,

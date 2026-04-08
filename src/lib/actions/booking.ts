@@ -11,6 +11,7 @@ export async function submitBooking(data: {
   extras: Array<{ id: string; name: string; price: number }>;
   total: number;
   payMethod: string;
+  group_ref?: string;
 }) {
   const guest = await findOrCreateGuest(data.guest);
 
@@ -23,6 +24,7 @@ export async function submitBooking(data: {
     paid: data.total,
     extras: data.extras,
     channel: "direct",
+    group_ref: data.group_ref,
   });
 
   return { bookingRef: booking.booking_ref, bookingId: booking.id };

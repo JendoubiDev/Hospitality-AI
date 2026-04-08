@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     extras: body.extras,
     total: body.total,
     payMethod: body.payMethod,
+    group_ref: body.group_ref,
   });
 
   return NextResponse.json(result);
