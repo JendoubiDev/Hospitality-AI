@@ -4,12 +4,14 @@ import { MOCK_MESSAGES } from "@/lib/mock-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { MessageCircle, Mail, Home, Globe } from "lucide-react";
+import type { ReactNode } from "react";
 
-const channelIcons: Record<string, string> = {
-  whatsapp: "💬",
-  email: "✉️",
-  airbnb: "🏠",
-  "booking.com": "🅱️",
+const channelIcons: Record<string, ReactNode> = {
+  whatsapp: <MessageCircle size={14} />,
+  email: <Mail size={14} />,
+  airbnb: <Home size={14} />,
+  "booking.com": <Globe size={14} />,
 };
 
 export default function InboxPage() {

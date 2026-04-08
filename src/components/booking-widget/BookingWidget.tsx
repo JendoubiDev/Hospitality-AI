@@ -16,7 +16,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 
 function StepContent() {
   const step = useBookingStore((s) => s.step);
@@ -77,14 +77,7 @@ export default function BookingWidget() {
             aria-label="Close"
             className="rounded-full"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M4 4l8 8M12 4l-8 8"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <X className="h-4 w-4" />
           </Button>
         </SheetHeader>
 

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Euro, Percent, LogIn, LogOut } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -85,24 +86,24 @@ export default async function HomePage() {
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3">
         <KpiCard
-          icon="💰"
+          icon={<Euro size={16} />}
           label="Today's Revenue"
           value={`€${todayRevenue}`}
         />
         <KpiCard
-          icon="📊"
+          icon={<Percent size={16} />}
           label="Occupancy"
           value={`${occupancy}%`}
           subtitle={`${checkedIn.length}/${rooms.length} rooms`}
         />
         <KpiCard
-          icon="🚪"
+          icon={<LogIn size={16} />}
           label="Check-ins"
           value={`${todayCheckIns.length}`}
           subtitle="Today"
         />
         <KpiCard
-          icon="👋"
+          icon={<LogOut size={16} />}
           label="Check-outs"
           value={`${todayCheckOuts.length}`}
           subtitle="Today"

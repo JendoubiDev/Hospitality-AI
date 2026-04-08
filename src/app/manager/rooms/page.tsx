@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Plus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function RoomsPage() {
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Rooms</h2>
         <Button asChild size="sm">
-          <Link href="/manager/rooms/new">+ Add Room</Link>
+          <Link href="/manager/rooms/new"><Plus size={16} className="inline -mt-0.5" /> Add Room</Link>
         </Button>
       </div>
 

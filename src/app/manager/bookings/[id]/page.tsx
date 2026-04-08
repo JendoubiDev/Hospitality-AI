@@ -8,6 +8,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { ArrowLeft } from "lucide-react";
 
 type BookingDetail = {
   id: string;
@@ -58,7 +59,7 @@ export default function BookingDetailPage() {
   return (
     <div className="p-4 space-y-4">
       <Button variant="ghost" onClick={() => router.back()} className="text-primary px-0">
-        &larr; Back
+        <ArrowLeft size={16} /> Back
       </Button>
 
       <div className="flex items-center justify-between">

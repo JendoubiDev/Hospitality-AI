@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Home, BookOpen, BedDouble, Calendar, BarChart3 } from "lucide-react";
+import type { ReactNode } from "react";
 
-const tabs = [
-  { href: "/manager/home", label: "Home", icon: "🏠" },
-  { href: "/manager/bookings", label: "Bookings", icon: "📋" },
-  { href: "/manager/rooms", label: "Rooms", icon: "🛏️" },
-  { href: "/manager/calendar", label: "Calendar", icon: "📅" },
-  { href: "/manager/stats", label: "Stats", icon: "📊" },
+const tabs: { href: string; label: string; icon: ReactNode }[] = [
+  { href: "/manager/home", label: "Home", icon: <Home size={20} /> },
+  { href: "/manager/bookings", label: "Bookings", icon: <BookOpen size={20} /> },
+  { href: "/manager/rooms", label: "Rooms", icon: <BedDouble size={20} /> },
+  { href: "/manager/calendar", label: "Calendar", icon: <Calendar size={20} /> },
+  { href: "/manager/stats", label: "Stats", icon: <BarChart3 size={20} /> },
 ];
 
 export default function BottomTabBar() {
@@ -32,7 +34,7 @@ export default function BottomTabBar() {
               )}
             >
               <Link href={tab.href}>
-                <span className="text-xl">{tab.icon}</span>
+                <span>{tab.icon}</span>
                 <span>{tab.label}</span>
               </Link>
             </Button>
