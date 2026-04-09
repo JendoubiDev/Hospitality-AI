@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   MessageCircle,
   Mail,
@@ -160,23 +161,14 @@ export default function InboxPage() {
                 className="pl-9 h-8 text-sm"
               />
             </div>
-            <div className="flex gap-2">
-              {(["all", "unread"] as const).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={cn(
-                    "px-3 py-1 rounded-full text-xs font-semibold transition-colors capitalize",
-                    filter === f
-                      ? "bg-foreground text-background"
-                      : "bg-muted text-muted-foreground hover:bg-muted/80"
-                  )}
-                >
-                  {f}
-                  {f === "unread" && unreadCount > 0 && ` (${unreadCount})`}
-                </button>
-              ))}
-            </div>
+            <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <TabsList>
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="unread">
+                  Unread{unreadCount > 0 ? ` (${unreadCount})` : ""}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           <Separator />
