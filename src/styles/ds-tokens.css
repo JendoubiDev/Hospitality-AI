@@ -199,23 +199,6 @@
   --sidebar-ring:     213 94% 61%;
 }
 
-/* ------------------------------------------------------------
-   CLIENTE A — Indigo brand, rounder corners
-   Apply via: <html data-theme="cliente-a">
-   ------------------------------------------------------------ */
-[data-theme="cliente-a"] {
-  --primary:            239 84% 59%;
-  --primary-foreground: 0 0% 100%;
-  --ring:               239 84% 67%;
-  --sidebar-primary:    239 84% 59%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-ring:       239 84% 67%;
-  --secondary:          230 100% 97%;
-  --secondary-foreground: 234 62% 26%;
-  --accent:             230 100% 97%;
-  --accent-foreground:  234 48% 34%;
-  --radius:             0.75rem;
-}
 
 /* ------------------------------------------------------------
    AIRBNB — Rausch pink, warm tones, soft radius
