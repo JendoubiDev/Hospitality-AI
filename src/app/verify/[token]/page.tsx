@@ -276,43 +276,6 @@ export default function VerifyPage() {
                 )}
               </div>
 
-              {/* Back */}
-              <div>
-                <p className="text-sm font-medium text-foreground mb-2">Back of document <span className="text-muted-foreground font-normal">(optional)</span></p>
-                {backPhoto ? (
-                  <div className="space-y-2">
-                    <div className="rounded-xl overflow-hidden border border-border">
-                      {backPhoto.startsWith("data:application/pdf") ? (
-                        <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
-                          <FileText size={32} className="text-primary" />
-                          <span className="text-sm text-muted-foreground">PDF uploaded</span>
-                        </div>
-                      ) : (
-                        <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
-                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange}
-                        className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <input
-                      type="file"
-                      accept="image/*,.pdf,application/pdf"
-                      onChange={handleBackChange}
-                      className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-secondary-foreground hover:file:bg-secondary/80 file:cursor-pointer"
-                    />
-                    {uploadingBack && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Spinner className="h-4 w-4" /> Processing...
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setStep("info")}>
