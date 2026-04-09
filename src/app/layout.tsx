@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, DM_Mono } from "next/font/google";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -14,8 +15,21 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Booking System",
+  title: "Casa Galati — Dashboard",
   description: "Room booking system for small hospitality businesses",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Casa Galati",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#e00016",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -29,7 +43,10 @@ export default function RootLayout({
       data-theme="airbnb"
       className={`${dmSans.variable} ${dmMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        <ServiceWorkerRegistration />
+        {children}
+      </body>
     </html>
   );
 }
