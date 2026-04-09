@@ -68,7 +68,7 @@ export default function BookingDetailPage() {
   );
 
   return (
-    <div className="p-4 lg:p-0 space-y-4 max-w-3xl">
+    <div className="p-4 lg:p-0 space-y-4">
       <Button variant="ghost" onClick={() => router.push("/manager/bookings")} className="text-primary px-0">
         <ArrowLeft size={16} /> Back to Bookings
       </Button>
@@ -78,88 +78,91 @@ export default function BookingDetailPage() {
         <StatusBadge status={booking.status} />
       </div>
 
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4">
-      {/* Guest Info */}
-      <Card>
-        <CardHeader className="pb-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Guest</h3>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          <div className="font-semibold text-card-foreground">{booking.guests?.name}</div>
-          <div className="text-sm text-muted-foreground">{booking.guests?.email}</div>
-          <div className="text-sm text-muted-foreground">{booking.guests?.phone}</div>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Left column: Guest + Payment + Actions */}
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Guest</h3>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              <div className="font-semibold text-card-foreground">{booking.guests?.name}</div>
+              <div className="text-sm text-muted-foreground">{booking.guests?.email}</div>
+              <div className="text-sm text-muted-foreground">{booking.guests?.phone}</div>
+            </CardContent>
+          </Card>
 
-      {/* Stay Details */}
-      <Card>
-        <CardHeader className="pb-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stay</h3>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">{booking.rooms?.emoji || "🏠"}</span>
-            <div>
-              <div className="font-semibold text-card-foreground">{booking.rooms?.name}</div>
-              <div className="text-sm text-muted-foreground">{nights} nights</div>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-muted/50 p-3">
-              <div className="text-xs text-muted-foreground uppercase font-medium">Check-in</div>
-              <div className="font-semibold text-card-foreground mt-1">{booking.check_in}</div>
-              <div className="text-xs text-muted-foreground">after 3:00 PM</div>
-            </div>
-            <div className="rounded-xl bg-muted/50 p-3">
-              <div className="text-xs text-muted-foreground uppercase font-medium">Check-out</div>
-              <div className="font-semibold text-card-foreground mt-1">{booking.check_out}</div>
-              <div className="text-xs text-muted-foreground">before 11:00 AM</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      </div>
-
-      {/* Extras */}
-      {Array.isArray(booking.extras) && booking.extras.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Extras</h3>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {booking.extras.map((extra) => (
-              <div key={extra.id} className="flex justify-between text-sm">
-                <span className="text-card-foreground">{extra.name}</span>
-                <span className="font-semibold text-card-foreground">&euro;{extra.price}</span>
+          <Card>
+            <CardHeader className="pb-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment</h3>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total</span>
+                <span className="text-lg font-bold text-card-foreground">&euro;{booking.total}</span>
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+              <Separator />
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Paid</span>
+                <span className={Number(booking.paid) >= Number(booking.total) ? "text-green-600 font-medium" : "text-yellow-600 font-medium"}>
+                  &euro;{booking.paid}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Channel</span>
+                <span className="text-card-foreground capitalize">{booking.channel}</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-      {/* Payment */}
-      <Card>
-        <CardHeader className="pb-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment</h3>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total</span>
-            <span className="text-lg font-bold text-card-foreground">&euro;{booking.total}</span>
-          </div>
-          <Separator />
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Paid</span>
-            <span className={Number(booking.paid) >= Number(booking.total) ? "text-green-600 font-medium" : "text-yellow-600 font-medium"}>
-              &euro;{booking.paid}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Channel</span>
-            <span className="text-card-foreground capitalize">{booking.channel}</span>
-          </div>
-        </CardContent>
-      </Card>
+        {/* Right column: Stay + Extras */}
+        <div className="lg:col-span-2 space-y-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stay</h3>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{booking.rooms?.emoji || "🏠"}</span>
+                <div>
+                  <div className="font-semibold text-card-foreground">{booking.rooms?.name}</div>
+                  <div className="text-sm text-muted-foreground">{nights} night{nights !== 1 ? "s" : ""}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <div className="text-xs text-muted-foreground uppercase font-medium">Check-in</div>
+                  <div className="font-semibold text-card-foreground mt-1">{booking.check_in}</div>
+                  <div className="text-xs text-muted-foreground">after 3:00 PM</div>
+                </div>
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <div className="text-xs text-muted-foreground uppercase font-medium">Check-out</div>
+                  <div className="font-semibold text-card-foreground mt-1">{booking.check_out}</div>
+                  <div className="text-xs text-muted-foreground">before 11:00 AM</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Extras */}
+          {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Extras</h3>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {booking.extras.map((extra) => (
+                  <div key={extra.id} className="flex justify-between text-sm">
+                    <span className="text-card-foreground">{extra.name}</span>
+                    <span className="font-semibold text-card-foreground">&euro;{extra.price}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
 
       {/* Actions */}
       <div className="flex flex-col sm:flex-row gap-2 pt-2">
