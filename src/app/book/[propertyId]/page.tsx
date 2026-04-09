@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect } from "react";
+import { useParams } from "next/navigation";
 import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
+import GuestChat from "@/components/chat/GuestChat";
 import { Button } from "@/components/ui/button";
 import { Key, CalendarCheck } from "lucide-react";
 
 export default function BookPage() {
+  const params = useParams();
+  const propertyId = params.propertyId as string;
   const open = useBookingStore((s) => s.open);
   const isOpen = useBookingStore((s) => s.isOpen);
 
-  // Auto-open widget on load
   useEffect(() => {
     const timer = setTimeout(() => {
       if (!isOpen) open();
@@ -36,6 +39,7 @@ export default function BookPage() {
         )}
       </div>
       <BookingWidget />
+      <GuestChat propertyId={propertyId} />
     </div>
   );
 }

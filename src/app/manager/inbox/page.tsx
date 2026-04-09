@@ -69,15 +69,31 @@ export default function InboxPage() {
     setLoadingAi(false);
   };
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!replyText.trim() || !selected) return;
-    const newMsg = { id: `sent-${Date.now()}`, role: "manager", text: replyText, time: "Just now" };
+    const text = replyText;
+    setReplyText("");
+    setAiSuggestion(null);
+
+    const newMsg = { id: `sent-${Date.now()}`, role: "manager", text, time: "Just now" };
     setSentMessages((prev) => ({
       ...prev,
       [selected.id]: [...(prev[selected.id] || []), newMsg],
     }));
-    setReplyText("");
-    setAiSuggestion(null);
+
+    // Also send to API for real conversations
+    if (selected.booking_ref) {
+      fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId: "00000000-0000-0000-0000-000000000001",
+          sender: "manager",
+          content: text,
+          channel: "web",
+        }),
+      }).catch(() => {});
+    }
   };
 
   // Mobile: show list or conversation
