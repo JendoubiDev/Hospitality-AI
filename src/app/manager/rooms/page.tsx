@@ -56,7 +56,7 @@ export default async function RoomsPage() {
                     </div>
                     <RoomToggle id={room.id} active={room.active} />
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
+                  <div className="text-sm text-muted-foreground mt-0.5">
                     {room.type} · {room.size_sqm}m² · Max {room.max_guests} guests
                   </div>
                   <div className="text-lg font-bold text-primary mt-1">
@@ -67,7 +67,7 @@ export default async function RoomsPage() {
                   </div>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {(room.amenities as string[])?.map((a: string) => (
-                      <Badge key={a} variant="secondary" className="text-[11px]">
+                      <Badge key={a} variant="secondary" className="text-xs">
                         {a}
                       </Badge>
                     ))}

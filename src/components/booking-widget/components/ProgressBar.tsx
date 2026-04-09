@@ -29,7 +29,7 @@ export default function ProgressBar() {
         {STEPS.map((s, i) => (
           <span
             key={s.key}
-            className={`text-[10px] font-medium uppercase tracking-wider transition-colors ${
+            className={`text-xs font-medium uppercase tracking-wider transition-colors ${
               i <= currentIdx ? "text-primary" : "text-muted-foreground"
             }`}
           >

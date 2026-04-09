@@ -100,7 +100,7 @@ function RoomCard({
 
         <div className="flex flex-wrap gap-1.5 mb-3">
           {room.amenities.map((a) => (
-            <Badge key={a} variant="secondary" className="text-[11px]">
+            <Badge key={a} variant="secondary" className="text-xs">
               {a}
             </Badge>
           ))}

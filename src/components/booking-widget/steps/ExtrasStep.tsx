@@ -72,7 +72,7 @@ export default function ExtrasStep() {
                     <div className="font-semibold text-foreground text-sm">
                       {extra.name}
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                       &euro;{extra.price}
                       {unitLabel(extra.unit)}
                     </div>

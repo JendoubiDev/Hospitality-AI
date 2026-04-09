@@ -41,7 +41,7 @@ export default function StatsPage() {
           <div className="flex items-end gap-2 h-32">
             {MOCK_STATS.weekRevenue.map((val, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[10px] font-medium text-muted-foreground">&euro;{val}</span>
+                <span className="text-xs font-medium text-muted-foreground">&euro;{val}</span>
                 <div
                   className="w-full rounded-t-lg bg-primary/80 transition-all"
                   style={{ height: `${(val / maxRevenue) * 100}%` }}
@@ -102,7 +102,7 @@ export default function StatsPage() {
               </div>
               <div className="flex-1">
                 <div className="text-sm font-medium text-card-foreground">{room.name}</div>
-                <div className="text-xs text-muted-foreground">{room.bookings} bookings</div>
+                <div className="text-sm text-muted-foreground">{room.bookings} bookings</div>
               </div>
               <span className="font-bold text-card-foreground">&euro;{room.revenue}</span>
             </div>

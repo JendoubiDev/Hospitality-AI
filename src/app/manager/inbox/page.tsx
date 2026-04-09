@@ -220,7 +220,7 @@ export default function InboxPage() {
                         </p>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {conv.unread && msgUnreadCount > 0 && (
-                            <span className="h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                            <span className="h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
                               {msgUnreadCount}
                             </span>
                           )}
@@ -270,7 +270,7 @@ export default function InboxPage() {
                     )}>
                       {msg.text}
                     </div>
-                    <div className={cn("text-[10px] mt-1 px-1", msg.role === "guest" ? "text-muted-foreground" : "text-muted-foreground text-right")}>
+                    <div className={cn("text-xs mt-1 px-1", msg.role === "guest" ? "text-muted-foreground" : "text-muted-foreground text-right")}>
                       {msg.role !== "guest" && <span className="text-primary mr-1">✓✓</span>}
                       {msg.time}
                     </div>
@@ -285,7 +285,7 @@ export default function InboxPage() {
                     <CardContent className="p-3 space-y-2">
                       <div className="flex items-center gap-1.5">
                         <Bot size={12} className="text-primary" />
-                        <span className="text-[10px] font-semibold text-primary uppercase tracking-wider">AI Draft</span>
+                        <span className="text-xs font-semibold text-primary uppercase tracking-wider">AI Draft</span>
                       </div>
                       <p className="text-sm text-foreground leading-relaxed break-words">{aiSuggestion}</p>
                       <div className="flex gap-2">

@@ -155,7 +155,7 @@ export default function GuestChat({
               </span>
             )}
           </div>
-          <span className="text-[10px] font-semibold text-muted-foreground">Chat</span>
+          <span className="text-xs font-semibold text-muted-foreground">Chat</span>
         </button>
       )}
 
@@ -214,13 +214,13 @@ export default function GuestChat({
                   )}>
                     {msg.content}
                   </div>
-                  <div className={cn("text-[10px] mt-0.5 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
+                  <div className={cn("text-xs mt-0.5 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
                     {msg._failed ? (
                       <>
-                        <Badge variant="destructive" className="text-[9px] px-1.5 py-0 h-4">Failed</Badge>
+                        <Badge variant="destructive" className="text-xs px-1.5 py-0 h-4">Failed</Badge>
                         <button onClick={() => handleRetry(msg)} className="text-destructive hover:text-destructive/80 flex items-center gap-0.5">
                           <RotateCcw size={10} />
-                          <span className="text-[10px]">Retry</span>
+                          <span className="text-xs">Retry</span>
                         </button>
                       </>
                     ) : (

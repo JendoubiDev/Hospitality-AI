@@ -32,7 +32,7 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 space-y-1 px-3 py-4">
-        <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Menu
         </p>
         {navItems.map((item) => {

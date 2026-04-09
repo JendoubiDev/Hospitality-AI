@@ -58,7 +58,7 @@ function BookingRow({ b }: { b: BookingRow }) {
       {/* Guest + Room */}
       <div className="flex-1 min-w-0">
         <div className="font-medium text-foreground text-sm">{b.guests?.name || "Guest"}</div>
-        <div className="text-xs text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
           {b.rooms?.name} · {nights} night{nights !== 1 ? "s" : ""}
         </div>
       </div>

@@ -213,7 +213,7 @@ export default function Home() {
 
                 <div className="flex flex-wrap gap-1.5">
                   {room.amenities.map((a) => (
-                    <Badge key={a} variant="secondary" className="text-[11px]">{a}</Badge>
+                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
                   ))}
                 </div>
 

@@ -272,13 +272,13 @@ export default function KeyStayLanding() {
                     ].map((kpi) => (
                       <div key={kpi.label} className="rounded-xl bg-muted/50 p-3 text-center">
                         <div className="text-lg font-bold text-foreground" dangerouslySetInnerHTML={{ __html: kpi.value }} />
-                        <div className="text-[10px] text-muted-foreground">{kpi.label}</div>
+                        <div className="text-xs text-muted-foreground">{kpi.label}</div>
                       </div>
                     ))}
                   </div>
                   <div className="space-y-1.5">
                     {["Check-in: Marco B.", "Checkout: Anna K.", "Cleaning: Room 3"].map((task) => (
-                      <div key={task} className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2 text-xs text-foreground">
+                      <div key={task} className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2 text-sm text-foreground">
                         <div className="h-2 w-2 rounded-full bg-primary shrink-0" />
                         {task}
                       </div>
@@ -297,7 +297,7 @@ export default function KeyStayLanding() {
                   <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-foreground">Today</span>
-                      <Badge variant="secondary" className="text-[10px]">3 tasks</Badge>
+                      <Badge variant="secondary" className="text-xs">3 tasks</Badge>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
@@ -306,7 +306,7 @@ export default function KeyStayLanding() {
                         </div>
                         <div>
                           <div className="text-xs font-medium text-foreground">Room 1 cleaned</div>
-                          <div className="text-[10px] text-muted-foreground">10:30 AM</div>
+                          <div className="text-xs text-muted-foreground">10:30 AM</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -315,7 +315,7 @@ export default function KeyStayLanding() {
                         </div>
                         <div>
                           <div className="text-xs font-medium text-foreground">Code sent to guest</div>
-                          <div className="text-[10px] text-muted-foreground">2:00 PM</div>
+                          <div className="text-xs text-muted-foreground">2:00 PM</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -324,7 +324,7 @@ export default function KeyStayLanding() {
                         </div>
                         <div>
                           <div className="text-xs font-medium text-foreground">New message</div>
-                          <div className="text-[10px] text-muted-foreground">3:15 PM</div>
+                          <div className="text-xs text-muted-foreground">3:15 PM</div>
                         </div>
                       </div>
                     </div>

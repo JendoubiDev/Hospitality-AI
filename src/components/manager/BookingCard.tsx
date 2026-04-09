@@ -35,7 +35,7 @@ export default function BookingCard({
               <div className="text-sm text-muted-foreground">
                 {roomEmoji} {roomName}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 {checkIn} &rarr; {checkOut}
               </div>
             </div>

@@ -55,7 +55,7 @@ export default function DateStep() {
         <div className="flex gap-3 mb-5">
           <Card className="flex-1">
             <CardContent className="p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
+              <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
                 Check-in
               </div>
               <div className={cn("text-sm font-semibold", checkIn ? "text-foreground" : "text-muted-foreground")}>
@@ -65,7 +65,7 @@ export default function DateStep() {
           </Card>
           <Card className="flex-1">
             <CardContent className="p-3">
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
+              <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
                 Check-out
               </div>
               <div className={cn("text-sm font-semibold", checkOut ? "text-foreground" : "text-muted-foreground")}>
