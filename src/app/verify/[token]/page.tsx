@@ -63,20 +63,36 @@ export default function VerifyPage() {
   const [uploadingFront, setUploadingFront] = useState(false);
   const [uploadingBack, setUploadingBack] = useState(false);
 
+  function readFileAsDataURL(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function processFile(file: File): Promise<string> {
+    if (file.type === "application/pdf") {
+      try {
+        return await pdfToImage(file);
+      } catch {
+        // PDF conversion failed — store as data URL anyway, AI will handle it
+        return readFileAsDataURL(file);
+      }
+    }
+    return readFileAsDataURL(file);
+  }
+
   function handleFrontChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingFront(true);
     setError(null);
-
-    if (file.type === "application/pdf") {
-      pdfToImage(file).then(setFrontPhoto).catch(() => setError("Could not read PDF.")).finally(() => setUploadingFront(false));
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => { setFrontPhoto(reader.result as string); setUploadingFront(false); };
-      reader.onerror = () => { setError("Could not read file."); setUploadingFront(false); };
-      reader.readAsDataURL(file);
-    }
+    processFile(file)
+      .then(setFrontPhoto)
+      .catch(() => setError("Could not read file."))
+      .finally(() => setUploadingFront(false));
   }
 
   function handleBackChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -84,15 +100,10 @@ export default function VerifyPage() {
     if (!file) return;
     setUploadingBack(true);
     setError(null);
-
-    if (file.type === "application/pdf") {
-      pdfToImage(file).then(setBackPhoto).catch(() => setError("Could not read PDF.")).finally(() => setUploadingBack(false));
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => { setBackPhoto(reader.result as string); setUploadingBack(false); };
-      reader.onerror = () => { setError("Could not read file."); setUploadingBack(false); };
-      reader.readAsDataURL(file);
-    }
+    processFile(file)
+      .then(setBackPhoto)
+      .catch(() => setError("Could not read file."))
+      .finally(() => setUploadingBack(false));
   }
 
   const handleSubmit = async () => {
@@ -233,7 +244,14 @@ export default function VerifyPage() {
                 {frontPhoto ? (
                   <div className="space-y-2">
                     <div className="rounded-xl overflow-hidden border border-border">
-                      <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
+                      {frontPhoto.startsWith("data:application/pdf") ? (
+                        <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
+                          <FileText size={32} className="text-primary" />
+                          <span className="text-sm text-muted-foreground">PDF uploaded</span>
+                        </div>
+                      ) : (
+                        <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
+                      )}
                     </div>
                     <div className="flex items-center justify-between">
                       <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
@@ -264,7 +282,14 @@ export default function VerifyPage() {
                 {backPhoto ? (
                   <div className="space-y-2">
                     <div className="rounded-xl overflow-hidden border border-border">
-                      <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
+                      {backPhoto.startsWith("data:application/pdf") ? (
+                        <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
+                          <FileText size={32} className="text-primary" />
+                          <span className="text-sm text-muted-foreground">PDF uploaded</span>
+                        </div>
+                      ) : (
+                        <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
+                      )}
                     </div>
                     <div className="flex items-center justify-between">
                       <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
