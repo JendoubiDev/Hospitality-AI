@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  CommandDialog,
+  Command,
   CommandInput,
   CommandList,
   CommandEmpty,
@@ -36,6 +37,14 @@ export default function GlobalSearch() {
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
   }, []);
+
+  // Reset query when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      setResults({ bookings: [], guests: [], rooms: [] });
+    }
+  }, [open]);
 
   const search = useCallback(async (q: string) => {
     if (q.length < 2) {
@@ -83,75 +92,79 @@ export default function GlobalSearch() {
         <Search size={18} />
       </Button>
 
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput
-          placeholder="Search bookings, guests, rooms..."
-          value={query}
-          onValueChange={setQuery}
-        />
-        <CommandList>
-          {query.length >= 2 && !hasResults && (
-            <CommandEmpty>No results found.</CommandEmpty>
-          )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="overflow-hidden p-0">
+          <Command shouldFilter={false}>
+            <CommandInput
+              placeholder="Search bookings, guests, rooms..."
+              value={query}
+              onValueChange={setQuery}
+            />
+            <CommandList>
+              {query.length >= 2 && !hasResults && (
+                <CommandEmpty>No results found.</CommandEmpty>
+              )}
 
-          {results.bookings.length > 0 && (
-            <CommandGroup heading="Bookings">
-              {results.bookings.map((b) => (
-                <CommandItem
-                  key={b.id}
-                  onSelect={() => { setOpen(false); router.push(`/manager/bookings/${b.id}`); }}
-                  className="cursor-pointer"
-                >
-                  <BookOpen size={14} className="mr-2 text-muted-foreground" />
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium">#{b.booking_ref}</span>
-                    <span className="text-muted-foreground ml-2">{b.guest_name} — {b.room_name}</span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{b.check_in}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
+              {results.bookings.length > 0 && (
+                <CommandGroup heading="Bookings">
+                  {results.bookings.map((b) => (
+                    <CommandItem
+                      key={b.id}
+                      onSelect={() => { setOpen(false); router.push(`/manager/bookings/${b.id}`); }}
+                      className="cursor-pointer"
+                    >
+                      <BookOpen size={14} className="mr-2 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium">#{b.booking_ref}</span>
+                        <span className="text-muted-foreground ml-2">{b.guest_name} — {b.room_name}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{b.check_in}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
 
-          {results.guests.length > 0 && (
-            <CommandGroup heading="Guests">
-              {results.guests.map((g) => (
-                <CommandItem
-                  key={g.id}
-                  onSelect={() => { setOpen(false); router.push(`/manager/guests`); }}
-                  className="cursor-pointer"
-                >
-                  <Users size={14} className="mr-2 text-muted-foreground" />
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium">{g.name}</span>
-                    <span className="text-muted-foreground ml-2">{g.email}</span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{g.visits_count} visits</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
+              {results.guests.length > 0 && (
+                <CommandGroup heading="Guests">
+                  {results.guests.map((g) => (
+                    <CommandItem
+                      key={g.id}
+                      onSelect={() => { setOpen(false); router.push(`/manager/guests`); }}
+                      className="cursor-pointer"
+                    >
+                      <Users size={14} className="mr-2 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium">{g.name}</span>
+                        <span className="text-muted-foreground ml-2">{g.email}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{g.visits_count} visits</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
 
-          {results.rooms.length > 0 && (
-            <CommandGroup heading="Rooms">
-              {results.rooms.map((r) => (
-                <CommandItem
-                  key={r.id}
-                  onSelect={() => { setOpen(false); router.push(`/manager/rooms/${r.id}`); }}
-                  className="cursor-pointer"
-                >
-                  <BedDouble size={14} className="mr-2 text-muted-foreground" />
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium">{r.name}</span>
-                    <span className="text-muted-foreground ml-2">{r.type}</span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">€{r.price}/night</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-        </CommandList>
-      </CommandDialog>
+              {results.rooms.length > 0 && (
+                <CommandGroup heading="Rooms">
+                  {results.rooms.map((r) => (
+                    <CommandItem
+                      key={r.id}
+                      onSelect={() => { setOpen(false); router.push(`/manager/rooms/${r.id}`); }}
+                      className="cursor-pointer"
+                    >
+                      <BedDouble size={14} className="mr-2 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium">{r.name}</span>
+                        <span className="text-muted-foreground ml-2">{r.type}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">€{r.price}/night</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+            </CommandList>
+          </Command>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
