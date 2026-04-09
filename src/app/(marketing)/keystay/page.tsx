@@ -611,45 +611,115 @@ export default function KeyStayLanding() {
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
             How much do you save?
           </h2>
+          <p className="text-muted-foreground mt-3 text-lg">
+            Based on a 5-room B&B at 65% occupancy
+          </p>
         </div>
 
-        <Card className="max-w-2xl mx-auto">
-          <CardContent className="p-6 lg:p-8 space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-bold text-foreground flex items-center gap-2">
-                  <X size={18} className="text-destructive" /> With Lodgify
-                </h3>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Monthly fee</span><span className="text-foreground">€17</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Booking fee (1.9%)</span><span className="text-foreground">€169/mo</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Dynamic pricing</span><span className="text-foreground">€71/mo</span></div>
-                  <Separator />
-                  <div className="flex justify-between font-bold"><span className="text-foreground">Annual cost</span><span className="text-destructive">€3,084</span></div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <h3 className="font-bold text-foreground flex items-center gap-2">
-                  <Check size={18} className="text-primary" /> With KeyStay Pro
-                </h3>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Monthly fee</span><span className="text-foreground">€29</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Booking fee</span><span className="text-primary font-bold">€0</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Dynamic pricing</span><span className="text-primary font-bold">Included</span></div>
-                  <Separator />
-                  <div className="flex justify-between font-bold"><span className="text-foreground">Annual cost</span><span className="text-primary">€348</span></div>
-                </div>
+        <div className="max-w-4xl mx-auto">
+          {/* Savings hero number */}
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center gap-3 bg-primary/5 border-2 border-primary/20 rounded-2xl px-8 py-6">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">Annual savings</div>
+                <div className="text-5xl lg:text-6xl font-extrabold text-primary tracking-tight">€2,736</div>
+                <div className="text-sm text-muted-foreground mt-1">per year switching from Lodgify</div>
               </div>
             </div>
-            <Card className="border-2 border-primary/20 bg-primary/5">
-              <CardContent className="p-4 text-center">
-                <div className="text-sm text-muted-foreground">You save</div>
-                <div className="text-3xl font-extrabold text-primary">€2,736/year</div>
-                <div className="text-xs text-muted-foreground mt-1">Based on a 5-room B&B at 65% occupancy</div>
+          </div>
+
+          {/* Two cards side by side */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Lodgify */}
+            <Card className="bg-muted/30 border-border">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+                    <X size={20} className="text-muted-foreground" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-muted-foreground">Lodgify</h3>
+                    <p className="text-xs text-muted-foreground">What you pay today</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Monthly fee</span>
+                    <span className="text-sm font-semibold text-foreground">€17/mo</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Booking fee (1.9%)</span>
+                    <span className="text-sm font-semibold text-foreground">€169/mo</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Dynamic pricing (+0.8%)</span>
+                    <span className="text-sm font-semibold text-foreground">€71/mo</span>
+                  </div>
+                </div>
+
+                <Separator className="my-5" />
+
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-foreground">Total per year</span>
+                  <div className="text-right">
+                    <span className="text-2xl font-extrabold text-destructive">€3,084</span>
+                    <div className="text-xs text-muted-foreground">€257/month</div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
-          </CardContent>
-        </Card>
+
+            {/* KeyStay */}
+            <Card className="border-2 border-primary relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
+                    <Key size={20} className="text-primary-foreground" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-foreground">KeyStay Pro</h3>
+                    <p className="text-xs text-muted-foreground">What you&apos;ll pay instead</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Monthly fee</span>
+                    <span className="text-sm font-semibold text-foreground">€29/mo</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Booking fee</span>
+                    <Badge variant="success" className="text-xs">Free</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Dynamic pricing</span>
+                    <Badge variant="success" className="text-xs">Included</Badge>
+                  </div>
+                </div>
+
+                <Separator className="my-5" />
+
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-foreground">Total per year</span>
+                  <div className="text-right">
+                    <span className="text-2xl font-extrabold text-primary">€348</span>
+                    <div className="text-xs text-muted-foreground">€29/month</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Bottom CTA */}
+          <div className="text-center mt-8">
+            <Button size="lg" className="h-12 px-8 text-base">
+              Start saving now
+              <ArrowRight size={18} />
+            </Button>
+          </div>
+        </div>
       </section>
 
       {/* Final CTA */}
