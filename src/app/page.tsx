@@ -63,9 +63,9 @@ const ROOMS = [
 ];
 
 const REVIEWS = [
-  { name: "Maria R.", country: "Italy", rating: 5, text: "Absolutely magical stay! The olive grove views from our balcony were breathtaking. Can't wait to come back.", date: "March 2026" },
-  { name: "Hans W.", country: "Germany", rating: 5, text: "Perfect location, spotless rooms, and the breakfast was incredible. Best B&B in Tuscany.", date: "February 2026" },
-  { name: "Sophie M.", country: "France", rating: 5, text: "Travelled with kids and the Rosemary Loft was perfect. Kitchenette was a lifesaver. Highly recommend!", date: "January 2026" },
+  { name: "Maria R.", country: "Italy", rating: 5, text: "Absolutely magical stay! The olive grove views from our balcony were breathtaking. Can't wait to come back.", date: "2 weeks ago" },
+  { name: "Hans W.", country: "Germany", rating: 5, text: "Perfect location, spotless rooms, and the breakfast was incredible. Best B&B in Tuscany.", date: "1 month ago" },
+  { name: "Sophie M.", country: "France", rating: 5, text: "Travelled with kids and the Rosemary Loft was perfect. Kitchenette was a lifesaver. Highly recommend!", date: "2 months ago" },
 ];
 
 const FEATURES = [

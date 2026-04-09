@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import StatusBadge from "@/components/manager/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { BookingStatus } from "@/lib/supabase/types";
 import { BookOpen } from "lucide-react";
 
@@ -123,8 +124,20 @@ export default function BookingsPage() {
 
         {loading ? (
           <Card className="mt-4">
-            <CardContent className="py-12 text-center text-muted-foreground text-sm">
-              Loading...
+            <CardContent className="p-0">
+              <div className="divide-y divide-border">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-4 px-4 py-3">
+                    <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-6 w-20 rounded-full" />
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         ) : (

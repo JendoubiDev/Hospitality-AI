@@ -6,9 +6,10 @@ import Calendar from "../components/Calendar";
 import { ROOMS } from "../data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 function formatDate(d: Date | null): string {
-  if (!d) return "---";
+  if (!d) return "Select date";
   return d.toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
@@ -57,7 +58,7 @@ export default function DateStep() {
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
                 Check-in
               </div>
-              <div className="text-sm font-semibold text-foreground">
+              <div className={cn("text-sm font-semibold", checkIn ? "text-foreground" : "text-muted-foreground")}>
                 {formatDate(checkIn)}
               </div>
             </CardContent>
@@ -67,7 +68,7 @@ export default function DateStep() {
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
                 Check-out
               </div>
-              <div className="text-sm font-semibold text-foreground">
+              <div className={cn("text-sm font-semibold", checkOut ? "text-foreground" : "text-muted-foreground")}>
                 {formatDate(checkOut)}
               </div>
             </CardContent>

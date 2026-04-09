@@ -6,13 +6,14 @@ import { signOut } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, BedDouble, Calendar, BarChart3, LogOut } from "lucide-react";
+import { Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3, LogOut } from "lucide-react";
 
 const navItems = [
   { href: "/manager/home", label: "Home", icon: Home },
   { href: "/manager/bookings", label: "Bookings", icon: BookOpen },
   { href: "/manager/rooms", label: "Rooms", icon: BedDouble },
   { href: "/manager/calendar", label: "Calendar", icon: Calendar },
+  { href: "/manager/inbox", label: "Inbox", icon: MessageCircle },
   { href: "/manager/stats", label: "Stats", icon: BarChart3 },
 ];
 

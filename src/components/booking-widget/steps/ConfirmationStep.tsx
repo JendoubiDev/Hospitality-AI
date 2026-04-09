@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useBookingStore } from "../store";
 import { EXTRAS, type Extra } from "../data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { MessageCircle, CalendarPlus } from "lucide-react";
+import { MessageCircle, CalendarPlus, Copy, Check as CheckIcon } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -33,6 +34,7 @@ function calcExtraPrice(extra: Extra, nights: number): number {
 export default function ConfirmationStep() {
   const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, guestInfo, reset, close } =
     useBookingStore();
+  const [copied, setCopied] = useState(false);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
   const selectedExtrasData = EXTRAS.filter((e) => selectedExtras.includes(e.id));
@@ -78,10 +80,22 @@ export default function ConfirmationStep() {
         <p className="text-sm text-muted-foreground text-center mb-2">
           Your booking reference is
         </p>
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 flex items-center justify-center gap-2">
           <Badge variant="secondary" className="px-4 py-2 text-lg font-bold tracking-wider">
             {bookingId}
           </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => {
+              navigator.clipboard.writeText(bookingId ?? "");
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+          >
+            {copied ? <CheckIcon size={16} className="text-green-500" /> : <Copy size={16} />}
+          </Button>
         </div>
 
         {/* Summary card */}

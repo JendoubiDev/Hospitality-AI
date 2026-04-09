@@ -8,6 +8,14 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { ArrowLeft } from "lucide-react";
 
 type BookingDetail = {
@@ -30,6 +38,9 @@ export default function BookingDetailPage() {
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [checkinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
 
   useEffect(() => {
     fetch(`/api/bookings-list`)
@@ -58,8 +69,8 @@ export default function BookingDetailPage() {
 
   return (
     <div className="p-4 space-y-4">
-      <Button variant="ghost" onClick={() => router.back()} className="text-primary px-0">
-        <ArrowLeft size={16} /> Back
+      <Button variant="ghost" onClick={() => router.push("/manager/bookings")} className="text-primary px-0">
+        <ArrowLeft size={16} /> Back to Bookings
       </Button>
 
       <div className="flex items-center justify-between">
@@ -155,7 +166,7 @@ export default function BookingDetailPage() {
         {booking.status === "confirmed" && (
           <Button
             disabled={acting}
-            onClick={() => handleAction(checkInGuest)}
+            onClick={() => setCheckinDialogOpen(true)}
             className="w-full"
             size="lg"
           >
@@ -165,7 +176,7 @@ export default function BookingDetailPage() {
         {booking.status === "checked-in" && (
           <Button
             disabled={acting}
-            onClick={() => handleAction(checkOutGuest)}
+            onClick={() => setCheckoutDialogOpen(true)}
             className="w-full"
             size="lg"
           >
@@ -176,7 +187,7 @@ export default function BookingDetailPage() {
           <Button
             variant="destructive"
             disabled={acting}
-            onClick={() => handleAction(cancelBooking)}
+            onClick={() => setCancelDialogOpen(true)}
             className="w-full"
             size="lg"
           >
@@ -184,6 +195,85 @@ export default function BookingDetailPage() {
           </Button>
         )}
       </div>
+
+      {/* Cancel confirmation dialog */}
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel this booking?</DialogTitle>
+            <DialogDescription>
+              This action cannot be undone. The room will become available for other guests.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
+              Keep booking
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={acting}
+              onClick={() => {
+                setCancelDialogOpen(false);
+                handleAction(cancelBooking);
+              }}
+            >
+              Cancel booking
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Check-in confirmation dialog */}
+      <Dialog open={checkinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Check in {booking.guests?.name}?</DialogTitle>
+            <DialogDescription>
+              The guest will be marked as checked in.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setCheckinDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={acting}
+              onClick={() => {
+                setCheckinDialogOpen(false);
+                handleAction(checkInGuest);
+              }}
+            >
+              Check in
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Check-out confirmation dialog */}
+      <Dialog open={checkoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Check out {booking.guests?.name}?</DialogTitle>
+            <DialogDescription>
+              The guest will be marked as checked out.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setCheckoutDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={acting}
+              onClick={() => {
+                setCheckoutDialogOpen(false);
+                handleAction(checkOutGuest);
+              }}
+            >
+              Check out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

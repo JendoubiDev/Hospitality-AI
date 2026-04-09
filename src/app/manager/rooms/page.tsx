@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Plus } from "lucide-react";
+import { Plus, BedDouble } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +25,22 @@ export default async function RoomsPage() {
         </Button>
       </div>
 
+      {(!rooms || rooms.length === 0) ? (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <BedDouble size={40} className="text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">No rooms yet</h3>
+            <p className="text-sm text-muted-foreground max-w-xs">
+              Create your first room to start accepting bookings.
+            </p>
+            <Button asChild size="sm" className="mt-2">
+              <Link href="/manager/rooms/new"><Plus size={16} className="inline -mt-0.5" /> Add Room</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
       <div className="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
-        {(rooms ?? []).map((room) => (
+        {rooms.map((room) => (
           <Card key={room.id}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
@@ -66,6 +80,7 @@ export default async function RoomsPage() {
           </Card>
         ))}
       </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "@/lib/actions/auth";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,6 +72,25 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+
+      <Card className="w-full max-w-sm mt-4 bg-primary/5 border-primary/20">
+        <CardContent className="p-4 space-y-1">
+          <p className="text-sm font-semibold text-foreground">Demo credentials:</p>
+          <p className="text-sm text-muted-foreground">
+            Email: <span className="font-mono text-foreground">manager@casaserena.com</span>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Password: <span className="font-mono text-foreground">CasaSerena2026!</span>
+          </p>
+        </CardContent>
+      </Card>
+
+      <p className="mt-4 text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <Link href="/onboarding" className="text-primary font-medium hover:underline">
+          Sign up free
+        </Link>
+      </p>
     </div>
   );
 }

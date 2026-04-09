@@ -1,10 +1,28 @@
 import { MOCK_STATS } from "@/lib/mock-data";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
+import { BarChart3 } from "lucide-react";
 
 export default function StatsPage() {
   const maxRevenue = Math.max(...MOCK_STATS.weekRevenue);
+  const hasData = MOCK_STATS.weekRevenue.some((v) => v > 0);
+
+  if (!hasData) {
+    return (
+      <div className="p-4 space-y-6">
+        <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <BarChart3 size={40} className="text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">No data yet</h3>
+            <p className="text-sm text-muted-foreground max-w-xs">
+              Statistics will appear here once you receive your first booking.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 space-y-6">
@@ -23,6 +41,7 @@ export default function StatsPage() {
           <div className="flex items-end gap-2 h-32">
             {MOCK_STATS.weekRevenue.map((val, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                <span className="text-[10px] font-medium text-muted-foreground">&euro;{val}</span>
                 <div
                   className="w-full rounded-t-lg bg-primary/80 transition-all"
                   style={{ height: `${(val / maxRevenue) * 100}%` }}
@@ -44,6 +63,7 @@ export default function StatsPage() {
             <span className="text-3xl font-bold text-foreground">{MOCK_STATS.occupancy}%</span>
             <Progress value={MOCK_STATS.occupancy} className="flex-1 h-3" />
           </div>
+          <p className="text-xs text-muted-foreground mt-2">Current period occupancy rate</p>
         </CardContent>
       </Card>
 

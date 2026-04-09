@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BedDouble } from "lucide-react";
 
 type Room = { id: string; name: string; emoji: string };
 type Booking = {
@@ -87,6 +88,15 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {rooms.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <BedDouble size={40} className="text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">No rooms added yet</h3>
+            <p className="text-sm text-muted-foreground">Add rooms to see the calendar.</p>
+          </CardContent>
+        </Card>
+      ) : (
       <Card>
         <CardContent className="p-3 overflow-x-auto lg:overflow-x-visible">
           <div className="min-w-[600px] lg:min-w-0">
@@ -131,6 +141,8 @@ export default function CalendarPage() {
           </div>
         </CardContent>
       </Card>
+
+      )}
 
       <div className="flex gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">

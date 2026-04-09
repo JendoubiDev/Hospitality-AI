@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, BedDouble, Calendar, BarChart3 } from "lucide-react";
+import { Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3 } from "lucide-react";
 import type { ReactNode } from "react";
 
 const tabs: { href: string; label: string; icon: ReactNode }[] = [
@@ -12,6 +12,7 @@ const tabs: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/manager/bookings", label: "Bookings", icon: <BookOpen size={20} /> },
   { href: "/manager/rooms", label: "Rooms", icon: <BedDouble size={20} /> },
   { href: "/manager/calendar", label: "Calendar", icon: <Calendar size={20} /> },
+  { href: "/manager/inbox", label: "Inbox", icon: <MessageCircle size={20} /> },
   { href: "/manager/stats", label: "Stats", icon: <BarChart3 size={20} /> },
 ];
 

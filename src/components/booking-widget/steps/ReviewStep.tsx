@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CreditCard, Smartphone } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -101,9 +101,9 @@ export default function ReviewStep() {
   };
 
   const paymentMethods = [
-    { id: "apple-pay" as const, label: "Apple Pay", icon: "\uF8FF" },
-    { id: "google-pay" as const, label: "Google Pay", icon: "G" },
-    { id: "card" as const, label: "Credit Card", icon: "\uD83D\uDCB3" },
+    { id: "apple-pay" as const, label: "Apple Pay", icon: <Smartphone size={18} /> },
+    { id: "google-pay" as const, label: "Google Pay", icon: <Smartphone size={18} /> },
+    { id: "card" as const, label: "Credit Card", icon: <CreditCard size={18} /> },
   ];
 
   return (
@@ -258,7 +258,7 @@ export default function ReviewStep() {
                     : "border-border hover:border-primary/30"
                 )}
               >
-                <span className="text-lg w-6 text-center">{pm.icon}</span>
+                <span className="w-6 flex items-center justify-center text-muted-foreground">{pm.icon}</span>
                 <span className="text-sm font-medium text-foreground">
                   {pm.label}
                 </span>
