@@ -142,13 +142,12 @@ export default function InboxPage() {
   };
 
   return (
-    <div className="h-[calc(100vh-180px)] lg:h-[calc(100vh-73px)]">
-      <div className="flex h-full">
-        {/* Conversation list */}
-        <div className={cn(
-          "w-full lg:w-96 lg:shrink-0 lg:block lg:border-r lg:border-border overflow-hidden flex flex-col",
-          selectedId ? "hidden lg:flex" : "flex"
-        )}>
+    <div className="fixed inset-0 top-[65px] lg:left-64 flex overflow-hidden">
+      {/* Conversation list */}
+      <div className={cn(
+        "w-full lg:w-80 xl:w-96 shrink-0 border-r border-border flex flex-col bg-background overflow-hidden",
+        selectedId ? "hidden lg:flex" : "flex"
+      )}>
           {/* Header + Search + Filters */}
           <div className="p-3 space-y-2">
             <h2 className="text-lg font-bold text-foreground px-1">Messages</h2>
@@ -358,14 +357,13 @@ export default function InboxPage() {
             </div>
           </div>
         ) : (
-          <div className="hidden lg:flex flex-1 items-center justify-center bg-muted/10">
+          <div className="hidden lg:flex flex-1 items-center justify-center bg-muted/10 overflow-hidden">
             <div className="text-center space-y-2">
               <MessageCircle size={40} className="mx-auto text-muted-foreground/30" />
               <p className="text-muted-foreground text-sm">Select a conversation to start messaging</p>
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }
