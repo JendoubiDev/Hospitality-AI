@@ -161,28 +161,27 @@ export default function InboxPage() {
                 className="pl-9 h-8 text-sm"
               />
             </div>
-          </div>
-
-          <div className="flex gap-2 px-1">
-            {(["all", "unread"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={cn(
-                  "px-3 py-1 rounded-full text-xs font-semibold transition-colors capitalize",
-                  filter === f
-                    ? "bg-foreground text-background"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80"
-                )}
-              >
-                {f}
-                {f === "unread" && unreadCount > 0 && ` (${unreadCount})`}
-              </button>
-            ))}
+            <div className="flex gap-2">
+              {(["all", "unread"] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={cn(
+                    "px-3 py-1 rounded-full text-xs font-semibold transition-colors capitalize",
+                    filter === f
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  )}
+                >
+                  {f}
+                  {f === "unread" && unreadCount > 0 && ` (${unreadCount})`}
+                </button>
+              ))}
             </div>
           </div>
 
           <Separator />
+
 
           {/* Conversation list */}
           <div className="flex-1 overflow-y-auto">
@@ -367,5 +366,6 @@ export default function InboxPage() {
           </div>
         )}
       </div>
+    </div>
   );
 }
