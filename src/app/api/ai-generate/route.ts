@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from "next/server";
+import { generateText } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
+
+export const maxDuration = 30;
+
+export async function POST(request: NextRequest) {
+  const { type, context } = await request.json();
+
+  const prompts: Record<string, string> = {
+    description: `Write a short, inviting description (2-3 sentences) for a hospitality property called "${context.name}" located at "${context.address}". Make it warm and appealing to travelers. Do not use quotes. Respond with ONLY the description text, nothing else.`,
+    roomDescription: `Write a short, inviting description (1-2 sentences) for a hotel room called "${context.name}" which is a ${context.type} room, ${context.sizeSqm || ""}m², max ${context.maxGuests || 2} guests, with amenities: ${context.amenities || "Wi-Fi"}. Make it appealing. Respond with ONLY the description text.`,
+    suggestAmenities: `Suggest 6-8 common amenities for a ${context.type || "Double"} hotel room that is ${context.sizeSqm || 25}m². Return ONLY a comma-separated list like: Wi-Fi, A/C, TV, Mini Bar. No other text.`,
+    suggestPrice: `Suggest a fair nightly price in EUR for a ${context.type || "Double"} hotel room, ${context.sizeSqm || 25}m², with amenities: ${context.amenities || "Wi-Fi, A/C"}, located in ${context.location || "Europe"}. Consider it's a small B&B. Return ONLY a number like: 85. No currency symbol, no other text.`,
+    suggestExtras: `Suggest 4-5 common extras/add-ons for a small B&B with pricing. Return ONLY a JSON array like: [{"name":"Breakfast","price":12,"unit":"person/night","icon":"🥐"},{"name":"Parking","price":8,"unit":"night","icon":"🅿️"}]. Valid units: person/night, night, one-way, flat.`,
+  };
+
+  const prompt = prompts[type];
+  if (!prompt) return NextResponse.json({ error: "Unknown type" }, { status: 400 });
+
+  try {
+    const { text } = await generateText({
+      model: anthropic("claude-sonnet-4-20250514"),
+      prompt,
+    });
+    return NextResponse.json({ result: text.trim() });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "AI generation failed" }, { status: 500 });
+  }
+}
