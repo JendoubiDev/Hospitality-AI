@@ -68,7 +68,7 @@ export default function BookingDetailPage() {
   );
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 lg:p-0 space-y-4 max-w-3xl">
       <Button variant="ghost" onClick={() => router.push("/manager/bookings")} className="text-primary px-0">
         <ArrowLeft size={16} /> Back to Bookings
       </Button>
@@ -162,13 +162,12 @@ export default function BookingDetailPage() {
       </Card>
 
       {/* Actions */}
-      <div className="space-y-2 pt-2">
+      <div className="flex flex-col sm:flex-row gap-2 pt-2">
         {booking.status === "confirmed" && (
           <Button
             disabled={acting}
             onClick={() => setCheckinDialogOpen(true)}
-            className="w-full"
-            size="lg"
+            className="flex-1 sm:flex-none"
           >
             {acting ? "Processing..." : "Check In Guest"}
           </Button>
@@ -177,8 +176,7 @@ export default function BookingDetailPage() {
           <Button
             disabled={acting}
             onClick={() => setCheckoutDialogOpen(true)}
-            className="w-full"
-            size="lg"
+            className="flex-1 sm:flex-none"
           >
             {acting ? "Processing..." : "Check Out Guest"}
           </Button>
@@ -188,8 +186,7 @@ export default function BookingDetailPage() {
             variant="destructive"
             disabled={acting}
             onClick={() => setCancelDialogOpen(true)}
-            className="w-full"
-            size="lg"
+            className="flex-1 sm:flex-none"
           >
             {acting ? "Processing..." : "Cancel Booking"}
           </Button>
