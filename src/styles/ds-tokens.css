@@ -52,6 +52,14 @@
   --radius-md:   calc(var(--radius) - 2px);
   --radius-lg:   var(--radius);
   --radius-xl:   calc(var(--radius) + 4px);
+  --radius-button: var(--radius-lg);
+  --radius-badge: var(--radius-lg);
+
+  --button-outline-border: hsl(var(--input));
+  --button-outline-bg: hsl(var(--background));
+  --button-outline-fg: hsl(var(--foreground));
+  --button-secondary-bg: hsl(var(--secondary));
+  --button-secondary-fg: hsl(var(--secondary-foreground));
 
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
@@ -211,6 +219,17 @@
 [data-theme="airbnb"] {
   /* Typography */
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Component radius overrides */
+  --radius-button: 9999px;
+  --radius-badge: 9999px;
+
+  /* Button variant overrides — secondary/outline use black */
+  --button-outline-border: hsl(var(--foreground));
+  --button-outline-bg: hsl(var(--background));
+  --button-outline-fg: hsl(var(--foreground));
+  --button-secondary-bg: hsl(var(--foreground));
+  --button-secondary-fg: hsl(var(--background));
 
   /* Backgrounds */
   --background:       0 0% 100%;
