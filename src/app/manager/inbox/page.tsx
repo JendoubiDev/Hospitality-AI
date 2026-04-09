@@ -1,10 +1,27 @@
 "use client";
 
-import { MOCK_MESSAGES } from "@/lib/mock-data";
+import { useState } from "react";
+import { MOCK_MESSAGES, type InboxConversation } from "@/lib/mock-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { MessageCircle, Mail, Home, Globe } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  MessageCircle,
+  Mail,
+  Home,
+  Globe,
+  ArrowLeft,
+  Send,
+  Sparkles,
+  Check,
+  Edit3,
+  Bot,
+  User,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 const channelIcons: Record<string, ReactNode> = {
@@ -15,45 +32,221 @@ const channelIcons: Record<string, ReactNode> = {
 };
 
 export default function InboxPage() {
-  const unreadCount = MOCK_MESSAGES.filter((m) => m.unread).length;
+  const [conversations] = useState(MOCK_MESSAGES);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
+  const [loadingAi, setLoadingAi] = useState(false);
+  const [sentMessages, setSentMessages] = useState<Record<string, { id: string; role: string; text: string; time: string }[]>>({});
 
+  const selected = conversations.find((c) => c.id === selectedId);
+  const unreadCount = conversations.filter((m) => m.unread).length;
+
+  const allMessages = selected
+    ? [...selected.messages, ...(sentMessages[selected.id] || [])]
+    : [];
+
+  const generateAiReply = async () => {
+    if (!selected) return;
+    setLoadingAi(true);
+    try {
+      const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
+      const res = await fetch("/api/ai-reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          guestMessage: lastGuestMsg?.text || selected.preview,
+          guestName: selected.guest_name,
+          conversationHistory: allMessages,
+        }),
+      });
+      const data = await res.json();
+      if (data.suggestion) {
+        setAiSuggestion(data.suggestion);
+        setReplyText(data.suggestion);
+      }
+    } catch { /* ignore */ }
+    setLoadingAi(false);
+  };
+
+  const handleSend = () => {
+    if (!replyText.trim() || !selected) return;
+    const newMsg = { id: `sent-${Date.now()}`, role: "manager", text: replyText, time: "Just now" };
+    setSentMessages((prev) => ({
+      ...prev,
+      [selected.id]: [...(prev[selected.id] || []), newMsg],
+    }));
+    setReplyText("");
+    setAiSuggestion(null);
+  };
+
+  // Mobile: show list or conversation
+  // Desktop: show both side by side
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Inbox</h2>
-        <Badge>{unreadCount}</Badge>
-      </div>
+    <div className="p-4 lg:p-0 h-[calc(100vh-130px)] lg:h-[calc(100vh-80px)]">
+      <div className="flex h-full gap-4">
+        {/* Conversation list */}
+        <div className={cn(
+          "w-full lg:w-80 lg:shrink-0 lg:block overflow-y-auto",
+          selectedId ? "hidden lg:block" : "block"
+        )}>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-foreground">Inbox</h2>
+            <Badge>{unreadCount}</Badge>
+          </div>
 
-      <div className="space-y-2">
-        {MOCK_MESSAGES.map((msg, index) => (
-          <Card
-            key={msg.id}
-            className={msg.unread ? "border-primary/30 bg-primary/5" : ""}
-          >
-            <CardContent className="flex items-start gap-3 p-4">
-              <div className="h-10 w-10 shrink-0 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
-                {msg.guest_name.split(" ").map((n) => n[0]).join("")}
+          <div className="space-y-2">
+            {conversations.map((conv) => (
+              <Card
+                key={conv.id}
+                className={cn(
+                  "cursor-pointer transition-colors",
+                  conv.unread ? "border-primary/30 bg-primary/5" : "",
+                  selectedId === conv.id ? "ring-2 ring-primary" : "hover:bg-muted/50"
+                )}
+                onClick={() => {
+                  setSelectedId(conv.id);
+                  setAiSuggestion(conv.aiSuggestion || null);
+                  setReplyText(conv.aiSuggestion || "");
+                }}
+              >
+                <CardContent className="flex items-start gap-3 p-3">
+                  <div className="h-9 w-9 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
+                    {conv.guest_name.split(" ").map((n) => n[0]).join("")}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn("text-sm truncate", conv.unread ? "font-bold text-foreground" : "font-medium text-card-foreground")}>
+                        {conv.guest_name}
+                      </span>
+                      <span className="text-xs text-muted-foreground shrink-0">{conv.time}</span>
+                    </div>
+                    <p className={cn("text-xs truncate mt-0.5", conv.unread ? "text-foreground" : "text-muted-foreground")}>
+                      {conv.preview}
+                    </p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <Badge variant="secondary" className="text-[10px] py-0 h-5">
+                        {channelIcons[conv.channel]} {conv.channel}
+                      </Badge>
+                      {conv.aiSuggestion && !sentMessages[conv.id]?.length && (
+                        <Badge variant="default" className="text-[10px] py-0 h-5">
+                          <Sparkles size={10} /> AI reply
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  {conv.unread && <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Conversation detail */}
+        {selectedId && selected ? (
+          <Card className={cn(
+            "flex-1 flex flex-col overflow-hidden",
+            selectedId ? "flex" : "hidden lg:flex"
+          )}>
+            {/* Header */}
+            <div className="flex items-center gap-3 p-4 border-b border-border">
+              <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setSelectedId(null)}>
+                <ArrowLeft size={18} />
+              </Button>
+              <div className="h-9 w-9 shrink-0 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
+                {selected.guest_name.split(" ").map((n) => n[0]).join("")}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-sm truncate ${msg.unread ? "font-bold text-foreground" : "font-medium text-card-foreground"}`}>
-                    {msg.guest_name}
-                  </span>
-                  <span className="text-xs text-muted-foreground shrink-0">{msg.time}</span>
-                </div>
-                <p className={`text-sm truncate mt-0.5 ${msg.unread ? "text-foreground" : "text-muted-foreground"}`}>
-                  {msg.preview}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1.5">
-                  <Badge variant="secondary" className="text-xs py-0">
-                    {channelIcons[msg.channel]} {msg.channel}
+                <div className="font-semibold text-foreground text-sm">{selected.guest_name}</div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Badge variant="secondary" className="text-[10px] py-0 h-4">
+                    {channelIcons[selected.channel]} {selected.channel}
                   </Badge>
+                  {selected.booking_ref && <span>#{selected.booking_ref}</span>}
                 </div>
               </div>
-              {msg.unread && <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
+            </div>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {allMessages.map((msg) => (
+                <div key={msg.id || msg.time} className={cn("flex gap-2", msg.role === "guest" ? "flex-row" : "flex-row-reverse")}>
+                  <div className={cn(
+                    "h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-xs",
+                    msg.role === "guest" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                  )}>
+                    {msg.role === "guest" ? <User size={14} /> : <User size={14} />}
+                  </div>
+                  <div className={cn(
+                    "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm",
+                    msg.role === "guest"
+                      ? "bg-muted text-foreground rounded-bl-md"
+                      : "bg-primary text-primary-foreground rounded-br-md"
+                  )}>
+                    {msg.text}
+                    <div className={cn("text-[10px] mt-1", msg.role === "guest" ? "text-muted-foreground" : "text-primary-foreground/70")}>
+                      {msg.time}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* AI suggestion banner */}
+              {aiSuggestion && !sentMessages[selected.id]?.some(m => m.text === aiSuggestion) && (
+                <div className="space-y-2">
+                  <Separator />
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Bot size={14} className="text-primary" />
+                    <span className="font-medium">AI suggested reply</span>
+                  </div>
+                  <div className="bg-primary/5 border border-primary/20 rounded-2xl px-4 py-3 text-sm text-foreground">
+                    {aiSuggestion}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
+                      <Check size={14} /> Approve & Send
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setReplyText(aiSuggestion)}>
+                      <Edit3 size={14} /> Edit
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Reply input */}
+            <div className="border-t border-border p-3">
+              <div className="flex gap-2">
+                <Input
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder="Type a reply..."
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
+                  className="flex-1"
+                />
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={generateAiReply}
+                  disabled={loadingAi}
+                  title="Generate AI reply"
+                >
+                  {loadingAi ? <Spinner className="h-4 w-4" /> : <Sparkles size={18} className="text-primary" />}
+                </Button>
+                <Button size="icon" onClick={handleSend} disabled={!replyText.trim()}>
+                  <Send size={18} />
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card className="hidden lg:flex flex-1 items-center justify-center">
+            <CardContent className="text-center space-y-2">
+              <MessageCircle size={32} className="mx-auto text-muted-foreground" />
+              <p className="text-muted-foreground text-sm">Select a conversation</p>
             </CardContent>
           </Card>
-        ))}
+        )}
       </div>
     </div>
   );

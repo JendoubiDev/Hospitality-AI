@@ -28,22 +28,71 @@ export const MOCK_TASKS: Task[] = [
   { id: "t4", property_id: "p1", type: "supplies", description: "Order new bed linens", assignee: null, due_date: fmt(addDays(today, 3)), status: "pending", priority: "medium", created_at: "" },
 ];
 
-export type InboxMessage = {
+export type ChatMessage = {
+  id: string;
+  role: "guest" | "manager" | "ai-suggestion";
+  text: string;
+  time: string;
+};
+
+export type InboxConversation = {
   id: string;
   guest_name: string;
   channel: "whatsapp" | "email" | "airbnb" | "booking.com";
   preview: string;
   time: string;
   unread: boolean;
+  booking_ref?: string;
+  messages: ChatMessage[];
+  aiSuggestion?: string;
 };
 
-export const MOCK_MESSAGES: InboxMessage[] = [
-  { id: "m1", guest_name: "Maria Rossi", channel: "whatsapp", preview: "What time can we check in tomorrow?", time: "10 min ago", unread: true },
-  { id: "m2", guest_name: "Hans Weber", channel: "email", preview: "Could you arrange a taxi from the airport?", time: "1h ago", unread: true },
-  { id: "m3", guest_name: "Sophie Martin", channel: "airbnb", preview: "Is the crib already in the room?", time: "2h ago", unread: false },
-  { id: "m4", guest_name: "Emma Schmidt", channel: "whatsapp", preview: "We might arrive late, is that ok?", time: "5h ago", unread: false },
-  { id: "m5", guest_name: "Pierre Dupont", channel: "booking.com", preview: "Thank you for the wonderful stay!", time: "1d ago", unread: false },
-  { id: "m6", guest_name: "James Wilson", channel: "email", preview: "Do you have parking available?", time: "2d ago", unread: false },
+export type InboxMessage = InboxConversation;
+
+export const MOCK_MESSAGES: InboxConversation[] = [
+  {
+    id: "m1", guest_name: "Maria Rossi", channel: "whatsapp", preview: "What time can we check in tomorrow?", time: "10 min ago", unread: true, booking_ref: "CS-6242",
+    messages: [
+      { id: "m1-1", role: "guest", text: "Hi! What time can we check in tomorrow?", time: "10 min ago" },
+    ],
+    aiSuggestion: "Hi Maria! Check-in is from 3:00 PM. If you'd like to arrive earlier, we can offer early check-in from 1:00 PM for €15. Just let me know! Your room will be ready and waiting. 😊",
+  },
+  {
+    id: "m2", guest_name: "Hans Weber", channel: "email", preview: "Could you arrange a taxi from the airport?", time: "1h ago", unread: true, booking_ref: "CS-5084",
+    messages: [
+      { id: "m2-1", role: "guest", text: "Hello, could you arrange a taxi from Florence airport to your property? We arrive at 14:30 on Friday.", time: "1h ago" },
+    ],
+    aiSuggestion: "Hello Hans! Of course, we'd be happy to arrange a taxi for you. A private transfer from Florence Airport takes about 45 minutes and costs €35. Shall I book it for your 14:30 arrival on Friday?",
+  },
+  {
+    id: "m3", guest_name: "Sophie Martin", channel: "airbnb", preview: "Is the crib already in the room?", time: "2h ago", unread: false, booking_ref: "CS-2849",
+    messages: [
+      { id: "m3-1", role: "guest", text: "Bonjour! We're arriving with our baby. Is the crib already in the room or should we bring our own?", time: "3h ago" },
+      { id: "m3-2", role: "manager", text: "Hi Sophie! The crib is already set up in the Rosemary Loft and waiting for you. We also have a highchair available in the dining area. See you soon!", time: "2h ago" },
+      { id: "m3-3", role: "guest", text: "Perfect, thank you so much! 🙏", time: "2h ago" },
+    ],
+  },
+  {
+    id: "m4", guest_name: "Emma Schmidt", channel: "whatsapp", preview: "We might arrive late, is that ok?", time: "5h ago", unread: false,
+    messages: [
+      { id: "m4-1", role: "guest", text: "Hi, our flight got delayed. We might arrive around 10pm instead of 7pm. Is that ok?", time: "6h ago" },
+      { id: "m4-2", role: "manager", text: "No problem at all, Emma! Since we have self check-in, you can arrive anytime. Your smart lock code will be active from 3:00 PM. I'll send it to you tomorrow. Safe travels!", time: "5h ago" },
+    ],
+  },
+  {
+    id: "m5", guest_name: "Pierre Dupont", channel: "booking.com", preview: "Thank you for the wonderful stay!", time: "1d ago", unread: false,
+    messages: [
+      { id: "m5-1", role: "guest", text: "We just checked out. Thank you for the wonderful stay! The room was beautiful and the breakfast was amazing.", time: "1d ago" },
+      { id: "m5-2", role: "manager", text: "Thank you Pierre! We're so glad you enjoyed your stay. It would mean a lot if you could leave us a review. Here's the link: [review link]. Hope to see you again! 🙏", time: "1d ago" },
+    ],
+  },
+  {
+    id: "m6", guest_name: "James Wilson", channel: "email", preview: "Do you have parking available?", time: "2d ago", unread: false,
+    messages: [
+      { id: "m6-1", role: "guest", text: "Hi, do you have parking available? We're coming by car from Rome.", time: "2d ago" },
+      { id: "m6-2", role: "manager", text: "Hi James! Yes, we have free private parking. It's a gated lot right next to the property — no reservation needed. Just drive in when you arrive!", time: "2d ago" },
+    ],
+  },
 ];
 
 export const MOCK_STATS = {
