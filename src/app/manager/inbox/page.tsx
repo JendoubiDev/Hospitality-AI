@@ -142,39 +142,34 @@ export default function InboxPage() {
   };
 
   return (
-    <div className="p-4 lg:p-0 h-[calc(100vh-180px)] lg:h-[calc(100vh-73px)]">
-      <div className="flex h-full gap-0 lg:gap-0">
+    <div className="h-[calc(100vh-180px)] lg:h-[calc(100vh-73px)]">
+      <div className="flex h-full">
         {/* Conversation list */}
         <div className={cn(
           "w-full lg:w-96 lg:shrink-0 lg:block lg:border-r lg:border-border overflow-hidden flex flex-col",
           selectedId ? "hidden lg:flex" : "flex"
         )}>
-          {/* Header */}
-          <div className="px-4 pt-4 pb-2">
-            <h2 className="text-xl font-bold text-foreground">Messages</h2>
-          </div>
-
-          {/* Search */}
-          <div className="px-4 pb-3">
+          {/* Header + Search + Filters */}
+          <div className="p-3 space-y-2">
+            <h2 className="text-lg font-bold text-foreground px-1">Messages</h2>
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search conversations..."
-                className="pl-9 h-9 text-sm"
+                placeholder="Search..."
+                className="pl-9 h-8 text-sm"
               />
             </div>
           </div>
 
-          {/* Filters */}
-          <div className="px-4 pb-3 flex gap-2">
+          <div className="flex gap-2 px-1">
             {(["all", "unread"] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "px-4 py-1.5 rounded-full text-xs font-semibold transition-colors capitalize",
+                  "px-3 py-1 rounded-full text-xs font-semibold transition-colors capitalize",
                   filter === f
                     ? "bg-foreground text-background"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -184,6 +179,7 @@ export default function InboxPage() {
                 {f === "unread" && unreadCount > 0 && ` (${unreadCount})`}
               </button>
             ))}
+            </div>
           </div>
 
           <Separator />
