@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Users, Search, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
@@ -117,16 +118,11 @@ export default function GuestsPage() {
       </div>
 
       {error ? (
-        <Card>
-          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
-            <AlertCircle size={40} className="text-destructive" />
-            <h3 className="font-semibold text-foreground">Something went wrong</h3>
-            <p className="text-base text-muted-foreground">{error}</p>
-            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchGuests(); }}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : loading ? (
         <Card>
           <CardContent className="p-0">

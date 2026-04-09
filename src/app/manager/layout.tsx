@@ -2,6 +2,7 @@ import BottomTabBar from "@/components/manager/BottomTabBar";
 import Sidebar from "@/components/manager/Sidebar";
 import { SignOutButton } from "./sign-out-button";
 import { Separator } from "@/components/ui/separator";
+import { Toaster } from "@/components/ui/sonner";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -30,6 +31,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
         <main className="mx-auto max-w-lg lg:max-w-full lg:px-8 lg:py-8 pb-20 lg:pb-8">{children}</main>
       </div>
       <BottomTabBar />
+      <Toaster />
     </div>
   );
 }

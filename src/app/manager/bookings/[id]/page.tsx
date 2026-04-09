@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Shield, Send, BedDouble } from "lucide-react";
+import { toast } from "sonner";
 
 type BookingDetail = {
   id: string;
@@ -70,10 +71,11 @@ export default function BookingDetailPage() {
     }
   };
 
-  const handleAction = async (action: (id: string) => Promise<void>) => {
+  const handleAction = async (action: (id: string) => Promise<void>, successMsg: string) => {
     if (!booking) return;
     setActing(true);
     await action(booking.id);
+    toast.success(successMsg);
     router.push("/manager/bookings");
   };
 
@@ -238,7 +240,7 @@ export default function BookingDetailPage() {
               disabled={acting}
               onClick={() => {
                 setCancelDialogOpen(false);
-                handleAction(cancelBooking);
+                handleAction(cancelBooking, "Booking cancelled");
               }}
             >
               Cancel booking
@@ -264,7 +266,7 @@ export default function BookingDetailPage() {
               disabled={acting}
               onClick={() => {
                 setCheckinDialogOpen(false);
-                handleAction(checkInGuest);
+                handleAction(checkInGuest, "Guest checked in");
               }}
             >
               Check in
@@ -290,7 +292,7 @@ export default function BookingDetailPage() {
               disabled={acting}
               onClick={() => {
                 setCheckoutDialogOpen(false);
-                handleAction(checkOutGuest);
+                handleAction(checkOutGuest, "Guest checked out");
               }}
             >
               Check out

@@ -22,9 +22,9 @@ import {
   Bot,
   User,
   Search,
-  AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { ReactNode } from "react";
 
 const channelIcons: Record<string, ReactNode> = {
@@ -42,8 +42,6 @@ export default function InboxPage() {
   const [replyText, setReplyText] = useState("");
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [sendError, setSendError] = useState<string | null>(null);
   const [sentMessages, setSentMessages] = useState<Record<string, { id: string; role: string; text: string; time: string }[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -70,8 +68,6 @@ export default function InboxPage() {
 
   const handleSelectConversation = (id: string) => {
     setSelectedId(id);
-    setSendError(null);
-    setAiError(null);
     const conv = conversations.find((c) => c.id === id);
     if (conv) {
       setAiSuggestion(conv.aiSuggestion || null);
@@ -86,7 +82,6 @@ export default function InboxPage() {
   const generateAiReply = async () => {
     if (!selected) return;
     setLoadingAi(true);
-    setAiError(null);
     try {
       const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
       const res = await fetch("/api/ai-reply", {
@@ -102,10 +97,10 @@ export default function InboxPage() {
       if (data.suggestion) {
         setAiSuggestion(data.suggestion);
       } else {
-        setAiError("Could not generate a suggestion. Try again.");
+        toast.error("Could not generate a suggestion. Try again.");
       }
     } catch {
-      setAiError("Failed to generate AI reply. Please try again.");
+      toast.error("Failed to generate AI reply. Please try again.");
     }
     setLoadingAi(false);
   };
@@ -115,8 +110,6 @@ export default function InboxPage() {
     const text = replyText;
     setReplyText("");
     setAiSuggestion(null);
-    setSendError(null);
-
     const newMsg = { id: `sent-${Date.now()}`, role: "manager", text, time: "Just now" };
     setSentMessages((prev) => ({
       ...prev,
@@ -137,7 +130,7 @@ export default function InboxPage() {
         });
         if (!res.ok) throw new Error("Send failed");
       } catch {
-        setSendError("Message failed to send. It may not have been saved.");
+        toast.error("Message failed to send");
       }
     }
   };
@@ -301,25 +294,6 @@ export default function InboxPage() {
                 </div>
               )}
 
-              {/* AI error */}
-              {aiError && (
-                <div className="ml-auto max-w-[80%]">
-                  <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-                    <AlertCircle size={14} />
-                    <span>{aiError}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Send error */}
-              {sendError && (
-                <div className="ml-auto max-w-[80%]">
-                  <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-                    <AlertCircle size={14} />
-                    <span>{sendError}</span>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Reply input */}

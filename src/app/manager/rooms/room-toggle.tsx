@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 
 export function RoomToggle({
   id,
@@ -24,6 +25,7 @@ export function RoomToggle({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, active: checked }),
       });
+      toast.success("Room updated");
       onToggle?.(checked);
     } catch {
       setActive(!checked); // Revert on error

@@ -15,6 +15,7 @@ import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import Link from "next/link";
 
 type Room = {
@@ -131,7 +132,7 @@ export default function RoomsPage() {
           <DialogHeader>
             <DialogTitle>Add New Room</DialogTitle>
           </DialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); fetchRooms(); }} />
         </DialogContent>
       </Dialog>
     </div>

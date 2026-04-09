@@ -15,6 +15,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 type RoomData = {
   id: string;
@@ -50,6 +51,7 @@ export default function EditRoomPage() {
   const handleDelete = async () => {
     if (!room) return;
     setDeleting(true);
+    toast.success("Room deleted");
     await deleteRoom(room.id);
   };
 

@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Settings, Check, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Settings, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 
 type PropertyData = {
   id: string;
@@ -28,7 +28,6 @@ export default function SettingsPage() {
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
@@ -64,7 +63,6 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!property) return;
     setSaving(true);
-    setSaved(false);
 
     await fetch("/api/property", {
       method: "PUT",
@@ -83,8 +81,7 @@ export default function SettingsPage() {
     });
 
     setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    toast.success("Settings saved");
   };
 
   if (loading) {
@@ -110,16 +107,11 @@ export default function SettingsPage() {
   if (error) {
     return (
       <div className="p-4 lg:p-0 space-y-6">
-        <Card>
-          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
-            <AlertCircle size={40} className="text-destructive" />
-            <h3 className="font-semibold text-foreground mb-3">Something went wrong</h3>
-            <p className="text-base text-muted-foreground">{error}</p>
-            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchProperty(); }}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -219,14 +211,6 @@ export default function SettingsPage() {
         <Button onClick={handleSave} disabled={saving}>
           {saving ? "Saving..." : "Save Changes"}
         </Button>
-        {saved && (
-          <Badge
-            variant="default"
-            className="text-sm gap-1 bg-primary/10 text-primary border-primary/20"
-          >
-            <Check size={14} /> Saved successfully
-          </Badge>
-        )}
       </div>
     </div>
   );

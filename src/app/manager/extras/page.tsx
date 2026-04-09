@@ -21,8 +21,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Gift, Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { Extra } from "@/lib/supabase/types";
 
 const UNITS: { value: Extra["unit"]; label: string }[] = [
@@ -102,6 +104,7 @@ export default function ExtrasPage() {
 
     setSaving(false);
     setDialogOpen(false);
+    toast.success(editingId ? "Extra updated" : "Extra created");
     fetchExtras();
   };
 
@@ -114,6 +117,7 @@ export default function ExtrasPage() {
     });
     setDeleteDialogOpen(false);
     setDeletingId(null);
+    toast.success("Extra deleted");
     fetchExtras();
   };
 
@@ -123,6 +127,7 @@ export default function ExtrasPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: extra.id, active: !extra.active }),
     });
+    toast.success("Extra updated");
     fetchExtras();
   };
 
@@ -142,16 +147,11 @@ export default function ExtrasPage() {
       </div>
 
       {error ? (
-        <Card>
-          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
-            <AlertCircle size={40} className="text-destructive" />
-            <h3 className="font-semibold text-foreground">Something went wrong</h3>
-            <p className="text-base text-muted-foreground">{error}</p>
-            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchExtras(); }}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : loading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (

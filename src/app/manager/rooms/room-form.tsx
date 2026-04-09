@@ -15,6 +15,8 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 
@@ -163,9 +165,11 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           </div>
 
           {error && (
-            <div className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive">
-              {error}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           <div className="flex gap-3 pt-2">
