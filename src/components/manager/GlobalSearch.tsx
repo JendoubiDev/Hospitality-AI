@@ -93,7 +93,7 @@ export default function GlobalSearch() {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden p-0">
+        <DialogContent className="overflow-hidden p-0 top-[20%] translate-y-0 sm:top-[50%] sm:translate-y-[-50%] max-w-[calc(100%-2rem)] sm:max-w-lg">
           <Command shouldFilter={false}>
             <CommandInput
               placeholder="Search bookings, guests, rooms..."

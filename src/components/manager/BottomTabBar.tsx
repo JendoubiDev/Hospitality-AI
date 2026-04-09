@@ -5,26 +5,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, Users, BedDouble, Gift, Calendar, MessageCircle, BarChart3, CheckSquare, Settings } from "lucide-react";
+import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 
-const allTabs: { href: string; labelKey: TranslationKey; icon: ReactNode }[] = [
+type Tab = { href: string; labelKey: TranslationKey; icon: ReactNode };
+
+// Primary tabs shown in bottom bar (max 5)
+const primaryTabs: Tab[] = [
   { href: "/manager/home", labelKey: "nav.home", icon: <Home size={20} /> },
   { href: "/manager/bookings", labelKey: "nav.bookings", icon: <BookOpen size={20} /> },
+  { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
+  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
+];
+
+// Secondary tabs shown in "More" sheet
+const moreTabs: Tab[] = [
   { href: "/manager/guests", labelKey: "nav.guests", icon: <Users size={20} /> },
   { href: "/manager/rooms", labelKey: "nav.rooms", icon: <BedDouble size={20} /> },
   { href: "/manager/extras", labelKey: "nav.extras", icon: <Gift size={20} /> },
-  { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
-  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
-  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
   { href: "/manager/tasks", labelKey: "nav.tasks", icon: <CheckSquare size={20} /> },
+  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
+  { href: "/manager/settings", labelKey: "nav.settings", icon: <Settings size={20} /> },
 ];
 
-const collaboratorTabs: { href: string; labelKey: TranslationKey; icon: ReactNode }[] = [
+const collaboratorPrimaryTabs: Tab[] = [
   { href: "/manager/tasks", labelKey: "nav.tasks", icon: <CheckSquare size={20} /> },
   { href: "/manager/settings", labelKey: "nav.settings", icon: <Settings size={20} /> },
 ];
@@ -34,10 +43,9 @@ export default function BottomTabBar() {
   const { t } = useI18n();
   const { userRole, loading: roleLoading } = useUserRole();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  // While loading show all tabs to avoid flash. Once resolved, filter by role.
-  const tabs =
-    !roleLoading && userRole?.role === "collaborator" ? collaboratorTabs : allTabs;
+  const isCollaborator = !roleLoading && userRole?.role === "collaborator";
 
   useEffect(() => {
     const fetchUnread = () =>
@@ -50,21 +58,42 @@ export default function BottomTabBar() {
     return () => clearInterval(interval);
   }, []);
 
+  // Collaborators don't need "More" — they only see 2 tabs
+  if (isCollaborator) {
+    return (
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
+        <div className="mx-auto flex max-w-lg">
+          {collaboratorPrimaryTabs.map((tab) => {
+            const active = pathname.startsWith(tab.href);
+            return (
+              <Button key={tab.href} variant="ghost" asChild className={cn(
+                "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
+                active ? "text-primary font-semibold" : "text-muted-foreground"
+              )}>
+                <Link href={tab.href}>
+                  <span>{tab.icon}</span>
+                  <span>{t(tab.labelKey)}</span>
+                </Link>
+              </Button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
+
+  const isMoreActive = moreTabs.some((tab) => pathname.startsWith(tab.href));
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
       <div className="mx-auto flex max-w-lg">
-        {tabs.map((tab) => {
+        {primaryTabs.map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
-            <Button
-              key={tab.href}
-              variant="ghost"
-              asChild
-              className={cn(
-                "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
-                active ? "text-primary font-semibold" : "text-muted-foreground"
-              )}
-            >
+            <Button key={tab.href} variant="ghost" asChild className={cn(
+              "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
+              active ? "text-primary font-semibold" : "text-muted-foreground"
+            )}>
               <Link href={tab.href}>
                 <span className="relative">
                   {tab.icon}
@@ -79,6 +108,46 @@ export default function BottomTabBar() {
             </Button>
           );
         })}
+
+        {/* More button */}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" className={cn(
+              "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
+              isMoreActive ? "text-primary font-semibold" : "text-muted-foreground"
+            )}>
+              <MoreHorizontal size={20} />
+              <span>More</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <SheetHeader>
+              <SheetTitle className="text-left">Menu</SheetTitle>
+            </SheetHeader>
+            <div className="grid grid-cols-3 gap-3 pt-4">
+              {moreTabs.map((tab) => {
+                const active = pathname.startsWith(tab.href);
+                return (
+                  <Button
+                    key={tab.href}
+                    variant="ghost"
+                    asChild
+                    className={cn(
+                      "flex-col h-auto gap-2 py-4 rounded-xl",
+                      active ? "text-primary font-semibold bg-primary/5" : "text-muted-foreground"
+                    )}
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <Link href={tab.href}>
+                      {tab.icon}
+                      <span className="text-xs">{t(tab.labelKey)}</span>
+                    </Link>
+                  </Button>
+                );
+              })}
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </nav>
   );
