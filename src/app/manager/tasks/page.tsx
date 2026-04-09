@@ -1,0 +1,364 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { ClipboardList, Plus, Edit3, Trash2, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+type Task = {
+  id: string;
+  description: string;
+  type: string | null;
+  assignee: string | null;
+  due_date: string | null;
+  status: string;
+  priority: string;
+};
+
+const TASK_TYPES = ["cleaning", "maintenance", "supplies", "guest-request", "custom"];
+const PRIORITIES = ["high", "medium", "low"];
+
+const priorityDot: Record<string, string> = {
+  high: "bg-red-500",
+  medium: "bg-amber-500",
+  low: "bg-green-500",
+};
+
+const typeBadgeLabel: Record<string, string> = {
+  cleaning: "Cleaning",
+  maintenance: "Maintenance",
+  supplies: "Supplies",
+  "guest-request": "Guest Request",
+  custom: "Custom",
+};
+
+export default function TasksPage() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+
+  // Form state
+  const [form, setForm] = useState({
+    description: "",
+    type: "custom",
+    assignee: "",
+    due_date: "",
+    priority: "medium",
+  });
+
+  const fetchTasks = () => {
+    fetch("/api/tasks")
+      .then((r) => r.json())
+      .then((data) => setTasks(Array.isArray(data) ? data : []))
+      .catch(() => toast.error("Failed to load tasks"))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { fetchTasks(); }, []);
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const nextWeekStr = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
+
+  const overdue = tasks.filter((t) => t.status !== "done" && t.due_date && t.due_date < todayStr);
+  const today = tasks.filter((t) => t.status !== "done" && t.due_date === todayStr);
+  const upcoming = tasks.filter((t) => t.status !== "done" && t.due_date && t.due_date > todayStr && t.due_date <= nextWeekStr);
+  const noDate = tasks.filter((t) => t.status !== "done" && !t.due_date);
+  const completed = tasks.filter((t) => t.status === "done").slice(0, 10);
+
+  const openNewDialog = () => {
+    setEditingTask(null);
+    setForm({ description: "", type: "custom", assignee: "", due_date: todayStr, priority: "medium" });
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (task: Task) => {
+    setEditingTask(task);
+    setForm({
+      description: task.description,
+      type: task.type || "custom",
+      assignee: task.assignee || "",
+      due_date: task.due_date || "",
+      priority: task.priority,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!form.description.trim()) return;
+    setSaving(true);
+
+    try {
+      if (editingTask) {
+        const res = await fetch("/api/tasks", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: editingTask.id, ...form }),
+        });
+        if (!res.ok) throw new Error();
+        toast.success("Task updated");
+      } else {
+        const res = await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        });
+        if (!res.ok) throw new Error();
+        toast.success("Task created");
+      }
+      setDialogOpen(false);
+      fetchTasks();
+    } catch {
+      toast.error("Failed to save task");
+    }
+    setSaving(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deletingTask) return;
+    try {
+      const res = await fetch(`/api/tasks?id=${deletingTask.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      toast.success("Task deleted");
+      setDeleteDialogOpen(false);
+      fetchTasks();
+    } catch {
+      toast.error("Failed to delete task");
+    }
+  };
+
+  const toggleStatus = async (task: Task) => {
+    const newStatus = task.status === "done" ? "pending" : "done";
+    setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: newStatus } : t));
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: task.id, status: newStatus }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: task.status } : t));
+      toast.error("Failed to update task");
+    }
+  };
+
+  const renderTaskRow = (task: Task) => (
+    <div key={task.id} className="flex items-start gap-3 py-3 px-4 hover:bg-muted/30 transition-colors group">
+      <Checkbox
+        checked={task.status === "done"}
+        onCheckedChange={() => toggleStatus(task)}
+        className="mt-0.5"
+      />
+      <div className="flex-1 min-w-0">
+        <div className={cn("text-base font-medium", task.status === "done" && "line-through text-muted-foreground")}>
+          {task.description}
+        </div>
+        <div className="flex items-center gap-2 mt-1 flex-wrap">
+          {task.type && (
+            <Badge variant="secondary" className="text-xs">
+              {typeBadgeLabel[task.type] || task.type}
+            </Badge>
+          )}
+          {task.assignee && (
+            <span className="text-xs text-muted-foreground">{task.assignee}</span>
+          )}
+          {task.due_date && (
+            <span className="text-xs text-muted-foreground">{task.due_date}</span>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <span className={cn("h-2.5 w-2.5 rounded-full", priorityDot[task.priority] || priorityDot.medium)} title={task.priority} />
+        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => openEditDialog(task)}>
+          <Edit3 size={14} />
+        </Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => { setDeletingTask(task); setDeleteDialogOpen(true); }}>
+          <Trash2 size={14} />
+        </Button>
+      </div>
+    </div>
+  );
+
+  const renderSection = (title: string, items: Task[], accent?: "destructive") => {
+    if (items.length === 0) return null;
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-2">
+            <CardTitle className="text-base">{title}</CardTitle>
+            <Badge variant={accent === "destructive" ? "destructive" : "secondary"}>{items.length}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="divide-y divide-border">
+            {items.map(renderTaskRow)}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="p-4 lg:p-0 space-y-6">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-9 w-28" />
+        </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i}>
+            <CardContent className="p-4 space-y-3">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-36" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 lg:p-0 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ClipboardList size={20} className="text-primary" />
+          <h2 className="text-lg font-semibold text-foreground">Tasks</h2>
+          <Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>
+        </div>
+        <Button size="sm" onClick={openNewDialog}>
+          <Plus size={16} className="mr-1" /> New Task
+        </Button>
+      </div>
+
+      {/* Overdue alert */}
+      {overdue.length > 0 && (
+        <Alert variant="destructive">
+          <AlertCircle size={16} />
+          <AlertDescription>
+            {overdue.length} overdue task{overdue.length !== 1 ? "s" : ""} require attention
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Sections */}
+      {renderSection("Overdue", overdue, "destructive")}
+      {renderSection("Today", today)}
+      {renderSection("Upcoming", upcoming)}
+      {noDate.length > 0 && renderSection("No date", noDate)}
+
+      {/* Completed */}
+      {completed.length > 0 && (
+        <div>
+          <Button variant="ghost" size="sm" className="text-muted-foreground mb-2" onClick={() => setShowCompleted(!showCompleted)}>
+            {showCompleted ? "Hide" : "Show"} completed ({completed.length})
+          </Button>
+          {showCompleted && renderSection("Completed", completed)}
+        </div>
+      )}
+
+      {tasks.filter((t) => t.status !== "done").length === 0 && (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <ClipboardList size={40} className="text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">All done!</h3>
+            <p className="text-sm text-muted-foreground">No pending tasks. Create one to get started.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* New/Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingTask ? "Edit Task" : "New Task"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What needs to be done?" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Type</Label>
+                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {TASK_TYPES.map((t) => <SelectItem key={t} value={t}>{typeBadgeLabel[t] || t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Priority</Label>
+                <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PRIORITIES.map((p) => <SelectItem key={p} value={p} className="capitalize">{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Assignee</Label>
+                <Input value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })} placeholder="Name" />
+              </div>
+              <div className="space-y-2">
+                <Label>Due date</Label>
+                <Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving || !form.description.trim()}>
+              {saving ? "Saving..." : editingTask ? "Update" : "Create"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this task?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleDelete}>Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

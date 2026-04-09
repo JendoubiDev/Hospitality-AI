@@ -17,6 +17,7 @@ const translations = {
   "nav.calendar": { en: "Calendar", it: "Calendario", de: "Kalender", fr: "Calendrier" },
   "nav.inbox": { en: "Inbox", it: "Messaggi", de: "Posteingang", fr: "Messages" },
   "nav.stats": { en: "Stats", it: "Statistiche", de: "Statistiken", fr: "Statistiques" },
+  "nav.tasks": { en: "Tasks", it: "Attività", de: "Aufgaben", fr: "Tâches" },
   "nav.settings": { en: "Settings", it: "Impostazioni", de: "Einstellungen", fr: "Paramètres" },
   "nav.signOut": { en: "Sign Out", it: "Esci", de: "Abmelden", fr: "Déconnexion" },
 

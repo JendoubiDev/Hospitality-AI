@@ -1,0 +1,84 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
+
+export async function GET() {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("team_members")
+    .select("*")
+    .eq("property_id", PROPERTY_ID)
+    .order("created_at", { ascending: true });
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data || []);
+}
+
+export async function POST(request: NextRequest) {
+  const body = await request.json();
+  const { name, email, phone, role } = body;
+  const supabase = createAdminClient();
+
+  if (!name || !email) {
+    return NextResponse.json({ error: "Name and email required" }, { status: 400 });
+  }
+
+  // Create Supabase auth user
+  const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
+    email,
+    password: tempPassword,
+    email_confirm: true,
+  });
+
+  if (authError) {
+    return NextResponse.json({ error: authError.message }, { status: 500 });
+  }
+
+  // Create team member
+  const { data: member, error: memberError } = await supabase
+    .from("team_members")
+    .insert({
+      property_id: PROPERTY_ID,
+      name,
+      email,
+      phone: phone || null,
+      role: role || "collaborator",
+      permissions: role === "manager" ? ["tasks", "bookings", "rooms", "guests", "inbox", "stats", "settings"] : ["tasks"],
+      auth_user_id: authUser.user.id,
+    })
+    .select()
+    .single();
+
+  if (memberError) {
+    // Clean up auth user
+    await supabase.auth.admin.deleteUser(authUser.user.id);
+    return NextResponse.json({ error: memberError.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ...member, temporaryPassword: tempPassword });
+}
+
+export async function PATCH(request: NextRequest) {
+  const body = await request.json();
+  const { id, ...updates } = body;
+  const supabase = createAdminClient();
+
+  const allowed = ["name", "phone", "role", "permissions", "active"];
+  const filtered = Object.fromEntries(Object.entries(updates).filter(([k]) => allowed.includes(k)));
+
+  const { error } = await supabase.from("team_members").update(filtered).eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true });
+}
+
+export async function DELETE(request: NextRequest) {
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true });
+}

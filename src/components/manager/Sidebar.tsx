@@ -20,11 +20,13 @@ import {
   Users,
   Settings,
   LogOut,
+  CheckSquare,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
+import { useUserRole } from "@/lib/hooks/useUserRole";
 
-const navItems = [
+const allNavItems = [
   { href: "/manager/home", labelKey: "nav.home" as TranslationKey, icon: Home },
   { href: "/manager/bookings", labelKey: "nav.bookings" as TranslationKey, icon: BookOpen },
   { href: "/manager/guests", labelKey: "nav.guests" as TranslationKey, icon: Users },
@@ -33,6 +35,11 @@ const navItems = [
   { href: "/manager/calendar", labelKey: "nav.calendar" as TranslationKey, icon: Calendar },
   { href: "/manager/inbox", labelKey: "nav.inbox" as TranslationKey, icon: MessageCircle },
   { href: "/manager/stats", labelKey: "nav.stats" as TranslationKey, icon: BarChart3 },
+  { href: "/manager/tasks", labelKey: "nav.tasks" as TranslationKey, icon: CheckSquare },
+];
+
+const collaboratorNavItems = [
+  { href: "/manager/tasks", labelKey: "nav.tasks" as TranslationKey, icon: CheckSquare },
 ];
 
 function NavItem({
@@ -69,7 +76,14 @@ function NavItem({
 export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const { userRole, loading: roleLoading } = useUserRole();
   const [unreadCount, setUnreadCount] = useState(0);
+
+  // While loading, show all items to avoid flash. Once resolved, filter by role.
+  const navItems =
+    !roleLoading && userRole?.role === "collaborator"
+      ? collaboratorNavItems
+      : allNavItems;
 
   useEffect(() => {
     const fetchUnread = () =>
