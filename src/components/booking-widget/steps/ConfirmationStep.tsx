@@ -77,7 +77,7 @@ export default function ConfirmationStep() {
         <h2 className="text-2xl font-bold text-foreground text-center mb-1">
           Booking Confirmed!
         </h2>
-        <p className="text-sm text-muted-foreground text-center mb-2">
+        <p className="text-base text-muted-foreground text-center mb-2">
           Your booking reference is
         </p>
         <div className="text-center mb-6 flex items-center justify-center gap-2">
@@ -107,7 +107,7 @@ export default function ConfirmationStep() {
                 <div className="font-semibold text-foreground">
                   {selectedRoom?.name}
                 </div>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-sm text-muted-foreground">
                   {selectedRoom?.type}
                 </div>
               </div>
@@ -116,19 +116,19 @@ export default function ConfirmationStep() {
             <Separator />
 
             <div className="space-y-2">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-base">
                 <span className="text-muted-foreground">Check-in</span>
                 <span className="text-foreground font-medium">
                   {formatDate(checkIn)} &middot; 3:00 PM
                 </span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-base">
                 <span className="text-muted-foreground">Check-out</span>
                 <span className="text-foreground font-medium">
                   {formatDate(checkOut)} &middot; 11:00 AM
                 </span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-base">
                 <span className="text-muted-foreground">Nights</span>
                 <span className="text-foreground font-medium">{nights}</span>
               </div>
@@ -210,7 +210,7 @@ export default function ConfirmationStep() {
                   )}
                 </div>
                 <div className="pb-4">
-                  <div className="text-sm font-medium text-foreground">
+                  <div className="text-base font-medium text-foreground">
                     {item.label}
                   </div>
                   <div className="text-xs text-muted-foreground">

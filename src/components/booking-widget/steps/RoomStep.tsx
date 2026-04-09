@@ -88,11 +88,11 @@ function RoomCard({
           </div>
         </div>
 
-        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+        <p className="text-base text-muted-foreground mb-3 line-clamp-2">
           {room.description}
         </p>
 
-        <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground mb-3">
           <span>{room.sizeSqm}m&sup2;</span>
           <span>&middot;</span>
           <span>Max {room.maxGuests} guests</span>
@@ -100,7 +100,7 @@ function RoomCard({
 
         <div className="flex flex-wrap gap-1.5 mb-3">
           {room.amenities.map((a) => (
-            <Badge key={a} variant="secondary" className="text-xs">
+            <Badge key={a} variant="secondary" className="text-sm">
               {a}
             </Badge>
           ))}
@@ -230,7 +230,7 @@ export default function RoomStep() {
               <CardContent className="p-5 text-center space-y-3">
                 <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
                 <div className="font-semibold text-foreground">No rooms available for these dates</div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   All rooms are booked for {formatDate(checkIn)} &rarr; {formatDate(checkOut)}.
                 </p>
                 <div className="flex gap-2 pt-1">
@@ -265,7 +265,7 @@ export default function RoomStep() {
               </div>
             )}
             {!loadingAlts && alternatives.length === 0 && !loading && (
-              <p className="text-sm text-muted-foreground text-center py-2">No availability found nearby. Try changing your dates.</p>
+              <p className="text-base text-muted-foreground text-center py-2">No availability found nearby. Try changing your dates.</p>
             )}
           </div>
         )}

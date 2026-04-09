@@ -46,7 +46,7 @@ export default function ExtrasStep() {
         <h2 className="text-xl font-bold text-foreground mb-1">
           Add extras
         </h2>
-        <p className="text-sm text-muted-foreground mb-5">
+        <p className="text-base text-muted-foreground mb-5">
           Enhance your stay with these optional add-ons.
         </p>
 
@@ -69,7 +69,7 @@ export default function ExtrasStep() {
                 <CardContent className="p-4 flex items-center gap-4">
                   <span className="text-2xl shrink-0">{extra.icon}</span>
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-foreground text-sm">
+                    <div className="font-semibold text-foreground text-base">
                       {extra.name}
                     </div>
                     <div className="text-sm text-muted-foreground">

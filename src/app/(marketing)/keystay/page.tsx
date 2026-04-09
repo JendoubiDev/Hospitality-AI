@@ -382,7 +382,7 @@ export default function KeyStayLanding() {
                   <f.icon size={24} className="text-primary" />
                 </div>
                 <h3 className="text-lg font-bold text-foreground">{f.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                <p className="text-base text-muted-foreground leading-relaxed">{f.desc}</p>
               </CardContent>
             </Card>
           ))}
@@ -412,7 +412,7 @@ export default function KeyStayLanding() {
                 {s.step}
               </div>
               <h3 className="font-bold text-foreground">{s.title}</h3>
-              <p className="text-sm text-muted-foreground">{s.desc}</p>
+              <p className="text-base text-muted-foreground">{s.desc}</p>
             </div>
           ))}
         </div>
@@ -535,10 +535,10 @@ export default function KeyStayLanding() {
                     <Star key={i} size={16} className={i <= t.rating ? "text-yellow-500 fill-yellow-500" : "text-border"} />
                   ))}
                 </div>
-                <p className="text-sm text-foreground leading-relaxed">&ldquo;{t.text}&rdquo;</p>
+                <p className="text-base text-foreground leading-relaxed">&ldquo;{t.text}&rdquo;</p>
                 <div>
-                  <div className="font-semibold text-foreground text-sm">{t.name}</div>
-                  <div className="text-xs text-muted-foreground">{t.role}</div>
+                  <div className="font-semibold text-foreground text-base">{t.name}</div>
+                  <div className="text-sm text-muted-foreground">{t.role}</div>
                 </div>
               </CardContent>
             </Card>
@@ -570,7 +570,7 @@ export default function KeyStayLanding() {
               )}
               <CardHeader className="pb-2 pt-6">
                 <CardTitle className="text-lg">{plan.name}</CardTitle>
-                <p className="text-xs text-muted-foreground">{plan.desc}</p>
+                <p className="text-sm text-muted-foreground">{plan.desc}</p>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="flex items-baseline gap-1">

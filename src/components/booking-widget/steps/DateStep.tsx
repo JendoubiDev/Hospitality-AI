@@ -47,7 +47,7 @@ export default function DateStep() {
         <h2 className="text-xl font-bold text-foreground mb-1">
           Select your dates
         </h2>
-        <p className="text-sm text-muted-foreground mb-5">
+        <p className="text-base text-muted-foreground mb-5">
           Tap a date for check-in, then tap another for check-out.
         </p>
 

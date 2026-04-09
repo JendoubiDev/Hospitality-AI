@@ -72,7 +72,7 @@ export default function EditRoomPage() {
       <div className="flex items-center justify-between py-2">
         <div>
           <div className="text-sm font-medium text-foreground">Delete this room</div>
-          <div className="text-xs text-muted-foreground">This action cannot be undone.</div>
+          <div className="text-sm text-muted-foreground">This action cannot be undone.</div>
         </div>
         <Button variant="destructive" size="sm" onClick={() => setDeleteDialogOpen(true)}>
           <Trash2 size={14} /> Delete

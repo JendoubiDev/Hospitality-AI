@@ -114,10 +114,10 @@ export default function BookingDetailPage() {
             )}
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-base text-muted-foreground">
                 {booking.rooms?.name} · {nights} night{nights !== 1 ? "s" : ""} · <span className="capitalize">{booking.channel}</span>
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
+              <div className="text-sm text-muted-foreground mt-0.5">
                 {booking.guests?.email} · {booking.guests?.phone}
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function BookingDetailPage() {
               <div>
                 <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">Extras</div>
                 {booking.extras.map((extra) => (
-                  <div key={extra.id} className="flex justify-between text-sm py-1">
+                  <div key={extra.id} className="flex justify-between text-base py-1">
                     <span className="text-foreground">{extra.name}</span>
                     <span className="font-semibold text-foreground">&euro;{extra.price}</span>
                   </div>

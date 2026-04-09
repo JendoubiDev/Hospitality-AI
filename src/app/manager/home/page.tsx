@@ -115,12 +115,12 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <Activity size={16} className="text-primary" />
-              <CardTitle className="text-sm">Today&apos;s Activity</CardTitle>
+              <CardTitle className="text-base">Today&apos;s Activity</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             {todayActivity.length === 0 ? (
-              <div className="py-6 text-center text-muted-foreground text-sm">
+              <div className="py-6 text-center text-muted-foreground text-base">
                 No activity today yet
               </div>
             ) : (
@@ -137,10 +137,10 @@ export default async function HomePage() {
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-card-foreground text-sm truncate">
+                      <div className="font-medium text-card-foreground text-base truncate">
                         {b.guests?.name || "Guest"}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-sm text-muted-foreground">
                         {b.rooms?.name || "Room"}
                       </div>
                     </div>
@@ -157,7 +157,7 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <BedDouble size={16} className="text-primary" />
-              <CardTitle className="text-sm">Room Status</CardTitle>
+              <CardTitle className="text-base">Room Status</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
@@ -176,10 +176,10 @@ export default async function HomePage() {
                       </div>
                     )}
                     <div className="flex-1">
-                      <div className="font-medium text-card-foreground text-sm">
+                      <div className="font-medium text-card-foreground text-base">
                         {room.name}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-sm text-muted-foreground">
                         {room.type} · {room.size_sqm}m²
                       </div>
                     </div>
@@ -198,12 +198,12 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <ClipboardList size={16} className="text-primary" />
-              <CardTitle className="text-sm">Tasks</CardTitle>
+              <CardTitle className="text-base">Tasks</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             {tasks.length === 0 ? (
-              <div className="py-6 text-center text-muted-foreground text-sm">
+              <div className="py-6 text-center text-muted-foreground text-base">
                 No tasks yet
               </div>
             ) : (
@@ -213,7 +213,7 @@ export default async function HomePage() {
                     <TaskCheckbox id={task.id} status={task.status} />
                     <div className="flex-1 min-w-0">
                       <div
-                        className={`text-sm font-medium ${
+                        className={`text-base font-medium ${
                           task.status === "done"
                             ? "line-through text-muted-foreground"
                             : "text-card-foreground"

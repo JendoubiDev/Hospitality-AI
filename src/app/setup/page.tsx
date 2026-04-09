@@ -464,7 +464,7 @@ export default function SetupPage() {
                     <span className="text-2xl">{room.emoji}</span>
                     <div className="flex-1">
                       <div className="font-medium text-foreground">{room.name}</div>
-                      <div className="text-xs text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
+                      <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-foreground">€{room.price}</div>
@@ -525,7 +525,7 @@ export default function SetupPage() {
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <Link size={14} className="text-primary" /> Widget Link
                 </div>
-                <p className="text-xs text-muted-foreground">Share this link with your guests or add it to your Instagram bio, WhatsApp status, or QR code.</p>
+                <p className="text-sm text-muted-foreground">Share this link with your guests or add it to your Instagram bio, WhatsApp status, or QR code.</p>
                 <div className="flex gap-2">
                   <Input value={`${baseUrl}/book/${propertyId}`} readOnly className="text-xs font-mono" />
                   <Button size="icon" variant="outline" onClick={() => handleCopy(`${baseUrl}/book/${propertyId}`, "link")}>

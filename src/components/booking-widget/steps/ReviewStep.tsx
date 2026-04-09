@@ -127,10 +127,10 @@ export default function ReviewStep() {
                 Edit
               </Badge>
             </div>
-            <div className="text-sm text-foreground">
+            <div className="text-base text-foreground">
               {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
             </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
+            <div className="text-sm text-muted-foreground mt-0.5">
               {nights} night{nights !== 1 ? "s" : ""}
             </div>
           </CardContent>
@@ -155,10 +155,10 @@ export default function ReviewStep() {
                 <div key={room.id} className="flex items-center gap-2">
                   <span className="text-xl">{room.emoji}</span>
                   <div>
-                    <div className="text-sm font-semibold text-foreground">
+                    <div className="text-base font-semibold text-foreground">
                       {room.name}
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                       &euro;{room.pricePerNight}/night &times; {nights} ={" "}
                       &euro;{room.pricePerNight * nights}
                     </div>
@@ -200,7 +200,7 @@ export default function ReviewStep() {
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-muted-foreground">No extras</div>
+              <div className="text-base text-muted-foreground">No extras</div>
             )}
           </CardContent>
         </Card>
@@ -219,8 +219,8 @@ export default function ReviewStep() {
                 Edit
               </Badge>
             </div>
-            <div className="text-sm text-foreground">{guestInfo.name}</div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-base text-foreground">{guestInfo.name}</div>
+            <div className="text-sm text-muted-foreground">
               {guestInfo.email} &middot; {guestInfo.phone}
             </div>
           </CardContent>
@@ -291,10 +291,10 @@ export default function ReviewStep() {
               <div className="flex items-start gap-3">
                 <AlertTriangle size={20} className="text-destructive shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-foreground text-sm">
+                  <div className="font-semibold text-foreground text-base">
                     Room no longer available
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     Sorry, {selectedRoom?.name} was booked by someone else while you were reviewing.
                   </p>
                 </div>
@@ -314,7 +314,7 @@ export default function ReviewStep() {
         )}
 
         {error && (
-          <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive mb-4">
+          <div className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive mb-4">
             {error}
           </div>
         )}

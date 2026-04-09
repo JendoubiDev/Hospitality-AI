@@ -177,7 +177,7 @@ export default function InboxPage() {
           {/* Conversation list */}
           <div className="flex-1 overflow-y-auto">
             {filteredConversations.length === 0 ? (
-              <div className="text-center py-12 text-sm text-muted-foreground">
+              <div className="text-center py-12 text-base text-muted-foreground">
                 {searchQuery
                   ? `No results for '${searchQuery}'`
                   : "No conversations found"}
@@ -206,7 +206,7 @@ export default function InboxPage() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className={cn("text-sm truncate", conv.unread ? "font-bold text-foreground" : "font-medium text-foreground")}>
+                        <span className={cn("text-base truncate", conv.unread ? "font-bold text-foreground" : "font-medium text-foreground")}>
                           {conv.guest_name}
                         </span>
                         <span className={cn("text-xs shrink-0", conv.unread ? "text-primary font-semibold" : "text-muted-foreground")}>
@@ -214,7 +214,7 @@ export default function InboxPage() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <p className={cn("text-xs truncate", conv.unread ? "text-foreground" : "text-muted-foreground")}>
+                        <p className={cn("text-sm truncate", conv.unread ? "text-foreground" : "text-muted-foreground")}>
                           {hasSent && <span className="text-primary">✓✓ </span>}
                           {lastMsg?.role === "manager" || hasSent ? "" : ""}{conv.preview}
                         </p>
@@ -249,7 +249,7 @@ export default function InboxPage() {
                 {selected.guest_name.split(" ").map((n) => n[0]).join("")}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-foreground text-sm">{selected.guest_name}</div>
+                <div className="font-semibold text-foreground text-base">{selected.guest_name}</div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">{channelIcons[selected.channel]} {selected.channel}</span>
                   {selected.booking_ref && <span>· #{selected.booking_ref}</span>}
@@ -263,7 +263,7 @@ export default function InboxPage() {
                 <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[80%]", msg.role === "guest" ? "mr-auto" : "ml-auto flex-row-reverse")}>
                   <div>
                     <div className={cn(
-                      "rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm break-words",
+                      "rounded-2xl px-4 py-2.5 text-base leading-relaxed shadow-sm break-words",
                       msg.role === "guest"
                         ? "bg-card text-foreground rounded-tl-md"
                         : "bg-primary text-primary-foreground rounded-tr-md"
@@ -287,7 +287,7 @@ export default function InboxPage() {
                         <Bot size={12} className="text-primary" />
                         <span className="text-xs font-semibold text-primary uppercase tracking-wider">AI Draft</span>
                       </div>
-                      <p className="text-sm text-foreground leading-relaxed break-words">{aiSuggestion}</p>
+                      <p className="text-base text-foreground leading-relaxed break-words">{aiSuggestion}</p>
                       <div className="flex gap-2">
                         <Button size="sm" className="h-7 text-xs" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
                           <Check size={12} /> Send
@@ -304,7 +304,7 @@ export default function InboxPage() {
               {/* AI error */}
               {aiError && (
                 <div className="ml-auto max-w-[80%]">
-                  <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                  <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg px-3 py-2">
                     <AlertCircle size={14} />
                     <span>{aiError}</span>
                   </div>
@@ -314,7 +314,7 @@ export default function InboxPage() {
               {/* Send error */}
               {sendError && (
                 <div className="ml-auto max-w-[80%]">
-                  <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                  <div className="flex items-center gap-2 text-base text-destructive bg-destructive/10 rounded-lg px-3 py-2">
                     <AlertCircle size={14} />
                     <span>{sendError}</span>
                   </div>
@@ -352,7 +352,7 @@ export default function InboxPage() {
           <div className="hidden lg:flex flex-1 items-center justify-center bg-muted/10 overflow-hidden">
             <div className="text-center space-y-2">
               <MessageCircle size={40} className="mx-auto text-muted-foreground/30" />
-              <p className="text-muted-foreground text-sm">Select a conversation to start messaging</p>
+              <p className="text-muted-foreground text-base">Select a conversation to start messaging</p>
             </div>
           </div>
         )}

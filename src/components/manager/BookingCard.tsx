@@ -42,7 +42,7 @@ export default function BookingCard({
             <div className="text-right space-y-1.5">
               <StatusBadge status={status} />
               <div className="text-sm font-bold text-card-foreground">&euro;{total}</div>
-              <div className="text-xs text-muted-foreground">#{bookingRef}</div>
+              <div className="text-sm text-muted-foreground">#{bookingRef}</div>
             </div>
           </div>
         </CardContent>

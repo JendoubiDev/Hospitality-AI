@@ -67,7 +67,7 @@ export default function BookingWidget() {
             <div className="w-9" />
           )}
 
-          <SheetTitle className="text-sm font-semibold text-foreground">
+          <SheetTitle className="text-base font-semibold text-foreground">
             {step === "confirmation" ? "Confirmed" : "Book a Room"}
           </SheetTitle>
 

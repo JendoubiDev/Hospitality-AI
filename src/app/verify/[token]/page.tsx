@@ -173,7 +173,7 @@ export default function VerifyPage() {
               <div className="text-center mb-2">
                 <FileText size={32} className="mx-auto text-primary mb-2" />
                 <h2 className="text-xl font-bold text-foreground">Document Details</h2>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-base text-muted-foreground mt-1">
                   Enter your ID information
                 </p>
               </div>
@@ -228,7 +228,7 @@ export default function VerifyPage() {
               <div className="text-center mb-2">
                 <Camera size={32} className="mx-auto text-primary mb-2" />
                 <h2 className="text-xl font-bold text-foreground">Upload Document</h2>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-base text-muted-foreground mt-1">
                   Take a photo or upload an image/PDF of your document
                 </p>
                 <div className="flex items-center justify-center gap-2 mt-2">
@@ -240,7 +240,7 @@ export default function VerifyPage() {
 
               {/* Front */}
               <div>
-                <p className="text-sm font-medium text-foreground mb-2">Front of document</p>
+                <p className="text-base font-medium text-foreground mb-2">Front of document</p>
                 {frontPhoto ? (
                   <div className="space-y-2">
                     <div className="rounded-xl overflow-hidden border border-border">
@@ -298,13 +298,13 @@ export default function VerifyPage() {
               <div className="text-center mb-2">
                 <Shield size={32} className="mx-auto text-primary mb-2" />
                 <h2 className="text-xl font-bold text-foreground">House Rules</h2>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-base text-muted-foreground mt-1">
                   Please read and accept our house rules
                 </p>
               </div>
 
               <Card className="bg-muted/30">
-                <CardContent className="p-4 text-sm text-muted-foreground space-y-2">
+                <CardContent className="p-4 text-base text-muted-foreground space-y-2">
                   <p>1. Check-in after 3:00 PM, check-out before 11:00 AM</p>
                   <p>2. No smoking inside the rooms</p>
                   <p>3. Quiet hours: 10:00 PM - 8:00 AM</p>
@@ -321,7 +321,7 @@ export default function VerifyPage() {
                   onCheckedChange={(checked) => setRulesAccepted(checked === true)}
                   className="mt-0.5"
                 />
-                <Label className="text-sm leading-relaxed cursor-pointer" onClick={() => setRulesAccepted(!rulesAccepted)}>
+                <Label className="text-base leading-relaxed cursor-pointer" onClick={() => setRulesAccepted(!rulesAccepted)}>
                   I have read and accept the house rules. I agree to comply with all regulations during my stay.
                 </Label>
               </div>
@@ -342,7 +342,7 @@ export default function VerifyPage() {
               </div>
 
               {error && (
-                <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                <div className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive">
                   {error}
                 </div>
               )}
@@ -384,7 +384,7 @@ export default function VerifyPage() {
                 <h2 className="text-xl font-bold text-foreground">
                   {aiResult?.autoVerified ? "Identity Verified!" : "Document Submitted"}
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   {aiResult?.autoVerified
                     ? "AI has automatically verified your identity. You're all set for check-in."
                     : "Your document has been submitted and will be reviewed shortly."}
@@ -449,7 +449,7 @@ export default function VerifyPage() {
               )}
 
               <Card className="bg-muted/30">
-                <CardContent className="p-4 text-sm text-muted-foreground space-y-1">
+                <CardContent className="p-4 text-base text-muted-foreground space-y-1">
                   <p>Your smart access code will be sent 24 hours before arrival.</p>
                   <p>Check your WhatsApp or email for details.</p>
                 </CardContent>

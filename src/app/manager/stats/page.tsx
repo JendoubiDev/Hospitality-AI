@@ -33,7 +33,7 @@ export default function StatsPage() {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm">This Week</CardTitle>
+            <CardTitle className="text-base">This Week</CardTitle>
             <span className="text-xl font-bold text-primary">&euro;{MOCK_STATS.totalRevenue}</span>
           </div>
         </CardHeader>
@@ -56,7 +56,7 @@ export default function StatsPage() {
       {/* Occupancy */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Occupancy Rate</CardTitle>
+          <CardTitle className="text-base">Occupancy Rate</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
@@ -73,12 +73,12 @@ export default function StatsPage() {
       {/* Channels */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Booking Channels</CardTitle>
+          <CardTitle className="text-base">Booking Channels</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {MOCK_STATS.channels.map((ch) => (
             <div key={ch.name} className="space-y-1">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-base">
                 <span className="text-card-foreground font-medium">{ch.name}</span>
                 <span className="text-muted-foreground">&euro;{ch.revenue} ({ch.pct}%)</span>
               </div>
@@ -91,7 +91,7 @@ export default function StatsPage() {
       {/* Top Rooms */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Top Rooms</CardTitle>
+          <CardTitle className="text-base">Top Rooms</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {MOCK_STATS.topRooms.map((room, i) => (
@@ -101,7 +101,7 @@ export default function StatsPage() {
                 <BedDouble size={16} className="text-muted-foreground" />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-medium text-card-foreground">{room.name}</div>
+                <div className="text-base font-medium text-card-foreground">{room.name}</div>
                 <div className="text-sm text-muted-foreground">{room.bookings} bookings</div>
               </div>
               <span className="font-bold text-card-foreground">&euro;{room.revenue}</span>

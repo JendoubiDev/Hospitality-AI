@@ -25,7 +25,7 @@ export default function Sidebar() {
       {/* Property branding */}
       <div className="flex h-20 flex-col justify-center px-6">
         <span className="text-lg font-bold text-foreground tracking-tight">Casa Galati</span>
-        <span className="text-xs text-muted-foreground">Boutique Rooms · Toscana</span>
+        <span className="text-sm text-muted-foreground">Boutique Rooms · Toscana</span>
       </div>
 
       <Separator />

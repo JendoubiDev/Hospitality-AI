@@ -31,12 +31,12 @@ export default function GuestInfoStep() {
         <h2 className="text-xl font-bold text-foreground mb-1">
           Your details
         </h2>
-        <p className="text-sm text-muted-foreground mb-5">
+        <p className="text-base text-muted-foreground mb-5">
           No account needed. We just need a few details to confirm your booking.
         </p>
 
         {autoFilled && (
-          <div className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary mb-4">
+          <div className="rounded-xl bg-primary/10 px-4 py-3 text-base text-primary mb-4">
             Welcome back! We filled in your details from your last stay.
           </div>
         )}

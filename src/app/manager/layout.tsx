@@ -13,7 +13,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
             {/* Mobile: property name */}
             <div className="lg:hidden">
               <h1 className="text-lg font-bold text-foreground">Casa Galati</h1>
-              <p className="text-xs text-muted-foreground">Boutique Rooms</p>
+              <p className="text-sm text-muted-foreground">Boutique Rooms</p>
             </div>
             {/* Desktop: greeting */}
             <div className="hidden lg:block">

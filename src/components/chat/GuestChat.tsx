@@ -166,8 +166,8 @@ export default function GuestChat({
           <div className="flex items-center gap-3 px-4 py-3 bg-primary text-primary-foreground">
             <Building2 size={18} />
             <div className="flex-1">
-              <div className="font-semibold text-sm">Chat with host</div>
-              <div className="text-xs opacity-80">Usually replies within minutes</div>
+              <div className="font-semibold text-base">Chat with host</div>
+              <div className="text-sm opacity-80">Usually replies within minutes</div>
             </div>
             <button onClick={() => setIsOpen(false)} className="opacity-80 hover:opacity-100">
               <X size={18} />
@@ -179,13 +179,13 @@ export default function GuestChat({
             {messages.length === 0 && (
               <div className="text-center py-8 space-y-2">
                 <MessageCircle size={28} className="mx-auto text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Send a message to your host</p>
+                <p className="text-base text-muted-foreground">Send a message to your host</p>
                 <div className="flex flex-wrap gap-1.5 justify-center pt-2">
                   {["What time is check-in?", "Is parking available?", "Can I arrive early?"].map((q) => (
                     <Badge
                       key={q}
                       variant="secondary"
-                      className="cursor-pointer hover:bg-muted text-xs"
+                      className="cursor-pointer hover:bg-muted text-sm"
                       onClick={() => { setInput(q); }}
                     >
                       {q}
@@ -205,7 +205,7 @@ export default function GuestChat({
                 </div>
                 <div>
                   <div className={cn(
-                    "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words",
+                    "rounded-2xl px-3.5 py-2.5 text-base leading-relaxed break-words",
                     msg.sender === "guest"
                       ? "bg-primary text-primary-foreground"
                       : "bg-card border border-border text-foreground",

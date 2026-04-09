@@ -55,13 +55,13 @@ export default function RoomsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-muted-foreground py-12 text-sm">Loading...</div>
+        <div className="text-center text-muted-foreground py-12 text-base">Loading...</div>
       ) : rooms.length === 0 ? (
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BedDouble size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground">No rooms yet</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">
+            <p className="text-base text-muted-foreground max-w-xs">
               Create your first room to start accepting bookings.
             </p>
             <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
@@ -106,10 +106,10 @@ export default function RoomsPage() {
                 {/* Amenities: max 4 + overflow count */}
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {room.amenities?.slice(0, 4).map((a: string) => (
-                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
+                    <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
                   ))}
                   {room.amenities?.length > 4 && (
-                    <Badge variant="secondary" className="text-xs">+{room.amenities.length - 4}</Badge>
+                    <Badge variant="secondary" className="text-sm">+{room.amenities.length - 4}</Badge>
                   )}
                 </div>
 

@@ -72,7 +72,7 @@ function BookingRow({ b, index }: { b: BookingRow; index: number }) {
 
       {/* Guest + Room + Nights */}
       <div className="flex-1 min-w-0">
-        <div className="font-medium text-foreground text-sm">{b.guests?.name || "Guest"}</div>
+        <div className="font-medium text-foreground text-base">{b.guests?.name || "Guest"}</div>
         <div className="text-sm text-muted-foreground">
           {b.rooms?.name} · {nights} night{nights !== 1 ? "s" : ""}
         </div>
@@ -168,7 +168,7 @@ export default function BookingsPage() {
                         ? bookings
                         : bookings.filter((b) => b.status === f.value);
                     return filtered.length === 0 ? (
-                      <div className="py-12 text-center text-muted-foreground text-sm">
+                      <div className="py-12 text-center text-muted-foreground text-base">
                         No bookings found
                       </div>
                     ) : (

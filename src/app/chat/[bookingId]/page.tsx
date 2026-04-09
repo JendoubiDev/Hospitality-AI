@@ -141,10 +141,10 @@ export default function ChatPage() {
         <div className="mx-auto max-w-xl flex items-center gap-3 px-4 py-3">
           <Key size={20} />
           <div className="flex-1">
-            <div className="font-semibold text-sm">Your Host</div>
-            <div className="text-xs opacity-80">Chat with your host</div>
+            <div className="font-semibold text-base">Your Host</div>
+            <div className="text-sm opacity-80">Chat with your host</div>
           </div>
-          <Badge variant="secondary" className="text-xs bg-primary-foreground/20 text-primary-foreground border-0">
+          <Badge variant="secondary" className="text-sm bg-primary-foreground/20 text-primary-foreground border-0">
             Online
           </Badge>
         </div>
@@ -162,7 +162,7 @@ export default function ChatPage() {
           {fetchError && !loading && (
             <div className="text-center py-12 space-y-3">
               <AlertCircle size={32} className="mx-auto text-destructive" />
-              <p className="text-sm text-muted-foreground">Failed to load messages</p>
+              <p className="text-base text-muted-foreground">Failed to load messages</p>
               <Button variant="outline" size="sm" onClick={fetchMessages}>
                 <RotateCcw size={14} className="mr-1.5" />
                 Retry
@@ -173,7 +173,7 @@ export default function ChatPage() {
           {!loading && !fetchError && messages.length === 0 && (
             <div className="text-center py-12 space-y-3">
               <MessageCircle size={32} className="mx-auto text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">No messages yet. Say hello to your host!</p>
+              <p className="text-base text-muted-foreground">No messages yet. Say hello to your host!</p>
               <div className="flex flex-wrap gap-2 justify-center pt-2">
                 {[
                   "What time is check-in?",
@@ -181,7 +181,7 @@ export default function ChatPage() {
                   "Is breakfast included?",
                   "Can I check in early?",
                 ].map((q) => (
-                  <Button key={q} variant="outline" size="sm" className="text-xs" onClick={() => setInput(q)}>
+                  <Button key={q} variant="outline" size="sm" className="text-sm" onClick={() => setInput(q)}>
                     {q}
                   </Button>
                 ))}
@@ -199,7 +199,7 @@ export default function ChatPage() {
               </div>
               <div>
                 <div className={cn(
-                  "rounded-2xl px-4 py-3 text-sm leading-relaxed break-words",
+                  "rounded-2xl px-4 py-3 text-base leading-relaxed break-words",
                   msg.sender === "guest"
                     ? "bg-primary text-primary-foreground"
                     : "bg-card border border-border text-foreground",
