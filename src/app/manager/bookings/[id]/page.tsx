@@ -123,7 +123,7 @@ export default function BookingDetailPage() {
             </div>
             <div className="text-right shrink-0">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>
-              <Badge variant={Number(booking.paid) >= Number(booking.total) ? "success" : "warning"} className="text-xs">
+              <Badge variant={Number(booking.paid) >= Number(booking.total) ? "success" : "warning"} className="text-sm">
                 {Number(booking.paid) >= Number(booking.total) ? "Paid" : `€${booking.paid} paid`}
               </Badge>
             </div>
@@ -167,11 +167,11 @@ export default function BookingDetailPage() {
               <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">ID Verification</span>
             </div>
             {verificationStatus?.verified_at ? (
-              <Badge variant="success" className="text-xs">
+              <Badge variant="success" className="text-sm">
                 Verified · {verificationStatus.nationality}
               </Badge>
             ) : verificationSent ? (
-              <Badge variant="secondary" className="text-xs">Link sent</Badge>
+              <Badge variant="secondary" className="text-sm">Link sent</Badge>
             ) : (
               <Button
                 variant="outline"

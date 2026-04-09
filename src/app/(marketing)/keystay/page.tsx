@@ -297,7 +297,7 @@ export default function KeyStayLanding() {
                   <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-foreground">Today</span>
-                      <Badge variant="secondary" className="text-xs">3 tasks</Badge>
+                      <Badge variant="secondary" className="text-sm">3 tasks</Badge>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
@@ -691,11 +691,11 @@ export default function KeyStayLanding() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Booking fee</span>
-                    <Badge variant="success" className="text-xs">Free</Badge>
+                    <Badge variant="success" className="text-sm">Free</Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Dynamic pricing</span>
-                    <Badge variant="success" className="text-xs">Included</Badge>
+                    <Badge variant="success" className="text-sm">Included</Badge>
                   </div>
                 </div>
 

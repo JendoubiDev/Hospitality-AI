@@ -215,7 +215,7 @@ export default function OnboardingPage() {
           <div className="flex items-center gap-2">
             <Key size={20} className="text-primary" />
             <span className="font-bold text-foreground">KeyStay</span>
-            <Badge variant="secondary" className="text-xs">Setup</Badge>
+            <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Bot size={14} />
@@ -284,7 +284,7 @@ export default function OnboardingPage() {
                           <div key={i}>
                             <div className="flex items-center gap-2 py-1">
                               {state === "result" ? (
-                                <Badge variant="success" className="text-xs">{label.done}</Badge>
+                                <Badge variant="success" className="text-sm">{label.done}</Badge>
                               ) : (
                                 <>
                                   <Spinner className="h-3 w-3" />

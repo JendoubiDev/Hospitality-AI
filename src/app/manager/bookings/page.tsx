@@ -80,7 +80,7 @@ function BookingRow({ b, index }: { b: BookingRow; index: number }) {
 
       {/* Channel - hidden on mobile */}
       <div className="hidden lg:block">
-        <Badge variant="secondary" className="text-xs capitalize">
+        <Badge variant="secondary" className="text-sm capitalize">
           {b.channel}
         </Badge>
       </div>

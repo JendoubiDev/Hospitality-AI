@@ -217,7 +217,7 @@ export default function GuestChat({
                   <div className={cn("text-xs mt-0.5 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
                     {msg._failed ? (
                       <>
-                        <Badge variant="destructive" className="text-xs px-1.5 py-0 h-4">Failed</Badge>
+                        <Badge variant="destructive" className="text-sm px-1.5 py-0 h-4">Failed</Badge>
                         <button onClick={() => handleRetry(msg)} className="text-destructive hover:text-destructive/80 flex items-center gap-0.5">
                           <RotateCcw size={10} />
                           <span className="text-xs">Retry</span>

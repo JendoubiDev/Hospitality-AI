@@ -145,7 +145,7 @@ export default function VerifyPage() {
       <div className="flex items-center gap-2 mb-8">
         <Key size={20} className="text-primary" />
         <span className="font-bold text-foreground">KeyStay</span>
-        <Badge variant="secondary" className="text-xs">Verification</Badge>
+        <Badge variant="secondary" className="text-sm">Verification</Badge>
       </div>
 
       <Card className="w-full max-w-md">
@@ -232,9 +232,9 @@ export default function VerifyPage() {
                   Take a photo or upload an image/PDF of your document
                 </p>
                 <div className="flex items-center justify-center gap-2 mt-2">
-                  <Badge variant="secondary" className="text-xs"><Camera size={10} /> Photo</Badge>
-                  <Badge variant="secondary" className="text-xs"><FileUp size={10} /> Image</Badge>
-                  <Badge variant="secondary" className="text-xs"><FileText size={10} /> PDF</Badge>
+                  <Badge variant="secondary" className="text-sm"><Camera size={10} /> Photo</Badge>
+                  <Badge variant="secondary" className="text-sm"><FileUp size={10} /> Image</Badge>
+                  <Badge variant="secondary" className="text-sm"><FileText size={10} /> PDF</Badge>
                 </div>
               </div>
 
@@ -254,7 +254,7 @@ export default function VerifyPage() {
                       )}
                     </div>
                     <div className="flex items-center justify-between">
-                      <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
+                      <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
                       <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange}
                         className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
                     </div>
@@ -399,7 +399,7 @@ export default function VerifyPage() {
                 )}>
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-center gap-2">
-                      <Badge variant={aiResult.autoVerified ? "success" : "warning"} className="text-xs">
+                      <Badge variant={aiResult.autoVerified ? "success" : "warning"} className="text-sm">
                         AI Verification: {aiResult.confidence} confidence
                       </Badge>
                     </div>

@@ -123,7 +123,7 @@ export default function ReviewStep() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Dates
               </span>
-              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
                 Edit
               </Badge>
             </div>
@@ -146,7 +146,7 @@ export default function ReviewStep() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
               </span>
-              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
                 Edit
               </Badge>
             </div>
@@ -179,7 +179,7 @@ export default function ReviewStep() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Extras
               </span>
-              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
                 Edit
               </Badge>
             </div>
@@ -215,7 +215,7 @@ export default function ReviewStep() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Guest
               </span>
-              <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
                 Edit
               </Badge>
             </div>

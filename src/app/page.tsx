@@ -99,7 +99,7 @@ export default function Home() {
 
           {/* Hero content */}
           <div className="text-center max-w-2xl mx-auto space-y-6">
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-sm">
               <Star size={12} className="mr-1 text-yellow-500" /> 4.9 rating · 47 reviews
             </Badge>
 
@@ -213,7 +213,7 @@ export default function Home() {
 
                 <div className="flex flex-wrap gap-1.5">
                   {room.amenities.map((a) => (
-                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
+                    <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
                   ))}
                 </div>
 

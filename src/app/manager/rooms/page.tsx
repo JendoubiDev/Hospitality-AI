@@ -89,7 +89,7 @@ export default function RoomsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold text-card-foreground truncate">{room.name}</div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {!room.active && <Badge variant="secondary" className="text-xs">Inactive</Badge>}
+                    {!room.active && <Badge variant="secondary" className="text-sm">Inactive</Badge>}
                     <RoomToggle id={room.id} active={room.active} />
                   </div>
                 </div>

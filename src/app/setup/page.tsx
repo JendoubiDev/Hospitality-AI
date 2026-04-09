@@ -201,7 +201,7 @@ export default function SetupPage() {
           <div className="flex items-center gap-2">
             <Key size={20} className="text-primary" />
             <span className="font-bold text-foreground">KeyStay</span>
-            <Badge variant="secondary" className="text-xs">Setup</Badge>
+            <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>
           <span className="text-sm text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
         </div>
