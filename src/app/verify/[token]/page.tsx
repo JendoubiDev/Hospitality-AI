@@ -229,59 +229,63 @@ export default function VerifyPage() {
 
               {/* Front */}
               <div>
-                <Label className="mb-2 block">Front of document</Label>
+                <p className="text-sm font-medium text-foreground mb-2">Front of document</p>
                 {frontPhoto ? (
-                  <div className="relative rounded-xl overflow-hidden border border-border">
-                    <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
-                    <Badge variant="success" className="absolute top-2 right-2 text-xs">
-                      <Check size={12} /> Captured
-                    </Badge>
-                    <label className="absolute bottom-2 right-2 bg-background/80 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-background">
-                      Retake
-                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange} className="sr-only" />
-                    </label>
+                  <div className="space-y-2">
+                    <div className="rounded-xl overflow-hidden border border-border">
+                      <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
+                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange}
+                        className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
+                    </div>
                   </div>
                 ) : (
-                  <label className={cn(
-                    "flex flex-col items-center justify-center gap-2 w-full h-32 rounded-xl border-2 border-dashed border-border cursor-pointer transition-colors hover:border-primary/30 hover:bg-muted/30",
-                    uploadingFront && "pointer-events-none opacity-50"
-                  )}>
-                    {uploadingFront ? (
-                      <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
-                    ) : (
-                      <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*,.pdf,application/pdf"
+                      onChange={handleFrontChange}
+                      className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
+                    />
+                    {uploadingFront && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Spinner className="h-4 w-4" /> Processing...
+                      </div>
                     )}
-                    <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange} className="sr-only" />
-                  </label>
+                  </div>
                 )}
               </div>
 
               {/* Back */}
               <div>
-                <Label className="mb-2 block">Back of document</Label>
+                <p className="text-sm font-medium text-foreground mb-2">Back of document <span className="text-muted-foreground font-normal">(optional)</span></p>
                 {backPhoto ? (
-                  <div className="relative rounded-xl overflow-hidden border border-border">
-                    <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
-                    <Badge variant="success" className="absolute top-2 right-2 text-xs">
-                      <Check size={12} /> Captured
-                    </Badge>
-                    <label className="absolute bottom-2 right-2 bg-background/80 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-background">
-                      Retake
-                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange} className="sr-only" />
-                    </label>
+                  <div className="space-y-2">
+                    <div className="rounded-xl overflow-hidden border border-border">
+                      <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="success" className="text-xs"><Check size={12} /> Captured</Badge>
+                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange}
+                        className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
+                    </div>
                   </div>
                 ) : (
-                  <label className={cn(
-                    "flex flex-col items-center justify-center gap-2 w-full h-32 rounded-xl border-2 border-dashed border-border cursor-pointer transition-colors hover:border-primary/30 hover:bg-muted/30",
-                    uploadingBack && "pointer-events-none opacity-50"
-                  )}>
-                    {uploadingBack ? (
-                      <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
-                    ) : (
-                      <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*,.pdf,application/pdf"
+                      onChange={handleBackChange}
+                      className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-secondary-foreground hover:file:bg-secondary/80 file:cursor-pointer"
+                    />
+                    {uploadingBack && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Spinner className="h-4 w-4" /> Processing...
+                      </div>
                     )}
-                    <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange} className="sr-only" />
-                  </label>
+                  </div>
                 )}
               </div>
 
