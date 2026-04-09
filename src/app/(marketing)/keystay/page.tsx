@@ -431,40 +431,87 @@ export default function KeyStayLanding() {
           </p>
         </div>
 
-        <Card>
-          <CardContent className="p-0 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-4 font-semibold text-muted-foreground">Feature</th>
-                  <th className="text-center p-4 font-bold text-primary">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <Key size={16} /> KeyStay
-                    </div>
-                  </th>
-                  <th className="text-center p-4 font-semibold text-muted-foreground">Lodgify</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          {/* KeyStay column */}
+          <Card className="border-2 border-primary relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
+            <CardContent className="p-6">
+              <div className="flex items-center gap-2 mb-6">
+                <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
+                  <Key size={20} className="text-primary-foreground" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-foreground">KeyStay</h3>
+                  <p className="text-xs text-muted-foreground">Your platform</p>
+                </div>
+              </div>
+              <div className="space-y-3">
                 {COMPARISON.map((row) => (
-                  <tr key={row.feature} className="border-b border-border last:border-0">
-                    <td className="p-4 text-foreground font-medium">{row.feature}</td>
-                    <td className="p-4 text-center">
-                      <span className={row.winner === "us" ? "font-bold text-primary" : "text-foreground"}>
+                  <div key={row.feature} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                    <span className="text-sm text-muted-foreground">{row.feature}</span>
+                    <div className="flex items-center gap-2">
+                      {row.winner === "us" && (
+                        <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
+                          <Check size={12} className="text-green-600" />
+                        </div>
+                      )}
+                      <span className={cn("text-sm font-semibold", row.winner === "us" ? "text-foreground" : "text-muted-foreground")}>
                         {row.us}
                       </span>
-                    </td>
-                    <td className="p-4 text-center">
-                      <span className={row.winner === "lodgify" ? "font-bold text-foreground" : "text-muted-foreground"}>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 pt-4 border-t border-border">
+                <div className="flex items-center gap-2 text-sm">
+                  <Badge variant="success">Winner in {COMPARISON.filter(r => r.winner === "us").length}/{COMPARISON.length} features</Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Lodgify column */}
+          <Card className="border border-border bg-muted/30">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-2 mb-6">
+                <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+                  <span className="text-sm font-bold text-muted-foreground">L</span>
+                </div>
+                <div>
+                  <h3 className="font-bold text-muted-foreground">Lodgify</h3>
+                  <p className="text-xs text-muted-foreground">The old way</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {COMPARISON.map((row) => (
+                  <div key={row.feature} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                    <span className="text-sm text-muted-foreground">{row.feature}</span>
+                    <div className="flex items-center gap-2">
+                      {row.winner === "lodgify" && (
+                        <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
+                          <Check size={12} className="text-green-600" />
+                        </div>
+                      )}
+                      {row.winner === "us" && (
+                        <div className="h-5 w-5 rounded-full bg-red-100 flex items-center justify-center">
+                          <X size={12} className="text-red-500" />
+                        </div>
+                      )}
+                      <span className={cn("text-sm", row.winner === "lodgify" ? "font-semibold text-foreground" : "text-muted-foreground")}>
                         {row.lodgify}
                       </span>
-                    </td>
-                  </tr>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+              </div>
+              <div className="mt-6 pt-4 border-t border-border">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Badge variant="secondary">Winner in {COMPARISON.filter(r => r.winner === "lodgify").length}/{COMPARISON.length} features</Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-6"><Separator /></div>
