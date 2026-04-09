@@ -102,7 +102,7 @@ export default function InboxPage() {
                 className={cn(
                   "cursor-pointer transition-colors",
                   conv.unread ? "border-primary/30 bg-primary/5" : "",
-                  selectedId === conv.id ? "ring-2 ring-primary" : "hover:bg-muted/50"
+                  selectedId === conv.id ? "border-primary bg-primary/5" : "hover:bg-muted/50"
                 )}
                 onClick={() => {
                   setSelectedId(conv.id);
