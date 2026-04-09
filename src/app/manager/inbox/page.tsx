@@ -107,7 +107,7 @@ export default function InboxPage() {
                 onClick={() => {
                   setSelectedId(conv.id);
                   setAiSuggestion(conv.aiSuggestion || null);
-                  setReplyText(conv.aiSuggestion || "");
+                  setReplyText("");
                 }}
               >
                 <CardContent className="flex items-start gap-3 p-3">
@@ -168,23 +168,25 @@ export default function InboxPage() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {allMessages.map((msg) => (
-                <div key={msg.id || msg.time} className={cn("flex gap-2", msg.role === "guest" ? "flex-row" : "flex-row-reverse")}>
+                <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[85%]", msg.role === "guest" ? "mr-auto" : "ml-auto flex-row-reverse")}>
                   <div className={cn(
-                    "h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-xs",
-                    msg.role === "guest" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                    "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
+                    msg.role === "guest" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"
                   )}>
-                    {msg.role === "guest" ? <User size={14} /> : <User size={14} />}
+                    <User size={14} />
                   </div>
-                  <div className={cn(
-                    "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm",
-                    msg.role === "guest"
-                      ? "bg-muted text-foreground rounded-bl-md"
-                      : "bg-primary text-primary-foreground rounded-br-md"
-                  )}>
-                    {msg.text}
-                    <div className={cn("text-[10px] mt-1", msg.role === "guest" ? "text-muted-foreground" : "text-primary-foreground/70")}>
+                  <div>
+                    <div className={cn(
+                      "rounded-2xl px-4 py-3 text-sm leading-relaxed",
+                      msg.role === "guest"
+                        ? "bg-card border border-border text-foreground"
+                        : "bg-primary text-primary-foreground"
+                    )}>
+                      {msg.text}
+                    </div>
+                    <div className={cn("text-[10px] mt-1 px-1", msg.role === "guest" ? "text-muted-foreground" : "text-muted-foreground text-right")}>
                       {msg.time}
                     </div>
                   </div>
@@ -193,23 +195,24 @@ export default function InboxPage() {
 
               {/* AI suggestion banner */}
               {aiSuggestion && !sentMessages[selected.id]?.some(m => m.text === aiSuggestion) && (
-                <div className="space-y-2">
-                  <Separator />
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Bot size={14} className="text-primary" />
-                    <span className="font-medium">AI suggested reply</span>
-                  </div>
-                  <div className="bg-primary/5 border border-primary/20 rounded-2xl px-4 py-3 text-sm text-foreground">
-                    {aiSuggestion}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="flex-1" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
-                      <Check size={14} /> Approve & Send
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => setReplyText(aiSuggestion)}>
-                      <Edit3 size={14} /> Edit
-                    </Button>
-                  </div>
+                <div className="mt-2">
+                  <Card className="border-primary/20 bg-primary/5">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center gap-1.5">
+                        <Bot size={14} className="text-primary" />
+                        <span className="text-xs font-semibold text-primary">AI Suggested Reply</span>
+                      </div>
+                      <p className="text-sm text-foreground leading-relaxed">{aiSuggestion}</p>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
+                          <Check size={14} /> Send
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => { setReplyText(aiSuggestion); setAiSuggestion(null); }}>
+                          <Edit3 size={14} /> Edit first
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               )}
             </div>
