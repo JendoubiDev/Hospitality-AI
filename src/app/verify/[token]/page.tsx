@@ -63,32 +63,41 @@ export default function VerifyPage() {
   const frontInputRef = useRef<HTMLInputElement>(null);
   const backInputRef = useRef<HTMLInputElement>(null);
 
+  const [uploadingFront, setUploadingFront] = useState(false);
+  const [uploadingBack, setUploadingBack] = useState(false);
+
   const handlePhotoCapture = useCallback(
-    (side: "front" | "back") => async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    (side: "front" | "back") => {
+      const setUploading = side === "front" ? setUploadingFront : setUploadingBack;
+      return async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
 
-      let result: string;
+        setUploading(true);
+        setError(null);
 
-      if (file.type === "application/pdf") {
-        // Convert PDF first page to image
         try {
-          result = await pdfToImage(file);
-        } catch {
-          setError("Could not read PDF file. Please try an image instead.");
-          return;
-        }
-      } else {
-        // Read image directly
-        result = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(file);
-        });
-      }
+          let result: string;
 
-      if (side === "front") setFrontPhoto(result);
-      else setBackPhoto(result);
+          if (file.type === "application/pdf") {
+            result = await pdfToImage(file);
+          } else {
+            result = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result as string);
+              reader.onerror = () => reject(new Error("Failed to read file"));
+              reader.readAsDataURL(file);
+            });
+          }
+
+          if (side === "front") setFrontPhoto(result);
+          else setBackPhoto(result);
+        } catch {
+          setError("Could not read file. Please try a different format.");
+        } finally {
+          setUploading(false);
+        }
+      };
     },
     []
   );
@@ -232,7 +241,6 @@ export default function VerifyPage() {
                   ref={frontInputRef}
                   type="file"
                   accept="image/*,.pdf,application/pdf"
-                  capture="environment"
                   onChange={handlePhotoCapture("front")}
                   className="hidden"
                 />
@@ -255,10 +263,14 @@ export default function VerifyPage() {
                   <Button
                     variant="outline"
                     className="w-full h-32 border-dashed flex-col gap-2"
+                    disabled={uploadingFront}
                     onClick={() => frontInputRef.current?.click()}
                   >
-                    <Camera size={24} className="text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Photo, file, or PDF</span>
+                    {uploadingFront ? (
+                      <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
+                    ) : (
+                      <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
+                    )}
                   </Button>
                 )}
               </div>
@@ -270,7 +282,6 @@ export default function VerifyPage() {
                   ref={backInputRef}
                   type="file"
                   accept="image/*,.pdf,application/pdf"
-                  capture="environment"
                   onChange={handlePhotoCapture("back")}
                   className="hidden"
                 />
@@ -293,10 +304,14 @@ export default function VerifyPage() {
                   <Button
                     variant="outline"
                     className="w-full h-32 border-dashed flex-col gap-2"
+                    disabled={uploadingBack}
                     onClick={() => backInputRef.current?.click()}
                   >
-                    <Camera size={24} className="text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Photo, file, or PDF</span>
+                    {uploadingBack ? (
+                      <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
+                    ) : (
+                      <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
+                    )}
                   </Button>
                 )}
               </div>
