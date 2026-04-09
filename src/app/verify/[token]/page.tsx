@@ -38,6 +38,8 @@ export default function VerifyPage() {
   const [backPhoto, setBackPhoto] = useState<string | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [signature, setSignature] = useState("");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [aiResult, setAiResult] = useState<any>(null);
 
   const frontInputRef = useRef<HTMLInputElement>(null);
   const backInputRef = useRef<HTMLInputElement>(null);
@@ -78,6 +80,7 @@ export default function VerifyPage() {
       });
       const data = await res.json();
       if (data.success) {
+        setAiResult(data.aiVerification);
         setStep("done");
       } else {
         setError(data.error || "Verification failed");
@@ -338,7 +341,7 @@ export default function VerifyPage() {
                   disabled={!rulesAccepted || !signature.trim() || loading}
                   onClick={handleSubmit}
                 >
-                  {loading ? <><Spinner className="h-4 w-4" /> Verifying...</> : "Complete Verification"}
+                  {loading ? <><Spinner className="h-4 w-4" /> AI is verifying your document...</> : "Complete Verification"}
                 </Button>
               </div>
 
@@ -351,14 +354,85 @@ export default function VerifyPage() {
 
           {/* Done */}
           {step === "done" && (
-            <div className="text-center space-y-4 py-4">
-              <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                <Check size={32} className="text-green-600" />
+            <div className="space-y-4 py-4">
+              <div className="text-center space-y-2">
+                <div className={cn(
+                  "h-16 w-16 rounded-full flex items-center justify-center mx-auto",
+                  aiResult?.autoVerified ? "bg-green-100" : "bg-yellow-100"
+                )}>
+                  {aiResult?.autoVerified ? (
+                    <Check size={32} className="text-green-600" />
+                  ) : (
+                    <Shield size={32} className="text-yellow-600" />
+                  )}
+                </div>
+                <h2 className="text-xl font-bold text-foreground">
+                  {aiResult?.autoVerified ? "Identity Verified!" : "Document Submitted"}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {aiResult?.autoVerified
+                    ? "AI has automatically verified your identity. You're all set for check-in."
+                    : "Your document has been submitted and will be reviewed shortly."}
+                </p>
               </div>
-              <h2 className="text-xl font-bold text-foreground">Verified!</h2>
-              <p className="text-sm text-muted-foreground">
-                Your identity has been verified. You&apos;re all set for check-in.
-              </p>
+
+              {/* AI verification details */}
+              {aiResult && (
+                <Card className={cn(
+                  "border",
+                  aiResult.autoVerified ? "border-green-200 bg-green-50" : "border-yellow-200 bg-yellow-50"
+                )}>
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={aiResult.autoVerified ? "success" : "warning"} className="text-xs">
+                        AI Verification: {aiResult.confidence} confidence
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="flex items-center gap-1.5">
+                        {aiResult.nameMatch ? (
+                          <Check size={14} className="text-green-600" />
+                        ) : (
+                          <Shield size={14} className="text-yellow-600" />
+                        )}
+                        <span className="text-foreground">Name match</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {aiResult.documentNotExpired ? (
+                          <Check size={14} className="text-green-600" />
+                        ) : (
+                          <Shield size={14} className="text-red-600" />
+                        )}
+                        <span className="text-foreground">Not expired</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {aiResult.imageQuality === "good" ? (
+                          <Check size={14} className="text-green-600" />
+                        ) : (
+                          <Shield size={14} className="text-yellow-600" />
+                        )}
+                        <span className="text-foreground">Image quality: {aiResult.imageQuality}</span>
+                      </div>
+                    </div>
+
+                    {aiResult.extractedName && (
+                      <div className="text-xs text-muted-foreground pt-1 border-t border-border">
+                        Detected: {aiResult.extractedName} · {aiResult.extractedNationality} · {aiResult.extractedNumber}
+                      </div>
+                    )}
+
+                    {aiResult.issues?.length > 0 && (
+                      <div className="text-xs text-yellow-700 pt-1">
+                        {aiResult.issues.map((issue: string, i: number) => (
+                          <p key={i}>• {issue}</p>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               <Card className="bg-muted/30">
                 <CardContent className="p-4 text-sm text-muted-foreground space-y-1">
                   <p>Your smart access code will be sent 24 hours before arrival.</p>

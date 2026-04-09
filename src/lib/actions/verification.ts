@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendVerificationLink } from "@/lib/email/verification-link";
+import { verifyDocument } from "@/lib/ai/verify-document";
 import { randomBytes } from "crypto";
 
 export async function createVerificationRequest(bookingId: string) {
@@ -91,22 +92,65 @@ export async function submitVerification(token: string, data: {
   if (doc.verified_at) return { error: "Already verified" };
   if (new Date(doc.expires_at) < new Date()) return { error: "Link expired" };
 
+  // Get guest name for AI verification
+  const { data: docWithGuest } = await supabase
+    .from("guest_documents")
+    .select("guest_id, guests(name)")
+    .eq("id", doc.id)
+    .single();
+
+  const guestName = (docWithGuest as unknown as { guests?: { name: string } })?.guests?.name || "";
+
+  // Run AI document verification
+  let aiResult = null;
+  try {
+    aiResult = await verifyDocument(data.frontPhoto, data.backPhoto, guestName);
+  } catch {
+    // AI verification failed — continue with manual data
+  }
+
+  // Use AI-extracted data if available, fallback to user input
+  const finalDocNumber = aiResult?.extractedData.documentNumber || data.docNumber;
+  const finalNationality = aiResult?.extractedData.nationality || data.nationality;
+  const finalDocType = aiResult?.extractedData.documentType || data.docType;
+
+  // Only auto-verify if AI says valid with high confidence
+  const autoVerified = aiResult?.valid && aiResult.confidence === "high";
+
   const { error } = await supabase
     .from("guest_documents")
     .update({
-      doc_type: data.docType,
-      doc_number: data.docNumber,
-      nationality: data.nationality,
+      doc_type: finalDocType,
+      doc_number: finalDocNumber,
+      nationality: finalNationality,
       front_photo: data.frontPhoto,
       back_photo: data.backPhoto,
       signature: data.signature,
       house_rules_accepted: data.houseRulesAccepted,
-      verified_at: new Date().toISOString(),
+      verified_at: autoVerified ? new Date().toISOString() : null,
     })
     .eq("id", doc.id);
 
   if (error) return { error: error.message };
-  return { success: true };
+
+  return {
+    success: true,
+    aiVerification: aiResult
+      ? {
+          valid: aiResult.valid,
+          confidence: aiResult.confidence,
+          extractedName: aiResult.extractedData.fullName,
+          extractedNumber: aiResult.extractedData.documentNumber,
+          extractedNationality: aiResult.extractedData.nationality,
+          nameMatch: aiResult.checks.nameMatch,
+          documentNotExpired: aiResult.checks.documentNotExpired,
+          imageQuality: aiResult.checks.imageQuality,
+          issues: aiResult.issues,
+          requiresManualReview: aiResult.requiresManualReview,
+          autoVerified,
+        }
+      : null,
+  };
 }
 
 export async function getVerificationStatus(bookingId: string) {
