@@ -33,7 +33,7 @@ type RoomData = {
 
 const EMOJIS = ["🏠", "🫒", "💜", "🌿", "🌸", "🌊", "☀️", "🍋", "🌺", "🏔️"];
 
-export default function RoomForm({ room }: { room?: RoomData }) {
+export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -58,11 +58,13 @@ export default function RoomForm({ room }: { room?: RoomData }) {
     if (result?.error) {
       setError(result.error);
       setLoading(false);
+    } else if (onSuccess) {
+      onSuccess();
     }
   };
 
   return (
-    <Card className="lg:max-w-xl">
+    <Card className={cn("lg:max-w-xl", onSuccess && "border-0 shadow-none")}>
       <CardContent className="p-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Photos */}
@@ -171,7 +173,7 @@ export default function RoomForm({ room }: { room?: RoomData }) {
               type="button"
               variant="outline"
               className="flex-1"
-              onClick={() => router.back()}
+              onClick={() => onSuccess ? onSuccess() : router.back()}
             >
               Cancel
             </Button>
