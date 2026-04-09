@@ -54,6 +54,11 @@
   --radius-xl:   calc(var(--radius) + 4px);
   --radius-button: var(--radius-lg);
   --radius-badge: var(--radius-lg);
+  --radius-card: var(--radius-xl);
+  --radius-tab: var(--radius-lg);
+
+  /* Overlay */
+  --overlay: rgba(0, 0, 0, 0.8);
 
   --button-outline-border: hsl(var(--input));
   --button-outline-bg: hsl(var(--background));
@@ -223,6 +228,8 @@
   /* Component radius overrides */
   --radius-button: 9999px;
   --radius-badge: 9999px;
+  --radius-card: var(--radius-xl);
+  --radius-tab: 9999px;
 
   /* Button variant overrides — secondary/outline use black */
   --button-outline-border: hsl(var(--foreground));
