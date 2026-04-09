@@ -223,7 +223,7 @@ export default function KeyStayLanding() {
 
       {/* Product preview */}
       <section className="mx-auto max-w-5xl px-6 -mt-4">
-        <Card className="overflow-hidden bg-gradient-to-br from-primary/5 via-muted to-accent/10">
+        <Card className="overflow-hidden border-0 shadow-none bg-transparent">
           <div className="p-6 lg:p-10">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
               {/* Booking widget mockup */}
