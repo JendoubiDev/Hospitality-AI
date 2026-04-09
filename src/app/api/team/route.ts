@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 
 const PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
 
@@ -56,6 +57,17 @@ export async function POST(request: NextRequest) {
     await supabase.auth.admin.deleteUser(authUser.user.id);
     return NextResponse.json({ error: memberError.message }, { status: 500 });
   }
+
+  // Send invite email
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://booking-system-design-forward.vercel.app";
+  await sendTeamInviteEmail({
+    name,
+    email,
+    password: tempPassword,
+    role: role || "collaborator",
+    propertyName: "Casa Galati",
+    loginUrl: `${baseUrl}/manager/login`,
+  });
 
   return NextResponse.json({ ...member, temporaryPassword: tempPassword });
 }
