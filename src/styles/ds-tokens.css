@@ -60,6 +60,14 @@
   /* Overlay */
   --overlay: rgba(0, 0, 0, 0.8);
 
+  /* Spacing tokens */
+  --card-padding: 1.5rem;
+  --button-h-default: 2.25rem;
+  --button-h-sm: 2rem;
+  --button-h-lg: 2.75rem;
+  --button-h-icon: 2.25rem;
+  --input-h: 2.5rem;
+
   --button-outline-border: hsl(var(--input));
   --button-outline-bg: hsl(var(--background));
   --button-outline-fg: hsl(var(--foreground));
@@ -230,6 +238,14 @@
   --radius-badge: 9999px;
   --radius-card: var(--radius-xl);
   --radius-tab: 9999px;
+
+  /* Spacing overrides */
+  --card-padding: 2rem;
+  --button-h-default: 3rem;
+  --button-h-sm: 2.5rem;
+  --button-h-lg: 3.5rem;
+  --button-h-icon: 3rem;
+  --input-h: 3rem;
 
   /* Button variant overrides — secondary/outline use black */
   --button-outline-border: hsl(var(--foreground));
