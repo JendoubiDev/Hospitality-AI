@@ -7,6 +7,7 @@ import StatusBadge from "@/components/manager/StatusBadge";
 import { TaskCheckbox } from "./task-checkbox";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Euro, Percent, LogIn, LogOut, Activity, BedDouble, ClipboardList } from "lucide-react";
 
 type Booking = {
@@ -41,6 +42,7 @@ export default function HomePage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -58,7 +60,8 @@ export default function HomePage() {
     fetch("/api/tasks")
       .then((r) => r.json())
       .then((data) => setTasks(Array.isArray(data) ? data.slice(0, 5) : []))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const todayCheckIns = bookings.filter(
@@ -108,6 +111,27 @@ export default function HomePage() {
     medium: "text-yellow-500",
     low: "text-green-500",
   };
+
+  if (loading) {
+    return (
+      <div className="p-4 lg:p-0 space-y-8">
+        <div>
+          <Skeleton className="h-6 w-48 mb-2" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}><CardContent className="p-5 space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-8 w-20" /><Skeleton className="h-3 w-12" /></CardContent></Card>
+          ))}
+        </div>
+        <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-8 lg:space-y-0">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}><CardContent className="p-5 space-y-4">{Array.from({ length: 3 }).map((_, j) => (<Skeleton key={j} className="h-10 w-full" />))}</CardContent></Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 lg:p-0 space-y-8">

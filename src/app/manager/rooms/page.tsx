@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -58,7 +59,11 @@ export default function RoomsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center text-muted-foreground py-12 text-base">Loading...</div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}><CardContent className="p-5 space-y-3"><Skeleton className="h-40 w-full rounded-lg" /><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-20" /></CardContent></Card>
+          ))}
+        </div>
       ) : rooms.length === 0 ? (
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">

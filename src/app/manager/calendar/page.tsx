@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BedDouble, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Room = { id: string; name: string; emoji: string; photos: string[] };
 type Booking = {
@@ -83,6 +84,7 @@ export default function CalendarPage() {
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -91,7 +93,7 @@ export default function CalendarPage() {
     ]).then(([r, b]) => {
       setRooms(Array.isArray(r) ? r : []);
       setBookings(Array.isArray(b) ? b : []);
-    });
+    }).finally(() => setLoading(false));
   }, []);
 
   const days = getWeekDays(weekStart);
@@ -139,6 +141,30 @@ export default function CalendarPage() {
       </CardContent>
     </Card>
   );
+
+  if (loading) {
+    return (
+      <div className="p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-9 w-40" />
+        </div>
+        <Skeleton className="h-8 w-48" />
+        <Card>
+          <CardContent className="p-4 space-y-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="grid grid-cols-[100px_repeat(7,1fr)] gap-1">
+                <Skeleton className="h-14 w-full" />
+                {Array.from({ length: 7 }).map((_, j) => (
+                  <Skeleton key={j} className="h-14 w-full rounded-lg" />
+                ))}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 space-y-4">
