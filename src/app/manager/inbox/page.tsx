@@ -106,7 +106,7 @@ export default function InboxPage() {
   };
 
   return (
-    <div className="p-4 lg:p-0 h-[calc(100vh-130px)] lg:h-[calc(100vh-80px)]">
+    <div className="p-4 lg:p-0 h-[calc(100vh-180px)] lg:h-[calc(100vh-73px)]">
       <div className="flex h-full gap-0 lg:gap-0">
         {/* Conversation list */}
         <div className={cn(
