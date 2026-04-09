@@ -1,13 +1,13 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { Key, Send, User, Building2, MessageCircle } from "lucide-react";
+import { Key, Send, User, Building2, MessageCircle, RotateCcw, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -16,6 +16,8 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  _optimistic?: boolean;
+  _failed?: boolean;
 };
 
 export default function ChatPage() {
@@ -26,17 +28,28 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages
-  useEffect(() => {
+  const fetchMessages = useCallback(() => {
+    setLoading(true);
+    setFetchError(false);
     fetch(`/api/messages?bookingId=${bookingId}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error("Fetch failed");
+        return r.json();
+      })
       .then((data) => {
         if (Array.isArray(data)) setMessages(data);
       })
+      .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
   }, [bookingId]);
+
+  useEffect(() => {
+    fetchMessages();
+  }, [fetchMessages]);
 
   // Real-time subscription
   useEffect(() => {
@@ -54,8 +67,9 @@ export default function ChatPage() {
         (payload) => {
           const newMsg = payload.new as Message;
           setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
+            const filtered = prev.filter((m) => !(m._optimistic && m.content === newMsg.content && m.sender === newMsg.sender));
+            if (filtered.some((m) => m.id === newMsg.id)) return prev;
+            return [...filtered, newMsg];
           });
         }
       )
@@ -73,14 +87,23 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || sending) return;
-    setSending(true);
-    const text = input;
-    setInput("");
+  const sendMessage = async (text: string, optimisticId?: string) => {
+    const tempId = optimisticId || `temp-${Date.now()}`;
 
+    if (!optimisticId) {
+      const optimisticMsg: Message = {
+        id: tempId,
+        sender: "guest",
+        content: text,
+        created_at: new Date().toISOString(),
+        _optimistic: true,
+      };
+      setMessages((prev) => [...prev, optimisticMsg]);
+    }
+
+    setSending(true);
     try {
-      await fetch("/api/messages", {
+      const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -91,8 +114,24 @@ export default function ChatPage() {
           channel: "web",
         }),
       });
-    } catch { /* ignore */ }
+      if (!res.ok) throw new Error("Send failed");
+      setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _optimistic: false } : m));
+    } catch {
+      setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _failed: true, _optimistic: false } : m));
+    }
     setSending(false);
+  };
+
+  const handleSend = async () => {
+    if (!input.trim() || sending) return;
+    const text = input;
+    setInput("");
+    await sendMessage(text);
+  };
+
+  const handleRetry = (msg: Message) => {
+    setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, _failed: false, _optimistic: true } : m));
+    sendMessage(msg.content, msg.id);
   };
 
   return (
@@ -102,7 +141,7 @@ export default function ChatPage() {
         <div className="mx-auto max-w-xl flex items-center gap-3 px-4 py-3">
           <Key size={20} />
           <div className="flex-1">
-            <div className="font-semibold text-sm">Casa Galati</div>
+            <div className="font-semibold text-sm">Your Host</div>
             <div className="text-xs opacity-80">Chat with your host</div>
           </div>
           <Badge variant="secondary" className="text-xs bg-primary-foreground/20 text-primary-foreground border-0">
@@ -120,7 +159,18 @@ export default function ChatPage() {
             </div>
           )}
 
-          {!loading && messages.length === 0 && (
+          {fetchError && !loading && (
+            <div className="text-center py-12 space-y-3">
+              <AlertCircle size={32} className="mx-auto text-destructive" />
+              <p className="text-sm text-muted-foreground">Failed to load messages</p>
+              <Button variant="outline" size="sm" onClick={fetchMessages}>
+                <RotateCcw size={14} className="mr-1.5" />
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {!loading && !fetchError && messages.length === 0 && (
             <div className="text-center py-12 space-y-3">
               <MessageCircle size={32} className="mx-auto text-muted-foreground" />
               <p className="text-sm text-muted-foreground">No messages yet. Say hello to your host!</p>
@@ -149,15 +199,27 @@ export default function ChatPage() {
               </div>
               <div>
                 <div className={cn(
-                  "rounded-2xl px-4 py-3 text-sm leading-relaxed",
+                  "rounded-2xl px-4 py-3 text-sm leading-relaxed break-words",
                   msg.sender === "guest"
                     ? "bg-primary text-primary-foreground"
-                    : "bg-card border border-border text-foreground"
+                    : "bg-card border border-border text-foreground",
+                  msg._optimistic && "opacity-60",
+                  msg._failed && "opacity-80"
                 )}>
                   {msg.content}
                 </div>
-                <div className={cn("text-[10px] mt-1 px-1 text-muted-foreground", msg.sender === "guest" ? "text-right" : "")}>
-                  {new Date(msg.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                <div className={cn("text-[10px] mt-1 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
+                  {msg._failed ? (
+                    <>
+                      <Badge variant="destructive" className="text-[9px] px-1.5 py-0 h-4">Failed</Badge>
+                      <button onClick={() => handleRetry(msg)} className="text-destructive hover:text-destructive/80 flex items-center gap-0.5">
+                        <RotateCcw size={10} />
+                        <span className="text-[10px]">Retry</span>
+                      </button>
+                    </>
+                  ) : (
+                    <span>{new Date(msg.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+                  )}
                 </div>
               </div>
             </div>

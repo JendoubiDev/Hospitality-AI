@@ -21,6 +21,7 @@ import {
   Bot,
   User,
   Search,
+  AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -35,11 +36,13 @@ const channelIcons: Record<string, ReactNode> = {
 type Filter = "all" | "unread";
 
 export default function InboxPage() {
-  const [conversations] = useState(MOCK_MESSAGES);
+  const [conversations, setConversations] = useState(MOCK_MESSAGES);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [sentMessages, setSentMessages] = useState<Record<string, { id: string; role: string; text: string; time: string }[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -57,9 +60,32 @@ export default function InboxPage() {
     ? [...selected.messages, ...(sentMessages[selected.id] || [])]
     : [];
 
+  // Count unread messages per conversation (messages from guest that are newer than last manager message)
+  const getUnreadCount = (conv: InboxConversation): number => {
+    const allMsgs = [...conv.messages, ...(sentMessages[conv.id] || [])];
+    const lastManagerIdx = allMsgs.map((m, i) => m.role === "manager" ? i : -1).filter((i) => i >= 0).pop() ?? -1;
+    return allMsgs.filter((m, i) => i > lastManagerIdx && m.role === "guest").length;
+  };
+
+  const handleSelectConversation = (id: string) => {
+    setSelectedId(id);
+    setSendError(null);
+    setAiError(null);
+    const conv = conversations.find((c) => c.id === id);
+    if (conv) {
+      setAiSuggestion(conv.aiSuggestion || null);
+      setReplyText("");
+      // Clear unread indicator
+      if (conv.unread) {
+        setConversations((prev) => prev.map((c) => c.id === id ? { ...c, unread: false } : c));
+      }
+    }
+  };
+
   const generateAiReply = async () => {
     if (!selected) return;
     setLoadingAi(true);
+    setAiError(null);
     try {
       const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
       const res = await fetch("/api/ai-reply", {
@@ -74,8 +100,12 @@ export default function InboxPage() {
       const data = await res.json();
       if (data.suggestion) {
         setAiSuggestion(data.suggestion);
+      } else {
+        setAiError("Could not generate a suggestion. Try again.");
       }
-    } catch { /* ignore */ }
+    } catch {
+      setAiError("Failed to generate AI reply. Please try again.");
+    }
     setLoadingAi(false);
   };
 
@@ -84,6 +114,7 @@ export default function InboxPage() {
     const text = replyText;
     setReplyText("");
     setAiSuggestion(null);
+    setSendError(null);
 
     const newMsg = { id: `sent-${Date.now()}`, role: "manager", text, time: "Just now" };
     setSentMessages((prev) => ({
@@ -92,16 +123,21 @@ export default function InboxPage() {
     }));
 
     if (selected.booking_ref) {
-      fetch("/api/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          propertyId: "00000000-0000-0000-0000-000000000001",
-          sender: "manager",
-          content: text,
-          channel: "web",
-        }),
-      }).catch(() => {});
+      try {
+        const res = await fetch("/api/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            propertyId: "00000000-0000-0000-0000-000000000001",
+            sender: "manager",
+            content: text,
+            channel: "web",
+          }),
+        });
+        if (!res.ok) throw new Error("Send failed");
+      } catch {
+        setSendError("Message failed to send. It may not have been saved.");
+      }
     }
   };
 
@@ -156,22 +192,21 @@ export default function InboxPage() {
           <div className="flex-1 overflow-y-auto">
             {filteredConversations.length === 0 ? (
               <div className="text-center py-12 text-sm text-muted-foreground">
-                No conversations found
+                {searchQuery
+                  ? `No results for '${searchQuery}'`
+                  : "No conversations found"}
               </div>
             ) : (
               filteredConversations.map((conv) => {
                 const lastMsg = conv.messages[conv.messages.length - 1];
                 const hasSent = sentMessages[conv.id]?.length > 0;
                 const initials = conv.guest_name.split(" ").map((n) => n[0]).join("");
+                const msgUnreadCount = getUnreadCount(conv);
 
                 return (
                   <div
                     key={conv.id}
-                    onClick={() => {
-                      setSelectedId(conv.id);
-                      setAiSuggestion(conv.aiSuggestion || null);
-                      setReplyText("");
-                    }}
+                    onClick={() => handleSelectConversation(conv.id)}
                     className={cn(
                       "flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-border/50",
                       selectedId === conv.id ? "bg-primary/5" : "hover:bg-muted/50",
@@ -198,9 +233,9 @@ export default function InboxPage() {
                           {lastMsg?.role === "manager" || hasSent ? "" : ""}{conv.preview}
                         </p>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {conv.unread && (
-                            <span className="h-5 w-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                              1
+                          {conv.unread && msgUnreadCount > 0 && (
+                            <span className="h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                              {msgUnreadCount}
                             </span>
                           )}
                         </div>
@@ -242,7 +277,7 @@ export default function InboxPage() {
                 <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[80%]", msg.role === "guest" ? "mr-auto" : "ml-auto flex-row-reverse")}>
                   <div>
                     <div className={cn(
-                      "rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm",
+                      "rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm break-words",
                       msg.role === "guest"
                         ? "bg-card text-foreground rounded-tl-md"
                         : "bg-primary text-primary-foreground rounded-tr-md"
@@ -266,7 +301,7 @@ export default function InboxPage() {
                         <Bot size={12} className="text-primary" />
                         <span className="text-[10px] font-semibold text-primary uppercase tracking-wider">AI Draft</span>
                       </div>
-                      <p className="text-sm text-foreground leading-relaxed">{aiSuggestion}</p>
+                      <p className="text-sm text-foreground leading-relaxed break-words">{aiSuggestion}</p>
                       <div className="flex gap-2">
                         <Button size="sm" className="h-7 text-xs" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
                           <Check size={12} /> Send
@@ -277,6 +312,26 @@ export default function InboxPage() {
                       </div>
                     </CardContent>
                   </Card>
+                </div>
+              )}
+
+              {/* AI error */}
+              {aiError && (
+                <div className="ml-auto max-w-[80%]">
+                  <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                    <AlertCircle size={14} />
+                    <span>{aiError}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Send error */}
+              {sendError && (
+                <div className="ml-auto max-w-[80%]">
+                  <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                    <AlertCircle size={14} />
+                    <span>{sendError}</span>
+                  </div>
                 </div>
               )}
             </div>

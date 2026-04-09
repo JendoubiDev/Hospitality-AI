@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { MessageCircle, Send, X, User, Building2 } from "lucide-react";
+import { MessageCircle, Send, X, User, Building2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,6 +15,8 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  _optimistic?: boolean;
+  _failed?: boolean;
 };
 
 export default function GuestChat({
@@ -62,8 +64,10 @@ export default function GuestChat({
         (payload) => {
           const newMsg = payload.new as Message;
           setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
+            // Remove optimistic version if it exists, add real one
+            const filtered = prev.filter((m) => !(m._optimistic && m.content === newMsg.content && m.sender === newMsg.sender));
+            if (filtered.some((m) => m.id === newMsg.id)) return prev;
+            return [...filtered, newMsg];
           });
           if (!isOpen && newMsg.sender === "manager") {
             setUnread((u) => u + 1);
@@ -84,14 +88,24 @@ export default function GuestChat({
     }
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || sending) return;
-    setSending(true);
-    const text = input;
-    setInput("");
+  const sendMessage = async (text: string, optimisticId?: string) => {
+    const tempId = optimisticId || `temp-${Date.now()}`;
 
+    if (!optimisticId) {
+      // Add optimistic message
+      const optimisticMsg: Message = {
+        id: tempId,
+        sender: "guest",
+        content: text,
+        created_at: new Date().toISOString(),
+        _optimistic: true,
+      };
+      setMessages((prev) => [...prev, optimisticMsg]);
+    }
+
+    setSending(true);
     try {
-      await fetch("/api/messages", {
+      const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -102,8 +116,27 @@ export default function GuestChat({
           channel: "web",
         }),
       });
-    } catch { /* ignore */ }
+      if (!res.ok) throw new Error("Send failed");
+      // Mark optimistic message as confirmed (real-time will replace it)
+      setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _optimistic: false } : m));
+    } catch {
+      // Mark as failed
+      setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _failed: true, _optimistic: false } : m));
+    }
     setSending(false);
+  };
+
+  const handleSend = async () => {
+    if (!input.trim() || sending) return;
+    const text = input;
+    setInput("");
+    await sendMessage(text);
+  };
+
+  const handleRetry = (msg: Message) => {
+    // Reset failed state and retry
+    setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, _failed: false, _optimistic: true } : m));
+    sendMessage(msg.content, msg.id);
   };
 
   return (
@@ -112,20 +145,23 @@ export default function GuestChat({
       {!isOpen && (
         <button
           onClick={() => { setIsOpen(true); setUnread(0); }}
-          className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:opacity-90 transition-opacity"
+          className="fixed bottom-6 right-6 z-50 flex flex-col items-center gap-1"
         >
-          <MessageCircle size={24} />
-          {unread > 0 && (
-            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center font-bold">
-              {unread}
-            </span>
-          )}
+          <div className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:opacity-90 transition-opacity relative">
+            <MessageCircle size={24} />
+            {unread > 0 && (
+              <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center font-bold">
+                {unread}
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] font-semibold text-muted-foreground">Chat</span>
         </button>
       )}
 
       {/* Chat window */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[360px] h-[500px] flex flex-col rounded-2xl shadow-2xl border border-border overflow-hidden bg-background">
+        <div className="fixed bottom-6 right-4 z-50 w-[calc(100vw-2rem)] max-w-[360px] h-[calc(100vh-6rem)] max-h-[500px] flex flex-col rounded-2xl shadow-2xl border border-border overflow-hidden bg-background">
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 bg-primary text-primary-foreground">
             <Building2 size={18} />
@@ -169,15 +205,27 @@ export default function GuestChat({
                 </div>
                 <div>
                   <div className={cn(
-                    "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
+                    "rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words",
                     msg.sender === "guest"
                       ? "bg-primary text-primary-foreground"
-                      : "bg-card border border-border text-foreground"
+                      : "bg-card border border-border text-foreground",
+                    msg._optimistic && "opacity-60",
+                    msg._failed && "opacity-80"
                   )}>
                     {msg.content}
                   </div>
-                  <div className={cn("text-[10px] mt-0.5 px-1 text-muted-foreground", msg.sender === "guest" ? "text-right" : "")}>
-                    {new Date(msg.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                  <div className={cn("text-[10px] mt-0.5 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
+                    {msg._failed ? (
+                      <>
+                        <Badge variant="destructive" className="text-[9px] px-1.5 py-0 h-4">Failed</Badge>
+                        <button onClick={() => handleRetry(msg)} className="text-destructive hover:text-destructive/80 flex items-center gap-0.5">
+                          <RotateCcw size={10} />
+                          <span className="text-[10px]">Retry</span>
+                        </button>
+                      </>
+                    ) : (
+                      <span>{new Date(msg.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+                    )}
                   </div>
                 </div>
               </div>
