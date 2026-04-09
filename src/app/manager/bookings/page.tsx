@@ -29,13 +29,14 @@ import { BookOpen, Plus, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 const ITEMS_PER_PAGE = 10;
 
-const STATUS_TRANSITIONS: Partial<Record<BookingStatus, { next: BookingStatus; label: string }>> = {
-  pending: { next: "confirmed", label: "Confirm" },
-  confirmed: { next: "checked-in", label: "Check In" },
-  "checked-in": { next: "checked-out", label: "Check Out" },
+const STATUS_TRANSITIONS: Partial<Record<BookingStatus, { next: BookingStatus; labelKey: string }>> = {
+  pending: { next: "confirmed", labelKey: "bookings.confirm" },
+  confirmed: { next: "checked-in", labelKey: "bookings.checkIn" },
+  "checked-in": { next: "checked-out", labelKey: "bookings.checkOut" },
 };
 
 type BookingRow = {
@@ -51,13 +52,13 @@ type BookingRow = {
   guests: { name: string; email: string; phone: string } | null;
 };
 
-const filters: { label: string; value: BookingStatus | "all" }[] = [
-  { label: "All", value: "all" },
-  { label: "Confirmed", value: "confirmed" },
-  { label: "Checked-in", value: "checked-in" },
-  { label: "Checked-out", value: "checked-out" },
-  { label: "Pending", value: "pending" },
-  { label: "Cancelled", value: "cancelled" },
+const filters: { labelKey: string; value: BookingStatus | "all" }[] = [
+  { labelKey: "filter.all", value: "all" },
+  { labelKey: "filter.confirmed", value: "confirmed" },
+  { labelKey: "filter.checkedIn", value: "checked-in" },
+  { labelKey: "filter.checkedOut", value: "checked-out" },
+  { labelKey: "filter.pending", value: "pending" },
+  { labelKey: "filter.cancelled", value: "cancelled" },
 ];
 
 function getInitials(name: string | undefined) {
@@ -78,6 +79,7 @@ function formatCheckIn(dateStr: string) {
 }
 
 export default function BookingsPage() {
+  const { t } = useI18n();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -118,7 +120,7 @@ export default function BookingsPage() {
     if (rows.length === 0) {
       return (
         <div className="py-12 text-center text-muted-foreground text-base">
-          No bookings found
+          {t("bookings.noBookings")}
         </div>
       );
     }
@@ -135,13 +137,13 @@ export default function BookingsPage() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-16">Date</TableHead>
+            <TableHead className="w-16">{t("common.date")}</TableHead>
             <TableHead className="w-px p-0" />
-            <TableHead>Guest</TableHead>
-            <TableHead className="hidden lg:table-cell">Channel</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="text-right">Status</TableHead>
-            <TableHead className="hidden lg:table-cell text-right">Actions</TableHead>
+            <TableHead>{t("common.guest")}</TableHead>
+            <TableHead className="hidden lg:table-cell">{t("common.channel")}</TableHead>
+            <TableHead className="text-right">{t("common.amount")}</TableHead>
+            <TableHead className="text-right">{t("common.status")}</TableHead>
+            <TableHead className="hidden lg:table-cell text-right">{t("common.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -218,9 +220,9 @@ export default function BookingsPage() {
                       variant="outline"
                       size="sm"
                       disabled={actionLoading === b.id}
-                      onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, STATUS_TRANSITIONS[b.status]!.label)}
+                      onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0]))}
                     >
-                      {actionLoading === b.id ? "..." : STATUS_TRANSITIONS[b.status]!.label}
+                      {actionLoading === b.id ? "..." : t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0])}
                     </Button>
                   )}
                 </TableCell>
@@ -234,7 +236,7 @@ export default function BookingsPage() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-4 py-4 border-t border-border">
           <p className="text-sm text-muted-foreground">
-            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, rows.length)} of {rows.length}
+            {t("bookings.showing")} {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, rows.length)} {t("bookings.of")} {rows.length}
           </p>
           <Pagination>
             <PaginationContent>
@@ -275,7 +277,7 @@ export default function BookingsPage() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <BookOpen size={20} className="text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">Bookings</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h2>
             <Badge variant="secondary" className="ml-1">
               {bookings.length}
             </Badge>
@@ -300,11 +302,11 @@ export default function BookingsPage() {
               }}
               disabled={bookings.length === 0}
             >
-              <Download size={16} className="mr-1" /> Export
+              <Download size={16} className="mr-1" /> {t("bookings.export")}
             </Button>
             <Button size="sm" asChild>
               <Link href="/manager/bookings/new">
-                <Plus size={16} className="mr-1" /> New Booking
+                <Plus size={16} className="mr-1" /> {t("bookings.new")}
               </Link>
             </Button>
           </div>
@@ -313,7 +315,7 @@ export default function BookingsPage() {
         <TabsList>
           {filters.map((f) => (
             <TabsTrigger key={f.value} value={f.value}>
-              {f.label}
+              {t(f.labelKey as Parameters<typeof t>[0])}
             </TabsTrigger>
           ))}
         </TabsList>

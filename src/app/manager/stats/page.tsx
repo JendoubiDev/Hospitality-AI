@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BarChart3, BedDouble } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 type StatsData = {
   weekRevenue: number[];
@@ -17,6 +18,7 @@ type StatsData = {
 };
 
 export default function StatsPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export default function StatsPage() {
   if (loading) {
     return (
       <div className="p-4 space-y-8">
-        <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
         <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-8 lg:space-y-0">
           <Card><CardContent className="py-6"><Skeleton className="h-32 w-full" /></CardContent></Card>
           <Card><CardContent className="py-6"><Skeleton className="h-32 w-full" /></CardContent></Card>
@@ -62,7 +64,7 @@ export default function StatsPage() {
   if (error) {
     return (
       <div className="p-4 space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -75,11 +77,11 @@ export default function StatsPage() {
   if (!hasData) {
     return (
       <div className="p-4 space-y-8">
-        <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-4">
             <BarChart3 size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">No data yet</h3>
+            <h3 className="font-semibold text-foreground">{t("stats.noData")}</h3>
             <p className="text-sm text-muted-foreground max-w-xs">
               Statistics will appear here once you receive your first booking.
             </p>
@@ -93,14 +95,14 @@ export default function StatsPage() {
 
   return (
     <div className="p-4 space-y-8">
-      <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
+      <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-8 lg:space-y-0">
         {/* Revenue Chart */}
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">This Week</CardTitle>
+              <CardTitle className="text-base">{t("stats.thisWeek")}</CardTitle>
               <span className="text-xl font-bold text-primary">&euro;{data.totalRevenue}</span>
             </div>
           </CardHeader>
@@ -123,7 +125,7 @@ export default function StatsPage() {
         {/* Occupancy */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Occupancy Rate</CardTitle>
+            <CardTitle className="text-base">{t("stats.occupancyRate")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
@@ -139,7 +141,7 @@ export default function StatsPage() {
         {/* Channels */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Booking Channels</CardTitle>
+            <CardTitle className="text-base">{t("stats.channels")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {data.channels.map((ch) => (
@@ -157,7 +159,7 @@ export default function StatsPage() {
         {/* Top Rooms */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Top Rooms</CardTitle>
+            <CardTitle className="text-base">{t("stats.topRooms")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.topRooms.map((room, i) => (

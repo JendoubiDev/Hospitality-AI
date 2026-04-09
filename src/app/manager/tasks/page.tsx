@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ const typeBadgeLabel: Record<string, string> = {
 };
 
 export default function TasksPage() {
+  const { t } = useI18n();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -251,7 +253,7 @@ export default function TasksPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ClipboardList size={20} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">Tasks</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("nav.tasks")}</h2>
           <Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>
         </div>
         <Button size="sm" onClick={openNewDialog}>
@@ -338,7 +340,7 @@ export default function TasksPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
             <Button onClick={handleSave} disabled={saving || !form.description.trim()}>
               {saving ? "Saving..." : editingTask ? "Update" : "Create"}
             </Button>
@@ -354,8 +356,8 @@ export default function TasksPage() {
           </DialogHeader>
           <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDelete}>Delete</Button>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="destructive" onClick={handleDelete}>{t("common.delete")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

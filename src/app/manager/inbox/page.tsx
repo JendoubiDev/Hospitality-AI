@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 import type { ReactNode } from "react";
 
 const channelIcons: Record<string, ReactNode> = {
@@ -50,6 +51,7 @@ type Conversation = {
 type Filter = "all" | "unread";
 
 export default function InboxPage() {
+  const { t } = useI18n();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -180,21 +182,21 @@ export default function InboxPage() {
         selectedId ? "hidden lg:flex" : "flex"
       )}>
         <div className="p-4 space-y-2">
-          <h2 className="text-lg font-bold text-foreground px-1">Messages</h2>
+          <h2 className="text-lg font-bold text-foreground px-1">{t("inbox.title")}</h2>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search..."
+              placeholder={t("inbox.search")}
               className="pl-9 h-8 text-sm"
             />
           </div>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
             <TabsList>
-              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="all">{t("filter.all")}</TabsTrigger>
               <TabsTrigger value="unread">
-                Unread{unreadCount > 0 ? ` (${unreadCount})` : ""}
+                {t("inbox.unread")}{unreadCount > 0 ? ` (${unreadCount})` : ""}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -207,7 +209,7 @@ export default function InboxPage() {
             <div className="text-center py-12 space-y-3">
               <MessageCircle size={40} className="mx-auto text-muted-foreground/30" />
               <p className="text-base text-muted-foreground">
-                {searchQuery ? `No results for '${searchQuery}'` : "No conversations yet"}
+                {searchQuery ? `No results for '${searchQuery}'` : t("inbox.noConversations")}
               </p>
             </div>
           ) : (
@@ -326,7 +328,7 @@ export default function InboxPage() {
               <Input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Type a message..."
+                placeholder={t("inbox.typeMessage")}
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
                 className="flex-1 h-10"
               />
@@ -350,7 +352,7 @@ export default function InboxPage() {
         <div className="hidden lg:flex flex-1 items-center justify-center bg-muted/10 overflow-hidden">
           <div className="text-center space-y-2">
             <MessageCircle size={40} className="mx-auto text-muted-foreground/30" />
-            <p className="text-muted-foreground text-base">Select a conversation to start messaging</p>
+            <p className="text-muted-foreground text-base">{t("inbox.selectConversation")}</p>
           </div>
         </div>
       )}

@@ -23,6 +23,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Gift, Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { Extra } from "@/lib/supabase/types";
@@ -44,6 +45,7 @@ type FormData = {
 const emptyForm: FormData = { name: "", price: "", unit: "flat", icon: "" };
 
 export default function ExtrasPage() {
+  const { t } = useI18n();
   const [extras, setExtras] = useState<Extra[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -136,13 +138,13 @@ export default function ExtrasPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Gift size={20} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">Extras</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("extras.title")}</h2>
           <Badge variant="secondary" className="ml-1">
             {extras.length}
           </Badge>
         </div>
         <Button size="sm" onClick={openAdd}>
-          <Plus size={16} /> Add Extra
+          <Plus size={16} /> {t("extras.addExtra")}
         </Button>
       </div>
 
@@ -177,7 +179,7 @@ export default function ExtrasPage() {
               guests more options.
             </p>
             <Button size="sm" className="mt-2" onClick={openAdd}>
-              <Plus size={16} /> Add Extra
+              <Plus size={16} /> {t("extras.addExtra")}
             </Button>
           </CardContent>
         </Card>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BedDouble, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 type Room = { id: string; name: string; emoji: string; photos: string[] };
 type Booking = {
@@ -68,6 +69,7 @@ const ROOM_COLORS = [
 
 export default function CalendarPage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   // Week state
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
@@ -157,10 +159,10 @@ export default function CalendarPage() {
       <Tabs defaultValue="week">
         {/* ── Header row: title + nav + tabs ── */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold text-foreground">Calendar</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
           <TabsList>
-            <TabsTrigger value="week">Week</TabsTrigger>
-            <TabsTrigger value="month">Month</TabsTrigger>
+            <TabsTrigger value="week">{t("calendar.week")}</TabsTrigger>
+            <TabsTrigger value="month">{t("calendar.month")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -265,11 +267,11 @@ export default function CalendarPage() {
           <div className="flex gap-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" />
-              Booked
+              {t("calendar.booked")}
             </div>
             <div className="flex items-center gap-1.5">
               <div className="h-3 w-3 rounded bg-muted/30" />
-              Available
+              {t("calendar.available")}
             </div>
           </div>
         </TabsContent>

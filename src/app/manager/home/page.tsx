@@ -1,34 +1,65 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import KpiCard from "@/components/manager/KpiCard";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { TaskCheckbox } from "./task-checkbox";
-import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Euro, Percent, LogIn, LogOut, Activity, BedDouble, ClipboardList } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+type Booking = {
+  id: string;
+  room_id: string;
+  check_in: string;
+  check_out: string;
+  status: "pending" | "confirmed" | "checked-in" | "checked-out" | "cancelled";
+  total: number;
+  guests?: { name: string };
+  rooms?: { name: string; emoji?: string; photos?: string[] };
+};
 
-export default async function HomePage() {
-  const supabase = await createClient();
+type Room = {
+  id: string;
+  name: string;
+  type: string;
+  size_sqm: number;
+  active: boolean;
+};
+
+type Task = {
+  id: string;
+  description: string;
+  status: string;
+  priority: string;
+  assignee?: string;
+};
+
+export default function HomePage() {
+  const { t } = useI18n();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+
   const todayStr = new Date().toISOString().split("T")[0];
 
-  const [bookingsRes, roomsRes, tasksRes] = await Promise.all([
-    supabase
-      .from("bookings")
-      .select("*, rooms(name, emoji, photos), guests(name)")
-      .order("created_at", { ascending: false }),
-    supabase.from("rooms").select("*").eq("active", true),
-    supabase
-      .from("tasks")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(5),
-  ]);
+  useEffect(() => {
+    fetch("/api/bookings-list")
+      .then((r) => r.json())
+      .then((data) => setBookings(Array.isArray(data) ? data : []))
+      .catch(() => {});
 
-  const bookings = bookingsRes.data ?? [];
-  const rooms = roomsRes.data ?? [];
-  const tasks = tasksRes.data ?? [];
+    fetch("/api/rooms?all=true")
+      .then((r) => r.json())
+      .then((data) => setRooms(Array.isArray(data) ? data : []))
+      .catch(() => {});
+
+    fetch("/api/tasks")
+      .then((r) => r.json())
+      .then((data) => setTasks(Array.isArray(data) ? data.slice(0, 5) : []))
+      .catch(() => {});
+  }, []);
 
   const todayCheckIns = bookings.filter(
     (b) => b.check_in === todayStr && b.status === "confirmed"
@@ -82,35 +113,35 @@ export default async function HomePage() {
     <div className="p-4 lg:p-0 space-y-8">
       {/* Welcome */}
       <div>
-        <h1 className="text-xl font-bold text-foreground">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Here&apos;s what&apos;s happening today</p>
+        <h1 className="text-xl font-bold text-foreground">{t("home.welcome")}</h1>
+        <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           icon={<Euro size={18} />}
-          label="Revenue"
+          label={t("home.revenue")}
           value={`€${todayRevenue}`}
-          subtitle="Today"
+          subtitle={t("home.today")}
         />
         <KpiCard
           icon={<Percent size={18} />}
-          label="Occupancy"
+          label={t("home.occupancy")}
           value={`${occupancy}%`}
           subtitle={`${checkedIn.length} of ${rooms.length} rooms`}
         />
         <KpiCard
           icon={<LogIn size={18} />}
-          label="Check-ins"
+          label={t("home.checkIns")}
           value={`${todayCheckIns.length}`}
-          subtitle="Today"
+          subtitle={t("home.today")}
         />
         <KpiCard
           icon={<LogOut size={18} />}
-          label="Check-outs"
+          label={t("home.checkOuts")}
           value={`${todayCheckOuts.length}`}
-          subtitle="Today"
+          subtitle={t("home.today")}
         />
       </div>
 
@@ -121,13 +152,13 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <Activity size={16} className="text-primary" />
-              <CardTitle className="text-base">Today&apos;s Activity</CardTitle>
+              <CardTitle className="text-base">{t("home.todayActivity")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             {todayActivity.length === 0 ? (
               <div className="py-6 text-center text-muted-foreground text-base">
-                No activity today yet
+                {t("home.noActivity")}
               </div>
             ) : (
               <div className="space-y-4">
@@ -157,7 +188,7 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <BedDouble size={16} className="text-primary" />
-              <CardTitle className="text-base">Room Status</CardTitle>
+              <CardTitle className="text-base">{t("home.roomStatus")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
@@ -189,13 +220,13 @@ export default async function HomePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <ClipboardList size={16} className="text-primary" />
-              <CardTitle className="text-base">Tasks</CardTitle>
+              <CardTitle className="text-base">{t("home.tasks")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             {tasks.length === 0 ? (
               <div className="py-6 text-center text-muted-foreground text-base">
-                No tasks yet
+                {t("home.noTasks")}
               </div>
             ) : (
               <div className="space-y-4">

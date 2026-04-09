@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,7 @@ type TeamMember = {
 };
 
 export default function SettingsPage() {
+  const { t } = useI18n();
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -228,7 +230,7 @@ export default function SettingsPage() {
       <div className="flex items-center gap-2">
         <Settings size={20} className="text-primary" />
         <h2 className="text-lg font-semibold text-foreground">
-          Property Settings
+          {t("settings.title")}
         </h2>
       </div>
 
@@ -316,7 +318,7 @@ export default function SettingsPage() {
       {/* Save */}
       <div className="flex items-center gap-3">
         <Button onClick={handleSave} disabled={saving}>
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? "Saving..." : t("settings.save")}
         </Button>
       </div>
 

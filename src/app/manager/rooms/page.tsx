@@ -17,6 +17,7 @@ import { BedDouble, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/context";
 
 type Room = {
   id: string;
@@ -33,6 +34,7 @@ type Room = {
 };
 
 export default function RoomsPage() {
+  const { t } = useI18n();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -49,9 +51,9 @@ export default function RoomsPage() {
   return (
     <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Rooms</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
         <Button size="sm" onClick={() => setDialogOpen(true)}>
-          <Plus size={16} /> Add Room
+          <Plus size={16} /> {t("rooms.addRoom")}
         </Button>
       </div>
 
@@ -66,7 +68,7 @@ export default function RoomsPage() {
               Create your first room to start accepting bookings.
             </p>
             <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
-              <Plus size={16} /> Add Room
+              <Plus size={16} /> {t("rooms.addRoom")}
             </Button>
           </CardContent>
         </Card>
@@ -101,7 +103,7 @@ export default function RoomsPage() {
                 </div>
                 <div className="text-lg font-bold text-primary mt-1">
                   &euro;{room.price}
-                  <span className="text-xs font-normal text-muted-foreground">/night</span>
+                  <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
 
                 {/* Amenities: max 4 + overflow count */}

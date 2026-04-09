@@ -26,6 +26,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Users, Search, AlertCircle, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
+import { useI18n } from "@/lib/i18n/context";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -48,6 +49,7 @@ function formatDate(dateStr: string | null) {
 }
 
 export default function GuestsPage() {
+  const { t } = useI18n();
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export default function GuestsPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users size={20} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">Guests</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("guests.title")}</h2>
           <Badge variant="secondary" className="ml-1">
             {guests.length}
           </Badge>
@@ -116,7 +118,7 @@ export default function GuestsPage() {
           }}
           disabled={guests.length === 0}
         >
-          <Download size={16} className="mr-1" /> Export
+          <Download size={16} className="mr-1" /> {t("bookings.export")}
         </Button>
       </div>
 
@@ -127,7 +129,7 @@ export default function GuestsPage() {
           className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <Input
-          placeholder="Search by name or email..."
+          placeholder={t("guests.search")}
           className="pl-9"
           aria-label="Search guests"
           value={search}
