@@ -127,15 +127,9 @@ export default async function HomePage() {
               <div className="space-y-4">
                 {todayActivity.map((b) => (
                   <div key={b.id} className="flex items-center gap-4">
-                    {b.rooms?.photos?.[0] ? (
-                      <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                        <img src={b.rooms.photos[0]} alt={b.rooms?.name || "Room"} className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <BedDouble size={18} className="text-muted-foreground" />
-                      </div>
-                    )}
+                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                      {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
+                    </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-card-foreground text-base truncate">
                         {b.guests?.name || "Guest"}
