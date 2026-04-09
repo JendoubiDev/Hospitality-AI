@@ -16,6 +16,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { PhotoUpload } from "@/components/ui/photo-upload";
 
 type RoomData = {
   id?: string;
@@ -25,6 +26,7 @@ type RoomData = {
   max_guests?: number;
   size_sqm?: number | null;
   amenities?: string[];
+  photos?: string[];
   description?: string | null;
   emoji?: string | null;
 };
@@ -37,6 +39,7 @@ export default function RoomForm({ room }: { room?: RoomData }) {
   const [loading, setLoading] = useState(false);
   const [emoji, setEmoji] = useState(room?.emoji || "🏠");
   const [roomType, setRoomType] = useState(room?.type || "Double");
+  const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const isEdit = !!room?.id;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -80,6 +83,12 @@ export default function RoomForm({ room }: { room?: RoomData }) {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Photos */}
+          <div>
+            <Label className="mb-2 block">Photos</Label>
+            <PhotoUpload photos={photos} onPhotosChange={setPhotos} roomId={room?.id} />
           </div>
 
           <div className="flex flex-col gap-1.5">

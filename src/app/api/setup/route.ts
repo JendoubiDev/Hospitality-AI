@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
       amenities: room.amenities.split(",").map((a: string) => a.trim()).filter(Boolean),
       description: room.description || null,
       emoji: room.emoji || "🏠",
+      photos: room.photos || [],
     });
   }
 

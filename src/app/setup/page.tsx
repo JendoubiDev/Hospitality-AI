@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { PhotoUpload } from "@/components/ui/photo-upload";
 import {
   Select,
   SelectTrigger,
@@ -45,6 +46,7 @@ type RoomData = {
   amenities: string;
   description: string;
   emoji: string;
+  photos: string[];
 };
 
 type ExtraData = {
@@ -58,7 +60,7 @@ const EMOJIS = ["🏠", "🫒", "💜", "🌿", "🌸", "🌊", "☀️", "🍋"
 const STEPS = ["Property", "Rooms", "Extras", "Preview", "Live"];
 
 function emptyRoom(): RoomData {
-  return { name: "", type: "Double", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠" };
+  return { name: "", type: "Double", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠", photos: [] };
 }
 
 function emptyExtra(): ExtraData {
@@ -103,7 +105,7 @@ export default function SetupPage() {
   const [copied, setCopied] = useState<string | null>(null);
 
   // Helpers
-  const updateRoom = (i: number, field: string, value: string) => {
+  const updateRoom = (i: number, field: string, value: any) => {
     const updated = [...rooms];
     (updated[i] as any)[field] = value;
     setRooms(updated);
@@ -341,6 +343,15 @@ export default function SetupPage() {
                       </Button>
                     </div>
                     <Textarea value={room.description} onChange={e => updateRoom(i, "description", e.target.value)} placeholder="Describe this room..." rows={2} />
+                  </div>
+
+                  {/* Photos */}
+                  <div>
+                    <Label className="mb-2 block">Photos</Label>
+                    <PhotoUpload
+                      photos={room.photos}
+                      onPhotosChange={(p) => updateRoom(i, "photos", p as any)}
+                    />
                   </div>
                 </CardContent>
               </Card>

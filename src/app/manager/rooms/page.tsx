@@ -41,7 +41,12 @@ export default async function RoomsPage() {
       ) : (
       <div className="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
         {rooms.map((room) => (
-          <Card key={room.id}>
+          <Card key={room.id} className="overflow-hidden">
+            {(room.photos as string[])?.length > 0 ? (
+              <div className="h-36 overflow-hidden">
+                <img src={(room.photos as string[])[0]} alt={room.name} className="w-full h-full object-cover" />
+              </div>
+            ) : null}
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <span className="text-3xl">{room.emoji || "🏠"}</span>
