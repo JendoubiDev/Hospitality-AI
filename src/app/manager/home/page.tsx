@@ -166,15 +166,6 @@ export default async function HomePage() {
                 const status = getRoomStatus(room.id);
                 return (
                   <div key={room.id} className="flex items-center gap-4">
-                    {room.photos?.[0] ? (
-                      <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                        <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <BedDouble size={18} className="text-muted-foreground" />
-                      </div>
-                    )}
                     <div className="flex-1">
                       <div className="font-medium text-card-foreground text-base">
                         {room.name}
