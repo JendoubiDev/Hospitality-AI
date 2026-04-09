@@ -99,6 +99,7 @@ export default function SetupPage() {
   // Setup complete
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
+  const [propertyId, setPropertyId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   // Helpers
@@ -168,17 +169,16 @@ export default function SetupPage() {
   const handleCreate = async () => {
     setCreating(true);
     try {
-      // Create property
-      const propRes = await fetch("/api/ai-generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "noop", context: {} }) }).catch(() => null);
-
-      // Use admin API to create via the onboarding tools
       const createRes = await fetch("/api/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ propertyName, address, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
       });
       const data = await createRes.json();
-      if (data.success) setCreated(true);
+      if (data.success) {
+        setPropertyId(data.propertyId);
+        setCreated(true);
+      }
     } catch { /* ignore */ }
     setCreating(false);
   };
@@ -512,11 +512,12 @@ export default function SetupPage() {
             <Card>
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Link size={14} className="text-primary" /> Direct Link
+                  <Link size={14} className="text-primary" /> Widget Link
                 </div>
+                <p className="text-xs text-muted-foreground">Share this link with your guests or add it to your Instagram bio, WhatsApp status, or QR code.</p>
                 <div className="flex gap-2">
-                  <Input value={baseUrl} readOnly className="text-xs font-mono" />
-                  <Button size="icon" variant="outline" onClick={() => handleCopy(baseUrl, "link")}>
+                  <Input value={`${baseUrl}/book/${propertyId}`} readOnly className="text-xs font-mono" />
+                  <Button size="icon" variant="outline" onClick={() => handleCopy(`${baseUrl}/book/${propertyId}`, "link")}>
                     {copied === "link" ? <Check size={16} /> : <Copy size={16} />}
                   </Button>
                 </div>
@@ -525,12 +526,15 @@ export default function SetupPage() {
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <Code size={14} className="text-primary" /> Embed Code
+                    <Code size={14} className="text-primary" /> Embed on your website
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => handleCopy(`<iframe src="${baseUrl}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`, "embed")} className="h-7 text-xs">
+                  <Button size="sm" variant="outline" onClick={() => handleCopy(`<iframe src="${baseUrl}/book/${propertyId}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`, "embed")} className="h-7 text-xs">
                     {copied === "embed" ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy</>}
                   </Button>
                 </div>
+                <pre className="text-xs font-mono bg-muted/50 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
+                  {`<iframe src="${baseUrl}/book/${propertyId}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`}
+                </pre>
 
                 <Separator />
 
@@ -539,7 +543,7 @@ export default function SetupPage() {
                     <a href="/manager/login">Open Dashboard</a>
                   </Button>
                   <Button variant="outline" asChild className="flex-1">
-                    <a href="/">View Booking Page</a>
+                    <a href={`/book/${propertyId}`} target="_blank">Test Widget</a>
                   </Button>
                 </div>
               </CardContent>
