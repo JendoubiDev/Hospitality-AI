@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Settings, Check } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Settings, Check, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type PropertyData = {
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -36,7 +38,8 @@ export default function SettingsPage() {
   const [checkOutTime, setCheckOutTime] = useState("11:00");
   const [houseRules, setHouseRules] = useState("");
 
-  useEffect(() => {
+  const fetchProperty = () => {
+    setError(null);
     fetch("/api/property")
       .then((r) => r.json())
       .then((data) => {
@@ -50,7 +53,12 @@ export default function SettingsPage() {
           setHouseRules(data.settings?.houseRules || "");
         }
       })
+      .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchProperty();
   }, []);
 
   const handleSave = async () => {
@@ -81,10 +89,37 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0">
-        <div className="text-center text-muted-foreground py-12 text-base">
-          Loading...
+      <div className="p-4 lg:p-0 space-y-6">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-5 rounded" />
+          <Skeleton className="h-5 w-40" />
         </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i}>
+            <CardContent className="p-5 space-y-4">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 lg:p-0 space-y-6">
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <AlertCircle size={40} className="text-destructive" />
+            <h3 className="font-semibold text-foreground mb-3">Something went wrong</h3>
+            <p className="text-base text-muted-foreground">{error}</p>
+            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchProperty(); }}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -101,7 +136,7 @@ export default function SettingsPage() {
       {/* Property Info */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">General Information</h3>
+          <h3 className="font-semibold text-foreground mb-3">General Information</h3>
 
           <div className="space-y-2">
             <Label htmlFor="prop-name">Property Name</Label>
@@ -136,7 +171,7 @@ export default function SettingsPage() {
       {/* Check-in / Check-out */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">Check-in &amp; Check-out</h3>
+          <h3 className="font-semibold text-foreground mb-3">Check-in &amp; Check-out</h3>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -164,7 +199,7 @@ export default function SettingsPage() {
       {/* House Rules */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">House Rules</h3>
+          <h3 className="font-semibold text-foreground mb-3">House Rules</h3>
 
           <div className="space-y-2">
             <Label htmlFor="house-rules">Rules (one per line)</Label>
@@ -186,10 +221,8 @@ export default function SettingsPage() {
         </Button>
         {saved && (
           <Badge
-            variant="secondary"
-            className={cn(
-              "text-sm gap-1 text-green-700 bg-green-100"
-            )}
+            variant="default"
+            className="text-sm gap-1 bg-primary/10 text-primary border-primary/20"
           >
             <Check size={14} /> Saved successfully
           </Badge>

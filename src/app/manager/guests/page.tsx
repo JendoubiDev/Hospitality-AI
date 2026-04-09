@@ -20,7 +20,9 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Users, Search } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Users, Search, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 
@@ -47,16 +49,23 @@ function formatDate(dateStr: string | null) {
 export default function GuestsPage() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
+  const fetchGuests = () => {
+    setError(null);
     fetch("/api/guests")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) setGuests(data);
       })
+      .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchGuests();
   }, []);
 
   const filtered = useMemo(() => {
@@ -101,15 +110,58 @@ export default function GuestsPage() {
         <Input
           placeholder="Search by name or email..."
           className="pl-9"
+          aria-label="Search guests"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
-      {loading ? (
-        <div className="text-center text-muted-foreground py-12 text-base">
-          Loading...
-        </div>
+      {error ? (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <AlertCircle size={40} className="text-destructive" />
+            <h3 className="font-semibold text-foreground">Something went wrong</h3>
+            <p className="text-base text-muted-foreground">{error}</p>
+            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchGuests(); }}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : loading ? (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead><Skeleton className="h-4 w-16" /></TableHead>
+                  <TableHead className="hidden md:table-cell"><Skeleton className="h-4 w-16" /></TableHead>
+                  <TableHead className="hidden lg:table-cell"><Skeleton className="h-4 w-16" /></TableHead>
+                  <TableHead className="text-center"><Skeleton className="h-4 w-12 mx-auto" /></TableHead>
+                  <TableHead className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-9 w-9 rounded-full" />
+                        <div className="space-y-1">
+                          <Skeleton className="h-4 w-28" />
+                          <Skeleton className="h-3 w-36 md:hidden" />
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell className="text-center"><Skeleton className="h-5 w-8 mx-auto rounded-full" /></TableCell>
+                    <TableCell className="text-right"><Skeleton className="h-4 w-20 ml-auto" /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       ) : filtered.length === 0 ? (
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
@@ -141,12 +193,12 @@ export default function GuestsPage() {
                 {paginated.map((guest, i) => (
                   <TableRow
                     key={guest.id}
-                    className={cn(i % 2 === 1 && "bg-muted/30")}
+                    className={cn(i % 2 === 1 && "bg-muted/30", "hover:bg-primary/5")}
                   >
                     {/* Guest name + avatar */}
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                        <div aria-label={"Avatar for " + guest.name} className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
                           {getInitials(guest.name)}
                         </div>
                         <div>

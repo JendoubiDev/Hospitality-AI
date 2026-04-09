@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Gift, Plus, Pencil, Trash2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Gift, Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Extra } from "@/lib/supabase/types";
 
@@ -49,13 +50,16 @@ export default function ExtrasPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchExtras = () => {
+    setError(null);
     fetch("/api/extras")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) setExtras(data);
       })
+      .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
   };
 
@@ -137,9 +141,31 @@ export default function ExtrasPage() {
         </Button>
       </div>
 
-      {loading ? (
-        <div className="text-center text-muted-foreground py-12 text-base">
-          Loading...
+      {error ? (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <AlertCircle size={40} className="text-destructive" />
+            <h3 className="font-semibold text-foreground">Something went wrong</h3>
+            <p className="text-base text-muted-foreground">{error}</p>
+            <Button size="sm" className="mt-2" onClick={() => { setLoading(true); fetchExtras(); }}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardContent className="p-5 flex items-center gap-4">
+                <Skeleton className="h-10 w-10 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+                <Skeleton className="h-6 w-10 rounded-full" />
+              </CardContent>
+            </Card>
+          ))}
         </div>
       ) : extras.length === 0 ? (
         <Card>
@@ -162,7 +188,7 @@ export default function ExtrasPage() {
               key={extra.id}
               className={cn(!extra.active && "opacity-60")}
             >
-              <CardContent className="p-4 flex items-center gap-4">
+              <CardContent className="p-5 flex items-center gap-4">
                 {/* Icon */}
                 <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-lg">
                   {extra.icon || "🎁"}

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, BedDouble, Gift, Calendar, MessageCircle, BarChart3 } from "lucide-react";
+import { Home, BookOpen, Users, BedDouble, Gift, Calendar, MessageCircle, BarChart3 } from "lucide-react";
 import type { ReactNode } from "react";
 
 const tabs: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/manager/home", label: "Home", icon: <Home size={20} /> },
   { href: "/manager/bookings", label: "Bookings", icon: <BookOpen size={20} /> },
+  { href: "/manager/guests", label: "Guests", icon: <Users size={20} /> },
   { href: "/manager/rooms", label: "Rooms", icon: <BedDouble size={20} /> },
   { href: "/manager/extras", label: "Extras", icon: <Gift size={20} /> },
   { href: "/manager/calendar", label: "Calendar", icon: <Calendar size={20} /> },
@@ -31,7 +32,7 @@ export default function BottomTabBar() {
               variant="ghost"
               asChild
               className={cn(
-                "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs",
+                "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
                 active ? "text-primary font-semibold" : "text-muted-foreground"
               )}
             >
