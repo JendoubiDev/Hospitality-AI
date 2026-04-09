@@ -87,10 +87,32 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
+  const permanent = request.nextUrl.searchParams.get("permanent");
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
   const supabase = createAdminClient();
-  const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  if (permanent === "true") {
+    // Get auth_user_id before deleting
+    const { data: member } = await supabase
+      .from("team_members")
+      .select("auth_user_id")
+      .eq("id", id)
+      .single();
+
+    // Delete from team_members
+    const { error } = await supabase.from("team_members").delete().eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    // Delete auth user
+    if (member?.auth_user_id) {
+      await supabase.auth.admin.deleteUser(member.auth_user_id);
+    }
+  } else {
+    // Soft delete (deactivate)
+    const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
   return NextResponse.json({ success: true });
 }

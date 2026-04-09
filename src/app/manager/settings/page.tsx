@@ -24,7 +24,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Settings, AlertCircle, Users, Plus, Edit3, UserX } from "lucide-react";
+import { Settings, AlertCircle, Users, Plus, Edit3, UserX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 type PropertyData = {
@@ -153,6 +153,17 @@ export default function SettingsPage() {
       fetchTeam();
     } catch {
       toast.error("Failed to deactivate");
+    }
+  };
+
+  const handleDeleteMember = async (id: string) => {
+    if (!confirm("Delete this member permanently? This cannot be undone.")) return;
+    try {
+      await fetch(`/api/team?id=${id}&permanent=true`, { method: "DELETE" });
+      toast.success("Member deleted");
+      fetchTeam();
+    } catch {
+      toast.error("Failed to delete");
     }
   };
 
@@ -353,8 +364,13 @@ export default function SettingsPage() {
                       <Edit3 size={14} />
                     </Button>
                     {m.active && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeactivate(m.id)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" title="Deactivate" onClick={() => handleDeactivate(m.id)}>
                         <UserX size={14} />
+                      </Button>
+                    )}
+                    {!m.active && (
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete permanently" onClick={() => handleDeleteMember(m.id)}>
+                        <Trash2 size={14} />
                       </Button>
                     )}
                   </div>
