@@ -138,7 +138,7 @@ export default function CalendarPage() {
 
   function handleDayClick(date: Date) {
     const dateStr = date.toISOString().split("T")[0];
-    router.push(`/manager/bookings?date=${dateStr}`);
+    router.push(`/manager/bookings/new?checkIn=${dateStr}`);
   }
 
   // --- Empty state ---

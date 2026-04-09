@@ -28,8 +28,15 @@ import type { BookingStatus } from "@/lib/supabase/types";
 import { BookOpen, Plus, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 10;
+
+const STATUS_TRANSITIONS: Partial<Record<BookingStatus, { next: BookingStatus; label: string }>> = {
+  pending: { next: "confirmed", label: "Confirm" },
+  confirmed: { next: "checked-in", label: "Check In" },
+  "checked-in": { next: "checked-out", label: "Check Out" },
+};
 
 type BookingRow = {
   id: string;
@@ -76,6 +83,8 @@ export default function BookingsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const router = useRouter();
 
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
   useEffect(() => {
     fetch("/api/bookings-list")
       .then((r) => r.json())
@@ -83,6 +92,27 @@ export default function BookingsPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  async function handleStatusAction(e: React.MouseEvent, bookingId: string, newStatus: BookingStatus, label: string) {
+    e.stopPropagation();
+    setActionLoading(bookingId);
+    // Optimistic update
+    setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: newStatus } : b));
+    try {
+      const res = await fetch("/api/bookings/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: bookingId, status: newStatus }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(`${label} successful`);
+    } catch {
+      // Revert
+      setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: b.status } : b));
+      toast.error(`${label} failed`);
+    }
+    setActionLoading(null);
+  }
 
   const renderTable = (rows: BookingRow[]) => {
     if (rows.length === 0) {
@@ -111,6 +141,7 @@ export default function BookingsPage() {
             <TableHead className="hidden lg:table-cell">Channel</TableHead>
             <TableHead className="text-right">Amount</TableHead>
             <TableHead className="text-right">Status</TableHead>
+            <TableHead className="hidden lg:table-cell text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -178,6 +209,20 @@ export default function BookingsPage() {
                 {/* Status */}
                 <TableCell className="text-right">
                   <StatusBadge status={b.status} />
+                </TableCell>
+
+                {/* Actions */}
+                <TableCell className="hidden lg:table-cell text-right">
+                  {STATUS_TRANSITIONS[b.status] && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={actionLoading === b.id}
+                      onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, STATUS_TRANSITIONS[b.status]!.label)}
+                    >
+                      {actionLoading === b.id ? "..." : STATUS_TRANSITIONS[b.status]!.label}
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             );

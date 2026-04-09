@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,14 +21,26 @@ import { ArrowLeft, Plus } from "lucide-react";
 type Room = { id: string; name: string; price: number };
 
 export default function NewBookingPage() {
+  return (
+    <Suspense>
+      <NewBookingForm />
+    </Suspense>
+  );
+}
+
+function NewBookingForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const prefillCheckIn = searchParams.get("checkIn") || "";
+  const prefillCheckOut = searchParams.get("checkOut") || "";
+
   const [roomId, setRoomId] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
+  const [checkIn, setCheckIn] = useState(prefillCheckIn);
+  const [checkOut, setCheckOut] = useState(prefillCheckOut);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");

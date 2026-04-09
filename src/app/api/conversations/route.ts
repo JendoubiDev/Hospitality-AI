@@ -1,0 +1,109 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+function relativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+export async function GET() {
+  const supabase = createAdminClient();
+
+  const { data: messages, error } = await supabase
+    .from("messages")
+    .select("*, guests(name), bookings(booking_ref)")
+    .order("sent_at", { ascending: true });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (!messages || messages.length === 0) {
+    return NextResponse.json([]);
+  }
+
+  // Group by guest_id
+  const grouped = new Map<string, typeof messages>();
+  for (const msg of messages) {
+    const guestId = msg.guest_id || msg.id;
+    if (!grouped.has(guestId)) grouped.set(guestId, []);
+    grouped.get(guestId)!.push(msg);
+  }
+
+  const conversations = Array.from(grouped.entries()).map(([guestId, msgs]) => {
+    const lastMsg = msgs[msgs.length - 1];
+    const unreadCount = msgs.filter((m: Record<string, unknown>) => m.direction === "inbound" && !m.read).length;
+
+    return {
+      id: guestId,
+      guest_name: (lastMsg as Record<string, unknown>).guests
+        ? ((lastMsg as Record<string, unknown>).guests as { name: string }).name
+        : "Unknown Guest",
+      channel: lastMsg.channel || "web",
+      preview: lastMsg.content || "",
+      time: relativeTime(lastMsg.sent_at),
+      unread: unreadCount > 0,
+      unread_count: unreadCount,
+      booking_ref: (lastMsg as Record<string, unknown>).bookings
+        ? ((lastMsg as Record<string, unknown>).bookings as { booking_ref: string }).booking_ref
+        : undefined,
+      messages: msgs.map((m) => ({
+        id: m.id,
+        role: m.direction === "inbound" ? "guest" : "manager",
+        text: m.content,
+        time: relativeTime(m.sent_at),
+      })),
+    };
+  });
+
+  // Sort by most recent message
+  conversations.sort((a, b) => {
+    const aTime = grouped.get(a.id)!.at(-1)!.sent_at;
+    const bTime = grouped.get(b.id)!.at(-1)!.sent_at;
+    return new Date(bTime).getTime() - new Date(aTime).getTime();
+  });
+
+  return NextResponse.json(conversations);
+}
+
+export async function POST(request: NextRequest) {
+  const { guest_id, content, channel, booking_id } = await request.json();
+  const supabase = createAdminClient();
+
+  const { data, error } = await supabase
+    .from("messages")
+    .insert({
+      guest_id,
+      booking_id: booking_id || null,
+      channel: channel || "web",
+      direction: "outbound",
+      content,
+      read: true,
+      sent_at: new Date().toISOString(),
+    })
+    .select()
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
+
+export async function PATCH(request: NextRequest) {
+  const { guest_id } = await request.json();
+  const supabase = createAdminClient();
+
+  await supabase
+    .from("messages")
+    .update({ read: true })
+    .eq("guest_id", guest_id)
+    .eq("direction", "inbound")
+    .eq("read", false);
+
+  return NextResponse.json({ success: true });
+}
