@@ -46,7 +46,7 @@ export default function RoomsPage() {
   useEffect(() => { fetchRooms(); }, []);
 
   return (
-    <div className="p-4 lg:p-0 space-y-4">
+    <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Rooms</h2>
         <Button size="sm" onClick={() => setDialogOpen(true)}>
@@ -70,7 +70,7 @@ export default function RoomsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
+        <div className="space-y-4 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
           {rooms.map((room) => (
             <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
               {/* Photo with fixed aspect ratio */}
@@ -84,7 +84,7 @@ export default function RoomsPage() {
                 )}
               </div>
 
-              <CardContent className="p-4 flex-1 flex flex-col">
+              <CardContent className="p-5 flex-1 flex flex-col">
                 {/* Header: name + toggle with label */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold text-card-foreground truncate">{room.name}</div>
@@ -104,7 +104,7 @@ export default function RoomsPage() {
                 </div>
 
                 {/* Amenities: max 4 + overflow count */}
-                <div className="flex flex-wrap gap-1 mt-2">
+                <div className="flex flex-wrap gap-1.5 mt-2">
                   {room.amenities?.slice(0, 4).map((a: string) => (
                     <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
                   ))}

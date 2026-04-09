@@ -150,7 +150,7 @@ export default function InboxPage() {
         selectedId ? "hidden lg:flex" : "flex"
       )}>
           {/* Header + Search + Filters */}
-          <div className="p-3 space-y-2">
+          <div className="p-4 space-y-2">
             <h2 className="text-lg font-bold text-foreground px-1">Messages</h2>
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -194,7 +194,7 @@ export default function InboxPage() {
                     key={conv.id}
                     onClick={() => handleSelectConversation(conv.id)}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-border/50",
+                      "flex items-center gap-3 px-4 py-4 cursor-pointer transition-colors border-b border-border/50",
                       selectedId === conv.id ? "bg-primary/5" : "hover:bg-muted/50",
                     )}
                   >

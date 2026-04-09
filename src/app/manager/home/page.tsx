@@ -79,9 +79,9 @@ export default async function HomePage() {
   };
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-4 lg:p-0 space-y-8">
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           icon={<Euro size={18} />}
           label="Revenue"
@@ -109,10 +109,10 @@ export default async function HomePage() {
       </div>
 
       {/* Main content grid */}
-      <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-6 lg:space-y-0">
+      <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-8 lg:space-y-0">
         {/* Today's Activity */}
         <Card>
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <Activity size={16} className="text-primary" />
               <CardTitle className="text-sm">Today&apos;s Activity</CardTitle>
@@ -124,9 +124,9 @@ export default async function HomePage() {
                 No activity today yet
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {todayActivity.map((b) => (
-                  <div key={b.id} className="flex items-center gap-3">
+                  <div key={b.id} className="flex items-center gap-4">
                     {b.rooms?.photos?.[0] ? (
                       <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
                         <img src={b.rooms.photos[0]} alt={b.rooms?.name || "Room"} className="w-full h-full object-cover" />
@@ -154,18 +154,18 @@ export default async function HomePage() {
 
         {/* Room Status */}
         <Card>
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <BedDouble size={16} className="text-primary" />
               <CardTitle className="text-sm">Room Status</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {rooms.map((room) => {
                 const status = getRoomStatus(room.id);
                 return (
-                  <div key={room.id} className="flex items-center gap-3">
+                  <div key={room.id} className="flex items-center gap-4">
                     {room.photos?.[0] ? (
                       <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
                         <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
@@ -195,7 +195,7 @@ export default async function HomePage() {
 
         {/* Tasks */}
         <Card>
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <ClipboardList size={16} className="text-primary" />
               <CardTitle className="text-sm">Tasks</CardTitle>
@@ -207,9 +207,9 @@ export default async function HomePage() {
                 No tasks yet
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {tasks.map((task) => (
-                  <div key={task.id} className="flex items-start gap-3">
+                  <div key={task.id} className="flex items-start gap-4">
                     <TaskCheckbox id={task.id} status={task.status} />
                     <div className="flex-1 min-w-0">
                       <div

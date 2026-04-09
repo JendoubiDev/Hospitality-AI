@@ -64,7 +64,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">Calendar</h2>
         <div className="flex items-center gap-2">
@@ -98,7 +98,7 @@ export default function CalendarPage() {
         </Card>
       ) : (
       <Card>
-        <CardContent className="p-3 overflow-x-auto lg:overflow-x-visible">
+        <CardContent className="p-4 overflow-x-auto lg:overflow-x-visible">
           <div className="min-w-[600px] lg:min-w-0">
             <div className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
               <div />

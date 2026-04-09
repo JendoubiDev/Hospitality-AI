@@ -53,7 +53,7 @@ function BookingRow({ b, index }: { b: BookingRow; index: number }) {
     <Link
       href={`/manager/bookings/${b.id}`}
       className={cn(
-        "flex items-center gap-4 px-4 py-3.5 hover:bg-primary/5 transition-colors group",
+        "flex items-center gap-4 px-4 py-4 hover:bg-primary/5 transition-colors group",
         index % 2 === 1 && "bg-muted/30"
       )}
     >
@@ -111,7 +111,7 @@ export default function BookingsPage() {
   }, []);
 
   return (
-    <div className="p-4 lg:p-0 space-y-4">
+    <div className="p-4 lg:p-0 space-y-6">
       <Tabs defaultValue="all">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

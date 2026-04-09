@@ -9,10 +9,10 @@ export default function StatsPage() {
 
   if (!hasData) {
     return (
-      <div className="p-4 space-y-6">
+      <div className="p-4 space-y-8">
         <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
         <Card>
-          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+          <CardContent className="py-12 flex flex-col items-center text-center gap-4">
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground">No data yet</h3>
             <p className="text-sm text-muted-foreground max-w-xs">
@@ -25,10 +25,10 @@ export default function StatsPage() {
   }
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-8">
       <h2 className="text-lg font-semibold text-foreground">Statistics</h2>
 
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-6 lg:space-y-0">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-8 lg:space-y-0">
       {/* Revenue Chart */}
       <Card>
         <CardHeader className="pb-2">
@@ -69,13 +69,13 @@ export default function StatsPage() {
 
       </div>
 
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-6 lg:space-y-0">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-8 lg:space-y-0">
       {/* Channels */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">Booking Channels</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
           {MOCK_STATS.channels.map((ch) => (
             <div key={ch.name} className="space-y-1">
               <div className="flex justify-between text-sm">

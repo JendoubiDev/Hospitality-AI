@@ -74,7 +74,7 @@ export default function LoginPage() {
       </Card>
 
       <Card className="w-full max-w-sm mt-4 bg-primary/5 border-primary/20">
-        <CardContent className="p-4 space-y-1">
+        <CardContent className="p-5 space-y-1">
           <p className="text-sm font-semibold text-foreground">Demo credentials:</p>
           <p className="text-sm text-muted-foreground">
             Email: <span className="font-mono text-foreground">manager@casaserena.com</span>

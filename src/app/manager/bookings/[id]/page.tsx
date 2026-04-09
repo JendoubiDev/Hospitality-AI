@@ -102,7 +102,7 @@ export default function BookingDetailPage() {
           </div>
 
           {/* Guest + Room summary in one row */}
-          <div className="flex items-center gap-4 py-3 border-y border-border">
+          <div className="flex items-center gap-4 py-4 border-y border-border">
             {booking.rooms?.photos?.[0] ? (
               <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
                 <img src={booking.rooms.photos[0]} alt={booking.rooms?.name || "Room"} className="w-full h-full object-cover" />
@@ -130,7 +130,7 @@ export default function BookingDetailPage() {
           </div>
 
           {/* Dates */}
-          <div className="grid grid-cols-2 gap-4 pt-4">
+          <div className="grid grid-cols-2 gap-4 pt-5">
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Check-in</div>
               <div className="font-semibold text-foreground mt-1">{booking.check_in}</div>
