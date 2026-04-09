@@ -127,6 +127,55 @@ const translations = {
   "common.date": { en: "Date", it: "Data", de: "Datum", fr: "Date" },
   "common.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
 
+  // Booking detail
+  "bookingDetail.booking": { en: "Booking", it: "Prenotazione", de: "Buchung", fr: "Réservation" },
+  "bookingDetail.backToBookings": { en: "Back to Bookings", it: "Torna alle prenotazioni", de: "Zurück zu Buchungen", fr: "Retour aux réservations" },
+  "bookingDetail.checkInGuest": { en: "Check In Guest", it: "Registra arrivo", de: "Gast einchecken", fr: "Enregistrer l'arrivée" },
+  "bookingDetail.checkOutGuest": { en: "Check Out Guest", it: "Registra partenza", de: "Gast auschecken", fr: "Enregistrer le départ" },
+  "bookingDetail.cancelBooking": { en: "Cancel Booking", it: "Annulla prenotazione", de: "Buchung stornieren", fr: "Annuler la réservation" },
+  "bookingDetail.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "bookingDetail.checkIn": { en: "Check-in", it: "Arrivo", de: "Check-in", fr: "Arrivée" },
+  "bookingDetail.checkOut": { en: "Check-out", it: "Partenza", de: "Check-out", fr: "Départ" },
+  "bookingDetail.idVerification": { en: "ID Verification", it: "Verifica identità", de: "Ausweiskontrolle", fr: "Vérification d'identité" },
+  "bookingDetail.sendVerification": { en: "Send verification link", it: "Invia link verifica", de: "Verifizierungslink senden", fr: "Envoyer le lien de vérification" },
+  "bookingDetail.paid": { en: "Paid", it: "Pagato", de: "Bezahlt", fr: "Payé" },
+  "bookingDetail.cancelConfirm": { en: "Cancel this booking?", it: "Annullare questa prenotazione?", de: "Diese Buchung stornieren?", fr: "Annuler cette réservation?" },
+  "bookingDetail.cancelDesc": { en: "This action cannot be undone. The room will become available for other guests.", it: "Questa azione non può essere annullata. La camera sarà disponibile per altri ospiti.", de: "Diese Aktion kann nicht rückgängig gemacht werden.", fr: "Cette action est irréversible." },
+  "bookingDetail.keepBooking": { en: "Keep booking", it: "Mantieni prenotazione", de: "Buchung behalten", fr: "Garder la réservation" },
+
+  // New booking
+  "newBooking.title": { en: "New Booking", it: "Nuova prenotazione", de: "Neue Buchung", fr: "Nouvelle réservation" },
+  "newBooking.details": { en: "Booking Details", it: "Dettagli prenotazione", de: "Buchungsdetails", fr: "Détails de la réservation" },
+  "newBooking.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
+  "newBooking.selectRoom": { en: "Select a room", it: "Seleziona una camera", de: "Zimmer auswählen", fr: "Choisir une chambre" },
+  "newBooking.guestName": { en: "Guest Name", it: "Nome ospite", de: "Name des Gastes", fr: "Nom du client" },
+  "newBooking.email": { en: "Email", it: "Email", de: "E-Mail", fr: "Email" },
+  "newBooking.phone": { en: "Phone (optional)", it: "Telefono (opzionale)", de: "Telefon (optional)", fr: "Téléphone (optionnel)" },
+  "newBooking.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
+  "newBooking.total": { en: "Total (€)", it: "Totale (€)", de: "Gesamt (€)", fr: "Total (€)" },
+  "newBooking.notes": { en: "Notes (optional)", it: "Note (opzionale)", de: "Notizen (optional)", fr: "Notes (optionnel)" },
+  "newBooking.create": { en: "Create Booking", it: "Crea prenotazione", de: "Buchung erstellen", fr: "Créer la réservation" },
+
+  // Edit room
+  "editRoom.title": { en: "Edit Room", it: "Modifica camera", de: "Zimmer bearbeiten", fr: "Modifier la chambre" },
+  "editRoom.backToRooms": { en: "Back to Rooms", it: "Torna alle camere", de: "Zurück zu Zimmern", fr: "Retour aux chambres" },
+  "editRoom.deleteRoom": { en: "Delete this room", it: "Elimina questa camera", de: "Dieses Zimmer löschen", fr: "Supprimer cette chambre" },
+  "editRoom.deleteDesc": { en: "This action cannot be undone.", it: "Questa azione non può essere annullata.", de: "Diese Aktion kann nicht rückgängig gemacht werden.", fr: "Cette action est irréversible." },
+  "editRoom.deleteConfirm": { en: "Delete Room", it: "Elimina camera", de: "Zimmer löschen", fr: "Supprimer la chambre" },
+
+  // Login
+  "login.welcome": { en: "Welcome back", it: "Bentornato", de: "Willkommen zurück", fr: "Bienvenue" },
+  "login.subtitle": { en: "Sign in to your dashboard", it: "Accedi al tuo pannello", de: "Melden Sie sich an", fr: "Connectez-vous à votre tableau de bord" },
+  "login.email": { en: "Email", it: "Email", de: "E-Mail", fr: "Email" },
+  "login.password": { en: "Password", it: "Password", de: "Passwort", fr: "Mot de passe" },
+  "login.forgotPassword": { en: "Forgot password?", it: "Password dimenticata?", de: "Passwort vergessen?", fr: "Mot de passe oublié?" },
+  "login.signIn": { en: "Sign In", it: "Accedi", de: "Anmelden", fr: "Se connecter" },
+  "login.signingIn": { en: "Signing in...", it: "Accesso in corso...", de: "Anmelden...", fr: "Connexion..." },
+  "login.noAccount": { en: "Don't have an account?", it: "Non hai un account?", de: "Kein Konto?", fr: "Pas de compte?" },
+  "login.signUp": { en: "Sign up free", it: "Registrati gratis", de: "Kostenlos registrieren", fr: "S'inscrire gratuitement" },
+  "login.failed": { en: "Login failed", it: "Accesso fallito", de: "Anmeldung fehlgeschlagen", fr: "Échec de connexion" },
+  "login.demo": { en: "Demo credentials:", it: "Credenziali demo:", de: "Demo-Zugangsdaten:", fr: "Identifiants de démo:" },
+
   // Room statuses
   "roomStatus.occupied": { en: "Occupied", it: "Occupata", de: "Belegt", fr: "Occupée" },
   "roomStatus.available": { en: "Available", it: "Disponibile", de: "Verfügbar", fr: "Disponible" },

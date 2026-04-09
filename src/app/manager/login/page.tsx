@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "@/lib/actions/auth";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/context";
 import {
   Card,
   CardHeader,
@@ -18,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -42,16 +44,16 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-2xl font-bold text-primary">
             CS
           </div>
-          <CardTitle className="text-2xl">Welcome back</CardTitle>
+          <CardTitle className="text-2xl">{t("login.welcome")}</CardTitle>
           <CardDescription>
-            Sign in to your Casa Galati dashboard
+            {t("login.subtitle")}
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("login.email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -63,12 +65,12 @@ export default function LoginPage() {
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("login.password")}</Label>
                 <Link
                   href="/manager/forgot-password"
                   className="text-sm text-primary hover:underline"
                 >
-                  Forgot password?
+                  {t("login.forgotPassword")}
                 </Link>
               </div>
               <Input
@@ -83,25 +85,25 @@ export default function LoginPage() {
             {error && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Login failed</AlertTitle>
+                <AlertTitle>{t("login.failed")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <Button type="submit" disabled={loading} className="w-full">
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t("login.signingIn") : t("login.signIn")}
             </Button>
           </form>
         </CardContent>
 
         <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">
-            Don&apos;t have an account?{" "}
+            {t("login.noAccount")}{" "}
             <Link
               href="/onboarding"
               className="font-medium text-primary hover:underline"
             >
-              Sign up free
+              {t("login.signUp")}
             </Link>
           </p>
         </CardFooter>
@@ -110,7 +112,7 @@ export default function LoginPage() {
       <Card className="mt-4 w-full max-w-sm border-primary/20 bg-primary/5">
         <CardContent className="space-y-1 p-5">
           <p className="text-sm font-semibold text-foreground">
-            Demo credentials:
+            {t("login.demo")}
           </p>
           <p className="text-sm text-muted-foreground">
             Email:{" "}

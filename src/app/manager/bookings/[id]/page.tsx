@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { ArrowLeft, Shield, Send, BedDouble } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 type BookingDetail = {
   id: string;
@@ -35,6 +36,7 @@ type BookingDetail = {
 };
 
 export default function BookingDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
@@ -89,7 +91,7 @@ export default function BookingDetailPage() {
   return (
     <div className="p-4 lg:p-0 max-w-2xl space-y-6">
       <Button variant="ghost" onClick={() => router.push("/manager/bookings")} className="text-primary px-0">
-        <ArrowLeft size={16} /> Back to Bookings
+        <ArrowLeft size={16} /> {t("bookingDetail.backToBookings")}
       </Button>
 
       {/* Header: booking ref + status + actions */}
@@ -97,7 +99,7 @@ export default function BookingDetailPage() {
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Booking</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>
               <h2 className="text-xl font-bold text-foreground">#{booking.booking_ref}</h2>
             </div>
             <StatusBadge status={booking.status} />
@@ -134,12 +136,12 @@ export default function BookingDetailPage() {
           {/* Dates */}
           <div className="grid grid-cols-2 gap-4 pt-5">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Check-in</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
               <div className="font-semibold text-foreground mt-1">{booking.check_in}</div>
               <div className="text-xs text-muted-foreground">after 3:00 PM</div>
             </div>
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Check-out</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
               <div className="font-semibold text-foreground mt-1">{booking.check_out}</div>
               <div className="text-xs text-muted-foreground">before 11:00 AM</div>
             </div>
@@ -150,7 +152,7 @@ export default function BookingDetailPage() {
             <>
               <Separator className="my-4" />
               <div>
-                <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">Extras</div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
                 {booking.extras.map((extra) => (
                   <div key={extra.id} className="flex justify-between text-base py-1">
                     <span className="text-foreground">{extra.name}</span>
@@ -166,7 +168,7 @@ export default function BookingDetailPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Shield size={16} className="text-muted-foreground" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">ID Verification</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
             </div>
             {verificationStatus?.verified_at ? (
               <Badge variant="success" className="text-sm">
@@ -182,7 +184,7 @@ export default function BookingDetailPage() {
                 onClick={handleSendVerification}
               >
                 <Send size={14} />
-                {sendingVerification ? "Sending..." : "Send verification link"}
+                {sendingVerification ? "..." : t("bookingDetail.sendVerification")}
               </Button>
             )}
           </div>
@@ -196,7 +198,7 @@ export default function BookingDetailPage() {
             onClick={() => setCheckinDialogOpen(true)}
             className="flex-1 sm:flex-none"
           >
-            {acting ? "Processing..." : "Check In Guest"}
+            {acting ? "..." : t("bookingDetail.checkInGuest")}
           </Button>
         )}
         {booking.status === "checked-in" && (
@@ -205,7 +207,7 @@ export default function BookingDetailPage() {
             onClick={() => setCheckoutDialogOpen(true)}
             className="flex-1 sm:flex-none"
           >
-            {acting ? "Processing..." : "Check Out Guest"}
+            {acting ? "..." : t("bookingDetail.checkOutGuest")}
           </Button>
         )}
         {booking.status !== "cancelled" && booking.status !== "checked-out" && (
@@ -215,7 +217,7 @@ export default function BookingDetailPage() {
             onClick={() => setCancelDialogOpen(true)}
             className="flex-1 sm:flex-none"
           >
-            {acting ? "Processing..." : "Cancel Booking"}
+            {acting ? "..." : t("bookingDetail.cancelBooking")}
           </Button>
         )}
           </div>
@@ -226,14 +228,14 @@ export default function BookingDetailPage() {
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel this booking?</DialogTitle>
+            <DialogTitle>{t("bookingDetail.cancelConfirm")}</DialogTitle>
             <DialogDescription>
-              This action cannot be undone. The room will become available for other guests.
+              {t("bookingDetail.cancelDesc")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
-              Keep booking
+              {t("bookingDetail.keepBooking")}
             </Button>
             <Button
               variant="destructive"

@@ -17,6 +17,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { ArrowLeft, Plus } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 type Room = { id: string; name: string; price: number };
 
@@ -29,6 +30,7 @@ export default function NewBookingPage() {
 }
 
 function NewBookingForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -111,12 +113,12 @@ function NewBookingForm() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft size={18} />
         </Button>
-        <h2 className="text-lg font-semibold text-foreground">New Booking</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("newBooking.title")}</h2>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Booking Details</CardTitle>
+          <CardTitle>{t("newBooking.details")}</CardTitle>
         </CardHeader>
         <CardContent>
           {error && (
@@ -127,10 +129,10 @@ function NewBookingForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="room">Room</Label>
+              <Label htmlFor="room">{t("newBooking.room")}</Label>
               <Select value={roomId} onValueChange={setRoomId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a room" />
+                  <SelectValue placeholder={t("newBooking.selectRoom")} />
                 </SelectTrigger>
                 <SelectContent>
                   {rooms.map((r) => (
@@ -144,7 +146,7 @@ function NewBookingForm() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="checkIn">Check-in</Label>
+                <Label htmlFor="checkIn">{t("bookingDetail.checkIn")}</Label>
                 <Input
                   id="checkIn"
                   type="date"
@@ -154,7 +156,7 @@ function NewBookingForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="checkOut">Check-out</Label>
+                <Label htmlFor="checkOut">{t("bookingDetail.checkOut")}</Label>
                 <Input
                   id="checkOut"
                   type="date"
@@ -166,7 +168,7 @@ function NewBookingForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="guestName">Guest Name</Label>
+              <Label htmlFor="guestName">{t("newBooking.guestName")}</Label>
               <Input
                 id="guestName"
                 value={guestName}
@@ -177,7 +179,7 @@ function NewBookingForm() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="guestEmail">Email</Label>
+                <Label htmlFor="guestEmail">{t("newBooking.email")}</Label>
                 <Input
                   id="guestEmail"
                   type="email"
@@ -187,7 +189,7 @@ function NewBookingForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="guestPhone">Phone (optional)</Label>
+                <Label htmlFor="guestPhone">{t("newBooking.phone")}</Label>
                 <Input
                   id="guestPhone"
                   type="tel"
@@ -199,7 +201,7 @@ function NewBookingForm() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="channel">Channel</Label>
+                <Label htmlFor="channel">{t("newBooking.channel")}</Label>
                 <Select value={channel} onValueChange={setChannel}>
                   <SelectTrigger>
                     <SelectValue />
@@ -212,7 +214,7 @@ function NewBookingForm() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="total">Total (€)</Label>
+                <Label htmlFor="total">{t("newBooking.total")}</Label>
                 <Input
                   id="total"
                   type="number"
@@ -226,7 +228,7 @@ function NewBookingForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes">Notes (optional)</Label>
+              <Label htmlFor="notes">{t("newBooking.notes")}</Label>
               <Textarea
                 id="notes"
                 value={notes}
@@ -238,10 +240,10 @@ function NewBookingForm() {
             <div className="flex gap-3 pt-2">
               <Button type="submit" disabled={loading}>
                 <Plus size={16} className="mr-2" />
-                {loading ? "Creating..." : "Create Booking"}
+                {loading ? "..." : t("newBooking.create")}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.back()}>
-                Cancel
+                {t("common.cancel")}
               </Button>
             </div>
           </form>

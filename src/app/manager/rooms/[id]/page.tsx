@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 type RoomData = {
   id: string;
@@ -31,6 +32,7 @@ type RoomData = {
 };
 
 export default function EditRoomPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
@@ -61,10 +63,10 @@ export default function EditRoomPage() {
   return (
     <div className="p-4 lg:p-0 space-y-4 max-w-xl">
       <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0">
-        <ArrowLeft size={16} /> Back to Rooms
+        <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
       </Button>
 
-      <h2 className="text-lg font-bold text-foreground">Edit Room</h2>
+      <h2 className="text-lg font-bold text-foreground">{t("editRoom.title")}</h2>
 
       <RoomForm room={room} />
 
@@ -73,8 +75,8 @@ export default function EditRoomPage() {
       {/* Danger zone */}
       <div className="flex items-center justify-between py-2">
         <div>
-          <div className="text-sm font-medium text-foreground">Delete this room</div>
-          <div className="text-sm text-muted-foreground">This action cannot be undone.</div>
+          <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
+          <div className="text-sm text-muted-foreground">{t("editRoom.deleteDesc")}</div>
         </div>
         <Button variant="destructive" size="sm" onClick={() => setDeleteDialogOpen(true)}>
           <Trash2 size={14} /> Delete
@@ -91,10 +93,10 @@ export default function EditRoomPage() {
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
-              {deleting ? "Deleting..." : "Delete Room"}
+              {deleting ? "..." : t("editRoom.deleteConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
