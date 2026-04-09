@@ -232,8 +232,8 @@
   --popover:          0 0% 100%;
   --popover-foreground: 0 0% 13%;
 
-  /* Brand / Primary — Rausch pink */
-  --primary:          349 100% 59%;
+  /* Brand / Primary — Rausch pink (WCAG AA: 5.0 contrast on white) */
+  --primary:          349 100% 44%;
   --primary-foreground: 0 0% 100%;
 
   /* Secondary — Warm gray */
@@ -248,14 +248,14 @@
   --accent:           349 100% 97%;
   --accent-foreground: 349 80% 40%;
 
-  /* Destructive */
-  --destructive:      0 84% 60%;
+  /* Destructive (WCAG AA: 5.0 contrast on white) */
+  --destructive:      0 84% 47%;
   --destructive-foreground: 0 0% 100%;
 
   /* Borders — Light warm gray */
   --border:           0 0% 88%;
   --input:            0 0% 88%;
-  --ring:             349 100% 59%;
+  --ring:             349 100% 44%;
 
   /* Radius — Soft, rounded */
   --radius:           0.75rem;
@@ -263,12 +263,12 @@
   /* Sidebar */
   --sidebar:          0 0% 98%;
   --sidebar-foreground: 0 0% 13%;
-  --sidebar-primary:  349 100% 59%;
+  --sidebar-primary:  349 100% 44%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent:   30 14% 95%;
   --sidebar-accent-foreground: 0 0% 13%;
   --sidebar-border:   0 0% 88%;
-  --sidebar-ring:     349 100% 59%;
+  --sidebar-ring:     349 100% 44%;
 
   /* Charts */
   --chart-1: 349 100% 59%;
