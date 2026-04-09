@@ -14,6 +14,7 @@ import {
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 type Room = {
@@ -71,37 +72,53 @@ export default function RoomsPage() {
       ) : (
         <div className="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
           {rooms.map((room) => (
-            <Card key={room.id} className="overflow-hidden">
-              {room.photos?.length > 0 && (
-                <div className="h-36 overflow-hidden">
+            <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
+              {/* Photo with fixed aspect ratio */}
+              <div className="h-36 overflow-hidden bg-muted">
+                {room.photos?.length > 0 ? (
                   <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <CardContent className="p-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="font-semibold text-card-foreground">{room.name}</div>
-                      <RoomToggle id={room.id} active={room.active} />
-                    </div>
-                    <div className="text-sm text-muted-foreground mt-0.5">
-                      {room.type} · {room.size_sqm}m² · Max {room.max_guests} guests
-                    </div>
-                    <div className="text-lg font-bold text-primary mt-1">
-                      &euro;{room.price}
-                      <span className="text-xs font-normal text-muted-foreground">/night</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {room.amenities?.map((a: string) => (
-                        <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
-                      ))}
-                    </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <BedDouble size={32} className="text-muted-foreground/30" />
+                  </div>
+                )}
+              </div>
+
+              <CardContent className="p-4 flex-1 flex flex-col">
+                {/* Header: name + toggle with label */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-card-foreground truncate">{room.name}</div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {!room.active && <Badge variant="secondary" className="text-xs">Inactive</Badge>}
+                    <RoomToggle id={room.id} active={room.active} />
                   </div>
                 </div>
-                <Separator className="my-3" />
-                <Button variant="link" asChild className="p-0 h-auto text-xs">
-                  <Link href={`/manager/rooms/${room.id}`}>Edit Room &rarr;</Link>
-                </Button>
+
+                {/* Details */}
+                <div className="text-sm text-muted-foreground mt-1">
+                  {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests} guests
+                </div>
+                <div className="text-lg font-bold text-primary mt-1">
+                  &euro;{room.price}
+                  <span className="text-xs font-normal text-muted-foreground">/night</span>
+                </div>
+
+                {/* Amenities: max 4 + overflow count */}
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {room.amenities?.slice(0, 4).map((a: string) => (
+                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
+                  ))}
+                  {room.amenities?.length > 4 && (
+                    <Badge variant="secondary" className="text-xs">+{room.amenities.length - 4}</Badge>
+                  )}
+                </div>
+
+                {/* Edit button */}
+                <div className="mt-auto pt-3">
+                  <Button variant="outline" size="sm" asChild className="w-full">
+                    <Link href={`/manager/rooms/${room.id}`}>Edit Room</Link>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
