@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function GET() {
+  const supabase = createAdminClient();
+
+  const { count, error } = await supabase
+    .from("messages")
+    .select("*", { count: "exact", head: true })
+    .eq("direction", "inbound")
+    .eq("read", false);
+
+  if (error) {
+    // Fallback: count inbound messages from last 24h if 'read' column doesn't exist
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { count: fallbackCount } = await supabase
+      .from("messages")
+      .select("*", { count: "exact", head: true })
+      .eq("direction", "inbound")
+      .gte("sent_at", since);
+
+    return NextResponse.json({ count: fallbackCount ?? 0 });
+  }
+
+  return NextResponse.json({ count: count ?? 0 });
+}

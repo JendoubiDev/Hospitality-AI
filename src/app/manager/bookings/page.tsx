@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -24,8 +25,9 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import type { BookingStatus } from "@/lib/supabase/types";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Plus, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -232,6 +234,34 @@ export default function BookingsPage() {
             <Badge variant="secondary" className="ml-1">
               {bookings.length}
             </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const rows = bookings.map((b) => [
+                  b.booking_ref, b.guests?.name || "", b.rooms?.name || "",
+                  b.check_in, b.check_out, b.status, b.total, b.channel,
+                ]);
+                const csv = ["Ref,Guest,Room,Check-in,Check-out,Status,Total,Channel", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+                const blob = new Blob([csv], { type: "text/csv" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `bookings-${new Date().toISOString().split("T")[0]}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              disabled={bookings.length === 0}
+            >
+              <Download size={16} className="mr-1" /> Export
+            </Button>
+            <Button size="sm" asChild>
+              <Link href="/manager/bookings/new">
+                <Plus size={16} className="mr-1" /> New Booking
+              </Link>
+            </Button>
           </div>
         </div>
 

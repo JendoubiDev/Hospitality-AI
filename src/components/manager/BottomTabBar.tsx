@@ -1,8 +1,10 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Home, BookOpen, Users, BedDouble, Gift, Calendar, MessageCircle, BarChart3 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,6 +22,18 @@ const tabs: { href: string; label: string; icon: ReactNode }[] = [
 
 export default function BottomTabBar() {
   const pathname = usePathname();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = () =>
+      fetch("/api/messages/unread")
+        .then((r) => r.json())
+        .then((d) => setUnreadCount(d.count || 0))
+        .catch(() => {});
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
@@ -37,7 +51,14 @@ export default function BottomTabBar() {
               )}
             >
               <Link href={tab.href}>
-                <span>{tab.icon}</span>
+                <span className="relative">
+                  {tab.icon}
+                  {tab.href === "/manager/inbox" && unreadCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
+                      {unreadCount}
+                    </Badge>
+                  )}
+                </span>
                 <span>{tab.label}</span>
               </Link>
             </Button>

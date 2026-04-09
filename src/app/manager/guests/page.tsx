@@ -23,7 +23,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Users, Search, AlertCircle } from "lucide-react";
+import { Users, Search, AlertCircle, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 
@@ -100,6 +100,24 @@ export default function GuestsPage() {
             {guests.length}
           </Badge>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const rows = guests.map((g) => [g.name, g.email, g.phone || "", g.language, g.visits_count, g.last_stay || ""]);
+            const csv = ["Name,Email,Phone,Language,Visits,Last Stay", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `guests-${new Date().toISOString().split("T")[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+          disabled={guests.length === 0}
+        >
+          <Download size={16} className="mr-1" /> Export
+        </Button>
       </div>
 
       {/* Search */}
