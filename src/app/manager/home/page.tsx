@@ -80,6 +80,12 @@ export default async function HomePage() {
 
   return (
     <div className="p-4 lg:p-0 space-y-8">
+      {/* Welcome */}
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Welcome back</h1>
+        <p className="text-sm text-muted-foreground">Here&apos;s what&apos;s happening today</p>
+      </div>
+
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
