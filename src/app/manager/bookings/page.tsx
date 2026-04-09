@@ -80,13 +80,15 @@ export default function BookingsPage() {
       );
     }
 
+    const todayStr = new Date().toISOString().split("T")[0];
+
     return (
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12">Guest</TableHead>
-            <TableHead>Room</TableHead>
-            <TableHead>Check-in</TableHead>
+            <TableHead className="w-16">Date</TableHead>
+            <TableHead className="w-px p-0" />
+            <TableHead>Guest</TableHead>
             <TableHead className="hidden lg:table-cell">Channel</TableHead>
             <TableHead className="text-right">Amount</TableHead>
             <TableHead className="text-right">Status</TableHead>
@@ -99,39 +101,62 @@ export default function BookingsPage() {
                 new Date(b.check_in).getTime()) /
                 86400000
             );
+            const checkInDate = new Date(b.check_in);
+            const isToday = b.check_in === todayStr;
+            const isPast = checkInDate < new Date();
 
             return (
               <TableRow
                 key={b.id}
                 className={cn(
-                  "cursor-pointer",
+                  "cursor-pointer hover:bg-primary/5",
                   i % 2 === 1 && "bg-muted/30"
                 )}
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
               >
+                {/* Date prominent */}
+                <TableCell className={cn(
+                  "text-center",
+                  isToday && "text-primary",
+                  isPast && b.status !== "checked-in" && "text-muted-foreground"
+                )}>
+                  <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
+                  <div className="text-xs uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
+                </TableCell>
+
+                {/* Separator */}
+                <TableCell className="p-0">
+                  <div className={cn("w-px h-10", isToday ? "bg-primary" : "bg-border")} />
+                </TableCell>
+
+                {/* Guest + Room */}
                 <TableCell>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                    {getInitials(b.guests?.name)}
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                      {getInitials(b.guests?.name)}
+                    </div>
+                    <div>
+                      <div className="font-medium text-foreground">{b.guests?.name || "Guest"}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                      </div>
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell>
-                  <div className="font-medium">
-                    {b.guests?.name || "Guest"}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {b.rooms?.name} &middot; {nights} night
-                    {nights !== 1 ? "s" : ""}
-                  </div>
-                </TableCell>
-                <TableCell>{formatCheckIn(b.check_in)}</TableCell>
+
+                {/* Channel */}
                 <TableCell className="hidden lg:table-cell">
                   <Badge variant="secondary" className="capitalize">
                     {b.channel}
                   </Badge>
                 </TableCell>
+
+                {/* Amount */}
                 <TableCell className="text-right font-bold">
                   &euro;{Number(b.total)}
                 </TableCell>
+
+                {/* Status */}
                 <TableCell className="text-right">
                   <StatusBadge status={b.status} />
                 </TableCell>
