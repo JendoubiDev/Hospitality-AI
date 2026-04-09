@@ -10,6 +10,7 @@ import StatusBadge from "@/components/manager/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BookingStatus } from "@/lib/supabase/types";
 import { BookOpen, BedDouble } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type BookingRow = {
   id: string;
@@ -40,22 +41,36 @@ function formatDate(dateStr: string) {
   });
 }
 
-function BookingRow({ b }: { b: BookingRow }) {
+function BookingRow({ b, index }: { b: BookingRow; index: number }) {
   const nights = Math.round(
     (new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000
   );
+  const checkInDate = new Date(b.check_in);
+  const isToday = b.check_in === new Date().toISOString().split("T")[0];
+  const isPast = checkInDate < new Date();
 
   return (
     <Link
       href={`/manager/bookings/${b.id}`}
-      className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50 transition-colors rounded-lg group"
+      className={cn(
+        "flex items-center gap-4 px-4 py-3.5 hover:bg-primary/5 transition-colors group",
+        index % 2 === 1 && "bg-muted/30"
+      )}
     >
-      {/* Guest avatar */}
-      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
-        {(b.guests?.name || "G").split(" ").map((n) => n[0]).join("")}
+      {/* Check-in date — most scannable info */}
+      <div className={cn(
+        "w-14 shrink-0 text-center",
+        isToday && "text-primary",
+        isPast && b.status !== "checked-in" && "text-muted-foreground"
+      )}>
+        <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
+        <div className="text-xs uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
       </div>
 
-      {/* Guest + Room */}
+      {/* Separator line */}
+      <div className={cn("w-px h-10 shrink-0", isToday ? "bg-primary" : "bg-border")} />
+
+      {/* Guest + Room + Nights */}
       <div className="flex-1 min-w-0">
         <div className="font-medium text-foreground text-sm">{b.guests?.name || "Guest"}</div>
         <div className="text-sm text-muted-foreground">
@@ -63,31 +78,21 @@ function BookingRow({ b }: { b: BookingRow }) {
         </div>
       </div>
 
-      {/* Dates - hidden on mobile */}
-      <div className="hidden md:block text-sm text-muted-foreground min-w-[140px]">
-        {formatDate(b.check_in)} → {formatDate(b.check_out)}
-      </div>
-
       {/* Channel - hidden on mobile */}
-      <div className="hidden lg:block min-w-[80px]">
+      <div className="hidden lg:block">
         <Badge variant="secondary" className="text-xs capitalize">
           {b.channel}
         </Badge>
       </div>
 
       {/* Amount */}
-      <div className="text-sm font-semibold text-foreground min-w-[60px] text-right">
+      <div className="text-sm font-bold text-foreground min-w-[60px] text-right">
         €{Number(b.total)}
       </div>
 
       {/* Status */}
       <div className="min-w-[90px] flex justify-end">
         <StatusBadge status={b.status} />
-      </div>
-
-      {/* Ref - hidden on mobile */}
-      <div className="hidden lg:block text-xs text-muted-foreground min-w-[70px] text-right">
-        #{b.booking_ref}
       </div>
     </Link>
   );
@@ -148,13 +153,12 @@ export default function BookingsPage() {
               <Card>
                 {/* Table header - desktop only */}
                 <div className="hidden md:flex items-center gap-4 px-4 py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground border-b border-border">
-                  <span className="w-8" />
+                  <span className="w-14">Date</span>
+                  <span className="w-px" />
                   <span className="flex-1">Guest</span>
-                  <span className="min-w-[140px]">Dates</span>
-                  <span className="hidden lg:block min-w-[80px]">Channel</span>
+                  <span className="hidden lg:block">Channel</span>
                   <span className="min-w-[60px] text-right">Amount</span>
                   <span className="min-w-[90px] text-right">Status</span>
-                  <span className="hidden lg:block min-w-[70px] text-right">Ref</span>
                 </div>
 
                 <CardContent className="p-0">
@@ -168,9 +172,9 @@ export default function BookingsPage() {
                         No bookings found
                       </div>
                     ) : (
-                      <div className="divide-y divide-border">
-                        {filtered.map((b) => (
-                          <BookingRow key={b.id} b={b} />
+                      <div>
+                        {filtered.map((b, i) => (
+                          <BookingRow key={b.id} b={b} index={i} />
                         ))}
                       </div>
                     );
