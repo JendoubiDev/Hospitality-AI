@@ -123,7 +123,7 @@ export default function GuestsPage() {
       </div>
 
       {/* Search */}
-      <div className="relative">
+      <div className="relative max-w-sm">
         <Search
           size={16}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
