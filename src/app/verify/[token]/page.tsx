@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,41 +66,37 @@ export default function VerifyPage() {
   const [uploadingFront, setUploadingFront] = useState(false);
   const [uploadingBack, setUploadingBack] = useState(false);
 
-  const handlePhotoCapture = useCallback(
-    (side: "front" | "back") => {
-      const setUploading = side === "front" ? setUploadingFront : setUploadingBack;
-      return async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+  function handleFrontChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFront(true);
+    setError(null);
 
-        setUploading(true);
-        setError(null);
+    if (file.type === "application/pdf") {
+      pdfToImage(file).then(setFrontPhoto).catch(() => setError("Could not read PDF.")).finally(() => setUploadingFront(false));
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => { setFrontPhoto(reader.result as string); setUploadingFront(false); };
+      reader.onerror = () => { setError("Could not read file."); setUploadingFront(false); };
+      reader.readAsDataURL(file);
+    }
+  }
 
-        try {
-          let result: string;
+  function handleBackChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingBack(true);
+    setError(null);
 
-          if (file.type === "application/pdf") {
-            result = await pdfToImage(file);
-          } else {
-            result = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result as string);
-              reader.onerror = () => reject(new Error("Failed to read file"));
-              reader.readAsDataURL(file);
-            });
-          }
-
-          if (side === "front") setFrontPhoto(result);
-          else setBackPhoto(result);
-        } catch {
-          setError("Could not read file. Please try a different format.");
-        } finally {
-          setUploading(false);
-        }
-      };
-    },
-    []
-  );
+    if (file.type === "application/pdf") {
+      pdfToImage(file).then(setBackPhoto).catch(() => setError("Could not read PDF.")).finally(() => setUploadingBack(false));
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => { setBackPhoto(reader.result as string); setUploadingBack(false); };
+      reader.onerror = () => { setError("Could not read file."); setUploadingBack(false); };
+      reader.readAsDataURL(file);
+    }
+  }
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -241,7 +237,7 @@ export default function VerifyPage() {
                   ref={frontInputRef}
                   type="file"
                   accept="image/*,.pdf,application/pdf"
-                  onChange={handlePhotoCapture("front")}
+                  onChange={handleFrontChange}
                   className="hidden"
                 />
                 {frontPhoto ? (
@@ -282,7 +278,7 @@ export default function VerifyPage() {
                   ref={backInputRef}
                   type="file"
                   accept="image/*,.pdf,application/pdf"
-                  onChange={handlePhotoCapture("back")}
+                  onChange={handleBackChange}
                   className="hidden"
                 />
                 {backPhoto ? (
