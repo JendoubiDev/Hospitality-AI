@@ -213,16 +213,7 @@ export default function CalendarPage() {
 
                   {rooms.map((room) => (
                     <div key={room.id} className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
-                      <div className="flex items-center gap-1.5 text-sm font-medium text-card-foreground pr-2">
-                        {room.photos?.[0] ? (
-                          <div className="h-6 w-6 rounded overflow-hidden shrink-0">
-                            <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
-                          </div>
-                        ) : (
-                          <div className="h-6 w-6 rounded bg-muted flex items-center justify-center shrink-0">
-                            <BedDouble size={14} className="text-muted-foreground" />
-                          </div>
-                        )}
+                      <div className="flex items-center text-sm font-medium text-card-foreground pr-2">
                         <span className="truncate">{room.name}</span>
                       </div>
                       {days.map((d, i) => {
