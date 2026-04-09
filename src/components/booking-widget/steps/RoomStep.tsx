@@ -11,6 +11,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X } from "lucide-react";
 
+const ROOM_IMAGES: Record<string, string> = {
+  "Olive Suite": "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop",
+  "Lavender Room": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=400&q=80&auto=format&fit=crop",
+  "Rosemary Loft": "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=400&q=80&auto=format&fit=crop",
+};
+
 function formatDate(d: Date | null): string {
   if (!d) return "---";
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -27,7 +33,7 @@ function mapRoom(r: Record<string, unknown>): Room {
     sizeSqm: r.size_sqm as number,
     amenities: r.amenities as string[],
     description: (r.description as string) || "",
-    image: (r.photos as string[])?.[0] || undefined,
+    image: (r.photos as string[])?.[0] || ROOM_IMAGES[(r.name as string)] || undefined,
   };
 }
 
