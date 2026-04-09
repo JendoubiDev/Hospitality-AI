@@ -1,19 +1,41 @@
 "use client";
 
-import { toggleRoomActive } from "@/lib/actions/rooms";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 
-export function RoomToggle({ id, active }: { id: string; active: boolean }) {
-  const router = useRouter();
+export function RoomToggle({
+  id,
+  active: initialActive,
+  onToggle,
+}: {
+  id: string;
+  active: boolean;
+  onToggle?: (active: boolean) => void;
+}) {
+  const [active, setActive] = useState(initialActive);
+  const [loading, setLoading] = useState(false);
+
+  const handleToggle = async (checked: boolean) => {
+    setActive(checked);
+    setLoading(true);
+    try {
+      await fetch("/api/rooms/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, active: checked }),
+      });
+      onToggle?.(checked);
+    } catch {
+      setActive(!checked); // Revert on error
+    }
+    setLoading(false);
+  };
 
   return (
     <Switch
       checked={active}
-      onCheckedChange={async (checked) => {
-        await toggleRoomActive(id, checked);
-        router.refresh();
-      }}
+      onCheckedChange={handleToggle}
+      disabled={loading}
     />
   );
 }
