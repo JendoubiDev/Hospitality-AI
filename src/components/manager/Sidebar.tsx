@@ -41,14 +41,19 @@ export default function Sidebar() {
           return (
             <Button
               key={item.href}
-              variant={active ? "secondary" : "ghost"}
+              variant="ghost"
               asChild
               className={cn(
-                "w-full justify-start gap-3 px-3 h-10",
-                active && "text-primary font-semibold"
+                "w-full justify-start gap-3 px-3 h-10 relative",
+                active
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground"
               )}
             >
               <Link href={item.href}>
+                {active && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary" />
+                )}
                 <Icon size={18} />
                 {item.label}
               </Link>
