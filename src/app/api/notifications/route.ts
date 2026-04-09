@@ -1,0 +1,120 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+function relativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+export async function GET() {
+  const supabase = createAdminClient();
+  const notifications: Array<{
+    id: string;
+    type: "booking" | "message" | "checkin" | "task";
+    title: string;
+    description: string;
+    time: string;
+    read: boolean;
+  }> = [];
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const yesterday = new Date(Date.now() - 86400000).toISOString();
+
+  // Recent bookings (last 24h)
+  const { data: recentBookings } = await supabase
+    .from("bookings")
+    .select("id, booking_ref, created_at, guests(name), rooms(name)")
+    .gte("created_at", yesterday)
+    .order("created_at", { ascending: false })
+    .limit(5);
+
+  if (recentBookings) {
+    for (const b of recentBookings) {
+      const guest = (b as Record<string, unknown>).guests as { name: string } | null;
+      const room = (b as Record<string, unknown>).rooms as { name: string } | null;
+      notifications.push({
+        id: `booking-${b.id}`,
+        type: "booking",
+        title: `New booking #${b.booking_ref}`,
+        description: `${guest?.name || "Guest"} — ${room?.name || "Room"}`,
+        time: relativeTime(b.created_at),
+        read: false,
+      });
+    }
+  }
+
+  // Unread messages
+  const { data: unreadMessages } = await supabase
+    .from("messages")
+    .select("id, content, sent_at, guests(name)")
+    .eq("direction", "inbound")
+    .eq("read", false)
+    .order("sent_at", { ascending: false })
+    .limit(5);
+
+  if (unreadMessages) {
+    for (const m of unreadMessages) {
+      const guest = (m as Record<string, unknown>).guests as { name: string } | null;
+      notifications.push({
+        id: `message-${m.id}`,
+        type: "message",
+        title: `Message from ${guest?.name || "Guest"}`,
+        description: (m.content || "").slice(0, 60) + ((m.content || "").length > 60 ? "..." : ""),
+        time: relativeTime(m.sent_at),
+        read: false,
+      });
+    }
+  }
+
+  // Today's check-ins
+  const { data: todayCheckins } = await supabase
+    .from("bookings")
+    .select("id, booking_ref, guests(name), rooms(name)")
+    .eq("check_in", todayStr)
+    .eq("status", "confirmed");
+
+  if (todayCheckins) {
+    for (const b of todayCheckins) {
+      const guest = (b as Record<string, unknown>).guests as { name: string } | null;
+      const room = (b as Record<string, unknown>).rooms as { name: string } | null;
+      notifications.push({
+        id: `checkin-${b.id}`,
+        type: "checkin",
+        title: `Check-in today`,
+        description: `${guest?.name || "Guest"} — ${room?.name || "Room"}`,
+        time: "Today",
+        read: false,
+      });
+    }
+  }
+
+  // Overdue/pending tasks
+  const { data: dueTasks } = await supabase
+    .from("tasks")
+    .select("id, description, due_date, priority")
+    .lte("due_date", todayStr)
+    .neq("status", "done")
+    .order("due_date", { ascending: true })
+    .limit(3);
+
+  if (dueTasks) {
+    for (const task of dueTasks) {
+      notifications.push({
+        id: `task-${task.id}`,
+        type: "task",
+        title: task.due_date === todayStr ? "Task due today" : "Overdue task",
+        description: task.description,
+        time: task.due_date === todayStr ? "Today" : task.due_date || "",
+        read: false,
+      });
+    }
+  }
+
+  return NextResponse.json(notifications);
+}

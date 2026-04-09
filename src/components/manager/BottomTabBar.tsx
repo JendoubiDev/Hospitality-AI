@@ -8,20 +8,23 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Home, BookOpen, Users, BedDouble, Gift, Calendar, MessageCircle, BarChart3 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 
-const tabs: { href: string; label: string; icon: ReactNode }[] = [
-  { href: "/manager/home", label: "Home", icon: <Home size={20} /> },
-  { href: "/manager/bookings", label: "Bookings", icon: <BookOpen size={20} /> },
-  { href: "/manager/guests", label: "Guests", icon: <Users size={20} /> },
-  { href: "/manager/rooms", label: "Rooms", icon: <BedDouble size={20} /> },
-  { href: "/manager/extras", label: "Extras", icon: <Gift size={20} /> },
-  { href: "/manager/calendar", label: "Calendar", icon: <Calendar size={20} /> },
-  { href: "/manager/inbox", label: "Inbox", icon: <MessageCircle size={20} /> },
-  { href: "/manager/stats", label: "Stats", icon: <BarChart3 size={20} /> },
+const tabs: { href: string; labelKey: TranslationKey; icon: ReactNode }[] = [
+  { href: "/manager/home", labelKey: "nav.home", icon: <Home size={20} /> },
+  { href: "/manager/bookings", labelKey: "nav.bookings", icon: <BookOpen size={20} /> },
+  { href: "/manager/guests", labelKey: "nav.guests", icon: <Users size={20} /> },
+  { href: "/manager/rooms", labelKey: "nav.rooms", icon: <BedDouble size={20} /> },
+  { href: "/manager/extras", labelKey: "nav.extras", icon: <Gift size={20} /> },
+  { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
+  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
+  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
 ];
 
 export default function BottomTabBar() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function BottomTabBar() {
                     </Badge>
                   )}
                 </span>
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
               </Link>
             </Button>
           );

@@ -1,0 +1,116 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { Bell, BookOpen, MessageCircle, LogIn, ClipboardList } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Notification = {
+  id: string;
+  type: "booking" | "message" | "checkin" | "task";
+  title: string;
+  description: string;
+  time: string;
+  read: boolean;
+};
+
+const typeIcons = {
+  booking: BookOpen,
+  message: MessageCircle,
+  checkin: LogIn,
+  task: ClipboardList,
+};
+
+const typeColors = {
+  booking: "text-primary",
+  message: "text-blue-500",
+  checkin: "text-green-500",
+  task: "text-amber-500",
+};
+
+const typeRoutes: Record<string, string> = {
+  booking: "/manager/bookings",
+  message: "/manager/inbox",
+  checkin: "/manager/bookings",
+  task: "/manager/home",
+};
+
+export default function NotificationBell() {
+  const router = useRouter();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchNotifications = () =>
+      fetch("/api/notifications")
+        .then((r) => r.json())
+        .then((data) => setNotifications(Array.isArray(data) ? data : []))
+        .catch(() => {});
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative h-9 w-9">
+          <Bell size={18} />
+          {unreadCount > 0 && (
+            <Badge
+              variant="destructive"
+              className="absolute -top-0.5 -right-0.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none"
+            >
+              {unreadCount}
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0">
+        <div className="px-4 py-3">
+          <h3 className="font-semibold text-foreground text-sm">Notifications</h3>
+        </div>
+        <Separator />
+        <div className="max-h-80 overflow-y-auto">
+          {notifications.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No new notifications
+            </div>
+          ) : (
+            notifications.map((n) => {
+              const Icon = typeIcons[n.type];
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => {
+                    setOpen(false);
+                    router.push(typeRoutes[n.type]);
+                  }}
+                  className={cn(
+                    "w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 border-b border-border/50 last:border-0",
+                    !n.read && "bg-primary/5"
+                  )}
+                >
+                  <div className={cn("mt-0.5 shrink-0", typeColors[n.type])}>
+                    <Icon size={16} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-foreground">{n.title}</div>
+                    <div className="text-xs text-muted-foreground truncate">{n.description}</div>
+                  </div>
+                  <span className="text-xs text-muted-foreground shrink-0">{n.time}</span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

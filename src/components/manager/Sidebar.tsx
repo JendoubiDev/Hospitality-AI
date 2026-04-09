@@ -21,16 +21,18 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 
 const navItems = [
-  { href: "/manager/home", label: "Home", icon: Home },
-  { href: "/manager/bookings", label: "Bookings", icon: BookOpen },
-  { href: "/manager/guests", label: "Guests", icon: Users },
-  { href: "/manager/rooms", label: "Rooms", icon: BedDouble },
-  { href: "/manager/extras", label: "Extras", icon: Gift },
-  { href: "/manager/calendar", label: "Calendar", icon: Calendar },
-  { href: "/manager/inbox", label: "Inbox", icon: MessageCircle },
-  { href: "/manager/stats", label: "Stats", icon: BarChart3 },
+  { href: "/manager/home", labelKey: "nav.home" as TranslationKey, icon: Home },
+  { href: "/manager/bookings", labelKey: "nav.bookings" as TranslationKey, icon: BookOpen },
+  { href: "/manager/guests", labelKey: "nav.guests" as TranslationKey, icon: Users },
+  { href: "/manager/rooms", labelKey: "nav.rooms" as TranslationKey, icon: BedDouble },
+  { href: "/manager/extras", labelKey: "nav.extras" as TranslationKey, icon: Gift },
+  { href: "/manager/calendar", labelKey: "nav.calendar" as TranslationKey, icon: Calendar },
+  { href: "/manager/inbox", labelKey: "nav.inbox" as TranslationKey, icon: MessageCircle },
+  { href: "/manager/stats", labelKey: "nav.stats" as TranslationKey, icon: BarChart3 },
 ];
 
 function NavItem({
@@ -66,6 +68,7 @@ function NavItem({
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function Sidebar() {
             <div key={item.href} className="relative">
               <NavItem
                 href={item.href}
-                label={item.label}
+                label={t(item.labelKey)}
                 icon={item.icon}
                 active={pathname.startsWith(item.href)}
               />
@@ -128,7 +131,7 @@ export default function Sidebar() {
       <div className="p-3 space-y-1">
         <NavItem
           href="/manager/settings"
-          label="Settings"
+          label={t("nav.settings")}
           icon={Settings}
           active={pathname.startsWith("/manager/settings")}
         />
@@ -138,7 +141,7 @@ export default function Sidebar() {
           onClick={() => signOut()}
         >
           <LogOut size={18} />
-          Sign Out
+          {t("nav.signOut")}
         </Button>
       </div>
     </aside>
