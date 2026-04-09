@@ -27,6 +27,7 @@ function mapRoom(r: Record<string, unknown>): Room {
     sizeSqm: r.size_sqm as number,
     amenities: r.amenities as string[],
     description: (r.description as string) || "",
+    image: (r.photos as string[])?.[0] || undefined,
   };
 }
 
@@ -55,10 +56,17 @@ function RoomCard({
       )}
       onClick={onToggle}
     >
-      <CardContent className="p-4">
+      {/* Room image */}
+      {room.image && (
+        <div className="h-36 overflow-hidden rounded-t-xl -mx-px -mt-px">
+          <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
+        </div>
+      )}
+
+      <CardContent className={cn("p-4", room.image && "pt-3")}>
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">{room.emoji}</span>
+            {!room.image && <span className="text-3xl">{room.emoji}</span>}
             <div>
               <div className="font-semibold text-foreground">{room.name}</div>
               <Badge variant="secondary" className="mt-1">

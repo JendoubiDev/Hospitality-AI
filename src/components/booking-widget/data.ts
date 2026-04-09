@@ -8,6 +8,7 @@ export interface Room {
   sizeSqm: number;
   amenities: string[];
   description: string;
+  image?: string;
 }
 
 export interface Extra {
@@ -31,6 +32,7 @@ export const ROOMS: Room[] = [
     amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"],
     description:
       "A sun-drenched suite with olive grove views, king bed, and a private balcony perfect for morning espresso.",
+    image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop",
   },
   {
     id: "lavender-room",
@@ -43,6 +45,7 @@ export const ROOMS: Room[] = [
     amenities: ["Wi-Fi", "A/C", "Garden View"],
     description:
       "A cozy twin room overlooking the lavender garden, ideal for friends traveling together.",
+    image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=400&q=80&auto=format&fit=crop",
   },
   {
     id: "rosemary-loft",
@@ -55,6 +58,7 @@ export const ROOMS: Room[] = [
     amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"],
     description:
       "A spacious loft with full kitchenette and terrace, designed for families with young children.",
+    image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=400&q=80&auto=format&fit=crop",
   },
 ];
 
