@@ -71,13 +71,6 @@ function getInitials(name: string | undefined) {
     .slice(0, 2);
 }
 
-function formatCheckIn(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
-}
-
 export default function BookingsPage() {
   const { t } = useI18n();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
@@ -98,7 +91,6 @@ export default function BookingsPage() {
   async function handleStatusAction(e: React.MouseEvent, bookingId: string, newStatus: BookingStatus, label: string) {
     e.stopPropagation();
     setActionLoading(bookingId);
-    // Optimistic update
     setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: newStatus } : b));
     try {
       const res = await fetch("/api/bookings/status", {
@@ -109,7 +101,6 @@ export default function BookingsPage() {
       if (!res.ok) throw new Error();
       toast.success(`${label} successful`);
     } catch {
-      // Revert
       setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: b.status } : b));
       toast.error(`${label} failed`);
     }
@@ -134,107 +125,133 @@ export default function BookingsPage() {
 
     return (
       <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-16">{t("common.date")}</TableHead>
-            <TableHead className="w-px p-0" />
-            <TableHead>{t("common.guest")}</TableHead>
-            <TableHead className="hidden lg:table-cell">{t("common.channel")}</TableHead>
-            <TableHead className="text-right">{t("common.amount")}</TableHead>
-            <TableHead className="text-right">{t("common.status")}</TableHead>
-            <TableHead className="hidden lg:table-cell text-right">{t("common.actions")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {paginatedRows.map((b, i) => {
-            const nights = Math.round(
-              (new Date(b.check_out).getTime() -
-                new Date(b.check_in).getTime()) /
-                86400000
-            );
-            const checkInDate = new Date(b.check_in);
-            const isToday = b.check_in === todayStr;
-            const isPast = checkInDate < new Date();
+      {/* Desktop table */}
+      <div className="hidden sm:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-16">{t("common.date")}</TableHead>
+              <TableHead className="w-px p-0" />
+              <TableHead>{t("common.guest")}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t("common.channel")}</TableHead>
+              <TableHead className="text-right">{t("common.amount")}</TableHead>
+              <TableHead className="text-right">{t("common.status")}</TableHead>
+              <TableHead className="hidden lg:table-cell text-right">{t("common.actions")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedRows.map((b, i) => {
+              const nights = Math.round(
+                (new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000
+              );
+              const checkInDate = new Date(b.check_in);
+              const isToday = b.check_in === todayStr;
+              const isPast = checkInDate < new Date();
 
-            return (
-              <TableRow
-                key={b.id}
-                className={cn(
-                  "cursor-pointer hover:bg-primary/5",
-                  i % 2 === 1 && "bg-muted/30"
-                )}
-                onClick={() => router.push(`/manager/bookings/${b.id}`)}
-              >
-                {/* Date prominent */}
-                <TableCell className={cn(
-                  "text-center",
-                  isToday && "text-primary",
-                  isPast && b.status !== "checked-in" && "text-muted-foreground"
-                )}>
-                  <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
-                  <div className="text-xs uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
-                </TableCell>
+              return (
+                <TableRow
+                  key={b.id}
+                  className={cn("cursor-pointer hover:bg-primary/5", i % 2 === 1 && "bg-muted/30")}
+                  onClick={() => router.push(`/manager/bookings/${b.id}`)}
+                >
+                  <TableCell className={cn(
+                    "text-center",
+                    isToday && "text-primary",
+                    isPast && b.status !== "checked-in" && "text-muted-foreground"
+                  )}>
+                    <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
+                    <div className="text-xs uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
+                  </TableCell>
 
-                {/* Separator */}
-                <TableCell className="p-0">
-                  <div className={cn("w-px h-10", isToday ? "bg-primary" : "bg-border")} />
-                </TableCell>
+                  <TableCell className="p-0">
+                    <div className={cn("w-px h-10", isToday ? "bg-primary" : "bg-border")} />
+                  </TableCell>
 
-                {/* Guest + Room */}
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
-                      {getInitials(b.guests?.name)}
-                    </div>
-                    <div>
-                      <div className="font-medium text-foreground">{b.guests?.name || "Guest"}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                        {getInitials(b.guests?.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
+                        <div className="text-sm text-muted-foreground truncate">
+                          {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </TableCell>
+                  </TableCell>
 
-                {/* Channel */}
-                <TableCell className="hidden lg:table-cell">
-                  <Badge variant="secondary" className="capitalize">
-                    {b.channel}
-                  </Badge>
-                </TableCell>
+                  <TableCell className="hidden lg:table-cell">
+                    <Badge variant="secondary" className="capitalize">{b.channel}</Badge>
+                  </TableCell>
 
-                {/* Amount */}
-                <TableCell className="text-right font-bold">
-                  &euro;{Number(b.total)}
-                </TableCell>
+                  <TableCell className="text-right font-bold">&euro;{Number(b.total)}</TableCell>
 
-                {/* Status */}
-                <TableCell className="text-right">
-                  <StatusBadge status={b.status} />
-                </TableCell>
+                  <TableCell className="text-right">
+                    <StatusBadge status={b.status} />
+                  </TableCell>
 
-                {/* Actions */}
-                <TableCell className="hidden lg:table-cell text-right">
-                  {STATUS_TRANSITIONS[b.status] && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={actionLoading === b.id}
-                      onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0]))}
-                    >
-                      {actionLoading === b.id ? "..." : t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0])}
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                  <TableCell className="hidden lg:table-cell text-right">
+                    {STATUS_TRANSITIONS[b.status] && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={actionLoading === b.id}
+                        onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0]))}
+                      >
+                        {actionLoading === b.id ? "..." : t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0])}
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Mobile card list */}
+      <div className="sm:hidden divide-y divide-border">
+        {paginatedRows.map((b) => {
+          const nights = Math.round(
+            (new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000
+          );
+          const checkInDate = new Date(b.check_in);
+          const isToday = b.check_in === todayStr;
+
+          return (
+            <div
+              key={b.id}
+              className="flex items-center gap-3 py-3 px-1 cursor-pointer active:bg-muted/50"
+              onClick={() => router.push(`/manager/bookings/${b.id}`)}
+            >
+              {/* Date */}
+              <div className={cn("text-center shrink-0 w-10", isToday && "text-primary")}>
+                <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
+                <div className="text-[10px] uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
+              </div>
+
+              {/* Guest info */}
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
+                <div className="text-sm text-muted-foreground truncate">
+                  {b.rooms?.name} &middot; {nights}n &middot; <span className="capitalize">{b.channel}</span>
+                </div>
+              </div>
+
+              {/* Amount + Status */}
+              <div className="text-right shrink-0">
+                <div className="font-bold text-foreground">&euro;{Number(b.total)}</div>
+                <StatusBadge status={b.status} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-4 border-t border-border">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-4 border-t border-border">
           <p className="text-sm text-muted-foreground">
             {t("bookings.showing")} {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, rows.length)} {t("bookings.of")} {rows.length}
           </p>
@@ -247,7 +264,7 @@ export default function BookingsPage() {
                 />
               </PaginationItem>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
+                <PaginationItem key={page} className={totalPages > 5 ? "hidden sm:block" : ""}>
                   <PaginationLink
                     isActive={page === currentPage}
                     onClick={() => setCurrentPage(page)}
@@ -274,13 +291,12 @@ export default function BookingsPage() {
   return (
     <div className="p-4 lg:p-0 space-y-6">
       <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
-        <div className="flex items-center justify-between mb-4">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
             <BookOpen size={20} className="text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h2>
-            <Badge variant="secondary" className="ml-1">
-              {bookings.length}
-            </Badge>
+            <Badge variant="secondary" className="ml-1">{bookings.length}</Badge>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -312,66 +328,32 @@ export default function BookingsPage() {
           </div>
         </div>
 
-        <TabsList>
-          {filters.map((f) => (
-            <TabsTrigger key={f.value} value={f.value}>
-              {t(f.labelKey as Parameters<typeof t>[0])}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {/* Tabs — scrollable on mobile */}
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <TabsList className="w-max sm:w-auto">
+            {filters.map((f) => (
+              <TabsTrigger key={f.value} value={f.value} className="text-sm">
+                {t(f.labelKey as Parameters<typeof t>[0])}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {loading ? (
           <Card className="mt-4">
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Skeleton className="h-4 w-8" />
-                    </TableHead>
-                    <TableHead>
-                      <Skeleton className="h-4 w-16" />
-                    </TableHead>
-                    <TableHead>
-                      <Skeleton className="h-4 w-16" />
-                    </TableHead>
-                    <TableHead className="hidden lg:table-cell">
-                      <Skeleton className="h-4 w-16" />
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <Skeleton className="h-4 w-12 ml-auto" />
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <Skeleton className="h-4 w-16 ml-auto" />
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell>
-                        <Skeleton className="h-8 w-8 rounded-full" />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className="h-4 w-32 mb-1" />
-                        <Skeleton className="h-3 w-24" />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className="h-4 w-16" />
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        <Skeleton className="h-5 w-16 rounded-full" />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Skeleton className="h-4 w-12 ml-auto" />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Skeleton className="h-5 w-20 rounded-full ml-auto" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <div className="divide-y divide-border">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 p-4">
+                    <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                    <Skeleton className="h-5 w-16" />
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         ) : (
