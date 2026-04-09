@@ -1,7 +1,7 @@
 import { MOCK_STATS } from "@/lib/mock-data";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, BedDouble } from "lucide-react";
 
 export default function StatsPage() {
   const maxRevenue = Math.max(...MOCK_STATS.weekRevenue);
@@ -97,7 +97,9 @@ export default function StatsPage() {
           {MOCK_STATS.topRooms.map((room, i) => (
             <div key={room.name} className="flex items-center gap-3">
               <span className="text-sm font-bold text-muted-foreground w-5">{i + 1}</span>
-              <span className="text-xl">{room.emoji}</span>
+              <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                <BedDouble size={16} className="text-muted-foreground" />
+              </div>
               <div className="flex-1">
                 <div className="text-sm font-medium text-card-foreground">{room.name}</div>
                 <div className="text-xs text-muted-foreground">{room.bookings} bookings</div>

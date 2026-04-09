@@ -17,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Shield, Send } from "lucide-react";
+import { ArrowLeft, Shield, Send, BedDouble } from "lucide-react";
 
 type BookingDetail = {
   id: string;
@@ -29,7 +29,7 @@ type BookingDetail = {
   paid: number;
   extras: Array<{ id: string; name: string; price: number }>;
   channel: string;
-  rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number } | null;
+  rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number; photos: string[] } | null;
   guests: { name: string; email: string; phone: string } | null;
 };
 
@@ -103,7 +103,15 @@ export default function BookingDetailPage() {
 
           {/* Guest + Room summary in one row */}
           <div className="flex items-center gap-4 py-3 border-y border-border">
-            <span className="text-3xl">{booking.rooms?.emoji || "🏠"}</span>
+            {booking.rooms?.photos?.[0] ? (
+              <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
+                <img src={booking.rooms.photos[0]} alt={booking.rooms?.name || "Room"} className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                <BedDouble size={18} className="text-muted-foreground" />
+              </div>
+            )}
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
               <div className="text-sm text-muted-foreground">

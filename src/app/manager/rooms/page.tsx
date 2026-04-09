@@ -49,7 +49,6 @@ export default async function RoomsPage() {
             ) : null}
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <span className="text-3xl">{room.emoji || "🏠"}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <div className="font-semibold text-card-foreground">

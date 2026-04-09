@@ -9,7 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BookingStatus } from "@/lib/supabase/types";
-import { BookOpen } from "lucide-react";
+import { BookOpen, BedDouble } from "lucide-react";
 
 type BookingRow = {
   id: string;
@@ -20,7 +20,7 @@ type BookingRow = {
   status: BookingStatus;
   total: number;
   channel: string;
-  rooms: { name: string; emoji: string; type: string } | null;
+  rooms: { name: string; emoji: string; type: string; photos: string[] } | null;
   guests: { name: string; email: string; phone: string } | null;
 };
 
@@ -50,8 +50,16 @@ function BookingRow({ b }: { b: BookingRow }) {
       href={`/manager/bookings/${b.id}`}
       className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50 transition-colors rounded-lg group"
     >
-      {/* Room emoji */}
-      <span className="text-2xl shrink-0">{b.rooms?.emoji || "🏠"}</span>
+      {/* Room thumbnail */}
+      {b.rooms?.photos?.[0] ? (
+        <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
+          <img src={b.rooms.photos[0]} alt={b.rooms?.name || "Room"} className="w-full h-full object-cover" />
+        </div>
+      ) : (
+        <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+          <BedDouble size={18} className="text-muted-foreground" />
+        </div>
+      )}
 
       {/* Guest + Room */}
       <div className="flex-1 min-w-0">

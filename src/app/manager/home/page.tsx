@@ -16,7 +16,7 @@ export default async function HomePage() {
   const [bookingsRes, roomsRes, tasksRes] = await Promise.all([
     supabase
       .from("bookings")
-      .select("*, rooms(name, emoji), guests(name)")
+      .select("*, rooms(name, emoji, photos), guests(name)")
       .order("created_at", { ascending: false }),
     supabase.from("rooms").select("*").eq("active", true),
     supabase
@@ -127,7 +127,15 @@ export default async function HomePage() {
               <div className="space-y-3">
                 {todayActivity.map((b) => (
                   <div key={b.id} className="flex items-center gap-3">
-                    <span className="text-2xl">{b.rooms?.emoji || "🏠"}</span>
+                    {b.rooms?.photos?.[0] ? (
+                      <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
+                        <img src={b.rooms.photos[0]} alt={b.rooms?.name || "Room"} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                        <BedDouble size={18} className="text-muted-foreground" />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-card-foreground text-sm truncate">
                         {b.guests?.name || "Guest"}
@@ -158,7 +166,15 @@ export default async function HomePage() {
                 const status = getRoomStatus(room.id);
                 return (
                   <div key={room.id} className="flex items-center gap-3">
-                    <span className="text-2xl">{room.emoji || "🏠"}</span>
+                    {room.photos?.[0] ? (
+                      <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
+                        <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                        <BedDouble size={18} className="text-muted-foreground" />
+                      </div>
+                    )}
                     <div className="flex-1">
                       <div className="font-medium text-card-foreground text-sm">
                         {room.name}
