@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,9 +59,6 @@ export default function VerifyPage() {
   const [signature, setSignature] = useState("");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [aiResult, setAiResult] = useState<any>(null);
-
-  const frontInputRef = useRef<HTMLInputElement>(null);
-  const backInputRef = useRef<HTMLInputElement>(null);
 
   const [uploadingFront, setUploadingFront] = useState(false);
   const [uploadingBack, setUploadingBack] = useState(false);
@@ -233,82 +230,58 @@ export default function VerifyPage() {
               {/* Front */}
               <div>
                 <Label className="mb-2 block">Front of document</Label>
-                <input
-                  ref={frontInputRef}
-                  type="file"
-                  accept="image/*,.pdf,application/pdf"
-                  onChange={handleFrontChange}
-                  className="hidden"
-                />
                 {frontPhoto ? (
                   <div className="relative rounded-xl overflow-hidden border border-border">
                     <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
                     <Badge variant="success" className="absolute top-2 right-2 text-xs">
                       <Check size={12} /> Captured
                     </Badge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute bottom-2 right-2 bg-background/80 text-xs"
-                      onClick={() => frontInputRef.current?.click()}
-                    >
+                    <label className="absolute bottom-2 right-2 bg-background/80 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-background">
                       Retake
-                    </Button>
+                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange} className="sr-only" />
+                    </label>
                   </div>
                 ) : (
-                  <Button
-                    variant="outline"
-                    className="w-full h-32 border-dashed flex-col gap-2"
-                    disabled={uploadingFront}
-                    onClick={() => frontInputRef.current?.click()}
-                  >
+                  <label className={cn(
+                    "flex flex-col items-center justify-center gap-2 w-full h-32 rounded-xl border-2 border-dashed border-border cursor-pointer transition-colors hover:border-primary/30 hover:bg-muted/30",
+                    uploadingFront && "pointer-events-none opacity-50"
+                  )}>
                     {uploadingFront ? (
                       <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
                     ) : (
                       <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
                     )}
-                  </Button>
+                    <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange} className="sr-only" />
+                  </label>
                 )}
               </div>
 
               {/* Back */}
               <div>
                 <Label className="mb-2 block">Back of document</Label>
-                <input
-                  ref={backInputRef}
-                  type="file"
-                  accept="image/*,.pdf,application/pdf"
-                  onChange={handleBackChange}
-                  className="hidden"
-                />
                 {backPhoto ? (
                   <div className="relative rounded-xl overflow-hidden border border-border">
                     <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
                     <Badge variant="success" className="absolute top-2 right-2 text-xs">
                       <Check size={12} /> Captured
                     </Badge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute bottom-2 right-2 bg-background/80 text-xs"
-                      onClick={() => backInputRef.current?.click()}
-                    >
+                    <label className="absolute bottom-2 right-2 bg-background/80 rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-background">
                       Retake
-                    </Button>
+                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange} className="sr-only" />
+                    </label>
                   </div>
                 ) : (
-                  <Button
-                    variant="outline"
-                    className="w-full h-32 border-dashed flex-col gap-2"
-                    disabled={uploadingBack}
-                    onClick={() => backInputRef.current?.click()}
-                  >
+                  <label className={cn(
+                    "flex flex-col items-center justify-center gap-2 w-full h-32 rounded-xl border-2 border-dashed border-border cursor-pointer transition-colors hover:border-primary/30 hover:bg-muted/30",
+                    uploadingBack && "pointer-events-none opacity-50"
+                  )}>
                     {uploadingBack ? (
                       <><Spinner className="h-5 w-5" /><span className="text-sm text-muted-foreground">Processing...</span></>
                     ) : (
                       <><Camera size={24} className="text-muted-foreground" /><span className="text-sm text-muted-foreground">Photo, file, or PDF</span></>
                     )}
-                  </Button>
+                    <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange} className="sr-only" />
+                  </label>
                 )}
               </div>
 
