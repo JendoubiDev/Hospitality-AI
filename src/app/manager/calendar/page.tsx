@@ -107,8 +107,8 @@ export default function CalendarPage() {
         dateStr >= b.check_in &&
         dateStr < b.check_out
     );
-    if (booking) return { booked: true, guest: booking.guests?.name };
-    return { booked: false, guest: null };
+    if (booking) return { booked: true, guest: booking.guests?.name, bookingId: booking.id };
+    return { booked: false, guest: null, bookingId: null };
   }
 
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
@@ -227,20 +227,28 @@ export default function CalendarPage() {
                       </div>
                       {days.map((d, i) => {
                         const cell = getCellStatus(room.id, d);
+                        const dateStr = d.toISOString().split("T")[0];
                         return (
-                          <div
+                          <button
                             key={i}
+                            onClick={() => {
+                              if (cell.booked && cell.bookingId) {
+                                router.push(`/manager/bookings/${cell.bookingId}`);
+                              } else {
+                                router.push(`/manager/bookings/new?checkIn=${dateStr}`);
+                              }
+                            }}
                             className={cn(
-                              "rounded-lg h-14 flex items-center justify-center text-xs font-medium",
+                              "rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors",
                               cell.booked
-                                ? "bg-primary/15 text-primary border border-primary/20"
-                                : "bg-muted/30 border border-transparent"
+                                ? "bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25"
+                                : "bg-muted/30 border border-transparent hover:bg-muted/60"
                             )}
                           >
                             {cell.booked && (
                               <span className="truncate px-1">{cell.guest?.split(" ")[0]}</span>
                             )}
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
