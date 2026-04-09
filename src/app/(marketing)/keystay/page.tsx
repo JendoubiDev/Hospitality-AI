@@ -666,7 +666,7 @@ export default function KeyStayLanding() {
               Start free — no credit card
               <ArrowRight size={18} />
             </Button>
-            <Button variant="outline" size="lg" className="h-12 px-8 text-base border-background/20 text-background hover:bg-background/10" asChild>
+            <Button variant="ghost" size="lg" className="h-12 px-8 text-base border border-white/30 text-white hover:bg-white/10" asChild>
               <a href="/">See live demo</a>
             </Button>
           </div>
