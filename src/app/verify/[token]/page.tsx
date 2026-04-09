@@ -17,8 +17,27 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Key, Camera, Check, Shield, FileText } from "lucide-react";
+import { Key, Camera, Check, Shield, FileText, FileUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+async function pdfToImage(file: File): Promise<string> {
+  const pdfjsLib = await import("pdfjs-dist");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 2 });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext("2d")!;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await page.render({ canvasContext: ctx, viewport } as any).promise;
+
+  return canvas.toDataURL("image/jpeg", 0.9);
+}
 
 type Step = "info" | "photos" | "rules" | "done";
 
@@ -45,16 +64,31 @@ export default function VerifyPage() {
   const backInputRef = useRef<HTMLInputElement>(null);
 
   const handlePhotoCapture = useCallback(
-    (side: "front" | "back") => (e: React.ChangeEvent<HTMLInputElement>) => {
+    (side: "front" | "back") => async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = reader.result as string;
-        if (side === "front") setFrontPhoto(result);
-        else setBackPhoto(result);
-      };
-      reader.readAsDataURL(file);
+
+      let result: string;
+
+      if (file.type === "application/pdf") {
+        // Convert PDF first page to image
+        try {
+          result = await pdfToImage(file);
+        } catch {
+          setError("Could not read PDF file. Please try an image instead.");
+          return;
+        }
+      } else {
+        // Read image directly
+        result = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (side === "front") setFrontPhoto(result);
+      else setBackPhoto(result);
     },
     []
   );
@@ -180,10 +214,15 @@ export default function VerifyPage() {
             <div className="space-y-5">
               <div className="text-center mb-2">
                 <Camera size={32} className="mx-auto text-primary mb-2" />
-                <h2 className="text-xl font-bold text-foreground">Take Photos</h2>
+                <h2 className="text-xl font-bold text-foreground">Upload Document</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Photograph the front and back of your document
+                  Take a photo or upload an image/PDF of your document
                 </p>
+                <div className="flex items-center justify-center gap-2 mt-2">
+                  <Badge variant="secondary" className="text-xs"><Camera size={10} /> Photo</Badge>
+                  <Badge variant="secondary" className="text-xs"><FileUp size={10} /> Image</Badge>
+                  <Badge variant="secondary" className="text-xs"><FileText size={10} /> PDF</Badge>
+                </div>
               </div>
 
               {/* Front */}
@@ -192,7 +231,7 @@ export default function VerifyPage() {
                 <input
                   ref={frontInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.pdf,application/pdf"
                   capture="environment"
                   onChange={handlePhotoCapture("front")}
                   className="hidden"
@@ -219,7 +258,7 @@ export default function VerifyPage() {
                     onClick={() => frontInputRef.current?.click()}
                   >
                     <Camera size={24} className="text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Tap to take photo</span>
+                    <span className="text-sm text-muted-foreground">Photo, file, or PDF</span>
                   </Button>
                 )}
               </div>
@@ -230,7 +269,7 @@ export default function VerifyPage() {
                 <input
                   ref={backInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.pdf,application/pdf"
                   capture="environment"
                   onChange={handlePhotoCapture("back")}
                   className="hidden"
@@ -257,7 +296,7 @@ export default function VerifyPage() {
                     onClick={() => backInputRef.current?.click()}
                   >
                     <Camera size={24} className="text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Tap to take photo</span>
+                    <span className="text-sm text-muted-foreground">Photo, file, or PDF</span>
                   </Button>
                 )}
               </div>
