@@ -57,15 +57,18 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-// Room color palette (cycles through rooms)
-const ROOM_COLORS = [
-  "bg-primary",
-  "bg-blue-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-violet-500",
-  "bg-teal-500",
-];
+// Get bookings for a specific day
+function getBookingsForDay(date: Date, bookings: Booking[], rooms: Room[]): Array<{ guest: string; room: string }> {
+  const dateStr = date.toISOString().split("T")[0];
+  const results: Array<{ guest: string; room: string }> = [];
+  for (const b of bookings) {
+    if (b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out) {
+      const room = rooms.find((r) => r.id === b.room_id);
+      results.push({ guest: b.guests?.name?.split(" ")[0] || "", room: room?.name || "" });
+    }
+  }
+  return results;
+}
 
 export default function CalendarPage() {
   const router = useRouter();
@@ -106,23 +109,6 @@ export default function CalendarPage() {
     );
     if (booking) return { booked: true, guest: booking.guests?.name };
     return { booked: false, guest: null };
-  }
-
-  // --- Month helpers ---
-  function getRoomDotsForDay(date: Date): number[] {
-    // Returns indices of rooms that have a booking on this date
-    const dateStr = date.toISOString().split("T")[0];
-    return rooms.reduce<number[]>((acc, room, idx) => {
-      const hasBooking = bookings.some(
-        (b) =>
-          b.room_id === room.id &&
-          b.status !== "cancelled" &&
-          dateStr >= b.check_in &&
-          dateStr < b.check_out
-      );
-      if (hasBooking) acc.push(idx);
-      return acc;
-    }, []);
   }
 
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
@@ -309,25 +295,25 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Calendar grid */}
-                <div className="grid grid-cols-7 gap-px bg-border rounded-xl overflow-hidden">
+                <div className="grid grid-cols-7 gap-1">
                   {monthGrid.map((date, idx) => {
                     if (!date) {
                       return (
-                        <div key={idx} className="bg-muted/20 min-h-[60px] p-1" />
+                        <div key={idx} className="min-h-[72px] p-1" />
                       );
                     }
 
                     const dateStr = date.toISOString().split("T")[0];
                     const isToday = dateStr === todayStr;
                     const isCurrentMonth = date.getMonth() === monthYear.month;
-                    const roomDots = getRoomDotsForDay(date);
+                    const dayBookings = getBookingsForDay(date, bookings, rooms);
 
                     return (
                       <button
                         key={idx}
                         onClick={() => handleDayClick(date)}
                         className={cn(
-                          "bg-background min-h-[60px] p-1.5 text-left flex flex-col gap-1 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "min-h-[72px] p-1.5 text-left flex flex-col gap-1 rounded-lg transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           !isCurrentMonth && "opacity-40"
                         )}
                       >
@@ -343,51 +329,36 @@ export default function CalendarPage() {
                           {date.getDate()}
                         </span>
 
-                        {/* Booking dots */}
-                        {roomDots.length > 0 && (
-                          <div className="flex flex-wrap gap-0.5">
-                            {roomDots.slice(0, 5).map((roomIdx) => (
-                              <span
-                                key={roomIdx}
-                                className={cn(
-                                  "h-1.5 w-1.5 rounded-full shrink-0",
-                                  ROOM_COLORS[roomIdx % ROOM_COLORS.length],
-                                  "opacity-70"
-                                )}
-                                title={rooms[roomIdx]?.name}
-                              />
-                            ))}
-                            {roomDots.length > 5 && (
-                              <span className="text-[9px] text-muted-foreground leading-none">
-                                +{roomDots.length - 5}
-                              </span>
-                            )}
+                        {/* Bookings — same style as week view */}
+                        {dayBookings.slice(0, 2).map((b, i) => (
+                          <div
+                            key={i}
+                            className="w-full rounded bg-primary/15 text-primary border border-primary/20 px-1 py-0.5 text-[10px] font-medium truncate leading-tight"
+                          >
+                            {b.guest}
                           </div>
+                        ))}
+                        {dayBookings.length > 2 && (
+                          <span className="text-[10px] text-muted-foreground">+{dayBookings.length - 2}</span>
                         )}
                       </button>
                     );
                   })}
                 </div>
-
-                {/* Room legend */}
-                {rooms.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    {rooms.map((room, idx) => (
-                      <div key={room.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span
-                          className={cn(
-                            "h-2 w-2 rounded-full shrink-0 opacity-70",
-                            ROOM_COLORS[idx % ROOM_COLORS.length]
-                          )}
-                        />
-                        {room.name}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </CardContent>
             </Card>
           )}
+
+          <div className="flex gap-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" />
+              {t("calendar.booked")}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="h-3 w-3 rounded bg-muted/30" />
+              {t("calendar.available")}
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
