@@ -15,9 +15,19 @@ import {
 } from "@/components/ui/table";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import type { BookingStatus } from "@/lib/supabase/types";
 import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const ITEMS_PER_PAGE = 10;
 
 type BookingRow = {
   id: string;
@@ -61,6 +71,7 @@ function formatCheckIn(dateStr: string) {
 export default function BookingsPage() {
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const router = useRouter();
 
   useEffect(() => {
@@ -80,9 +91,15 @@ export default function BookingsPage() {
       );
     }
 
+    const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE);
+    const paginatedRows = rows.slice(
+      (currentPage - 1) * ITEMS_PER_PAGE,
+      currentPage * ITEMS_PER_PAGE
+    );
     const todayStr = new Date().toISOString().split("T")[0];
 
     return (
+      <>
       <Table>
         <TableHeader>
           <TableRow>
@@ -95,7 +112,7 @@ export default function BookingsPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((b, i) => {
+          {paginatedRows.map((b, i) => {
             const nights = Math.round(
               (new Date(b.check_out).getTime() -
                 new Date(b.check_in).getTime()) /
@@ -165,12 +182,49 @@ export default function BookingsPage() {
           })}
         </TableBody>
       </Table>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-4 border-t border-border">
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, rows.length)} of {rows.length}
+          </p>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className={cn("cursor-pointer", currentPage === 1 && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    isActive={page === currentPage}
+                    onClick={() => setCurrentPage(page)}
+                    className="cursor-pointer"
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className={cn("cursor-pointer", currentPage === totalPages && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
+      </>
     );
   };
 
   return (
     <div className="p-4 lg:p-0 space-y-6">
-      <Tabs defaultValue="all">
+      <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <BookOpen size={20} className="text-primary" />
