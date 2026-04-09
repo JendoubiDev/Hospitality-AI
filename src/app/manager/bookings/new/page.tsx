@@ -144,7 +144,7 @@ function NewBookingForm() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="checkIn">{t("bookingDetail.checkIn")}</Label>
                 <Input
@@ -177,7 +177,7 @@ function NewBookingForm() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="guestEmail">{t("newBooking.email")}</Label>
                 <Input
@@ -199,7 +199,7 @@ function NewBookingForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="channel">{t("newBooking.channel")}</Label>
                 <Select value={channel} onValueChange={setChannel}>

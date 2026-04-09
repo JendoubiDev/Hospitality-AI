@@ -121,7 +121,7 @@ export default function PropertySettingsPage() {
       <Card>
         <CardContent className="p-5 space-y-4">
           <h3 className="font-semibold text-foreground mb-3">Check-in &amp; Check-out</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="checkin-time">Check-in Time</Label>
               <Input id="checkin-time" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />

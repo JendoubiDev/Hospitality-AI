@@ -147,24 +147,28 @@ export default function TeamSettingsPage() {
           ) : (
             <div className="divide-y divide-border">
               {team.map((m) => (
-                <div key={m.id} className="flex items-center gap-4 px-5 py-4">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
-                    {m.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                <div key={m.id} className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                      {m.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-foreground truncate">{m.name}</div>
+                      <div className="text-sm text-muted-foreground truncate">{m.email}</div>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-foreground">{m.name}</div>
-                    <div className="text-sm text-muted-foreground">{m.email}</div>
-                  </div>
-                  <Badge variant={m.role === "manager" ? "default" : "secondary"} className="capitalize">{m.role}</Badge>
-                  <Badge variant={m.active ? "success" : "warning"}>{m.active ? "Active" : "Inactive"}</Badge>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)}><Edit3 size={14} /></Button>
-                    {m.active && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8" title="Deactivate" onClick={() => handleDeactivate(m.id)}><UserX size={14} /></Button>
-                    )}
-                    {!m.active && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete permanently" onClick={() => handleDelete(m.id)}><Trash2 size={14} /></Button>
-                    )}
+                  <div className="flex items-center gap-2 pl-13 sm:pl-0">
+                    <Badge variant={m.role === "manager" ? "default" : "secondary"} className="capitalize">{m.role}</Badge>
+                    <Badge variant={m.active ? "success" : "warning"}>{m.active ? "Active" : "Inactive"}</Badge>
+                    <div className="flex gap-1 ml-auto sm:ml-0">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)}><Edit3 size={14} /></Button>
+                      {m.active && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Deactivate" onClick={() => handleDeactivate(m.id)}><UserX size={14} /></Button>
+                      )}
+                      {!m.active && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete permanently" onClick={() => handleDelete(m.id)}><Trash2 size={14} /></Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -201,7 +205,7 @@ export default function TeamSettingsPage() {
                 <Label>Email</Label>
                 <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={!!editingMember} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Phone</Label>
                   <Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />

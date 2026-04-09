@@ -214,8 +214,8 @@ export default function CalendarPage() {
 
           {rooms.length === 0 ? emptyState : (
             <Card>
-              <CardContent className="p-4 overflow-x-auto lg:overflow-x-visible">
-                <div className="min-w-[600px] lg:min-w-0">
+              <CardContent className="p-2 sm:p-4 overflow-x-auto lg:overflow-x-visible">
+                <div className="min-w-[480px] sm:min-w-[600px] lg:min-w-0">
                   <div className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                     <div />
                     {days.map((d, i) => {
