@@ -50,16 +50,10 @@ function BookingRow({ b }: { b: BookingRow }) {
       href={`/manager/bookings/${b.id}`}
       className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50 transition-colors rounded-lg group"
     >
-      {/* Room thumbnail */}
-      {b.rooms?.photos?.[0] ? (
-        <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-          <img src={b.rooms.photos[0]} alt={b.rooms?.name || "Room"} className="w-full h-full object-cover" />
-        </div>
-      ) : (
-        <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-          <BedDouble size={18} className="text-muted-foreground" />
-        </div>
-      )}
+      {/* Guest avatar */}
+      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+        {(b.guests?.name || "G").split(" ").map((n) => n[0]).join("")}
+      </div>
 
       {/* Guest + Room */}
       <div className="flex-1 min-w-0">
