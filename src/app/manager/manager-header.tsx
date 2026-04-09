@@ -8,7 +8,7 @@ import LanguageSwitcher from "@/components/manager/LanguageSwitcher";
 export function ManagerHeader() {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
-      <div className="mx-auto flex max-w-lg lg:max-w-full items-center justify-between px-4 lg:px-8 py-3">
+      <div className="mx-auto flex max-w-lg lg:max-w-6xl items-center justify-between px-4 lg:px-8 py-3">
         {/* Left: Search (desktop) + property name (mobile) */}
         <div className="flex items-center gap-3">
           <div className="lg:hidden">
