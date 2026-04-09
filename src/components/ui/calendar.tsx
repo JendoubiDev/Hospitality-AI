@@ -12,7 +12,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      className={cn("p-3 w-[250px]", className)}
+      className={cn("p-3 w-64", className)}
       classNames={{
         root: "relative",
         months: "flex flex-col gap-4 relative",
