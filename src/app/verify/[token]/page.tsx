@@ -1,0 +1,374 @@
+"use client";
+
+import { useState, useRef, useCallback } from "react";
+import { useParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Key, Camera, Check, Shield, FileText } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Step = "info" | "photos" | "rules" | "done";
+
+export default function VerifyPage() {
+  const params = useParams();
+  const token = params.token as string;
+
+  const [step, setStep] = useState<Step>("info");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form state
+  const [docType, setDocType] = useState("passport");
+  const [docNumber, setDocNumber] = useState("");
+  const [nationality, setNationality] = useState("");
+  const [frontPhoto, setFrontPhoto] = useState<string | null>(null);
+  const [backPhoto, setBackPhoto] = useState<string | null>(null);
+  const [rulesAccepted, setRulesAccepted] = useState(false);
+  const [signature, setSignature] = useState("");
+
+  const frontInputRef = useRef<HTMLInputElement>(null);
+  const backInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePhotoCapture = useCallback(
+    (side: "front" | "back") => (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        if (side === "front") setFrontPhoto(result);
+        else setBackPhoto(result);
+      };
+      reader.readAsDataURL(file);
+    },
+    []
+  );
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          docType,
+          docNumber,
+          nationality,
+          frontPhoto: frontPhoto || "",
+          backPhoto: backPhoto || "",
+          signature,
+          houseRulesAccepted: rulesAccepted,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStep("done");
+      } else {
+        setError(data.error || "Verification failed");
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-muted/30 flex flex-col items-center justify-start p-4 pt-8 lg:pt-16">
+      {/* Header */}
+      <div className="flex items-center gap-2 mb-8">
+        <Key size={20} className="text-primary" />
+        <span className="font-bold text-foreground">KeyStay</span>
+        <Badge variant="secondary" className="text-xs">Verification</Badge>
+      </div>
+
+      <Card className="w-full max-w-md">
+        <CardContent className="p-6">
+          {/* Progress */}
+          {step !== "done" && (
+            <div className="flex gap-2 mb-6">
+              {(["info", "photos", "rules"] as const).map((s, i) => (
+                <div
+                  key={s}
+                  className={cn(
+                    "flex-1 h-1.5 rounded-full transition-colors",
+                    (["info", "photos", "rules"] as const).indexOf(step) >= i
+                      ? "bg-primary"
+                      : "bg-border"
+                  )}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Step 1: Document info */}
+          {step === "info" && (
+            <div className="space-y-5">
+              <div className="text-center mb-2">
+                <FileText size={32} className="mx-auto text-primary mb-2" />
+                <h2 className="text-xl font-bold text-foreground">Document Details</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Enter your ID information
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label>Document Type</Label>
+                <Select value={docType} onValueChange={setDocType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="passport">Passport</SelectItem>
+                    <SelectItem value="id_card">ID Card</SelectItem>
+                    <SelectItem value="driving_license">Driving License</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-number">Document Number</Label>
+                <Input
+                  id="doc-number"
+                  value={docNumber}
+                  onChange={(e) => setDocNumber(e.target.value)}
+                  placeholder="e.g. AB1234567"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="nationality">Nationality</Label>
+                <Input
+                  id="nationality"
+                  value={nationality}
+                  onChange={(e) => setNationality(e.target.value)}
+                  placeholder="e.g. Italian"
+                />
+              </div>
+
+              <Button
+                className="w-full"
+                disabled={!docNumber.trim() || !nationality.trim()}
+                onClick={() => setStep("photos")}
+              >
+                Continue
+              </Button>
+            </div>
+          )}
+
+          {/* Step 2: Photos */}
+          {step === "photos" && (
+            <div className="space-y-5">
+              <div className="text-center mb-2">
+                <Camera size={32} className="mx-auto text-primary mb-2" />
+                <h2 className="text-xl font-bold text-foreground">Take Photos</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Photograph the front and back of your document
+                </p>
+              </div>
+
+              {/* Front */}
+              <div>
+                <Label className="mb-2 block">Front of document</Label>
+                <input
+                  ref={frontInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoCapture("front")}
+                  className="hidden"
+                />
+                {frontPhoto ? (
+                  <div className="relative rounded-xl overflow-hidden border border-border">
+                    <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
+                    <Badge variant="success" className="absolute top-2 right-2 text-xs">
+                      <Check size={12} /> Captured
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute bottom-2 right-2 bg-background/80 text-xs"
+                      onClick={() => frontInputRef.current?.click()}
+                    >
+                      Retake
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="w-full h-32 border-dashed flex-col gap-2"
+                    onClick={() => frontInputRef.current?.click()}
+                  >
+                    <Camera size={24} className="text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">Tap to take photo</span>
+                  </Button>
+                )}
+              </div>
+
+              {/* Back */}
+              <div>
+                <Label className="mb-2 block">Back of document</Label>
+                <input
+                  ref={backInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoCapture("back")}
+                  className="hidden"
+                />
+                {backPhoto ? (
+                  <div className="relative rounded-xl overflow-hidden border border-border">
+                    <img src={backPhoto} alt="Back" className="w-full h-40 object-cover" />
+                    <Badge variant="success" className="absolute top-2 right-2 text-xs">
+                      <Check size={12} /> Captured
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute bottom-2 right-2 bg-background/80 text-xs"
+                      onClick={() => backInputRef.current?.click()}
+                    >
+                      Retake
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="w-full h-32 border-dashed flex-col gap-2"
+                    onClick={() => backInputRef.current?.click()}
+                  >
+                    <Camera size={24} className="text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">Tap to take photo</span>
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setStep("info")}>
+                  Back
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={!frontPhoto}
+                  onClick={() => setStep("rules")}
+                >
+                  Continue
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: House rules + signature */}
+          {step === "rules" && (
+            <div className="space-y-5">
+              <div className="text-center mb-2">
+                <Shield size={32} className="mx-auto text-primary mb-2" />
+                <h2 className="text-xl font-bold text-foreground">House Rules</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Please read and accept our house rules
+                </p>
+              </div>
+
+              <Card className="bg-muted/30">
+                <CardContent className="p-4 text-sm text-muted-foreground space-y-2">
+                  <p>1. Check-in after 3:00 PM, check-out before 11:00 AM</p>
+                  <p>2. No smoking inside the rooms</p>
+                  <p>3. Quiet hours: 10:00 PM - 8:00 AM</p>
+                  <p>4. No parties or events</p>
+                  <p>5. Pets are welcome with prior arrangement</p>
+                  <p>6. Please keep the room tidy</p>
+                  <p>7. Report any damages immediately</p>
+                </CardContent>
+              </Card>
+
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  checked={rulesAccepted}
+                  onCheckedChange={(checked) => setRulesAccepted(checked === true)}
+                  className="mt-0.5"
+                />
+                <Label className="text-sm leading-relaxed cursor-pointer" onClick={() => setRulesAccepted(!rulesAccepted)}>
+                  I have read and accept the house rules. I agree to comply with all regulations during my stay.
+                </Label>
+              </div>
+
+              <Separator />
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="signature">Digital Signature</Label>
+                <Input
+                  id="signature"
+                  value={signature}
+                  onChange={(e) => setSignature(e.target.value)}
+                  placeholder="Type your full name to sign"
+                />
+                <p className="text-xs text-muted-foreground">
+                  By typing your name, you electronically sign this agreement.
+                </p>
+              </div>
+
+              {error && (
+                <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setStep("photos")}>
+                  Back
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={!rulesAccepted || !signature.trim() || loading}
+                  onClick={handleSubmit}
+                >
+                  {loading ? <><Spinner className="h-4 w-4" /> Verifying...</> : "Complete Verification"}
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-muted-foreground justify-center">
+                <Shield size={12} />
+                <span>Your data is encrypted and auto-deleted after your stay</span>
+              </div>
+            </div>
+          )}
+
+          {/* Done */}
+          {step === "done" && (
+            <div className="text-center space-y-4 py-4">
+              <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                <Check size={32} className="text-green-600" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Verified!</h2>
+              <p className="text-sm text-muted-foreground">
+                Your identity has been verified. You&apos;re all set for check-in.
+              </p>
+              <Card className="bg-muted/30">
+                <CardContent className="p-4 text-sm text-muted-foreground space-y-1">
+                  <p>Your smart access code will be sent 24 hours before arrival.</p>
+                  <p>Check your WhatsApp or email for details.</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

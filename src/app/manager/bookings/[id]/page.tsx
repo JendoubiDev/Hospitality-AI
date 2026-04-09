@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
+import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Shield, Send } from "lucide-react";
 
 type BookingDetail = {
   id: string;
@@ -41,6 +42,9 @@ export default function BookingDetailPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [checkinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<{ verified_at: string | null; doc_type?: string; nationality?: string } | null>(null);
+  const [sendingVerification, setSendingVerification] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
     fetch(`/api/bookings-list`)
@@ -48,10 +52,23 @@ export default function BookingDetailPage() {
       .then((data) => {
         const found = data.find((b: BookingDetail) => b.id === params.id);
         setBooking(found || null);
+        if (found) {
+          getVerificationStatus(found.id).then(setVerificationStatus);
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [params.id]);
+
+  const handleSendVerification = async () => {
+    if (!booking) return;
+    setSendingVerification(true);
+    const result = await createVerificationRequest(booking.id);
+    setSendingVerification(false);
+    if (result.success || result.alreadyVerified) {
+      setVerificationSent(true);
+    }
+  };
 
   const handleAction = async (action: (id: string) => Promise<void>) => {
     if (!booking) return;
@@ -133,6 +150,32 @@ export default function BookingDetailPage() {
               </div>
             </>
           )}
+
+          {/* Verification */}
+          <Separator className="my-4" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Shield size={16} className="text-muted-foreground" />
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">ID Verification</span>
+            </div>
+            {verificationStatus?.verified_at ? (
+              <Badge variant="success" className="text-xs">
+                Verified · {verificationStatus.nationality}
+              </Badge>
+            ) : verificationSent ? (
+              <Badge variant="secondary" className="text-xs">Link sent</Badge>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={sendingVerification}
+                onClick={handleSendVerification}
+              >
+                <Send size={14} />
+                {sendingVerification ? "Sending..." : "Send verification link"}
+              </Button>
+            )}
+          </div>
 
           {/* Actions */}
           <Separator className="my-4" />
