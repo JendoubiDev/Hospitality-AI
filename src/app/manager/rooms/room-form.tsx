@@ -65,26 +65,6 @@ export default function RoomForm({ room }: { room?: RoomData }) {
     <Card className="lg:max-w-xl">
       <CardContent className="p-4">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Emoji picker */}
-          <div>
-            <Label className="mb-2 block">Icon</Label>
-            <div className="flex gap-2 flex-wrap">
-              {EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setEmoji(e)}
-                  className={cn(
-                    "h-11 w-11 rounded-xl text-xl flex items-center justify-center border-2 transition-all",
-                    emoji === e ? "border-primary bg-primary/10" : "border-border"
-                  )}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Photos */}
           <div>
             <Label className="mb-2 block">Photos</Label>
