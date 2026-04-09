@@ -59,3 +59,11 @@ export async function toggleRoomActive(id: string, active: boolean) {
   await supabase.from("rooms").update({ active }).eq("id", id);
   revalidatePath("/manager");
 }
+
+export async function deleteRoom(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("rooms").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/manager");
+  redirect("/manager/rooms");
+}
