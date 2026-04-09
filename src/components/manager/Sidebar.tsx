@@ -14,13 +14,18 @@ import {
   Calendar,
   MessageCircle,
   BarChart3,
+  Gift,
+  Users,
+  Settings,
   LogOut,
 } from "lucide-react";
 
 const navItems = [
   { href: "/manager/home", label: "Home", icon: Home },
   { href: "/manager/bookings", label: "Bookings", icon: BookOpen },
+  { href: "/manager/guests", label: "Guests", icon: Users },
   { href: "/manager/rooms", label: "Rooms", icon: BedDouble },
+  { href: "/manager/extras", label: "Extras", icon: Gift },
   { href: "/manager/calendar", label: "Calendar", icon: Calendar },
   { href: "/manager/inbox", label: "Inbox", icon: MessageCircle },
   { href: "/manager/stats", label: "Stats", icon: BarChart3 },
@@ -99,8 +104,14 @@ export default function Sidebar() {
 
       <Separator />
 
-      {/* User / Sign Out */}
-      <div className="p-3">
+      {/* Settings & Sign Out */}
+      <div className="p-3 space-y-1">
+        <NavItem
+          href="/manager/settings"
+          label="Settings"
+          icon={Settings}
+          active={pathname.startsWith("/manager/settings")}
+        />
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 px-3 text-muted-foreground h-10"
