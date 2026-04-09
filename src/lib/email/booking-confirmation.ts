@@ -4,6 +4,7 @@ interface BookingEmailData {
   guestName: string;
   guestEmail: string;
   bookingRef: string;
+  bookingId: string;
   roomName: string;
   roomEmoji: string;
   checkIn: string;
@@ -16,6 +17,8 @@ interface BookingEmailData {
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://booking-system-design-forward.vercel.app";
+
   const extrasHtml = data.extras.length > 0
     ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${e.name}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${e.price}</td></tr>`).join("")
     : "";
@@ -110,12 +113,20 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
           → Self check-in on arrival day
         </div>
       </div>
+
+      <!-- Chat Button -->
+      <div style="padding:20px 24px;border-top:1px solid #eee;text-align:center">
+        <div style="font-size:13px;color:#666;margin-bottom:12px">Have a question before your stay?</div>
+        <a href="${baseUrl}/chat/${data.bookingId}" style="display:inline-block;background:#FF385C;color:#fff;text-align:center;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px">
+          💬 Chat with your host
+        </a>
+      </div>
     </div>
 
     <!-- Footer -->
     <div style="text-align:center;margin-top:24px;font-size:12px;color:#999">
       <p>${data.propertyName} · ${data.propertyAddress}</p>
-      <p>Questions? Reply to this email and we'll get back to you.</p>
+      <p>Questions? Reply to this email or <a href="${baseUrl}/chat/${data.bookingId}" style="color:#FF385C">chat with us</a>.</p>
     </div>
   </div>
 </body>

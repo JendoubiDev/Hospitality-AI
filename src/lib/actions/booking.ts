@@ -48,6 +48,7 @@ export async function submitBooking(data: {
       guestName: data.guest.name,
       guestEmail: data.guest.email,
       bookingRef: booking.booking_ref,
+      bookingId: booking.id,
       roomName: room?.name || "Room",
       roomEmoji: room?.emoji || "🏠",
       checkIn: data.check_in,

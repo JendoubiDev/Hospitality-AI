@@ -177,6 +177,20 @@ export default function ConfirmationStep() {
           >
             <CalendarPlus size={18} /> Add to Calendar
           </Button>
+
+          <Button
+            variant="outline"
+            asChild
+            className="w-full rounded-xl py-3.5 h-auto"
+          >
+            <a
+              href={`/chat/${bookingId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={18} /> Chat with your host
+            </a>
+          </Button>
         </div>
 
         <Separator className="mb-6" />
