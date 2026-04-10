@@ -206,18 +206,54 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **Skeleton loading** — All pages show skeleton placeholders during data fetch
 - [x] **Responsive** — Mobile-first with Airbnb-style patterns, bottom tab bar with "More" sheet
 
-### Remaining
-- [ ] **Stripe payment integration** — MVP critical, booking completes without real payment
-- [ ] **Dark mode toggle** — Theme tokens defined in CSS, no UI switch yet
-- [ ] **Booking widget (guest-facing)** — Scaffolded but needs connection to real data
+### Additional features (session 3)
+- [x] **Plan-based feature gating** — Free/Pro/Business with FeatureGate component
+- [x] **Digital Guest Guide** — /guide/[bookingId] with Wi-Fi, rules, tips, host contact
+- [x] **AI Concierge** — Chatbot on guest guide, property-aware, multilingual
+- [x] **Custom Branding** — Logo upload, color picker, tagline in Settings
+- [x] **Rooms grid/list toggle** — Search, filters, column sorting
+- [x] **Home daily briefing** — Arrivals, departures, quick stats, onboarding checklist
+- [x] **Welcome tour** — 4-slide modal for first-time users
+- [x] **Inbox quick templates** — 6 pre-configured reply templates
+- [x] **Calendar extend/shorten** — Popover with payment confirmation dialog
+- [x] **Stats redesign** — KPI cards with deltas, ADR, avg stay, cancellation rate
+- [x] **ID document preview** — Thumbnail + full-size dialog in booking detail
+- [x] **Bookings List/Calendar toggle** — Integrated week calendar view
+- [x] **Signup flow** — /signup → /setup wizard
+- [x] **Demo sandbox** — Isolated data per user via /api/demo/create
+- [x] **Settings sub-links** — Nested in sidebar navigation
+- [x] **Legal pages** — Privacy Policy, Terms of Service, Cookie Policy (GDPR + nFADP)
+- [x] **Security** — RLS, auth guards, Zod validation, rate limiting, session client
+- [x] **Color system** — Distinct destructive, warmer backgrounds, better status badges
 
-### Phase 2 (post-MVP)
-- [ ] WhatsApp Business API for guest communication
-- [ ] Smart lock integration (Nuki)
+### Remaining — Blockers (before launch)
+- [ ] **Stripe payment integration** — guest payments + extend stay payment links
+- [ ] **Cookie consent banner** — GDPR required
+- [ ] **Legal review by lawyer** — CH + EU tech/privacy
+- [ ] **Domain keystay.io** — purchase + DNS config
+- [ ] **Supabase production project** — separate from dev with backups
+
+### Remaining — High Priority (post-launch)
+- [ ] Rate limiter persistence (Upstash/Vercel KV)
+- [ ] Error monitoring (Sentry)
+- [ ] Email domain verification (send from @keystay.io)
+- [ ] Alloggiati Web integration (Italy guest reporting)
+- [ ] Demo cleanup cron (auto-delete after 24h)
+- [ ] Password reset flow (/forgot-password)
+
+### Remaining — Medium Priority
+- [ ] Dark mode toggle
+- [ ] Room detail pages on landing
+- [ ] WhatsApp Business API
+- [ ] Stripe billing portal
+- [ ] Multi-property architecture
+
+### Remaining — Low Priority
 - [ ] OTA channel sync (Booking.com, Airbnb)
-- [ ] Dynamic pricing
-- [ ] P&L per stay with expense tracking
+- [ ] Dynamic pricing (AI)
+- [ ] P&L analytics with expenses
 - [ ] Native mobile app (React Native/Expo)
+- [ ] Smart lock integration
 
 ---
 
