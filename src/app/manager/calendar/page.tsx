@@ -108,24 +108,24 @@ function BookingPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent className="w-52 p-2.5" align="center">
-        <div className="space-y-2">
+      <PopoverContent className="w-60 p-4" align="center">
+        <div className="space-y-3">
           <div>
             <div className="font-medium text-foreground text-sm">{guest}</div>
-            <div className="text-xs text-muted-foreground">{checkIn} → {checkOut}</div>
-            <Badge variant="secondary" className="mt-1 text-xs">{nights} night{nights !== 1 ? "s" : ""}</Badge>
+            <div className="text-xs text-muted-foreground mt-1">{checkIn} → {checkOut}</div>
+            <Badge variant="secondary" className="mt-1.5 text-xs">{nights} night{nights !== 1 ? "s" : ""}</Badge>
           </div>
-          <div className="flex gap-1.5">
-            <Button variant="outline" size="sm" className="flex-1 h-8 text-xs" disabled={nights <= 1}
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs" disabled={nights <= 1}
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, -1)}>
               <Minus size={12} /> 1 night
             </Button>
-            <Button variant="outline" size="sm" className="flex-1 h-8 text-xs"
+            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs"
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, 1)}>
               <Plus size={12} /> 1 night
             </Button>
           </div>
-          <Button variant="ghost" size="sm" className="w-full h-8 text-xs" onClick={() => onViewDetails(bookingId)}>
+          <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={() => onViewDetails(bookingId)}>
             View details
           </Button>
         </div>
