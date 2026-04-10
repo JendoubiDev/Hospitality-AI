@@ -212,10 +212,10 @@ export default function BookingDetailPage() {
         )}
         {booking.status !== "cancelled" && booking.status !== "checked-out" && (
           <Button
-            variant="destructive"
+            variant="outline"
             disabled={acting}
             onClick={() => setCancelDialogOpen(true)}
-            className="flex-1 sm:flex-none"
+            className="flex-1 sm:flex-none text-destructive border-destructive/30 hover:bg-destructive/5"
           >
             {acting ? "..." : t("bookingDetail.cancelBooking")}
           </Button>
