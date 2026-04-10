@@ -30,14 +30,16 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isManagerRoute = request.nextUrl.pathname.startsWith("/manager");
-  const isLoginPage = request.nextUrl.pathname === "/manager/login";
+  const isLoginPage = request.nextUrl.pathname === "/login";
 
-  if (isManagerRoute && !isLoginPage && !user) {
+  // Not authenticated → redirect to login
+  if (isManagerRoute && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/manager/login";
+    url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
+  // Already authenticated on login page → redirect to dashboard
   if (isLoginPage && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/manager/home";

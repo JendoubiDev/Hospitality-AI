@@ -3,19 +3,16 @@
 import { useState } from "react";
 import { signIn } from "@/lib/actions/auth";
 import Link from "next/link";
-import { useI18n } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Sparkles, Key } from "lucide-react";
 
 const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
 
 export default function LoginPage() {
-  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
@@ -56,7 +53,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       {/* Left: Form */}
-      <div className="flex items-center justify-center p-6 lg:p-12">
+      <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
@@ -71,14 +68,14 @@ export default function LoginPage() {
 
           {/* Heading */}
           <div>
-            <h1 className="text-2xl font-bold text-foreground">{t("login.welcome")}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{t("login.subtitle")}</p>
+            <h1 className="text-2xl font-bold text-foreground">Welcome back</h1>
+            <p className="text-sm text-muted-foreground mt-1">Sign in to your dashboard</p>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">{t("login.email")}</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -90,9 +87,9 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">{t("login.password")}</Label>
-                <Link href="/manager/forgot-password" className="text-sm text-primary hover:underline">
-                  {t("login.forgotPassword")}
+                <Label htmlFor="password">Password</Label>
+                <Link href="/forgot-password" className="text-sm text-primary hover:underline">
+                  Forgot password?
                 </Link>
               </div>
               <Input
@@ -107,13 +104,13 @@ export default function LoginPage() {
             {error && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>{t("login.failed")}</AlertTitle>
+                <AlertTitle>Login failed</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <Button type="submit" disabled={loading} className="w-full">
-              {loading ? t("login.signingIn") : t("login.signIn")}
+              {loading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
 
@@ -137,9 +134,9 @@ export default function LoginPage() {
 
           {/* Sign up link */}
           <p className="text-center text-sm text-muted-foreground">
-            {t("login.noAccount")}{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/onboarding" className="text-primary hover:underline font-medium">
-              {t("login.signUp")}
+              Sign up free
             </Link>
           </p>
         </div>
