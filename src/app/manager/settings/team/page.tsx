@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Users, Plus, Edit3, UserX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { FeatureGate } from "@/components/manager/FeatureGate";
 
 type TeamMember = {
   id: string;
@@ -124,6 +125,7 @@ export default function TeamSettingsPage() {
   }
 
   return (
+    <FeatureGate feature="team_management" title="Team Management">
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -232,5 +234,6 @@ export default function TeamSettingsPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </FeatureGate>
   );
 }

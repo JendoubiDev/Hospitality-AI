@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import { PLAN_LABELS, PLAN_PRICES } from "@/lib/plans/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +13,15 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
+import { Badge } from "@/components/ui/badge";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 const locales: Locale[] = ["en", "it", "de", "fr"];
 
 export default function AccountSettingsPage() {
   const { t, locale, setLocale } = useI18n();
+  const { plan } = usePlan();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,6 +51,30 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Plan */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Plan</h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Badge variant={plan === "free" ? "secondary" : "default"} className="text-sm px-3 py-1">
+                {PLAN_LABELS[plan]}
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                €{PLAN_PRICES[plan]}/mo
+              </span>
+            </div>
+            {plan !== "business" && (
+              <Button variant="outline" size="sm" asChild>
+                <a href="/keystay#pricing">
+                  Upgrade <ArrowRight size={14} />
+                </a>
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Language */}
       <Card>
         <CardContent className="p-5 space-y-4">

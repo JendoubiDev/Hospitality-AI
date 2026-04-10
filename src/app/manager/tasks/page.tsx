@@ -28,6 +28,7 @@ import {
 import { ClipboardList, Plus, Edit3, Trash2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { FeatureGate } from "@/components/manager/FeatureGate";
 
 type Task = {
   id: string;
@@ -249,6 +250,7 @@ export default function TasksPage() {
 
   return (
     <div className="p-4 lg:p-0 space-y-6">
+      <FeatureGate feature="task_management" title="Task Management">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -361,6 +363,7 @@ export default function TasksPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </FeatureGate>
     </div>
   );
 }

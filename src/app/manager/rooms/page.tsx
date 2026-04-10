@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePlan } from "@/lib/plans/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +37,7 @@ type Room = {
 
 export default function RoomsPage() {
   const { t } = useI18n();
+  const { canAdd } = usePlan();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -53,7 +55,7 @@ export default function RoomsPage() {
     <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
+        <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
           <Plus size={16} /> {t("rooms.addRoom")}
         </Button>
       </div>

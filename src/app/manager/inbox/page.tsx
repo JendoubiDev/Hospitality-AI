@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
 import type { ReactNode } from "react";
 
 const channelIcons: Record<string, ReactNode> = {
@@ -52,6 +53,7 @@ type Filter = "all" | "unread";
 
 export default function InboxPage() {
   const { t } = useI18n();
+  const { has } = usePlan();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -332,16 +334,18 @@ export default function InboxPage() {
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
                 className="flex-1 h-10"
               />
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={generateAiReply}
-                disabled={loadingAi}
-                className="h-10 w-10 shrink-0"
-                title="AI suggest"
-              >
-                {loadingAi ? <Spinner className="h-4 w-4" /> : <Sparkles size={18} className="text-primary" />}
-              </Button>
+              {has("ai_replies") && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={generateAiReply}
+                  disabled={loadingAi}
+                  className="h-10 w-10 shrink-0"
+                  title="AI suggest"
+                >
+                  {loadingAi ? <Spinner className="h-4 w-4" /> : <Sparkles size={18} className="text-primary" />}
+                </Button>
+              )}
               <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0">
                 <Send size={18} />
               </Button>

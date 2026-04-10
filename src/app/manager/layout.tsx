@@ -3,10 +3,12 @@ import Sidebar from "@/components/manager/Sidebar";
 import { ManagerHeader } from "./manager-header";
 import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/lib/i18n/context";
+import { PlanProvider } from "@/lib/plans/context";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
     <I18nProvider>
+    <PlanProvider>
       <div className="min-h-screen bg-muted/30">
         <Sidebar />
         <div className="lg:pl-64">
@@ -16,6 +18,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
         <BottomTabBar />
         <Toaster />
       </div>
+    </PlanProvider>
     </I18nProvider>
   );
 }
