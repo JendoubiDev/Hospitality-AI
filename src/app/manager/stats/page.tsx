@@ -156,15 +156,15 @@ export default function StatsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-end gap-2 h-36">
+            <div className="flex items-end gap-2 h-40">
               {data.weekRevenue.map((val, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1 group">
                   <span className="text-xs font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
                     €{val}
                   </span>
                   <div
-                    className="w-full rounded-t-lg bg-primary/80 hover:bg-primary transition-all cursor-default"
-                    style={{ height: maxRevenue > 0 ? `${Math.max((val / maxRevenue) * 100, 2)}%` : "2%" }}
+                    className="w-full rounded-t-lg bg-primary hover:bg-primary/90 transition-all cursor-default min-h-[4px]"
+                    style={{ height: maxRevenue > 0 && val > 0 ? `${Math.max((val / maxRevenue) * 100, 8)}%` : "4px" }}
                     title={`€${val}`}
                   />
                   <span className="text-xs text-muted-foreground">{data.weekLabels[i]}</span>

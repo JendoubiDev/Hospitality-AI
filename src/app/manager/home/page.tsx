@@ -229,7 +229,8 @@ export default function HomePage() {
         </Alert>
       )}
       {pendingBookings.length > 0 && (
-        <Alert>
+        <Alert variant="warning">
+          <AlertCircle size={16} />
           <AlertDescription>
             {pendingBookings.length} booking{pendingBookings.length !== 1 ? "s" : ""} waiting for confirmation
           </AlertDescription>
