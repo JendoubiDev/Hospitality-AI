@@ -20,7 +20,8 @@ const PlanContext = createContext<PlanContextType>({
 });
 
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const [plan, setPlan] = useState<Plan>("free");
+  // TODO: switch to "free" when Stripe billing is integrated
+  const [plan, setPlan] = useState<Plan>("business");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
