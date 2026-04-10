@@ -86,12 +86,12 @@ export default function BottomTabBar() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
-      <div className="mx-auto flex max-w-lg">
+      <div className="flex">
         {primaryTabs.map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
             <Button key={tab.href} variant="ghost" asChild className={cn(
-              "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
+              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
               active ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <Link href={tab.href}>
@@ -103,7 +103,7 @@ export default function BottomTabBar() {
                     </Badge>
                   )}
                 </span>
-                <span>{t(tab.labelKey)}</span>
+                <span className="truncate">{t(tab.labelKey)}</span>
               </Link>
             </Button>
           );
@@ -113,7 +113,7 @@ export default function BottomTabBar() {
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" className={cn(
-              "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
+              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
               isMoreActive ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <MoreHorizontal size={20} />

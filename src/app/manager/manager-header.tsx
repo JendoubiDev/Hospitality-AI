@@ -28,7 +28,7 @@ export function ManagerHeader() {
           </div>
         </div>
 
-        {/* Mobile: search pill below name */}
+        {/* Mobile: search pill */}
         <div className="lg:hidden pb-3">
           <GlobalSearch />
         </div>

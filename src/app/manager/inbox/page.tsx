@@ -188,7 +188,7 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="fixed inset-0 top-[73px] lg:left-64 flex overflow-hidden">
+    <div className="fixed inset-0 top-[73px] bottom-[73px] lg:bottom-0 lg:left-64 flex overflow-hidden">
       {/* Conversation list */}
       <div className={cn(
         "w-full lg:w-80 xl:w-96 shrink-0 border-r border-border flex flex-col bg-background overflow-hidden",

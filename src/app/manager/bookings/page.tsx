@@ -211,8 +211,8 @@ export default function BookingsPage() {
       </div>
 
       {/* Mobile card list */}
-      <div className="sm:hidden divide-y divide-border">
-        {paginatedRows.map((b) => {
+      <div className="sm:hidden">
+        {paginatedRows.map((b, i) => {
           const nights = Math.round(
             (new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000
           );
@@ -222,27 +222,30 @@ export default function BookingsPage() {
           return (
             <div
               key={b.id}
-              className="flex items-center gap-3 py-3 px-1 cursor-pointer active:bg-muted/50"
+              className={cn("flex items-start gap-3 py-4 px-3 cursor-pointer active:bg-muted/50", i > 0 && "border-t border-border")}
               onClick={() => router.push(`/manager/bookings/${b.id}`)}
             >
               {/* Date */}
-              <div className={cn("text-center shrink-0 w-10", isToday && "text-primary")}>
+              <div className={cn("text-center shrink-0 w-10 pt-0.5", isToday && "text-primary")}>
                 <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
-                <div className="text-[10px] uppercase">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
+                <div className="text-xs uppercase mt-0.5">{checkInDate.toLocaleDateString("en", { month: "short" })}</div>
               </div>
 
               {/* Guest info */}
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
-                <div className="text-sm text-muted-foreground truncate">
-                  {b.rooms?.name} &middot; {nights}n &middot; <span className="capitalize">{b.channel}</span>
+                <div className="text-sm text-muted-foreground mt-0.5">
+                  {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                </div>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <StatusBadge status={b.status} />
+                  <span className="text-xs text-muted-foreground capitalize">{b.channel}</span>
                 </div>
               </div>
 
-              {/* Amount + Status */}
-              <div className="text-right shrink-0">
+              {/* Amount */}
+              <div className="text-right shrink-0 pt-0.5">
                 <div className="font-bold text-foreground">&euro;{Number(b.total)}</div>
-                <StatusBadge status={b.status} />
               </div>
             </div>
           );
