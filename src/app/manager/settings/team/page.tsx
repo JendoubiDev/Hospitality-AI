@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -35,7 +34,6 @@ export default function TeamSettingsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [saving, setSaving] = useState(false);
-  const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "collaborator" });
 
   const fetchTeam = () => {
@@ -50,14 +48,12 @@ export default function TeamSettingsPage() {
 
   const openAdd = () => {
     setEditingMember(null);
-    setTempPassword(null);
     setForm({ name: "", email: "", phone: "", role: "collaborator" });
     setDialogOpen(true);
   };
 
   const openEdit = (m: TeamMember) => {
     setEditingMember(m);
-    setTempPassword(null);
     setForm({ name: m.name, email: m.email, phone: m.phone || "", role: m.role });
     setDialogOpen(true);
   };
@@ -83,8 +79,8 @@ export default function TeamSettingsPage() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        setTempPassword(data.temporaryPassword);
-        toast.success("Member created");
+        toast.success("Member created — invite sent via email");
+        setDialogOpen(false);
       }
       fetchTeam();
     } catch (err) {
@@ -182,22 +178,10 @@ export default function TeamSettingsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingMember ? "Edit Member" : tempPassword ? "Member Created" : "Add Member"}</DialogTitle>
+            <DialogTitle>{editingMember ? "Edit Member" : "Add Member"}</DialogTitle>
           </DialogHeader>
 
-          {tempPassword ? (
-            <div className="space-y-4">
-              <Alert><AlertDescription>Member created. Share these credentials:</AlertDescription></Alert>
-              <div className="space-y-2 bg-muted rounded-lg p-4">
-                <div className="text-sm"><span className="font-medium">Email:</span> {form.email}</div>
-                <div className="text-sm"><span className="font-medium">Password:</span> <code className="bg-background px-2 py-0.5 rounded">{tempPassword}</code></div>
-              </div>
-              <p className="text-xs text-muted-foreground">The collaborator should change their password after first login.</p>
-              <DialogFooter>
-                <Button onClick={() => { setDialogOpen(false); setTempPassword(null); }}>Done</Button>
-              </DialogFooter>
-            </div>
-          ) : (
+          {(
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Name</Label>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { updatePropertySchema } from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireAuth();
@@ -20,18 +21,21 @@ export async function PUT(request: NextRequest) {
   if (auth.error) return auth.error;
   const { supabase } = auth;
   const body = await request.json();
+  const parsed = updatePropertySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+  }
 
-  // Get user's property (RLS filters)
   const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
   if (!prop) return NextResponse.json({ error: "Property not found" }, { status: 404 });
 
   const { data, error } = await supabase
     .from("properties")
     .update({
-      name: body.name,
-      address: body.address,
-      description: body.description,
-      settings: body.settings,
+      name: parsed.data.name,
+      address: parsed.data.address,
+      description: parsed.data.description,
+      settings: parsed.data.settings,
     })
     .eq("id", prop.id)
     .select()

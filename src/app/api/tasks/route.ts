@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireAuth();
@@ -36,21 +37,22 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
   const auth = await requireAuth();
   if (auth.error) return auth.error;
   const { supabase } = auth;
 
+  const body = await request.json();
+  const parsed = createTaskSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+  }
+
+  const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
   const { data, error } = await supabase
     .from("tasks")
     .insert({
-      property_id: (await supabase.from("properties").select("id").limit(1).single()).data?.id,
-      description: body.description,
-      type: body.type || null,
-      assignee: body.assignee || null,
-      due_date: body.due_date || null,
-      priority: body.priority || "medium",
-      status: body.status || "pending",
+      property_id: prop?.id,
+      ...parsed.data,
     })
     .select()
     .single();

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createTeamMemberSchema } from "@/lib/validations";
 
 export async function GET() {
   const supabase = createAdminClient();
@@ -18,13 +19,14 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { name, email, phone, role } = body;
+  const parsed = createTeamMemberSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+  }
+
+  const { name, email, phone, role } = parsed.data;
   const supabase = createAdminClient();
   const propertyId = await getPropertyId();
-
-  if (!name || !email) {
-    return NextResponse.json({ error: "Name and email required" }, { status: 400 });
-  }
 
   // Create Supabase auth user
   const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
@@ -67,10 +69,11 @@ export async function POST(request: NextRequest) {
     password: tempPassword,
     role: role || "collaborator",
     propertyName: "Casa Galati",
-    loginUrl: `${baseUrl}/manager/login`,
+    loginUrl: `${baseUrl}/login`,
   });
 
-  return NextResponse.json({ ...member, temporaryPassword: tempPassword });
+  // Don't return password in API response — only sent via email
+  return NextResponse.json({ ...member, invited: true });
 }
 
 export async function PATCH(request: NextRequest) {

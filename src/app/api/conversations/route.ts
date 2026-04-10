@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { sendMessageSchema } from "@/lib/validations";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -75,10 +76,16 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { guest_id, content, channel, booking_id } = await request.json();
   const auth = await requireAuth();
   if (auth.error) return auth.error;
   const { supabase } = auth;
+
+  const body = await request.json();
+  const parsed = sendMessageSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+  }
+  const { guest_id, content, channel, booking_id } = parsed.data;
 
   const { data, error } = await supabase
     .from("messages")

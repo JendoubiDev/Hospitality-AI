@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { bookingStatusSchema } from "@/lib/validations";
 
 export async function PATCH(request: NextRequest) {
-  const body = await request.json();
-  const { id, ...updates } = body;
   const auth = await requireAuth();
   if (auth.error) return auth.error;
   const { supabase } = auth;
 
-  // Only allow updating specific fields
+  const body = await request.json();
+  const parsed = bookingStatusSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+  }
+
+  const { id, ...updates } = parsed.data;
   const allowed: Record<string, unknown> = {};
   if (updates.status) allowed.status = updates.status;
   if (updates.check_out) allowed.check_out = updates.check_out;

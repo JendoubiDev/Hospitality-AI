@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
 import { rateLimit } from "@/lib/rate-limit";
+import { conciergeSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
-  // Rate limit: max 20 messages per IP per hour
   const ip = request.headers.get("x-forwarded-for") || "unknown";
   const { success } = rateLimit(`concierge:${ip}`, 20, 60 * 60 * 1000);
   if (!success) {
     return NextResponse.json({ reply: "I'm receiving too many requests right now. Please try again in a few minutes." });
   }
 
-  const { message, bookingId } = await request.json();
-
-  if (!message) {
-    return NextResponse.json({ error: "Message required" }, { status: 400 });
+  const body = await request.json();
+  const parsed = conciergeSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
+
+  const { message, bookingId } = parsed.data;
 
   const supabase = await createApiClient();
 
