@@ -21,6 +21,9 @@ import {
   ChevronRight,
   CalendarCheck,
   TrendingUp,
+  CheckCircle2,
+  Circle,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -75,6 +78,7 @@ export default function HomePage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [property, setProperty] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -85,11 +89,13 @@ export default function HomePage() {
       fetch("/api/rooms?all=true").then((r) => r.json()),
       fetch("/api/tasks").then((r) => r.json()),
       fetch("/api/messages/unread").then((r) => r.json()),
-    ]).then(([b, r, t, m]) => {
+      fetch("/api/property").then((r) => r.json()),
+    ]).then(([b, r, t, m, p]) => {
       setBookings(Array.isArray(b) ? b : []);
       setRooms(Array.isArray(r) ? r : []);
       setTasks(Array.isArray(t) ? t : []);
       setUnreadMessages(m?.count || 0);
+      setProperty(p?.error ? null : p);
     }).catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -116,9 +122,22 @@ export default function HomePage() {
   };
 
   // Count alerts
-  const alertCount = overdueTasks.length + pendingBookings.length;
   const hasArrivals = todayCheckIns.length > 0;
   const hasDepartures = todayCheckOuts.length > 0;
+
+  // Onboarding checklist
+  const settings = (property?.settings || {}) as Record<string, unknown>;
+  const onboardingSteps = [
+    { key: "property", label: "Set up your property", desc: "Name, address, description", href: "/manager/settings/property", done: !!(property?.name && property?.address) },
+    { key: "rooms", label: "Add your first room", desc: "Photos, pricing, amenities", href: "/manager/rooms", done: rooms.length > 0 },
+    { key: "times", label: "Set check-in & check-out times", desc: "When guests can arrive and leave", href: "/manager/settings/property", done: !!(settings.checkInTime && settings.checkOutTime) },
+    { key: "branding", label: "Upload your logo", desc: "Custom branding for your booking page", href: "/manager/settings/property", done: !!settings.logoUrl },
+    { key: "guide", label: "Set up guest guide", desc: "Wi-Fi, house rules, local tips", href: "/manager/settings/property", done: !!(settings.wifiName && settings.houseRules) },
+  ];
+  const completedSteps = onboardingSteps.filter((s) => s.done).length;
+  const onboardingComplete = completedSteps === onboardingSteps.length;
+  const onboardingDismissed = typeof window !== "undefined" && localStorage.getItem("onboarding-dismissed") === "true";
+  const showOnboarding = !onboardingComplete && !onboardingDismissed && !loading;
 
   if (loading) {
     return (
@@ -140,6 +159,65 @@ export default function HomePage() {
         <h1 className="text-xl font-bold text-foreground">{getGreeting()} 👋</h1>
         <p className="text-sm text-muted-foreground">{formatToday()}</p>
       </div>
+
+      {/* Onboarding checklist */}
+      {showOnboarding && (
+        <Card className="border-2 border-primary/20 bg-primary/5">
+          <CardContent className="p-5">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles size={18} className="text-primary" />
+                <div>
+                  <h3 className="font-semibold text-foreground">Get started</h3>
+                  <p className="text-sm text-muted-foreground">{completedSteps} of {onboardingSteps.length} completed</p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-muted-foreground"
+                onClick={() => { localStorage.setItem("onboarding-dismissed", "true"); window.location.reload(); }}
+              >
+                Dismiss
+              </Button>
+            </div>
+
+            {/* Progress */}
+            <div className="flex gap-1.5 mb-4">
+              {onboardingSteps.map((step) => (
+                <div key={step.key} className={cn("flex-1 h-1.5 rounded-full", step.done ? "bg-primary" : "bg-border")} />
+              ))}
+            </div>
+
+            {/* Steps */}
+            <div className="space-y-1">
+              {onboardingSteps.map((step) => (
+                <button
+                  key={step.key}
+                  onClick={() => router.push(step.href)}
+                  className={cn(
+                    "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                    step.done ? "opacity-60" : "hover:bg-background"
+                  )}
+                >
+                  {step.done ? (
+                    <CheckCircle2 size={20} className="text-primary shrink-0" />
+                  ) : (
+                    <Circle size={20} className="text-muted-foreground shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className={cn("text-sm font-medium", step.done ? "line-through text-muted-foreground" : "text-foreground")}>
+                      {step.label}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{step.desc}</div>
+                  </div>
+                  {!step.done && <ChevronRight size={16} className="text-muted-foreground shrink-0" />}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Alerts */}
       {overdueTasks.length > 0 && (
