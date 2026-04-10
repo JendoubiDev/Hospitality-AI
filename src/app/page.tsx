@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import ConciergeChat from "@/components/concierge/ConciergeChat";
 import {
   MapPin,
   Star,
@@ -366,7 +365,6 @@ export default function Home() {
       </div>
 
       <BookingWidget />
-      <ConciergeChat propertyName="Casa Galati" />
     </div>
   );
 }
