@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
-
-const PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export async function GET() {
   const supabase = createAdminClient();
+  const propertyId = await getPropertyId();
   const { data, error } = await supabase
     .from("team_members")
     .select("*")
-    .eq("property_id", PROPERTY_ID)
+    .eq("property_id", propertyId)
     .order("created_at", { ascending: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const { name, email, phone, role } = body;
   const supabase = createAdminClient();
+  const propertyId = await getPropertyId();
 
   if (!name || !email) {
     return NextResponse.json({ error: "Name and email required" }, { status: 400 });
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
   const { data: member, error: memberError } = await supabase
     .from("team_members")
     .insert({
-      property_id: PROPERTY_ID,
+      property_id: propertyId,
       name,
       email,
       phone: phone || null,

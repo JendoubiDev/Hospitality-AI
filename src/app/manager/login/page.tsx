@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { signIn } from "@/lib/actions/auth";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/context";
+import { Sparkles } from "lucide-react";
 import {
   Card,
   CardHeader,
@@ -20,8 +22,10 @@ import { AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
   const { t } = useI18n();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -110,20 +114,40 @@ export default function LoginPage() {
       </Card>
 
       <Card className="mt-4 w-full max-w-sm border-primary/20 bg-primary/5">
-        <CardContent className="space-y-1 p-5">
-          <p className="text-sm font-semibold text-foreground">
-            {t("login.demo")}
-          </p>
+        <CardContent className="p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Sparkles size={16} className="text-primary" />
+            <p className="text-sm font-semibold text-foreground">Try the demo</p>
+          </div>
           <p className="text-sm text-muted-foreground">
-            Email:{" "}
-            <span className="font-mono text-foreground">
-              manager@casaserena.com
-            </span>
+            Get your own sandbox with sample data — no signup needed.
           </p>
-          <p className="text-sm text-muted-foreground">
-            Password:{" "}
-            <span className="font-mono text-foreground">CasaSerena2026!</span>
-          </p>
+          <Button
+            variant="outline"
+            className="w-full"
+            disabled={demoLoading}
+            onClick={async () => {
+              setDemoLoading(true);
+              setError(null);
+              try {
+                const res = await fetch("/api/demo/create", { method: "POST" });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                // Auto-login with demo credentials
+                const formData = new FormData();
+                formData.set("email", data.email);
+                formData.set("password", data.password);
+                const result = await signIn(formData);
+                if (result?.error) throw new Error(result.error);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Demo creation failed");
+                setDemoLoading(false);
+              }
+            }}
+          >
+            {demoLoading ? "Creating your demo..." : "Start demo →"}
+          </Button>
         </CardContent>
       </Card>
     </div>

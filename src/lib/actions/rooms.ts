@@ -2,14 +2,16 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
+  const propertyId = await getPropertyId();
 
   const { error } = await supabase.from("rooms").insert({
-    property_id: "00000000-0000-0000-0000-000000000001",
+    property_id: propertyId,
     name: formData.get("name") as string,
     type: formData.get("type") as string,
     price: Number(formData.get("price")),

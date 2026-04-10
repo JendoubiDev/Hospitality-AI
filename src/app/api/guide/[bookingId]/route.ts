@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export async function GET(
   _request: NextRequest,
@@ -23,7 +24,7 @@ export async function GET(
   const { data: property } = await supabase
     .from("properties")
     .select("name, address, description, settings, photos")
-    .eq("id", "00000000-0000-0000-0000-000000000001")
+    .eq("id", await getPropertyId())
     .single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;

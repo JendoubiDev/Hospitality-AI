@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-const PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export async function GET() {
   const supabase = createAdminClient();
+  const propertyId = await getPropertyId();
 
   const { data, error } = await supabase
     .from("properties")
     .select("*")
-    .eq("id", PROPERTY_ID)
+    .eq("id", propertyId)
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -18,6 +18,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   const supabase = createAdminClient();
+  const propertyId = await getPropertyId();
   const body = await request.json();
 
   const { data, error } = await supabase
@@ -28,7 +29,7 @@ export async function PUT(request: NextRequest) {
       description: body.description,
       settings: body.settings,
     })
-    .eq("id", PROPERTY_ID)
+    .eq("id", propertyId)
     .select()
     .single();
 
