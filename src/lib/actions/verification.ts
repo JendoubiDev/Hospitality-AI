@@ -157,7 +157,7 @@ export async function getVerificationStatus(bookingId: string) {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("guest_documents")
-    .select("id, doc_type, doc_number, nationality, verified_at, house_rules_accepted")
+    .select("id, doc_type, doc_number, nationality, verified_at, house_rules_accepted, front_photo, back_photo, created_at")
     .eq("booking_id", bookingId)
     .single();
 

@@ -17,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Shield, Send, BedDouble } from "lucide-react";
+import { ArrowLeft, Shield, Send, BedDouble, FileCheck, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -45,7 +45,16 @@ export default function BookingDetailPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [checkinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<{ verified_at: string | null; doc_type?: string; nationality?: string } | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<{
+    verified_at: string | null;
+    doc_type?: string;
+    doc_number?: string;
+    nationality?: string;
+    front_photo?: string;
+    back_photo?: string;
+    created_at?: string;
+  } | null>(null);
+  const [showDocPreview, setShowDocPreview] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
 
@@ -165,29 +174,119 @@ export default function BookingDetailPage() {
 
           {/* Verification */}
           <Separator className="my-4" />
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shield size={16} className="text-muted-foreground" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Shield size={16} className="text-muted-foreground" />
+                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
+              </div>
+              {verificationStatus?.verified_at ? (
+                <Badge variant="success" className="text-sm">
+                  Verified · {verificationStatus.nationality}
+                </Badge>
+              ) : verificationSent ? (
+                <Badge variant="secondary" className="text-sm">Link sent</Badge>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={sendingVerification}
+                  onClick={handleSendVerification}
+                >
+                  <Send size={14} />
+                  {sendingVerification ? "..." : t("bookingDetail.sendVerification")}
+                </Button>
+              )}
             </div>
-            {verificationStatus?.verified_at ? (
-              <Badge variant="success" className="text-sm">
-                Verified · {verificationStatus.nationality}
-              </Badge>
-            ) : verificationSent ? (
-              <Badge variant="secondary" className="text-sm">Link sent</Badge>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sendingVerification}
-                onClick={handleSendVerification}
-              >
-                <Send size={14} />
-                {sendingVerification ? "..." : t("bookingDetail.sendVerification")}
-              </Button>
+
+            {/* Document preview */}
+            {verificationStatus?.front_photo && (
+              <div className="mt-3 flex items-start gap-3 rounded-lg bg-muted/30 p-3">
+                <button
+                  onClick={() => setShowDocPreview(true)}
+                  className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
+                >
+                  <img src={verificationStatus.front_photo} alt="ID Document" className="w-full h-full object-cover" />
+                </button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <FileCheck size={14} className="text-primary shrink-0" />
+                    <span className="text-sm font-medium text-foreground capitalize">
+                      {verificationStatus.doc_type?.replace("_", " ") || "Document"}
+                    </span>
+                  </div>
+                  {verificationStatus.doc_number && (
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      No. {verificationStatus.doc_number}
+                    </div>
+                  )}
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {verificationStatus.nationality}
+                    {verificationStatus.verified_at && (
+                      <> · Verified {new Date(verificationStatus.verified_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs mt-1 px-0"
+                    onClick={() => setShowDocPreview(true)}
+                  >
+                    <Eye size={12} /> View document
+                  </Button>
+                </div>
+              </div>
             )}
           </div>
+
+          {/* Document preview dialog */}
+          <Dialog open={showDocPreview} onOpenChange={setShowDocPreview}>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>ID Document</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                {verificationStatus?.front_photo && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Front</p>
+                    <div className="rounded-lg overflow-hidden border border-border">
+                      <img src={verificationStatus.front_photo} alt="Document front" className="w-full" />
+                    </div>
+                  </div>
+                )}
+                {verificationStatus?.back_photo && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Back</p>
+                    <div className="rounded-lg overflow-hidden border border-border">
+                      <img src={verificationStatus.back_photo} alt="Document back" className="w-full" />
+                    </div>
+                  </div>
+                )}
+                <div className="rounded-lg bg-muted/30 p-3 space-y-1">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className="font-medium text-foreground capitalize">{verificationStatus?.doc_type?.replace("_", " ")}</span>
+                  </div>
+                  {verificationStatus?.doc_number && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Number</span>
+                      <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Nationality</span>
+                    <span className="font-medium text-foreground">{verificationStatus?.nationality}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Status</span>
+                    <Badge variant={verificationStatus?.verified_at ? "success" : "warning"}>
+                      {verificationStatus?.verified_at ? "Verified" : "Pending review"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           {/* Actions */}
           <Separator className="my-4" />
