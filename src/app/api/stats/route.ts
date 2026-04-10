@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 
 const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -30,7 +30,9 @@ function fmt(d: Date) { return d.toISOString().split("T")[0]; }
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createApiClient();
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+    const { supabase } = auth;
     const period = request.nextUrl.searchParams.get("period") || "week";
 
     const { data: bookings, error } = await supabase

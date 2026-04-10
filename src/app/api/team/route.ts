@@ -8,7 +8,7 @@ export async function GET() {
   const propertyId = await getPropertyId();
   const { data, error } = await supabase
     .from("team_members")
-    .select("*")
+    .select("id, property_id, name, email, phone, role, permissions, active, created_at")
     .eq("property_id", propertyId)
     .order("created_at", { ascending: true });
 

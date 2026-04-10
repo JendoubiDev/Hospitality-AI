@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q")?.trim();
@@ -7,7 +7,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ bookings: [], guests: [], rooms: [] });
   }
 
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
 
   // Search guests first, then find their bookings
   const [guestsRes, roomsRes] = await Promise.all([

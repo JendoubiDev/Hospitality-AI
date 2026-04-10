@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 
 export async function GET() {
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
   const { data, error } = await supabase
     .from("properties")
     .select("*")
@@ -14,7 +16,9 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
   const body = await request.json();
 
   // Get user's property (RLS filters)

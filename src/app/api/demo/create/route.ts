@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rateLimit } from "@/lib/rate-limit";
 
 const UNSPLASH_ROOMS = [
   "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600&q=80&auto=format&fit=crop",
@@ -19,7 +20,13 @@ function addDays(d: Date, n: number) {
 
 function fmt(d: Date) { return d.toISOString().split("T")[0]; }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for") || "unknown";
+  const { success } = rateLimit(`demo:${ip}`, 5, 60 * 60 * 1000);
+  if (!success) {
+    return NextResponse.json({ error: "Too many demo requests. Try again later." }, { status: 429 });
+  }
+
   const supabase = createAdminClient();
   const now = new Date();
   const demoId = Math.random().toString(36).slice(2, 8);

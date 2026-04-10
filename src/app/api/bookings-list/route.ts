@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 
 export async function GET() {
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
   const { data, error } = await supabase
     .from("bookings")
     .select("*, rooms(name, emoji, type), guests(name, email, phone)")

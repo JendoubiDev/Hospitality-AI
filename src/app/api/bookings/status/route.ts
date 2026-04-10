@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json();
   const { id, ...updates } = body;
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
 
   // Only allow updating specific fields
   const allowed: Record<string, unknown> = {};

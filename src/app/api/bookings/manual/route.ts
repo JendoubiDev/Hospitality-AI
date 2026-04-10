@@ -1,14 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createApiClient } from "@/lib/supabase/api-client";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const supabase = await createApiClient();
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { supabase } = auth;
 
   const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total, notes } = body;
 
   if (!guest_name || !guest_email || !room_id || !check_in || !check_out || !total) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
+
+  if (!EMAIL_REGEX.test(guest_email)) {
+    return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
+  }
+
+  if (Number(total) <= 0) {
+    return NextResponse.json({ error: "Total must be greater than 0" }, { status: 400 });
   }
 
   // Upsert guest by email
