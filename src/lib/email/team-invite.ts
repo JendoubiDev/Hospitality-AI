@@ -77,7 +77,7 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
     <!-- Footer -->
     <div style="border-top:1px solid #f0ebe3;padding:20px 32px;text-align:center;">
       <p style="margin:0;font-size:12px;color:#bbb;">
-        ${propertyName} — Powered by KeyStay
+        ${propertyName} — Powered by Bedly
       </p>
     </div>
   </div>

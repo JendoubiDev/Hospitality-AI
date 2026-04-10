@@ -4,7 +4,7 @@
 
 Building an innovative room booking system for small hospitality businesses (B&Bs, boutique hotels, small guesthouses with 1-10 rooms). The goal is to be a simpler, faster, more user-friendly alternative to Lodgify and similar PMS platforms.
 
-**Product name:** KeyStay
+**Product name:** Bedly
 **Demo property:** Casa Galati (Boutique Rooms, Toscana)
 **Target market:** Small property managers in Europe, initially German/Italian/French-speaking markets
 **Primary language:** English (documentation), multilingual product (EN, IT, DE, FR)
@@ -230,13 +230,13 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [ ] **Stripe payment integration** — guest payments + extend stay payment links
 - [ ] **Cookie consent banner** — GDPR required
 - [ ] **Legal review by lawyer** — CH + EU tech/privacy
-- [ ] **Domain keystay.io** — purchase + DNS config
+- [ ] **Domain bedly.io** — purchase + DNS config
 - [ ] **Supabase production project** — separate from dev with backups
 
 ### Remaining — High Priority (post-launch)
 - [ ] Rate limiter persistence (Upstash/Vercel KV)
 - [ ] Error monitoring (Sentry)
-- [ ] Email domain verification (send from @keystay.io)
+- [ ] Email domain verification (send from @bedly.io)
 - [ ] Alloggiati Web integration (Italy guest reporting)
 - [ ] Demo cleanup cron (auto-delete after 24h)
 - [ ] Password reset flow (/forgot-password)

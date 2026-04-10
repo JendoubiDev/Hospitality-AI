@@ -13,12 +13,12 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const STORAGE_KEY = "keystay-welcome-seen";
+const STORAGE_KEY = "bedly-welcome-seen";
 
 const slides = [
   {
     icon: Sparkles,
-    title: "Welcome to KeyStay!",
+    title: "Welcome to Bedly!",
     description: "Your all-in-one booking management system. Let's take a quick tour of what you can do.",
     color: "bg-primary/10 text-primary",
   },

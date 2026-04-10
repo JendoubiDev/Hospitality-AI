@@ -72,7 +72,7 @@ export default function AccountSettingsPage() {
             </div>
             {plan !== "business" && (
               <Button variant="outline" size="sm" asChild>
-                <a href="/keystay#pricing">
+                <a href="/bedly#pricing">
                   Upgrade <ArrowRight size={14} />
                 </a>
               </Button>

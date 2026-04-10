@@ -14,7 +14,7 @@ type SearchResults = {
   rooms: Array<{ id: string; name: string; type: string; price: number }>;
 };
 
-const RECENT_KEY = "keystay-recent-searches";
+const RECENT_KEY = "bedly-recent-searches";
 const MAX_RECENT = 5;
 
 function getRecentSearches(): string[] {

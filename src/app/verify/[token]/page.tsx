@@ -144,7 +144,7 @@ export default function VerifyPage() {
       {/* Header */}
       <div className="flex items-center gap-2 mb-8">
         <Key size={20} className="text-primary" />
-        <span className="font-bold text-foreground">KeyStay</span>
+        <span className="font-bold text-foreground">Bedly</span>
         <Badge variant="secondary" className="text-sm">Verification</Badge>
       </div>
 

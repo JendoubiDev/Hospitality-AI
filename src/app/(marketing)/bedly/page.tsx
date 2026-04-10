@@ -131,7 +131,7 @@ const TESTIMONIALS = [
   {
     name: "Marco B.",
     role: "Owner, Villa Toscana",
-    text: "I was paying €200/month in Booking.com commissions. With KeyStay I keep everything and my guests love the 90-second booking.",
+    text: "I was paying €200/month in Booking.com commissions. With Bedly I keep everything and my guests love the 90-second booking.",
     rating: 5,
   },
   {
@@ -155,7 +155,7 @@ const STATS = [
   { value: "4", label: "Languages supported" },
 ];
 
-export default function KeyStayLanding() {
+export default function BedlyLanding() {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav */}
@@ -163,7 +163,7 @@ export default function KeyStayLanding() {
         <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
             <Key size={24} className="text-primary" />
-            <span className="text-xl font-bold text-foreground tracking-tight">KeyStay</span>
+            <span className="text-xl font-bold text-foreground tracking-tight">Bedly</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">Features</a>
@@ -194,7 +194,7 @@ export default function KeyStayLanding() {
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Stop paying 15-20% commissions to OTAs. KeyStay gives your B&B a beautiful booking
+              Stop paying 15-20% commissions to OTAs. Bedly gives your B&B a beautiful booking
               page, smart dashboard, and digital guest keys — setup in 15 minutes.
             </p>
 
@@ -425,7 +425,7 @@ export default function KeyStayLanding() {
         <div className="text-center mb-16">
           <Badge variant="secondary" className="mb-4">Comparison</Badge>
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-            KeyStay vs Lodgify
+            Bedly vs Lodgify
           </h2>
           <p className="text-muted-foreground mt-3 text-lg">
             See why property managers are switching.
@@ -433,7 +433,7 @@ export default function KeyStayLanding() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto">
-          {/* KeyStay column */}
+          {/* Bedly column */}
           <Card className="border-2 border-primary relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
             <CardContent className="p-6">
@@ -442,7 +442,7 @@ export default function KeyStayLanding() {
                   <Key size={20} className="text-primary-foreground" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground">KeyStay</h3>
+                  <h3 className="font-bold text-foreground">Bedly</h3>
                   <p className="text-xs text-muted-foreground">Your platform</p>
                 </div>
               </div>
@@ -670,7 +670,7 @@ export default function KeyStayLanding() {
               </CardContent>
             </Card>
 
-            {/* KeyStay */}
+            {/* Bedly */}
             <Card className="border-2 border-primary relative overflow-hidden">
               <div className="absolute top-0 left-0 right-0 h-1 bg-primary" />
               <CardContent className="p-6">
@@ -679,7 +679,7 @@ export default function KeyStayLanding() {
                     <Key size={20} className="text-primary-foreground" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-foreground">KeyStay Pro</h3>
+                    <h3 className="font-bold text-foreground">Bedly Pro</h3>
                     <p className="text-xs text-muted-foreground">What you&apos;ll pay instead</p>
                   </div>
                 </div>
@@ -749,7 +749,7 @@ export default function KeyStayLanding() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Key size={20} className="text-primary" />
-              <span className="font-bold text-foreground">KeyStay</span>
+              <span className="font-bold text-foreground">Bedly</span>
             </div>
             <div className="flex items-center gap-6 text-sm text-muted-foreground">
               <a href="#features" className="hover:text-foreground">Features</a>
@@ -757,7 +757,7 @@ export default function KeyStayLanding() {
               <a href="#comparison" className="hover:text-foreground">Compare</a>
               <a href="/" className="hover:text-foreground">Demo</a>
             </div>
-            <p className="text-xs text-muted-foreground">© 2026 KeyStay. All rights reserved.</p>
+            <p className="text-xs text-muted-foreground">© 2026 Bedly. All rights reserved.</p>
           </div>
         </div>
       </footer>

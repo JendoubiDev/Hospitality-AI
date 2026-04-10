@@ -61,7 +61,7 @@ export default function LoginPage() {
               <Key size={18} />
             </div>
             <div>
-              <div className="text-lg font-bold text-foreground tracking-tight">KeyStay</div>
+              <div className="text-lg font-bold text-foreground tracking-tight">Bedly</div>
               <div className="text-xs text-muted-foreground">Booking Management</div>
             </div>
           </div>
@@ -153,7 +153,7 @@ export default function LoginPage() {
         <div className="absolute bottom-0 left-0 right-0 p-12">
           <blockquote className="space-y-3">
             <p className="text-lg text-white/90 leading-relaxed font-medium">
-              &ldquo;KeyStay replaced our spreadsheets, WhatsApp chaos, and Lodgify subscription — all in one afternoon.&rdquo;
+              &ldquo;Bedly replaced our spreadsheets, WhatsApp chaos, and Lodgify subscription — all in one afternoon.&rdquo;
             </p>
             <footer className="text-sm text-white/70">
               — Maria Rossi, Casa dei Fiori · Toscana

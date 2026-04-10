@@ -71,7 +71,7 @@ export default function SignupPage() {
               <Key size={18} />
             </div>
             <div>
-              <div className="text-lg font-bold text-foreground tracking-tight">KeyStay</div>
+              <div className="text-lg font-bold text-foreground tracking-tight">Bedly</div>
               <div className="text-xs text-muted-foreground">Booking Management</div>
             </div>
           </div>

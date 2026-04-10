@@ -200,7 +200,7 @@ export default function SetupPage() {
         <div className="mx-auto max-w-2xl flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <Key size={20} className="text-primary" />
-            <span className="font-bold text-foreground">KeyStay</span>
+            <span className="font-bold text-foreground">Bedly</span>
             <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>
           <span className="text-sm text-muted-foreground">Step {step + 1} of {STEPS.length}</span>

@@ -42,7 +42,7 @@ export function FeatureGate({ feature, children, title }: FeatureGateProps) {
           </p>
         </div>
         <Button asChild>
-          <a href="/keystay#pricing">
+          <a href="/bedly#pricing">
             Upgrade to {PLAN_LABELS[needed]} <ArrowRight size={16} />
           </a>
         </Button>

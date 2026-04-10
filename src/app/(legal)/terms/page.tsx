@@ -1,4 +1,4 @@
-export const metadata = { title: "Terms of Service — KeyStay" };
+export const metadata = { title: "Terms of Service — Bedly" };
 
 export default function TermsPage() {
   return (
@@ -7,14 +7,14 @@ export default function TermsPage() {
       <p className="text-muted-foreground">Last updated: April 10, 2026</p>
 
       <p>
-        These Terms of Service ("Terms") govern your use of the KeyStay platform
-        ("Service") operated by KeyStay, Switzerland ("we", "our", "us"). By
+        These Terms of Service ("Terms") govern your use of the Bedly platform
+        ("Service") operated by Bedly, Switzerland ("we", "our", "us"). By
         creating an account or using the Service, you agree to these Terms.
       </p>
 
       <h2>1. The Service</h2>
       <p>
-        KeyStay is a cloud-based booking management platform for small hospitality
+        Bedly is a cloud-based booking management platform for small hospitality
         businesses. The Service includes: a booking management dashboard, guest
         booking widget, AI-powered features, communication tools, and related
         services.
@@ -57,13 +57,13 @@ export default function TermsPage() {
       </p>
       <p>
         Guest payments processed through the booking widget are between the property
-        manager and the guest. KeyStay acts as a technology provider, not a payment
+        manager and the guest. Bedly acts as a technology provider, not a payment
         intermediary. Standard Stripe processing fees apply (1.4% + €0.25 per
         transaction for European cards).
       </p>
 
       <h2>5. Your Responsibilities</h2>
-      <p>As a property manager using KeyStay, you are responsible for:</p>
+      <p>As a property manager using Bedly, you are responsible for:</p>
       <ul>
         <li>The accuracy of your property information, pricing, and availability</li>
         <li>Compliance with local hospitality laws and regulations</li>
@@ -113,7 +113,7 @@ export default function TermsPage() {
         To the maximum extent permitted by applicable law:
       </p>
       <ul>
-        <li>KeyStay is provided "as is" without warranties of any kind</li>
+        <li>Bedly is provided "as is" without warranties of any kind</li>
         <li>We are not liable for lost bookings, revenue, or data resulting from Service interruptions</li>
         <li>Our total liability is limited to the amount you paid us in the 12 months preceding the claim</li>
         <li>We are not liable for indirect, incidental, or consequential damages</li>
@@ -137,7 +137,7 @@ export default function TermsPage() {
       <h2>13. Governing Law & Disputes</h2>
       <p>
         These Terms are governed by the laws of Switzerland. Any disputes shall be
-        resolved by the competent courts at the registered seat of KeyStay in
+        resolved by the competent courts at the registered seat of Bedly in
         Switzerland. For EU consumers, mandatory consumer protection laws of your
         country of residence apply.
       </p>
@@ -145,7 +145,7 @@ export default function TermsPage() {
       <h2>14. Contact</h2>
       <p>
         For questions about these Terms:<br />
-        Email: <strong>legal@keystay.io</strong>
+        Email: <strong>legal@bedly.io</strong>
       </p>
     </article>
   );

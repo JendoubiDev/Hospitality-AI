@@ -1,7 +1,7 @@
 {
-  "name": "Casa Galati — Dashboard",
-  "short_name": "Casa Galati",
-  "description": "Booking management dashboard for Casa Galati",
+  "name": "Bedly — Booking Management",
+  "short_name": "Bedly",
+  "description": "AI-powered booking system for small hospitality businesses",
   "start_url": "/manager/home",
   "display": "standalone",
   "background_color": "#ffffff",

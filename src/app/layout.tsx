@@ -15,13 +15,13 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Casa Galati — Dashboard",
-  description: "Room booking system for small hospitality businesses",
+  title: "Bedly — Booking Management",
+  description: "AI-powered booking system for small hospitality businesses",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Casa Galati",
+    title: "Bedly",
   },
 };
 

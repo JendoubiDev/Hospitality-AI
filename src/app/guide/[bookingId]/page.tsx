@@ -318,7 +318,7 @@ export default function GuestGuidePage() {
         {/* Footer */}
         <div className="text-center py-4">
           <p className="text-xs text-muted-foreground">
-            {guide.propertyName} · Powered by KeyStay
+            {guide.propertyName} · Powered by Bedly
           </p>
         </div>
       </div>

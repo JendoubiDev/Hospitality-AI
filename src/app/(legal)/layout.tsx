@@ -10,7 +10,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
               <Key size={14} />
             </div>
-            <span className="font-bold text-foreground">KeyStay</span>
+            <span className="font-bold text-foreground">Bedly</span>
           </Link>
           <nav className="flex gap-4 text-sm text-muted-foreground">
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
@@ -24,7 +24,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto max-w-3xl px-6 py-8 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} KeyStay. All rights reserved.
+          © {new Date().getFullYear()} Bedly. All rights reserved.
         </div>
       </footer>
     </div>

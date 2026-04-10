@@ -26,10 +26,10 @@ export default function BookPage() {
       <div className="text-center space-y-4">
         <div className="flex items-center justify-center gap-2 mb-2">
           <Key size={24} className="text-primary" />
-          <span className="text-xl font-bold text-foreground">KeyStay</span>
+          <span className="text-xl font-bold text-foreground">Bedly</span>
         </div>
         <p className="text-muted-foreground text-sm">
-          Powered by KeyStay
+          Powered by Bedly
         </p>
         {!isOpen && (
           <Button onClick={open} size="lg" className="mt-4">

@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient();
   const now = new Date();
   const demoId = Math.random().toString(36).slice(2, 8);
-  const email = `demo-${demoId}@keystay.demo`;
+  const email = `demo-${demoId}@bedly.demo`;
   const password = `Demo${demoId}!`;
 
   // 1. Create auth user

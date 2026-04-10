@@ -341,7 +341,7 @@ export default function Home() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground text-center sm:text-left">
-            © 2026 Casa Galati. Powered by KeyStay. All rights reserved.
+            © 2026 Casa Galati. Powered by Bedly. All rights reserved.
           </p>
         </div>
       </footer>

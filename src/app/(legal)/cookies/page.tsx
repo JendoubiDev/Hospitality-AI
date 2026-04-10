@@ -1,4 +1,4 @@
-export const metadata = { title: "Cookie Policy — KeyStay" };
+export const metadata = { title: "Cookie Policy — Bedly" };
 
 export default function CookiePage() {
   return (
@@ -7,7 +7,7 @@ export default function CookiePage() {
       <p className="text-muted-foreground">Last updated: April 10, 2026</p>
 
       <p>
-        This Cookie Policy explains how KeyStay ("we", "our", "us") uses cookies
+        This Cookie Policy explains how Bedly ("we", "our", "us") uses cookies
         and similar technologies on our website and platform.
       </p>
 
@@ -40,9 +40,9 @@ export default function CookiePage() {
         </thead>
         <tbody>
           <tr><td>locale (localStorage)</td><td>Language preference</td><td>Persistent</td></tr>
-          <tr><td>keystay-welcome-seen (localStorage)</td><td>Welcome tour shown</td><td>Persistent</td></tr>
+          <tr><td>bedly-welcome-seen (localStorage)</td><td>Welcome tour shown</td><td>Persistent</td></tr>
           <tr><td>onboarding-dismissed (localStorage)</td><td>Onboarding checklist hidden</td><td>Persistent</td></tr>
-          <tr><td>keystay-recent-searches (localStorage)</td><td>Search history</td><td>Persistent</td></tr>
+          <tr><td>bedly-recent-searches (localStorage)</td><td>Search history</td><td>Persistent</td></tr>
           <tr><td>booking-widget-state (localStorage)</td><td>Booking progress (30 min expiry)</td><td>30 minutes</td></tr>
         </tbody>
       </table>
@@ -84,7 +84,7 @@ export default function CookiePage() {
       <h2>5. Contact</h2>
       <p>
         For questions about cookies:<br />
-        Email: <strong>privacy@keystay.io</strong>
+        Email: <strong>privacy@bedly.io</strong>
       </p>
     </article>
   );

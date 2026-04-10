@@ -14,7 +14,7 @@ export default function MockupPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur text-white">
               <Key size={24} />
             </div>
-            <span className="text-3xl font-bold text-white tracking-tight">KeyStay</span>
+            <span className="text-3xl font-bold text-white tracking-tight">Bedly</span>
           </div>
           <h1 className="text-4xl lg:text-5xl font-extrabold text-white leading-tight">
             The AI-powered booking system<br />
@@ -40,7 +40,7 @@ export default function MockupPage() {
               </div>
               <div className="flex-1 mx-8">
                 <div className="bg-white/10 rounded-full px-4 py-1 text-xs text-white/50 text-center">
-                  keystay.io/manager/home
+                  bedly.io/manager/home
                 </div>
               </div>
             </div>

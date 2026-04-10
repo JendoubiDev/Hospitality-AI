@@ -18,7 +18,7 @@ function EmbedSection({ propertyId }: { propertyId?: string }) {
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
   const widgetUrl = `${baseUrl}${propertyId ? `?property=${propertyId}` : ""}`;
   const iframeCode = `<iframe src="${widgetUrl}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`;
-  const scriptCode = `<div id="keystay-widget"></div>\n<script src="${baseUrl}/widget.js" data-property="${propertyId || "default"}"></script>`;
+  const scriptCode = `<div id="bedly-widget"></div>\n<script src="${baseUrl}/widget.js" data-property="${propertyId || "default"}"></script>`;
 
   const handleCopy = (text: string, type: string) => {
     navigator.clipboard.writeText(text);
@@ -113,7 +113,7 @@ export default function OnboardingPage() {
   const welcomeMessage = {
     id: "welcome",
     role: "assistant" as const,
-    text: "Welcome to KeyStay! 🔑 I'm here to help you set up your property in just a few minutes. You can type or tap the microphone to speak.\n\nLet's start — what's the name of your property?",
+    text: "Welcome to Bedly! 🔑 I'm here to help you set up your property in just a few minutes. You can type or tap the microphone to speak.\n\nLet's start — what's the name of your property?",
   };
 
   const allMessages = [
@@ -214,7 +214,7 @@ export default function OnboardingPage() {
         <div className="mx-auto max-w-2xl flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <Key size={20} className="text-primary" />
-            <span className="font-bold text-foreground">KeyStay</span>
+            <span className="font-bold text-foreground">Bedly</span>
             <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

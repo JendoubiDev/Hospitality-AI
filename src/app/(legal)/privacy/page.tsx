@@ -1,4 +1,4 @@
-export const metadata = { title: "Privacy Policy — KeyStay" };
+export const metadata = { title: "Privacy Policy — Bedly" };
 
 export default function PrivacyPage() {
   return (
@@ -7,7 +7,7 @@ export default function PrivacyPage() {
       <p className="text-muted-foreground">Last updated: April 10, 2026</p>
 
       <p>
-        KeyStay ("we", "our", "us") operates the KeyStay booking management platform
+        Bedly ("we", "our", "us") operates the Bedly booking management platform
         (the "Service"). This Privacy Policy explains how we collect, use, disclose,
         and safeguard your personal data when you use our Service, in compliance with
         the EU General Data Protection Regulation (GDPR), the Swiss Federal Act on
@@ -16,9 +16,9 @@ export default function PrivacyPage() {
 
       <h2>1. Data Controller</h2>
       <p>
-        KeyStay<br />
+        Bedly<br />
         Switzerland<br />
-        Email: privacy@keystay.io
+        Email: privacy@bedly.io
       </p>
 
       <h2>2. Data We Collect</h2>
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
         <li><strong>Withdraw consent</strong> at any time</li>
       </ul>
       <p>
-        To exercise your rights, email us at <strong>privacy@keystay.io</strong>.
+        To exercise your rights, email us at <strong>privacy@bedly.io</strong>.
         We will respond within 30 days.
       </p>
 
@@ -152,7 +152,7 @@ export default function PrivacyPage() {
       <h2>12. Contact</h2>
       <p>
         For privacy inquiries:<br />
-        Email: <strong>privacy@keystay.io</strong>
+        Email: <strong>privacy@bedly.io</strong>
       </p>
       <p>
         You also have the right to lodge a complaint with a supervisory authority:
