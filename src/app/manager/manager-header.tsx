@@ -8,25 +8,29 @@ import LanguageSwitcher from "@/components/manager/LanguageSwitcher";
 export function ManagerHeader() {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
-      <div className="mx-auto flex max-w-lg lg:max-w-6xl items-center justify-between px-4 lg:px-8 py-3">
-        {/* Left: Search (desktop) + property name (mobile) */}
-        <div className="flex items-center gap-3">
-          <div className="lg:hidden">
-            <h1 className="text-lg font-bold text-foreground">Casa Galati</h1>
-          </div>
-          <div className="hidden lg:block">
-            <GlobalSearch />
+      <div className="mx-auto max-w-lg lg:max-w-6xl px-4 lg:px-8">
+        {/* Desktop row */}
+        <div className="hidden lg:flex items-center justify-between py-3">
+          <GlobalSearch />
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <LanguageSwitcher />
+            <SignOutButton />
           </div>
         </div>
 
-        {/* Right: actions */}
-        <div className="flex items-center gap-1">
-          <div className="lg:hidden">
-            <GlobalSearch />
+        {/* Mobile: top row (name + icons) */}
+        <div className="lg:hidden flex items-center justify-between py-3">
+          <h1 className="text-lg font-bold text-foreground">Casa Galati</h1>
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <LanguageSwitcher />
           </div>
-          <NotificationBell />
-          <LanguageSwitcher />
-          <SignOutButton />
+        </div>
+
+        {/* Mobile: search pill below name */}
+        <div className="lg:hidden pb-3">
+          <GlobalSearch />
         </div>
       </div>
     </header>
