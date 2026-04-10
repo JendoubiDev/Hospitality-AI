@@ -77,16 +77,30 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="name">Room Name</Label>
-            <Input
-              id="name"
-              name="name"
-              defaultValue={room?.name}
-              placeholder="Olive Suite"
-              required
-            />
+            <div className="flex gap-2">
+              <div className="relative">
+                <select
+                  value={emoji}
+                  onChange={(e) => setEmoji(e.target.value)}
+                  className="h-12 w-14 rounded-lg border border-input bg-background text-center text-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                  {EMOJIS.map((e) => (
+                    <option key={e} value={e}>{e}</option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                id="name"
+                name="name"
+                defaultValue={room?.name}
+                placeholder="Olive Suite"
+                required
+                className="flex-1"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <Label>Type</Label>
               <Select value={roomType} onValueChange={setRoomType}>
@@ -117,7 +131,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="max_guests">Max Guests</Label>
               <Input

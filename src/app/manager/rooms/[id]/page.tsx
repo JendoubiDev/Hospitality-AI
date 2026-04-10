@@ -5,7 +5,10 @@ import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2, BedDouble, Users, Maximize, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -29,6 +32,7 @@ type RoomData = {
   photos: string[];
   description: string | null;
   emoji: string | null;
+  active: boolean;
 };
 
 export default function EditRoomPage() {
@@ -57,32 +61,133 @@ export default function EditRoomPage() {
     await deleteRoom(room.id);
   };
 
-  if (loading) return <div className="p-4 text-center text-muted-foreground py-20">Loading...</div>;
-  if (!room) return <div className="p-4 text-center text-muted-foreground py-20">Room not found</div>;
+  if (loading) {
+    return (
+      <div className="p-4 lg:p-0 space-y-4">
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="h-7 w-48" />
+        <div className="lg:grid lg:grid-cols-5 lg:gap-8">
+          <div className="lg:col-span-2 space-y-4">
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
+          <div className="lg:col-span-3 space-y-4 mt-4 lg:mt-0">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!room) {
+    return (
+      <div className="p-4 lg:p-0 space-y-4">
+        <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0">
+          <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
+        </Button>
+        <Card>
+          <CardContent className="py-12 text-center">
+            <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
+            <h3 className="font-semibold text-foreground">Room not found</h3>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-4 lg:p-0 space-y-4 max-w-xl">
-      <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0">
-        <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
-      </Button>
-
-      <h2 className="text-lg font-bold text-foreground">{t("editRoom.title")}</h2>
-
-      <RoomForm room={room} />
-
-      <Separator />
-
-      {/* Danger zone */}
-      <div className="flex items-center justify-between py-2">
+    <div className="p-4 lg:p-0 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
-          <div className="text-sm text-muted-foreground">{t("editRoom.deleteDesc")}</div>
+          <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0 mb-1">
+            <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
+          </Button>
+          <h2 className="text-lg font-bold text-foreground">{room.name}</h2>
         </div>
-        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
-          <Trash2 size={14} /> {t("common.delete")}
-        </Button>
+        <Badge variant={room.active ? "success" : "secondary"}>{room.active ? "Active" : "Inactive"}</Badge>
       </div>
 
+      {/* Two-column layout on desktop */}
+      <div className="lg:grid lg:grid-cols-5 lg:gap-8">
+        {/* Left: Preview card */}
+        <div className="lg:col-span-2 space-y-4 mb-6 lg:mb-0">
+          {/* Room preview card */}
+          <Card className="overflow-hidden sticky top-24">
+            {room.photos?.[0] ? (
+              <div className="h-48 overflow-hidden">
+                <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div className="h-48 bg-muted flex items-center justify-center">
+                <BedDouble size={40} className="text-muted-foreground/30" />
+              </div>
+            )}
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="text-sm text-muted-foreground">{room.emoji} {room.type}</div>
+                  <div className="text-xl font-bold text-foreground">{room.name}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xl font-bold text-primary">€{room.price}</div>
+                  <div className="text-xs text-muted-foreground">/night</div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 text-sm text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <Users size={14} />
+                  <span>Max {room.max_guests}</span>
+                </div>
+                {room.size_sqm && (
+                  <div className="flex items-center gap-1">
+                    <Maximize size={14} />
+                    <span>{room.size_sqm}m²</span>
+                  </div>
+                )}
+              </div>
+
+              {room.amenities?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {room.amenities.map((a) => (
+                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
+                  ))}
+                </div>
+              )}
+
+              {room.description && (
+                <p className="text-sm text-muted-foreground leading-relaxed">{room.description}</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <p className="text-xs text-muted-foreground text-center">Live preview — updates when you save</p>
+        </div>
+
+        {/* Right: Edit form */}
+        <div className="lg:col-span-3 space-y-6">
+          <RoomForm room={room} />
+
+          <Separator />
+
+          {/* Danger zone */}
+          <div className="flex items-center justify-between py-2">
+            <div>
+              <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
+              <div className="text-sm text-muted-foreground">{t("editRoom.deleteDesc")}</div>
+            </div>
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
+              <Trash2 size={14} /> {t("common.delete")}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
