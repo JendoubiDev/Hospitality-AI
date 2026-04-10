@@ -22,6 +22,12 @@ const locales: Locale[] = ["en", "it", "de", "fr"];
 export default function AccountSettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const { plan } = usePlan();
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [emailSuccess, setEmailSuccess] = useState(false);
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -72,6 +78,56 @@ export default function AccountSettingsPage() {
               </Button>
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Change Email */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Change Email</h3>
+
+          {emailError && (
+            <Alert variant="destructive"><AlertDescription>{emailError}</AlertDescription></Alert>
+          )}
+          {emailSuccess && (
+            <Alert><AlertDescription>Confirmation email sent to {newEmail}. Check your inbox to complete the change.</AlertDescription></Alert>
+          )}
+
+          {!emailSuccess && (
+            <>
+              <div className="space-y-2 max-w-xs">
+                <Label>New Email</Label>
+                <Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="new@email.com" />
+              </div>
+              <div className="space-y-2 max-w-xs">
+                <Label>Current Password</Label>
+                <Input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} />
+              </div>
+              <Button
+                disabled={emailSaving || !newEmail || !emailPassword}
+                onClick={async () => {
+                  setEmailError("");
+                  if (!newEmail.includes("@")) { setEmailError("Invalid email"); return; }
+                  setEmailSaving(true);
+                  try {
+                    const res = await fetch("/api/auth/update-email", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ newEmail, password: emailPassword }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Failed");
+                    setEmailSuccess(true);
+                  } catch (err) {
+                    setEmailError(err instanceof Error ? err.message : "Failed to update email");
+                  }
+                  setEmailSaving(false);
+                }}
+              >
+                {emailSaving ? "..." : "Update Email"}
+              </Button>
+            </>
+          )}
         </CardContent>
       </Card>
 

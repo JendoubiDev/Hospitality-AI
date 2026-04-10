@@ -1,53 +1,79 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  Command,
-  CommandInput,
-  CommandList,
-  CommandEmpty,
-  CommandGroup,
-  CommandItem,
-} from "@/components/ui/command";
-import { BookOpen, Users, BedDouble, Search, ArrowLeft, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { BookOpen, Users, BedDouble, Search, Clock, X, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type SearchResults = {
-  bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string; status: string; total: number }>;
+  bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string }>;
   guests: Array<{ id: string; name: string; email: string; visits_count: number }>;
   rooms: Array<{ id: string; name: string; type: string; price: number }>;
 };
 
+const RECENT_KEY = "keystay-recent-searches";
+const MAX_RECENT = 5;
+
+function getRecentSearches(): string[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
+}
+
+function addRecentSearch(query: string) {
+  if (typeof window === "undefined" || !query.trim()) return;
+  const recent = getRecentSearches().filter((q) => q !== query);
+  recent.unshift(query);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(recent.slice(0, MAX_RECENT)));
+}
+
+function clearRecentSearches() {
+  if (typeof window !== "undefined") localStorage.removeItem(RECENT_KEY);
+}
+
 export default function GlobalSearch() {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>({ bookings: [], guests: [], rooms: [] });
+  const [focused, setFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Cmd+K shortcut (desktop only)
+  // Load recent searches
+  useEffect(() => {
+    setRecentSearches(getRecentSearches());
+  }, [focused]);
+
+  // Cmd+K shortcut
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen((o) => !o);
+        inputRef.current?.focus();
+      }
+      if (e.key === "Escape") {
+        setFocused(false);
+        inputRef.current?.blur();
       }
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  // Reset on close
+  // Click outside to close
   useEffect(() => {
-    if (!open && !mobileOpen) {
-      setQuery("");
-      setResults({ bookings: [], guests: [], rooms: [] });
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setFocused(false);
+      }
     }
-  }, [open, mobileOpen]);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const search = useCallback(async (q: string) => {
     if (q.length < 2) {
@@ -56,8 +82,7 @@ export default function GlobalSearch() {
     }
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      setResults(data);
+      setResults(await res.json());
     } catch {
       setResults({ bookings: [], guests: [], rooms: [] });
     }
@@ -69,199 +94,232 @@ export default function GlobalSearch() {
   }, [query, search]);
 
   const hasResults = results.bookings.length > 0 || results.guests.length > 0 || results.rooms.length > 0;
+  const showDropdown = focused && (query.length >= 2 || recentSearches.length > 0);
 
-  const handleSelect = (path: string) => {
-    setOpen(false);
+  function handleSelect(path: string) {
+    if (query.trim()) addRecentSearch(query.trim());
+    setFocused(false);
     setMobileOpen(false);
+    setQuery("");
     router.push(path);
-  };
+  }
 
-  const renderResults = () => (
-    <>
-      {query.length >= 2 && !hasResults && (
-        <div className="py-8 text-center text-sm text-muted-foreground">No results found.</div>
-      )}
+  function handleRecentClick(q: string) {
+    setQuery(q);
+    search(q);
+  }
 
-      {results.bookings.length > 0 && (
-        <div className="px-2 py-2">
-          <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Bookings</p>
-          {results.bookings.map((b) => (
-            <button
-              key={b.id}
-              onClick={() => handleSelect(`/manager/bookings/${b.id}`)}
-              className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-muted/50 active:bg-muted text-left transition-colors"
-            >
-              <BookOpen size={16} className="text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">#{b.booking_ref} — {b.guest_name}</div>
-                <div className="text-xs text-muted-foreground">{b.room_name} · {b.check_in}</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {results.guests.length > 0 && (
-        <div className="px-2 py-2">
-          <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Guests</p>
-          {results.guests.map((g) => (
-            <button
-              key={g.id}
-              onClick={() => handleSelect("/manager/guests")}
-              className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-muted/50 active:bg-muted text-left transition-colors"
-            >
-              <Users size={16} className="text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">{g.name}</div>
-                <div className="text-xs text-muted-foreground">{g.email}</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {results.rooms.length > 0 && (
-        <div className="px-2 py-2">
-          <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Rooms</p>
-          {results.rooms.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => handleSelect(`/manager/rooms/${r.id}`)}
-              className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-muted/50 active:bg-muted text-left transition-colors"
-            >
-              <BedDouble size={16} className="text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">{r.name}</div>
-                <div className="text-xs text-muted-foreground">{r.type} · €{r.price}/night</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </>
-  );
-
-  return (
-    <>
-      {/* Desktop: compact button → Dialog */}
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setOpen(true)}
-        className="hidden lg:flex items-center gap-2 text-muted-foreground font-normal w-56 justify-start"
-      >
-        <Search size={14} />
-        <span>Search...</span>
-        <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+  // ── Desktop: inline input with dropdown ──
+  const desktopSearch = (
+    <div ref={containerRef} className="relative hidden lg:block">
+      <div className="relative">
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setFocused(true)}
+          placeholder="Search..."
+          className="pl-9 pr-16 w-72"
+        />
+        <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden lg:inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
           ⌘K
         </kbd>
-      </Button>
+      </div>
 
-      {/* Desktop Dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
-          <Command shouldFilter={false}>
-            <CommandInput
-              placeholder="Search bookings, guests, rooms..."
-              value={query}
-              onValueChange={setQuery}
-            />
-            <CommandList>
-              {query.length >= 2 && !hasResults && (
-                <CommandEmpty>No results found.</CommandEmpty>
-              )}
-              {results.bookings.length > 0 && (
-                <CommandGroup heading="Bookings">
-                  {results.bookings.map((b) => (
-                    <CommandItem key={b.id} onSelect={() => handleSelect(`/manager/bookings/${b.id}`)} className="cursor-pointer">
-                      <BookOpen size={14} className="mr-2 text-muted-foreground" />
-                      <div className="flex-1 min-w-0">
-                        <span className="font-medium">#{b.booking_ref}</span>
-                        <span className="text-muted-foreground ml-2">{b.guest_name} — {b.room_name}</span>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              {results.guests.length > 0 && (
-                <CommandGroup heading="Guests">
-                  {results.guests.map((g) => (
-                    <CommandItem key={g.id} onSelect={() => handleSelect("/manager/guests")} className="cursor-pointer">
-                      <Users size={14} className="mr-2 text-muted-foreground" />
-                      <span className="font-medium">{g.name}</span>
-                      <span className="text-muted-foreground ml-2">{g.email}</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              {results.rooms.length > 0 && (
-                <CommandGroup heading="Rooms">
-                  {results.rooms.map((r) => (
-                    <CommandItem key={r.id} onSelect={() => handleSelect(`/manager/rooms/${r.id}`)} className="cursor-pointer">
-                      <BedDouble size={14} className="mr-2 text-muted-foreground" />
-                      <span className="font-medium">{r.name}</span>
-                      <span className="text-muted-foreground ml-2">{r.type} · €{r.price}/night</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-            </CommandList>
-          </Command>
-        </DialogContent>
-      </Dialog>
-
-      {/* Mobile: pill bar in header → full-screen overlay */}
-      <MobileSearchPill onClick={() => setMobileOpen(true)} />
-
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 bg-background lg:hidden flex flex-col">
-          {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => setMobileOpen(false)}>
-              <ArrowLeft size={18} />
-            </Button>
-            <div className="flex-1 relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search bookings, guests, rooms..."
-                className="pl-9 pr-9"
-              />
-              {query && (
-                <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Results */}
-          <div className="flex-1 overflow-y-auto">
-            {query.length < 2 ? (
-              <div className="py-12 text-center text-muted-foreground text-sm">
-                Type at least 2 characters to search
+      {/* Dropdown */}
+      {showDropdown && (
+        <Card className="absolute top-full left-0 right-0 mt-1 z-50 shadow-lg border overflow-hidden">
+          <div className="max-h-[400px] overflow-y-auto">
+            {/* Recent searches (when no query) */}
+            {query.length < 2 && recentSearches.length > 0 && (
+              <div className="p-2">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recent</span>
+                  <button onClick={() => { clearRecentSearches(); setRecentSearches([]); }} className="text-xs text-muted-foreground hover:text-foreground">
+                    Clear
+                  </button>
+                </div>
+                {recentSearches.map((q) => (
+                  <button
+                    key={q}
+                    onClick={() => handleRecentClick(q)}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-muted/50 text-left transition-colors"
+                  >
+                    <Clock size={14} className="text-muted-foreground shrink-0" />
+                    <span className="text-sm text-foreground">{q}</span>
+                  </button>
+                ))}
               </div>
-            ) : (
-              renderResults()
+            )}
+
+            {/* No results */}
+            {query.length >= 2 && !hasResults && (
+              <div className="py-8 text-center text-sm text-muted-foreground">No results found</div>
+            )}
+
+            {/* Results */}
+            {results.bookings.length > 0 && (
+              <ResultGroup title="Bookings" icon={BookOpen}>
+                {results.bookings.map((b) => (
+                  <ResultItem key={b.id} onClick={() => handleSelect(`/manager/bookings/${b.id}`)}>
+                    <span className="font-medium">#{b.booking_ref}</span>
+                    <span className="text-muted-foreground ml-2">{b.guest_name}</span>
+                  </ResultItem>
+                ))}
+              </ResultGroup>
+            )}
+            {results.guests.length > 0 && (
+              <ResultGroup title="Guests" icon={Users}>
+                {results.guests.map((g) => (
+                  <ResultItem key={g.id} onClick={() => handleSelect("/manager/guests")}>
+                    <span className="font-medium">{g.name}</span>
+                    <span className="text-muted-foreground ml-2">{g.email}</span>
+                  </ResultItem>
+                ))}
+              </ResultGroup>
+            )}
+            {results.rooms.length > 0 && (
+              <ResultGroup title="Rooms" icon={BedDouble}>
+                {results.rooms.map((r) => (
+                  <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
+                    <span className="font-medium">{r.name}</span>
+                    <span className="text-muted-foreground ml-2">€{r.price}/night</span>
+                  </ResultItem>
+                ))}
+              </ResultGroup>
             )}
           </div>
-        </div>
+        </Card>
       )}
-    </>
+    </div>
   );
-}
 
-/** Airbnb-style pill button — shown only on mobile, inside the header */
-function MobileSearchPill({ onClick }: { onClick: () => void }) {
-  return (
+  // ── Mobile: pill → full-screen ──
+  const mobileTrigger = (
     <button
-      onClick={onClick}
+      onClick={() => setMobileOpen(true)}
       className="lg:hidden flex items-center gap-2 w-full rounded-full border border-border bg-background px-4 py-2.5 shadow-sm active:shadow-none active:bg-muted/50 transition-all"
     >
       <Search size={16} className="text-muted-foreground shrink-0" />
       <span className="text-sm text-muted-foreground">Search...</span>
+    </button>
+  );
+
+  const mobileFullScreen = mobileOpen && (
+    <div className="fixed inset-0 z-50 bg-background lg:hidden flex flex-col">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => { setMobileOpen(false); setQuery(""); }}>
+          <ArrowLeft size={18} />
+        </Button>
+        <div className="flex-1 relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="pl-9 pr-9" />
+          {query && (
+            <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {/* Recent */}
+        {query.length < 2 && recentSearches.length > 0 && (
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recent</span>
+              <button onClick={() => { clearRecentSearches(); setRecentSearches([]); }} className="text-xs text-muted-foreground">Clear</button>
+            </div>
+            {recentSearches.map((q) => (
+              <button key={q} onClick={() => handleRecentClick(q)} className="w-full flex items-center gap-3 py-2.5 text-left">
+                <Clock size={16} className="text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground">{q}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {query.length >= 2 && !hasResults && (
+          <div className="py-12 text-center text-sm text-muted-foreground">No results found</div>
+        )}
+
+        {results.bookings.length > 0 && (
+          <ResultGroup title="Bookings" icon={BookOpen}>
+            {results.bookings.map((b) => (
+              <ResultItem key={b.id} onClick={() => handleSelect(`/manager/bookings/${b.id}`)}>
+                <div>
+                  <div className="text-sm font-medium">#{b.booking_ref} — {b.guest_name}</div>
+                  <div className="text-xs text-muted-foreground">{b.room_name} · {b.check_in}</div>
+                </div>
+              </ResultItem>
+            ))}
+          </ResultGroup>
+        )}
+        {results.guests.length > 0 && (
+          <ResultGroup title="Guests" icon={Users}>
+            {results.guests.map((g) => (
+              <ResultItem key={g.id} onClick={() => handleSelect("/manager/guests")}>
+                <div>
+                  <div className="text-sm font-medium">{g.name}</div>
+                  <div className="text-xs text-muted-foreground">{g.email}</div>
+                </div>
+              </ResultItem>
+            ))}
+          </ResultGroup>
+        )}
+        {results.rooms.length > 0 && (
+          <ResultGroup title="Rooms" icon={BedDouble}>
+            {results.rooms.map((r) => (
+              <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
+                <div>
+                  <div className="text-sm font-medium">{r.name}</div>
+                  <div className="text-xs text-muted-foreground">{r.type} · €{r.price}/night</div>
+                </div>
+              </ResultItem>
+            ))}
+          </ResultGroup>
+        )}
+
+        {/* Placeholder when empty */}
+        {query.length < 2 && recentSearches.length === 0 && (
+          <div className="py-12 text-center text-sm text-muted-foreground">
+            Search for bookings, guests, or rooms
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {desktopSearch}
+      {mobileTrigger}
+      {mobileFullScreen}
+    </>
+  );
+}
+
+// ── Shared sub-components ──
+
+function ResultGroup({ title, icon: Icon, children }: { title: string; icon: React.ComponentType<{ size?: number; className?: string }>; children: React.ReactNode }) {
+  return (
+    <div className="p-2">
+      <div className="flex items-center gap-2 px-2 py-1.5">
+        <Icon size={14} className="text-muted-foreground" />
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{title}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ResultItem({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-muted/50 active:bg-muted text-left transition-colors text-sm"
+    >
+      {children}
     </button>
   );
 }
