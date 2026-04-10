@@ -4,9 +4,10 @@
 
 Building an innovative room booking system for small hospitality businesses (B&Bs, boutique hotels, small guesthouses with 1-10 rooms). The goal is to be a simpler, faster, more user-friendly alternative to Lodgify and similar PMS platforms.
 
-**Working name:** Casa Serena (placeholder)
+**Product name:** KeyStay
+**Demo property:** Casa Galati (Boutique Rooms, Toscana)
 **Target market:** Small property managers in Europe, initially German/Italian/French-speaking markets
-**Primary language:** English (documentation), multilingual product
+**Primary language:** English (documentation), multilingual product (EN, IT, DE, FR)
 
 ---
 
@@ -180,81 +181,90 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 
 ---
 
-## MVP Scope (Phase 1)
+## Implementation Status (as of 2026-04-10)
 
-**Build first (4-8 weeks):**
-- [ ] Guest booking page (single shareable link)
-- [ ] Room listing with photos, prices, availability calendar
-- [ ] Booking flow (dates → room → guest info → payment)
-- [ ] Stripe payment integration
-- [ ] Email confirmation
-- [ ] Manager dashboard (bookings list, calendar view)
-- [ ] Basic task management (cleaning checklist)
+### Manager Dashboard — COMPLETE
+- [x] **Home** — KPI cards (revenue, occupancy, check-ins/outs), today's activity, room status, tasks
+- [x] **Bookings** — List with filters/pagination, detail page, quick actions (Confirm/Check In/Check Out), manual new booking, CSV export. Mobile: card-based list
+- [x] **Guests** — CRM with search, pagination, CSV export
+- [x] **Rooms** — CRUD with photos, toggle active/inactive, detail/edit page
+- [x] **Extras** — CRUD with dialog, toggle active
+- [x] **Calendar** — Week + month views, interactive cells (click booked → detail, click empty → new booking)
+- [x] **Inbox** — Real-time chat via Supabase, AI reply suggestions
+- [x] **Stats** — Revenue, occupancy, channels, top rooms from real Supabase data
+- [x] **Tasks** — Full CRUD, overdue/today/upcoming sections, priority dots, checkbox completion
+- [x] **Settings** — Sub-pages with tab navigation:
+  - Property (name, address, check-in/out times, house rules)
+  - Team (add/edit/deactivate/delete collaborators with Supabase Auth)
+  - Account (language selector, change password)
+- [x] **Search** — Global Cmd+K command palette (desktop) + Airbnb-style pill bar with full-screen overlay (mobile)
+- [x] **Notifications** — Bell icon with popover (new bookings, messages, check-ins, tasks)
+- [x] **i18n** — All pages translated (EN, IT, DE, FR) via React context + localStorage
+- [x] **Role-based access** — Manager sees all, collaborator sees only Tasks + Settings
+- [x] **Team invite** — Email with credentials via Resend
+- [x] **PWA** — manifest.json, service worker, installable on home screen
+- [x] **Skeleton loading** — All pages show skeleton placeholders during data fetch
+- [x] **Responsive** — Mobile-first with Airbnb-style patterns, bottom tab bar with "More" sheet
 
-**Phase 2 (weeks 8-16):**
-- [ ] WhatsApp integration (confirmations, check-in codes)
-- [ ] AI message suggestions for manager
-- [ ] Guest CRM (returning guest detection)
-- [ ] Extras/add-ons system
+### Remaining
+- [ ] **Stripe payment integration** — MVP critical, booking completes without real payment
+- [ ] **Dark mode toggle** — Theme tokens defined in CSS, no UI switch yet
+- [ ] **Booking widget (guest-facing)** — Scaffolded but needs connection to real data
+
+### Phase 2 (post-MVP)
+- [ ] WhatsApp Business API for guest communication
 - [ ] Smart lock integration (Nuki)
-- [ ] Digital guest guide
-
-**Phase 3 (weeks 16-24):**
 - [ ] OTA channel sync (Booking.com, Airbnb)
 - [ ] Dynamic pricing
-- [ ] Analytics dashboard with P&L
-- [ ] AI concierge for guests
-- [ ] Review collection system
-- [ ] Loyalty/re-engagement automation
+- [ ] P&L per stay with expense tracking
+- [ ] Native mobile app (React Native/Expo)
 
 ---
 
 ## Design System
 
-### Colors
-```
-Primary Green:     #2C5F2D (actions, confirmations, selected states)
-Background:        #FDFBF7 (warm off-white)
-Surface:           #FFFFFF
-Border:            #EDE8DE
-Text Primary:      #1A1A1A
-Text Secondary:    #8B7E6A
-Text Muted:        #B0A898
-Input Background:  #F5F0E8
-Success:           #4CAF50
-Warning:           #FF9800
-Error:             #F44336
-Info:              #2196F3
-WhatsApp Green:    #25D366
-```
+Uses **agency-ds-v2** with Airbnb theme (`data-theme="airbnb"`).
+All values via CSS custom properties — no hardcoded colors/radius/spacing.
 
-### Typography
-- **Font:** DM Sans (Google Fonts)
-- **Headings:** 26-28px, weight 700-800, letter-spacing -0.5px
-- **Body:** 14-16px, weight 500
-- **Labels:** 10-12px, uppercase, letter-spacing 1-1.5px, weight 600
-- **Numbers/KPIs:** 22-36px, weight 800
+### Theme: Airbnb
+- **Primary:** Rausch pink `349 100% 44%` (WCAG AA 5.0 contrast)
+- **Font:** DM Sans
+- **Radius:** pill buttons (`--radius-button: 9999px`), rounded cards (`--radius-xl`)
+- **Spacing:** spacious variant (`--card-padding: 2rem`, `--button-h-default: 3rem`)
 
-### Border Radius
-- Cards/Modals: 20px
-- Buttons: 14-16px
-- Inputs: 14px
-- Tags/Badges: 8px
-- Status dots: 50%
+### DS Components (44 total)
+Synced from `agency-ds-v2` via `scripts/sync-ds.sh`.
+All UI must use components from `src/components/ui/*` — no custom alternatives.
 
-### Spacing
-- Page padding: 24px
-- Card padding: 16-20px
-- Gap between cards: 8-14px
-- Section spacing: 20-24px
+### Key DS Rules
+1. **Mandatory DS usage** — every UI element must use a DS component
+2. **No hardcoded values** — all colors, radius, spacing via CSS variables/tokens
+3. **Alert + Toast for states** — use Alert (destructive/success/warning/info) and Sonner toast() for feedback
+4. **Consistency** — same patterns everywhere (same component for same purpose)
 
 ---
 
-## Key Files
+## Key Files & Structure
 - `CLAUDE.md` — This file (project context)
-- `booking-flow-wireframe.jsx` — Guest booking prototype
-- `manager-dashboard-wireframe.jsx` — Manager dashboard prototype
+- `src/app/manager/` — Dashboard pages (home, bookings, guests, rooms, extras, calendar, inbox, stats, tasks, settings)
+- `src/components/ui/` — DS components (synced from agency-ds-v2)
+- `src/components/manager/` — Manager-specific components (Sidebar, BottomTabBar, NotificationBell, GlobalSearch, etc.)
+- `src/lib/i18n/` — Translations (translations.ts) + React context (context.tsx)
+- `src/lib/supabase/` — Supabase clients (server.ts, admin.ts)
+- `src/lib/hooks/` — Custom hooks (useUserRole.ts)
+- `src/lib/email/` — Email templates (booking-confirmation, team-invite, verification-link)
+- `src/styles/ds-tokens.css` — Theme tokens with Airbnb overrides
+- `scripts/sync-ds.sh` — Pull DS components from agency-ds-v2
+- `supabase/migrations/` — 4 migration files (schema, guest_documents, messages, team_members)
+- `public/manifest.json` — PWA manifest
+- `public/sw.js` — Service worker
 - FigJam board: https://www.figma.com/file/9F2rmTDshAUi6jESI4C6sn/Booking-system
+
+## Database Tables
+```
+properties, rooms, guests, bookings, extras, payments, tasks, expenses,
+messages, guest_documents, reviews, smart_lock_codes, team_members
+```
 
 ---
 
