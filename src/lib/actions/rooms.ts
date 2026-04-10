@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -61,7 +62,7 @@ export async function toggleRoomActive(id: string, active: boolean) {
 }
 
 export async function deleteRoom(id: string) {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { error } = await supabase.from("rooms").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/manager");
