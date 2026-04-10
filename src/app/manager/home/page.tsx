@@ -294,11 +294,13 @@ export default function HomePage() {
                 <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0">
                   <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                   <div className="text-sm text-muted-foreground">{b.rooms?.name || "Room"}</div>
                 </div>
-                <StatusBadge status={b.status} />
+                <div className="ml-3">
+                  <StatusBadge status={b.status} />
+                </div>
               </button>
             ))}
           </CardContent>
@@ -327,11 +329,13 @@ export default function HomePage() {
                 <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-sm font-bold text-primary">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0">
                   <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                   <div className="text-sm text-muted-foreground">{b.rooms?.name || "Room"}</div>
                 </div>
-                <Badge variant="warning">Check out</Badge>
+                <div className="ml-3">
+                  <Badge variant="warning">Check out</Badge>
+                </div>
               </button>
             ))}
           </CardContent>

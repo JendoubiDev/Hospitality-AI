@@ -239,9 +239,6 @@ export default function StatsPage() {
                 className="w-full flex items-center gap-3 py-2 px-1 rounded-lg hover:bg-muted/50 transition-colors text-left"
               >
                 <span className="text-sm font-bold text-muted-foreground w-5">{i + 1}</span>
-                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                  <BedDouble size={16} className="text-muted-foreground" />
-                </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-foreground">{room.name}</div>
                   <div className="text-xs text-muted-foreground">{room.bookings} bookings</div>
