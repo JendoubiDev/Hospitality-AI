@@ -258,8 +258,8 @@
   --button-secondary-bg: hsl(var(--foreground));
   --button-secondary-fg: hsl(var(--background));
 
-  /* Backgrounds */
-  --background:       0 0% 100%;
+  /* Backgrounds — warm off-white for depth */
+  --background:       30 20% 99%;
   --foreground:       0 0% 13%;
 
   /* Surfaces */
@@ -276,21 +276,21 @@
   --secondary:        30 20% 96%;
   --secondary-foreground: 0 0% 27%;
 
-  /* Muted */
-  --muted:            30 14% 95%;
+  /* Muted — warmer, more visible contrast vs card */
+  --muted:            30 20% 94%;
   --muted-foreground: 0 0% 44%;
 
   /* Accent — Soft pink tint */
   --accent:           349 100% 97%;
   --accent-foreground: 349 80% 40%;
 
-  /* Destructive (WCAG AA: 5.0 contrast on white) */
-  --destructive:      0 84% 47%;
+  /* Destructive — dark cold red, clearly distinct from primary pink */
+  --destructive:      0 72% 35%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Borders — Light warm gray */
-  --border:           0 0% 88%;
-  --input:            0 0% 88%;
+  /* Borders — warm gray with slight warmth */
+  --border:           30 10% 88%;
+  --input:            30 10% 88%;
   --ring:             349 100% 44%;
 
   /* Radius — Soft, rounded */
@@ -340,7 +340,7 @@
   --accent:           349 50% 15%;
   --accent-foreground: 349 100% 75%;
 
-  --destructive:      0 84% 60%;
+  --destructive:      0 72% 50%;
   --destructive-foreground: 0 0% 100%;
 
   --border:           0 0% 20%;

@@ -16,11 +16,11 @@ const badgeVariants = cva(
         outline:
           "text-foreground",
         success:
-          "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+          "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200",
         warning:
-          "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+          "border-transparent bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200",
         info:
-          "border-transparent bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+          "border-transparent bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200",
       },
     },
     defaultVariants: {
