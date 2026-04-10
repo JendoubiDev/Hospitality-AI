@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 type PropertyData = {
@@ -39,6 +39,7 @@ export default function PropertySettingsPage() {
   const [checkOutTime, setCheckOutTime] = useState("11:00");
   const [houseRules, setHouseRules] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [brandColor, setBrandColor] = useState("#e00016");
   const [tagline, setTagline] = useState("");
   const [wifiName, setWifiName] = useState("");
@@ -139,9 +140,63 @@ export default function PropertySettingsPage() {
         <CardContent className="p-5 space-y-4">
           <h3 className="font-semibold text-foreground mb-3">Custom Branding</h3>
           <div className="space-y-2">
-            <Label htmlFor="logo-url">Logo URL</Label>
-            <Input id="logo-url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://example.com/logo.png" />
-            <p className="text-xs text-muted-foreground">Square image recommended (min 200x200px)</p>
+            <Label>Logo</Label>
+            <div className="flex items-center gap-4">
+              {logoUrl ? (
+                <div className="relative">
+                  <img src={logoUrl} alt="Logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
+                  <button
+                    onClick={() => setLogoUrl("")}
+                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                  >
+                    <X size={10} />
+                  </button>
+                </div>
+              ) : (
+                <div className="h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center text-muted-foreground">
+                  <Upload size={20} />
+                </div>
+              )}
+              <div className="flex-1">
+                <label className="cursor-pointer">
+                  <Button variant="outline" size="sm" asChild disabled={uploadingLogo}>
+                    <span>{uploadingLogo ? "Uploading..." : "Upload logo"}</span>
+                  </Button>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                    className="sr-only"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 5 * 1024 * 1024) {
+                        toast.error("File too large (max 5MB)");
+                        return;
+                      }
+                      setUploadingLogo(true);
+                      try {
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        formData.append("roomId", "branding");
+                        const res = await fetch("/api/upload", { method: "POST", body: formData });
+                        const data = await res.json();
+                        if (data.url) {
+                          setLogoUrl(data.url);
+                          toast.success("Logo uploaded");
+                        } else {
+                          toast.error("Upload failed");
+                        }
+                      } catch {
+                        toast.error("Upload failed");
+                      }
+                      setUploadingLogo(false);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <p className="text-xs text-muted-foreground mt-1">PNG, JPG, SVG or WebP (max 5MB)</p>
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
