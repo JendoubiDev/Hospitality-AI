@@ -110,9 +110,9 @@ export default function HomePage() {
   }
 
   const roomStatusColors: Record<string, string> = {
-    occupied: "bg-primary",
-    cleaning: "bg-amber-500",
-    available: "bg-green-500",
+    occupied: "bg-destructive",
+    cleaning: "bg-primary",
+    available: "bg-green-600",
   };
 
   // Count alerts
@@ -196,7 +196,7 @@ export default function HomePage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <LogIn size={16} className="text-green-600" />
+                <LogIn size={16} className="text-primary" />
                 <CardTitle className="text-base">Arriving today</CardTitle>
                 <Badge variant="secondary">{todayCheckIns.length}</Badge>
               </div>
@@ -212,7 +212,7 @@ export default function HomePage() {
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
                 className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-6 px-6"
               >
-                <div className="h-10 w-10 rounded-full bg-green-500/10 flex items-center justify-center shrink-0 text-sm font-bold text-green-700">
+                <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -232,7 +232,7 @@ export default function HomePage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <LogOut size={16} className="text-amber-600" />
+                <LogOut size={16} className="text-primary" />
                 <CardTitle className="text-base">Departing today</CardTitle>
                 <Badge variant="secondary">{todayCheckOuts.length}</Badge>
               </div>
@@ -245,7 +245,7 @@ export default function HomePage() {
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
                 className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-6 px-6"
               >
-                <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0 text-sm font-bold text-amber-700">
+                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-sm font-bold text-primary">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -298,9 +298,9 @@ export default function HomePage() {
             </div>
             {/* Legend */}
             <div className="flex gap-4 mt-3 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-500" /> Available</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> Occupied</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> Cleaning</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> Available</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-destructive" /> Occupied</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> Cleaning</div>
             </div>
           </CardContent>
         </Card>

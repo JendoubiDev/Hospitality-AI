@@ -44,9 +44,9 @@ const TASK_TYPES = ["cleaning", "maintenance", "supplies", "guest-request", "cus
 const PRIORITIES = ["high", "medium", "low"];
 
 const priorityDot: Record<string, string> = {
-  high: "bg-red-500",
-  medium: "bg-amber-500",
-  low: "bg-green-500",
+  high: "bg-destructive",
+  medium: "bg-primary",
+  low: "bg-muted-foreground/40",
 };
 
 const typeBadgeLabel: Record<string, string> = {
@@ -200,10 +200,10 @@ export default function TasksPage() {
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <span className={cn("h-2.5 w-2.5 rounded-full", priorityDot[task.priority] || priorityDot.medium)} title={task.priority} />
-        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => openEditDialog(task)}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => openEditDialog(task)}>
           <Edit3 size={14} />
         </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => { setDeletingTask(task); setDeleteDialogOpen(true); }}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => { setDeletingTask(task); setDeleteDialogOpen(true); }}>
           <Trash2 size={14} />
         </Button>
       </div>
