@@ -1,0 +1,326 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Wifi,
+  Clock,
+  ScrollText,
+  MapPin,
+  Phone,
+  MessageCircle,
+  Copy,
+  Check,
+  BedDouble,
+  Utensils,
+  CalendarCheck,
+} from "lucide-react";
+
+type GuideData = {
+  propertyName: string;
+  propertyAddress: string;
+  propertyPhoto: string | null;
+  guestName: string;
+  roomName: string;
+  roomType: string;
+  roomAmenities: string[];
+  roomPhoto: string | null;
+  roomDescription: string;
+  checkIn: string;
+  checkOut: string;
+  bookingRef: string;
+  checkInTime: string;
+  checkOutTime: string;
+  houseRules: string;
+  wifiName: string;
+  wifiPassword: string;
+  localTips: string;
+  emergencyContact: string;
+  hostPhone: string;
+};
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7 shrink-0"
+      onClick={() => {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+    >
+      {copied ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+    </Button>
+  );
+}
+
+export default function GuestGuidePage() {
+  const params = useParams();
+  const [guide, setGuide] = useState<GuideData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/guide/${params.bookingId}`)
+      .then((r) => {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
+      .then(setGuide)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, [params.bookingId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="mx-auto max-w-lg px-4 py-8 space-y-6">
+          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-64" />
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !guide) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="max-w-sm w-full">
+          <CardContent className="py-12 text-center space-y-3">
+            <BedDouble size={40} className="mx-auto text-muted-foreground" />
+            <h2 className="font-semibold text-foreground text-lg">Guide not found</h2>
+            <p className="text-sm text-muted-foreground">This link may be expired or invalid.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const nights = Math.round(
+    (new Date(guide.checkOut).getTime() - new Date(guide.checkIn).getTime()) / 86400000
+  );
+
+  const whatsappUrl = guide.hostPhone
+    ? `https://wa.me/${guide.hostPhone.replace(/[^0-9+]/g, "")}`
+    : null;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <div className="relative">
+        {guide.propertyPhoto ? (
+          <div className="h-48 sm:h-64 overflow-hidden">
+            <img src={guide.propertyPhoto} alt={guide.propertyName} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+          </div>
+        ) : (
+          <div className="h-48 sm:h-64 bg-gradient-to-br from-primary/20 to-accent/20" />
+        )}
+        <div className="absolute bottom-0 left-0 right-0 px-6 pb-6">
+          <h1 className="text-2xl font-bold text-white">{guide.propertyName}</h1>
+          {guide.propertyAddress && (
+            <p className="text-sm text-white/80 flex items-center gap-1 mt-1">
+              <MapPin size={14} /> {guide.propertyAddress}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-lg px-4 py-6 space-y-5">
+        {/* Welcome */}
+        <div>
+          <h2 className="text-xl font-bold text-foreground">
+            Welcome, {guide.guestName.split(" ")[0]}!
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Here&apos;s everything you need for your stay.
+          </p>
+        </div>
+
+        {/* Booking summary */}
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <CalendarCheck size={18} className="text-primary shrink-0" />
+              <div className="flex-1">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your stay</div>
+                <div className="font-medium text-foreground mt-0.5">{guide.roomName}</div>
+                <div className="text-sm text-muted-foreground">{guide.roomType} · {nights} night{nights !== 1 ? "s" : ""}</div>
+              </div>
+              <Badge variant="secondary" className="text-xs">{guide.bookingRef}</Badge>
+            </div>
+            <Separator />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-xs text-muted-foreground">Check-in</div>
+                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkIn)}</div>
+                <div className="text-xs text-muted-foreground">After {guide.checkInTime}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Check-out</div>
+                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkOut)}</div>
+                <div className="text-xs text-muted-foreground">Before {guide.checkOutTime}</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Wi-Fi */}
+        {guide.wifiName && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Wifi size={18} className="text-primary" />
+                </div>
+                <h3 className="font-semibold text-foreground">Wi-Fi</h3>
+              </div>
+              <div className="space-y-2 bg-muted rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Network</div>
+                    <div className="text-sm font-medium text-foreground">{guide.wifiName}</div>
+                  </div>
+                  <CopyButton text={guide.wifiName} />
+                </div>
+                {guide.wifiPassword && (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-xs text-muted-foreground">Password</div>
+                      <div className="text-sm font-mono font-medium text-foreground">{guide.wifiPassword}</div>
+                    </div>
+                    <CopyButton text={guide.wifiPassword} />
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Check-in instructions */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Clock size={18} className="text-primary" />
+              </div>
+              <h3 className="font-semibold text-foreground">Check-in</h3>
+            </div>
+            <div className="space-y-2 text-sm text-foreground">
+              <p>Check-in is available from <strong>{guide.checkInTime}</strong>.</p>
+              <p>Check-out by <strong>{guide.checkOutTime}</strong>.</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* House Rules */}
+        {guide.houseRules && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <ScrollText size={18} className="text-primary" />
+                </div>
+                <h3 className="font-semibold text-foreground">House Rules</h3>
+              </div>
+              <div className="space-y-1.5">
+                {guide.houseRules.split("\n").filter(Boolean).map((rule, i) => (
+                  <div key={i} className="flex items-start gap-2 text-sm text-foreground">
+                    <span className="text-muted-foreground mt-0.5">•</span>
+                    <span>{rule.trim()}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Local Tips */}
+        {guide.localTips && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Utensils size={18} className="text-primary" />
+                </div>
+                <h3 className="font-semibold text-foreground">Local Tips</h3>
+              </div>
+              <div className="space-y-1.5">
+                {guide.localTips.split("\n").filter(Boolean).map((tip, i) => (
+                  <div key={i} className="flex items-start gap-2 text-sm text-foreground">
+                    <span className="text-muted-foreground mt-0.5">•</span>
+                    <span>{tip.trim()}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Contact */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Phone size={18} className="text-primary" />
+              </div>
+              <h3 className="font-semibold text-foreground">Contact your host</h3>
+            </div>
+            <div className="space-y-3">
+              {guide.hostPhone && (
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-foreground">{guide.hostPhone}</div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={`tel:${guide.hostPhone}`}>Call</a>
+                    </Button>
+                    {whatsappUrl && (
+                      <Button size="sm" asChild style={{ backgroundColor: "#25D366" }}>
+                        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle size={14} /> WhatsApp
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+              {guide.emergencyContact && (
+                <div className="text-sm text-muted-foreground">
+                  Emergency: {guide.emergencyContact}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Footer */}
+        <div className="text-center py-4">
+          <p className="text-xs text-muted-foreground">
+            {guide.propertyName} · Powered by KeyStay
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

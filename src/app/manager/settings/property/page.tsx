@@ -38,6 +38,11 @@ export default function PropertySettingsPage() {
   const [checkInTime, setCheckInTime] = useState("15:00");
   const [checkOutTime, setCheckOutTime] = useState("11:00");
   const [houseRules, setHouseRules] = useState("");
+  const [wifiName, setWifiName] = useState("");
+  const [wifiPassword, setWifiPassword] = useState("");
+  const [localTips, setLocalTips] = useState("");
+  const [hostPhone, setHostPhone] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
 
   useEffect(() => {
     fetch("/api/property")
@@ -51,6 +56,11 @@ export default function PropertySettingsPage() {
           setCheckInTime(data.settings?.checkInTime || "15:00");
           setCheckOutTime(data.settings?.checkOutTime || "11:00");
           setHouseRules(data.settings?.houseRules || "");
+          setWifiName(data.settings?.wifiName || "");
+          setWifiPassword(data.settings?.wifiPassword || "");
+          setLocalTips(data.settings?.localTips || "");
+          setHostPhone(data.settings?.hostPhone || "");
+          setEmergencyContact(data.settings?.emergencyContact || "");
         }
       })
       .catch(() => setError("Failed to load"))
@@ -65,7 +75,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, wifiName, wifiPassword, localTips, hostPhone, emergencyContact },
       }),
     });
     setSaving(false);
@@ -140,6 +150,37 @@ export default function PropertySettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="house-rules">Rules (one per line)</Label>
             <Textarea id="house-rules" rows={6} placeholder={"No smoking indoors\nQuiet hours: 22:00 - 08:00\n..."} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Guest Guide */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Digital Guest Guide</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="wifi-name">Wi-Fi Network</Label>
+              <Input id="wifi-name" value={wifiName} onChange={(e) => setWifiName(e.target.value)} placeholder="CasaGalati-Guest" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="wifi-password">Wi-Fi Password</Label>
+              <Input id="wifi-password" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} placeholder="welcome2024" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="host-phone">Host Phone</Label>
+              <Input id="host-phone" type="tel" value={hostPhone} onChange={(e) => setHostPhone(e.target.value)} placeholder="+39 0577 123 456" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="emergency">Emergency Contact</Label>
+              <Input id="emergency" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="112 (EU emergency)" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="local-tips">Local Tips (one per line)</Label>
+            <Textarea id="local-tips" rows={5} placeholder={"Trattoria da Mario — best pasta in town, 5 min walk\nMercato Centrale — fresh produce every morning\nBus stop 200m — line 7 to city center"} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
           </div>
         </CardContent>
       </Card>
