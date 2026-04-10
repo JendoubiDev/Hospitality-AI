@@ -21,6 +21,7 @@ import {
   Edit3,
   Bot,
   Search,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -51,6 +52,15 @@ type Conversation = {
 
 type Filter = "all" | "unread";
 
+const QUICK_TEMPLATES = [
+  { label: "Check-in", text: "Check-in is available from 3:00 PM. We'll send you the access code the day before your arrival. See you soon!" },
+  { label: "Check-out", text: "Check-out is by 11:00 AM. Just leave the keys on the table and close the door behind you. Have a safe trip!" },
+  { label: "Wi-Fi", text: "Our Wi-Fi network is CasaGalati-Guest. I'll send you the password in a separate message. Enjoy your stay!" },
+  { label: "Parking", text: "We have free private parking. It's a gated lot right next to the property — no reservation needed. Just drive in when you arrive!" },
+  { label: "Directions", text: "The easiest way to reach us is via the main road SS222. We're at Via delle Rose 15 — look for the olive grove on your left. I'll share the Google Maps link!" },
+  { label: "Thank you", text: "Thank you for your stay! We hope you had a wonderful time. It would mean a lot if you could leave us a review. Hope to see you again! 🙏" },
+];
+
 export default function InboxPage() {
   const { t } = useI18n();
   const { has } = usePlan();
@@ -63,6 +73,7 @@ export default function InboxPage() {
   const [sentMessages, setSentMessages] = useState<Record<string, Message[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [showTemplates, setShowTemplates] = useState(false);
 
   useEffect(() => {
     fetch("/api/conversations")
@@ -324,9 +335,35 @@ export default function InboxPage() {
             )}
           </div>
 
+          {/* Quick templates */}
+          {showTemplates && (
+            <div className="border-t border-border bg-muted/30 px-4 py-2 overflow-x-auto">
+              <div className="flex gap-2">
+                {QUICK_TEMPLATES.map((tmpl) => (
+                  <button
+                    key={tmpl.label}
+                    onClick={() => { setReplyText(tmpl.text); setShowTemplates(false); }}
+                    className="shrink-0 text-xs px-3 py-1.5 rounded-full border border-border bg-background text-foreground hover:bg-muted transition-colors whitespace-nowrap"
+                  >
+                    {tmpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Reply input */}
           <div className="border-t border-border bg-card px-4 py-3">
             <div className="flex gap-2 items-end">
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setShowTemplates(!showTemplates)}
+                className={cn("h-10 w-10 shrink-0", showTemplates && "text-primary")}
+                title="Quick replies"
+              >
+                <Zap size={18} />
+              </Button>
               <Input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
