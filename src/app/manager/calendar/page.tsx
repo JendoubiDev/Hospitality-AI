@@ -5,15 +5,19 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Room = { id: string; name: string; emoji: string; photos: string[] };
+type Room = { id: string; name: string; emoji: string; photos: string[]; price: number };
 type Booking = {
   id: string;
   room_id: string;
@@ -89,6 +93,20 @@ export default function CalendarPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Extend/shorten dialog state
+  const [extendDialog, setExtendDialog] = useState<{
+    bookingId: string;
+    guest: string;
+    roomName: string;
+    roomPrice: number;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    days: number; // +1 or -1
+  } | null>(null);
+  const [paymentOption, setPaymentOption] = useState<"payment-link" | "paid-in-person" | "courtesy">("paid-in-person");
+  const [extendLoading, setExtendLoading] = useState(false);
+
   useEffect(() => {
     Promise.all([
       fetch("/api/rooms").then((r) => r.json()),
@@ -114,32 +132,60 @@ export default function CalendarPage() {
     );
     if (booking) {
       const nights = Math.round((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / 86400000);
-      return { booked: true, guest: booking.guests?.name, bookingId: booking.id, checkIn: booking.check_in, checkOut: booking.check_out, nights };
+      return { booked: true, guest: booking.guests?.name, bookingId: booking.id, roomId: booking.room_id, checkIn: booking.check_in, checkOut: booking.check_out, nights };
     }
-    return { booked: false, guest: null, bookingId: null, checkIn: null, checkOut: null, nights: 0 };
+    return { booked: false, guest: null, bookingId: null, roomId: null, checkIn: null, checkOut: null, nights: 0 };
   }
 
-  async function extendBooking(bookingId: string, currentCheckOut: string, days: number) {
-    const newDate = new Date(currentCheckOut);
-    newDate.setDate(newDate.getDate() + days);
+  function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, days: number) {
+    const room = rooms.find((r) => r.id === roomId);
+    setExtendDialog({
+      bookingId,
+      guest,
+      roomName: room?.name || "Room",
+      roomPrice: room?.price || 0,
+      checkIn,
+      checkOut,
+      nights,
+      days,
+    });
+    setPaymentOption(days < 0 ? "courtesy" : "paid-in-person");
+  }
+
+  async function confirmExtend() {
+    if (!extendDialog) return;
+    setExtendLoading(true);
+
+    const newDate = new Date(extendDialog.checkOut);
+    newDate.setDate(newDate.getDate() + extendDialog.days);
     const newCheckOut = newDate.toISOString().split("T")[0];
 
     // Optimistic update
-    setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, check_out: newCheckOut } : b));
+    setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: newCheckOut } : b));
 
     try {
+      // Update booking dates
       const res = await fetch("/api/bookings/status", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: bookingId, check_out: newCheckOut }),
+        body: JSON.stringify({ id: extendDialog.bookingId, check_out: newCheckOut }),
       });
       if (!res.ok) throw new Error();
-      toast.success(days > 0 ? "Extended +1 night" : "Shortened -1 night");
+
+      // TODO: if paymentOption === "payment-link", generate Stripe Payment Link and send via email
+
+      const action = extendDialog.days > 0 ? "Extended" : "Shortened";
+      const payLabel = extendDialog.days > 0
+        ? paymentOption === "courtesy" ? " (courtesy)" : paymentOption === "payment-link" ? " — payment link sent" : " — paid in person"
+        : "";
+      toast.success(`${action} ${Math.abs(extendDialog.days)} night${payLabel}`);
     } catch {
-      // Revert
-      setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, check_out: currentCheckOut } : b));
+      setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: extendDialog.checkOut } : b));
       toast.error("Failed to update");
     }
+
+    setExtendLoading(false);
+    setExtendDialog(null);
   }
 
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
@@ -298,7 +344,7 @@ export default function CalendarPage() {
                                       size="sm"
                                       className="flex-1"
                                       disabled={cell.nights <= 1}
-                                      onClick={() => extendBooking(cell.bookingId!, cell.checkOut!, -1)}
+                                      onClick={() => openExtendDialog(cell.bookingId!, cell.guest || "Guest", cell.roomId!, cell.checkIn!, cell.checkOut!, cell.nights, -1)}
                                     >
                                       <Minus size={14} /> 1 night
                                     </Button>
@@ -306,7 +352,7 @@ export default function CalendarPage() {
                                       variant="outline"
                                       size="sm"
                                       className="flex-1"
-                                      onClick={() => extendBooking(cell.bookingId!, cell.checkOut!, 1)}
+                                      onClick={() => openExtendDialog(cell.bookingId!, cell.guest || "Guest", cell.roomId!, cell.checkIn!, cell.checkOut!, cell.nights, 1)}
                                     >
                                       <Plus size={14} /> 1 night
                                     </Button>
@@ -451,6 +497,99 @@ export default function CalendarPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Extend/Shorten Confirmation Dialog */}
+      <Dialog open={!!extendDialog} onOpenChange={(open) => { if (!open) setExtendDialog(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {extendDialog && extendDialog.days > 0 ? "Extend stay" : "Shorten stay"}
+            </DialogTitle>
+          </DialogHeader>
+
+          {extendDialog && (() => {
+            const newDate = new Date(extendDialog.checkOut);
+            newDate.setDate(newDate.getDate() + extendDialog.days);
+            const newCheckOut = newDate.toISOString().split("T")[0];
+            const newNights = extendDialog.nights + extendDialog.days;
+            const isExtending = extendDialog.days > 0;
+            const extraCost = Math.abs(extendDialog.days) * extendDialog.roomPrice;
+
+            return (
+              <div className="space-y-4">
+                {/* Summary */}
+                <div className="rounded-lg bg-muted/50 p-3 space-y-2 text-sm">
+                  <div className="font-medium text-foreground">{extendDialog.guest}</div>
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Current</span>
+                    <span>{extendDialog.checkIn} → {extendDialog.checkOut} ({extendDialog.nights}n)</span>
+                  </div>
+                  <div className="flex items-center justify-between font-medium text-foreground">
+                    <span>New</span>
+                    <span>{extendDialog.checkIn} → {newCheckOut} ({newNights}n)</span>
+                  </div>
+                </div>
+
+                {/* Cost */}
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-sm text-muted-foreground">
+                    {isExtending ? "Extra cost" : "Refund amount"}
+                  </span>
+                  <span className="text-lg font-bold text-foreground">€{extraCost}</span>
+                </div>
+
+                <Separator />
+
+                {/* Payment options */}
+                {isExtending && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payment</p>
+                    {[
+                      { value: "payment-link" as const, label: "Send payment link", desc: "Guest pays online (Stripe)", icon: CreditCard, disabled: true },
+                      { value: "paid-in-person" as const, label: "Paid in person", desc: "Cash or card at property", icon: Banknote, disabled: false },
+                      { value: "courtesy" as const, label: "Courtesy (free)", desc: "No charge for this extension", icon: Gift, disabled: false },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        disabled={opt.disabled}
+                        onClick={() => setPaymentOption(opt.value)}
+                        className={cn(
+                          "w-full flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all",
+                          paymentOption === opt.value
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/30",
+                          opt.disabled && "opacity-50 cursor-not-allowed"
+                        )}
+                      >
+                        <opt.icon size={18} className="text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium text-foreground">
+                            {opt.label}
+                            {opt.disabled && <Badge variant="secondary" className="ml-2 text-[10px]">Coming soon</Badge>}
+                          </div>
+                          <div className="text-xs text-muted-foreground">{opt.desc}</div>
+                        </div>
+                        {paymentOption === opt.value && !opt.disabled && (
+                          <div className="h-5 w-5 rounded-full bg-primary flex items-center justify-center shrink-0">
+                            <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-4.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <DialogFooter className="gap-2">
+                  <Button variant="outline" onClick={() => setExtendDialog(null)}>Cancel</Button>
+                  <Button onClick={confirmExtend} disabled={extendLoading}>
+                    {extendLoading ? "..." : isExtending ? "Confirm extension" : "Confirm"}
+                  </Button>
+                </DialogFooter>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
