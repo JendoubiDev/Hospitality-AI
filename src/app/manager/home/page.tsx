@@ -221,7 +221,7 @@ export default function HomePage() {
 
       {/* Alerts */}
       {overdueTasks.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="flex items-center gap-3 [&>svg]:static [&>svg]:shrink-0 [&>svg~*]:pl-0">
           <AlertCircle size={16} />
           <AlertDescription>
             {overdueTasks.length} overdue task{overdueTasks.length !== 1 ? "s" : ""} need attention
@@ -229,7 +229,7 @@ export default function HomePage() {
         </Alert>
       )}
       {pendingBookings.length > 0 && (
-        <Alert variant="warning">
+        <Alert variant="warning" className="flex items-center gap-3 [&>svg]:static [&>svg]:shrink-0 [&>svg~*]:pl-0">
           <AlertCircle size={16} />
           <AlertDescription>
             {pendingBookings.length} booking{pendingBookings.length !== 1 ? "s" : ""} waiting for confirmation
