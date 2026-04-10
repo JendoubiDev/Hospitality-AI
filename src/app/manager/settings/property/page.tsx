@@ -38,6 +38,9 @@ export default function PropertySettingsPage() {
   const [checkInTime, setCheckInTime] = useState("15:00");
   const [checkOutTime, setCheckOutTime] = useState("11:00");
   const [houseRules, setHouseRules] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [brandColor, setBrandColor] = useState("#e00016");
+  const [tagline, setTagline] = useState("");
   const [wifiName, setWifiName] = useState("");
   const [wifiPassword, setWifiPassword] = useState("");
   const [localTips, setLocalTips] = useState("");
@@ -56,6 +59,9 @@ export default function PropertySettingsPage() {
           setCheckInTime(data.settings?.checkInTime || "15:00");
           setCheckOutTime(data.settings?.checkOutTime || "11:00");
           setHouseRules(data.settings?.houseRules || "");
+          setLogoUrl(data.settings?.logoUrl || "");
+          setBrandColor(data.settings?.brandColor || "#e00016");
+          setTagline(data.settings?.tagline || "");
           setWifiName(data.settings?.wifiName || "");
           setWifiPassword(data.settings?.wifiPassword || "");
           setLocalTips(data.settings?.localTips || "");
@@ -75,7 +81,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, wifiName, wifiPassword, localTips, hostPhone, emergencyContact },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact },
       }),
     });
     setSaving(false);
@@ -124,6 +130,54 @@ export default function PropertySettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="prop-description">Description</Label>
             <Textarea id="prop-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Branding */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Custom Branding</h3>
+          <div className="space-y-2">
+            <Label htmlFor="logo-url">Logo URL</Label>
+            <Input id="logo-url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://example.com/logo.png" />
+            <p className="text-xs text-muted-foreground">Square image recommended (min 200x200px)</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="brand-color">Brand Color</Label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="color"
+                  id="brand-color"
+                  value={brandColor}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  className="h-10 w-10 rounded-lg border border-input cursor-pointer"
+                />
+                <Input value={brandColor} onChange={(e) => setBrandColor(e.target.value)} className="flex-1 font-mono" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tagline">Tagline</Label>
+              <Input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Boutique Rooms · Toscana" />
+            </div>
+          </div>
+          {/* Preview */}
+          <div className="mt-4 rounded-xl border border-border p-4 bg-muted/30">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Preview</p>
+            <div className="flex items-center gap-3">
+              {logoUrl ? (
+                <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
+              ) : (
+                <div className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: brandColor }}>
+                  {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "CG"}
+                </div>
+              )}
+              <div>
+                <div className="font-bold text-foreground">{name || "Property Name"}</div>
+                <div className="text-xs text-muted-foreground">{tagline || "Your tagline here"}</div>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>

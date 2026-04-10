@@ -20,6 +20,7 @@ import {
   Utensils,
   CalendarCheck,
 } from "lucide-react";
+import ConciergeChat from "@/components/concierge/ConciergeChat";
 
 type GuideData = {
   propertyName: string;
@@ -321,6 +322,8 @@ export default function GuestGuidePage() {
           </p>
         </div>
       </div>
+
+      <ConciergeChat bookingId={params.bookingId as string} propertyName={guide.propertyName} />
     </div>
   );
 }
