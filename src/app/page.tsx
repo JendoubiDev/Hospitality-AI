@@ -1,11 +1,13 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   MapPin,
   Star,
@@ -26,41 +28,18 @@ import {
 const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
 const MAP_IMAGE = "https://images.unsplash.com/photo-1523531294919-4bcd7c65e216?w=800&q=80&auto=format&fit=crop";
 
-const ROOMS = [
-  {
-    name: "Olive Suite",
-    emoji: "🫒",
-    type: "Double",
-    price: 89,
-    size: "28m²",
-    guests: 2,
-    amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"],
-    desc: "Sun-drenched suite with olive grove views and private balcony.",
-    image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600&q=80&auto=format&fit=crop",
-  },
-  {
-    name: "Lavender Room",
-    emoji: "💜",
-    type: "Twin",
-    price: 72,
-    size: "22m²",
-    guests: 2,
-    amenities: ["Wi-Fi", "A/C", "Garden View"],
-    desc: "Cozy twin room overlooking the lavender garden.",
-    image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600&q=80&auto=format&fit=crop",
-  },
-  {
-    name: "Rosemary Loft",
-    emoji: "🌿",
-    type: "Family",
-    price: 115,
-    size: "38m²",
-    guests: 4,
-    amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"],
-    desc: "Spacious loft with kitchenette, perfect for families.",
-    image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600&q=80&auto=format&fit=crop",
-  },
-];
+type RoomData = {
+  id: string;
+  name: string;
+  emoji: string | null;
+  type: string;
+  price: number;
+  max_guests: number;
+  size_sqm: number | null;
+  amenities: string[];
+  photos: string[];
+  description: string | null;
+};
 
 const REVIEWS = [
   { name: "Maria R.", country: "Italy", rating: 5, text: "Absolutely magical stay! The olive grove views from our balcony were breathtaking. Can't wait to come back.", date: "2 weeks ago" },
@@ -79,6 +58,18 @@ const FEATURES = [
 
 export default function Home() {
   const open = useBookingStore((s) => s.open);
+  const [rooms, setRooms] = useState<RoomData[]>([]);
+  const [loadingRooms, setLoadingRooms] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/rooms")
+      .then((r) => r.json())
+      .then((data) => setRooms(Array.isArray(data) ? data : []))
+      .catch(() => {})
+      .finally(() => setLoadingRooms(false));
+  }, []);
+
+  const lowestPrice = rooms.length > 0 ? Math.min(...rooms.map((r) => r.price)) : 72;
 
   return (
     <div className="min-h-screen bg-background">
@@ -180,49 +171,69 @@ export default function Home() {
       <section id="rooms" className="mx-auto max-w-5xl px-6 py-12 lg:py-16 scroll-mt-8">
         <div className="text-center mb-10">
           <h3 className="text-2xl lg:text-3xl font-bold text-foreground tracking-tight">Our Rooms</h3>
-          <p className="text-muted-foreground mt-2">From €72/night · All rooms include breakfast option</p>
+          <p className="text-muted-foreground mt-2">From €{lowestPrice}/night · All rooms include breakfast option</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {ROOMS.map((room) => (
-            <Card key={room.name} className="overflow-hidden hover:shadow-lg transition-shadow">
-              {/* Room image */}
-              <div className="h-40 overflow-hidden">
-                <img
-                  src={room.image}
-                  alt={room.name}
-                  className="w-full h-full object-cover transition-transform hover:scale-105"
-                />
-              </div>
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-bold text-foreground">{room.name}</h4>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="secondary">{room.type}</Badge>
-                      <span className="text-xs text-muted-foreground">{room.size} · Max {room.guests}</span>
+          {loadingRooms ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i} className="overflow-hidden">
+                <Skeleton className="h-40 w-full" />
+                <CardContent className="p-5 space-y-3">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-10 w-full" />
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            rooms.map((room) => (
+              <Card key={room.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                <div className="h-40 overflow-hidden">
+                  {room.photos?.[0] ? (
+                    <img
+                      src={room.photos[0]}
+                      alt={room.name}
+                      className="w-full h-full object-cover transition-transform hover:scale-105"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-muted flex items-center justify-center text-4xl">
+                      {room.emoji || "🏠"}
+                    </div>
+                  )}
+                </div>
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="font-bold text-foreground">{room.name}</h4>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant="secondary">{room.type}</Badge>
+                        <span className="text-xs text-muted-foreground">{room.size_sqm}m² · Max {room.max_guests}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xl font-bold text-foreground">€{room.price}</span>
+                      <span className="text-xs text-muted-foreground block">/night</span>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xl font-bold text-foreground">€{room.price}</span>
-                    <span className="text-xs text-muted-foreground block">/night</span>
+
+                  {room.description && (
+                    <p className="text-sm text-muted-foreground">{room.description}</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {room.amenities.map((a) => (
+                      <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
+                    ))}
                   </div>
-                </div>
 
-                <p className="text-sm text-muted-foreground">{room.desc}</p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {room.amenities.map((a) => (
-                    <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
-                  ))}
-                </div>
-
-                <Button onClick={open} className="w-full mt-2">
-                  Book this room
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  <Button onClick={open} className="w-full mt-2">
+                    Book this room
+                  </Button>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       </section>
 
@@ -349,7 +360,7 @@ export default function Home() {
       <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-background/95 backdrop-blur border-t border-border lg:hidden">
         <Button onClick={open} className="w-full" size="lg">
           <CalendarCheck size={18} />
-          Check Availability — from €72/night
+          Check Availability — from €{lowestPrice}/night
         </Button>
       </div>
 
