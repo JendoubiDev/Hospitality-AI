@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useBookingStore, saveReturningGuest } from "../store";
-import { EXTRAS, type Extra } from "../data";
+import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ function formatDate(d: Date | null): string {
   });
 }
 
-function calcExtraPrice(extra: Extra, nights: number): number {
+function calcExtraPrice(extra: WidgetExtra, nights: number): number {
   switch (extra.unit) {
     case "person/night":
       return extra.price * nights;
@@ -48,6 +48,7 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
+  const { extras: EXTRAS } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,7 +93,12 @@ export default function ReviewStep() {
 
     try {
       saveReturningGuest(guestInfo);
-      await confirmBooking();
+      const extrasForBooking = selectedExtrasData.map((e) => ({
+        id: e.id,
+        name: e.name,
+        price: calcExtraPrice(e, nights),
+      }));
+      await confirmBooking(extrasForBooking);
     } catch {
       setError("Payment failed. Please try again or use a different method.");
     } finally {
@@ -191,7 +197,7 @@ export default function ReviewStep() {
                     className="flex items-center justify-between text-sm"
                   >
                     <span className="text-foreground">
-                      {e.icon} {e.name}
+                      {e.icon || "✨"} {e.name}
                     </span>
                     <span className="text-muted-foreground">
                       &euro;{calcExtraPrice(e, nights)}

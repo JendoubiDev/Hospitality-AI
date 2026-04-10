@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useBookingStore } from "./store";
+import { WidgetDataProvider } from "./WidgetDataProvider";
 import ProgressBar from "./components/ProgressBar";
 import OfflineBanner from "./components/OfflineBanner";
 import DateStep from "./steps/DateStep";
@@ -46,6 +47,7 @@ export default function BookingWidget() {
   const canGoBack = step !== "dates" && step !== "confirmation";
 
   return (
+    <WidgetDataProvider>
     <Sheet open={isOpen} onOpenChange={(open) => { if (!open) close(); }}>
       <SheetContent
         side="bottom"
@@ -92,5 +94,6 @@ export default function BookingWidget() {
         <StepContent />
       </SheetContent>
     </Sheet>
+    </WidgetDataProvider>
   );
 }

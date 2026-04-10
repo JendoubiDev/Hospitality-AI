@@ -1,13 +1,13 @@
 "use client";
 
 import { useBookingStore } from "../store";
-import { EXTRAS, type Extra } from "../data";
+import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-function calcExtraPrice(extra: Extra, nights: number): number {
+function calcExtraPrice(extra: WidgetExtra, nights: number): number {
   switch (extra.unit) {
     case "person/night":
       return extra.price * nights;
@@ -19,7 +19,7 @@ function calcExtraPrice(extra: Extra, nights: number): number {
   }
 }
 
-function unitLabel(unit: Extra["unit"]): string {
+function unitLabel(unit: WidgetExtra["unit"]): string {
   switch (unit) {
     case "person/night":
       return "/person/night";
@@ -34,6 +34,7 @@ function unitLabel(unit: Extra["unit"]): string {
 
 export default function ExtrasStep() {
   const { selectedExtras, toggleExtra, nights, next } = useBookingStore();
+  const { extras: EXTRAS } = useWidgetData();
 
   const extrasTotal = EXTRAS.filter((e) => selectedExtras.includes(e.id)).reduce(
     (sum, e) => sum + calcExtraPrice(e, nights),
@@ -67,7 +68,7 @@ export default function ExtrasStep() {
                 onClick={() => toggleExtra(extra.id)}
               >
                 <CardContent className="p-4 flex items-center gap-4">
-                  <span className="text-2xl shrink-0">{extra.icon}</span>
+                  <span className="text-2xl shrink-0">{extra.icon || "✨"}</span>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-foreground text-base">
                       {extra.name}

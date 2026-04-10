@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useBookingStore } from "../store";
-import { EXTRAS, type Extra } from "../data";
+import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ function formatDate(d: Date | null): string {
   });
 }
 
-function calcExtraPrice(extra: Extra, nights: number): number {
+function calcExtraPrice(extra: WidgetExtra, nights: number): number {
   switch (extra.unit) {
     case "person/night":
       return extra.price * nights;
@@ -34,6 +34,7 @@ function calcExtraPrice(extra: Extra, nights: number): number {
 export default function ConfirmationStep() {
   const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, guestInfo, reset, close } =
     useBookingStore();
+  const { extras: EXTRAS } = useWidgetData();
   const [copied, setCopied] = useState(false);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;

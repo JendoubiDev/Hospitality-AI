@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useBookingStore } from "../store";
 import Calendar from "../components/Calendar";
-import { ROOMS } from "../data";
+import { useWidgetData } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ export default function DateStep() {
     [checkIn, checkOut, setCheckIn, setCheckOut]
   );
 
-  const lowestPrice = Math.min(...ROOMS.map((r) => r.pricePerNight));
+  const { lowestPrice } = useWidgetData();
   const canContinue = checkIn && checkOut && nights > 0;
 
   return (

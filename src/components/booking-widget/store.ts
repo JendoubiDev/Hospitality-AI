@@ -79,7 +79,7 @@ export interface BookingState {
   bookingId: string | null;
 
   /* actions */
-  confirmBooking: () => void;
+  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>) => void;
   reset: () => void;
 
   /* persistence */
@@ -207,7 +207,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   bookingId: null,
 
-  confirmBooking: async () => {
+  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>) => {
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
@@ -215,12 +215,14 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const checkOut = s.checkOut.toISOString().split("T")[0];
     const groupRef = s.selectedRooms.length > 1 ? generateBookingId() : undefined;
 
+    const extras = extrasData || s.selectedExtras.map((id) => ({ id, name: id, price: 0 }));
+
     const payloads = s.selectedRooms.map((room) => ({
       room_id: room.id,
       check_in: checkIn,
       check_out: checkOut,
       guest: s.guestInfo,
-      extras: s.selectedExtras.map((id) => ({ id, name: id, price: 0 })),
+      extras,
       total: room.pricePerNight * s.nights,
       payMethod: s.paymentMethod,
       group_ref: groupRef,
