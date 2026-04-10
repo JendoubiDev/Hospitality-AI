@@ -1,12 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { usePlan } from "@/lib/plans/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -15,10 +30,11 @@ import {
 } from "@/components/ui/dialog";
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
-import { BedDouble, Plus } from "lucide-react";
+import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 
 type Room = {
@@ -35,31 +51,152 @@ type Room = {
   description: string | null;
 };
 
+type SortKey = "name" | "price" | "type";
+type SortDir = "asc" | "desc";
+
 export default function RoomsPage() {
   const { t } = useI18n();
   const { canAdd } = usePlan();
+  const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  // View & filters
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+
   const fetchRooms = () => {
     fetch("/api/rooms?all=true")
       .then((r) => r.json())
-      .then((data) => { if (Array.isArray(data)) setRooms(data); })
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setRooms(data);
+          // Auto-switch to list for 7+ rooms
+          if (data.length >= 7) setView("list");
+        }
+      })
       .finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchRooms(); }, []);
 
+  // Get unique room types for filter
+  const roomTypes = useMemo(() => {
+    const types = new Set(rooms.map((r) => r.type));
+    return Array.from(types).sort();
+  }, [rooms]);
+
+  // Filtered + sorted rooms
+  const filtered = useMemo(() => {
+    let result = rooms;
+
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter((r) => r.name.toLowerCase().includes(q));
+    }
+    if (typeFilter !== "all") {
+      result = result.filter((r) => r.type === typeFilter);
+    }
+    if (statusFilter !== "all") {
+      result = result.filter((r) => statusFilter === "active" ? r.active : !r.active);
+    }
+
+    result.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === "name") cmp = a.name.localeCompare(b.name);
+      else if (sortKey === "price") cmp = a.price - b.price;
+      else if (sortKey === "type") cmp = a.type.localeCompare(b.type);
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+
+    return result;
+  }, [rooms, search, typeFilter, statusFilter, sortKey, sortDir]);
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir((d) => d === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
   return (
     <div className="p-4 lg:p-0 space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
-        <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
-          <Plus size={16} /> {t("rooms.addRoom")}
-        </Button>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
+          <Badge variant="secondary">{rooms.length}</Badge>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* View toggle */}
+          <div className="flex border border-border rounded-lg overflow-hidden">
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")}
+              onClick={() => setView("grid")}
+            >
+              <LayoutGrid size={14} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")}
+              onClick={() => setView("list")}
+            >
+              <List size={14} />
+            </Button>
+          </div>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
+            <Plus size={16} /> {t("rooms.addRoom")}
+          </Button>
+        </div>
       </div>
 
+      {/* Filters */}
+      {rooms.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative max-w-xs flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search rooms..."
+              className="pl-9"
+            />
+          </div>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {roomTypes.map((type) => (
+                <SelectItem key={type} value={type}>{type}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
+      {/* Content */}
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -79,11 +216,15 @@ export default function RoomsPage() {
             </Button>
           </CardContent>
         </Card>
-      ) : (
-        <div className="space-y-4 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4 lg:space-y-0">
-          {rooms.map((room) => (
+      ) : filtered.length === 0 ? (
+        <div className="py-12 text-center text-muted-foreground">
+          No rooms match your filters
+        </div>
+      ) : view === "grid" ? (
+        /* ─── GRID VIEW ─── */
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map((room) => (
             <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
-              {/* Photo with fixed aspect ratio */}
               <div className="h-36 overflow-hidden bg-muted">
                 {room.photos?.length > 0 ? (
                   <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
@@ -93,9 +234,7 @@ export default function RoomsPage() {
                   </div>
                 )}
               </div>
-
               <CardContent className="p-5 flex-1 flex flex-col">
-                {/* Header: name + toggle with label */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold text-card-foreground truncate">{room.name}</div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -103,17 +242,13 @@ export default function RoomsPage() {
                     <RoomToggle id={room.id} active={room.active} />
                   </div>
                 </div>
-
-                {/* Details */}
                 <div className="text-sm text-muted-foreground mt-1">
-                  {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests} guests
+                  {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                 </div>
                 <div className="text-lg font-bold text-primary mt-1">
                   &euro;{room.price}
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
-
-                {/* Amenities: max 4 + overflow count */}
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {room.amenities?.slice(0, 4).map((a: string) => (
                     <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
@@ -122,8 +257,6 @@ export default function RoomsPage() {
                     <Badge variant="secondary" className="text-sm">+{room.amenities.length - 4}</Badge>
                   )}
                 </div>
-
-                {/* Edit button */}
                 <div className="mt-auto pt-3">
                   <Button variant="outline" size="sm" asChild className="w-full">
                     <Link href={`/manager/rooms/${room.id}`}>Edit Room</Link>
@@ -133,6 +266,80 @@ export default function RoomsPage() {
             </Card>
           ))}
         </div>
+      ) : (
+        /* ─── LIST VIEW ─── */
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12" />
+                  <TableHead>
+                    <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("name")}>
+                      Name <ArrowUpDown size={12} className={sortKey === "name" ? "text-primary" : ""} />
+                    </button>
+                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("type")}>
+                      Type <ArrowUpDown size={12} className={sortKey === "type" ? "text-primary" : ""} />
+                    </button>
+                  </TableHead>
+                  <TableHead className="hidden md:table-cell">Size</TableHead>
+                  <TableHead>
+                    <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("price")}>
+                      Price <ArrowUpDown size={12} className={sortKey === "price" ? "text-primary" : ""} />
+                    </button>
+                  </TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-right hidden lg:table-cell">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((room) => (
+                  <TableRow
+                    key={room.id}
+                    className={cn("cursor-pointer hover:bg-primary/5", !room.active && "opacity-60")}
+                    onClick={() => router.push(`/manager/rooms/${room.id}`)}
+                  >
+                    <TableCell>
+                      {room.photos?.[0] ? (
+                        <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
+                          <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                          <BedDouble size={16} className="text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{room.name}</div>
+                      <div className="text-sm text-muted-foreground sm:hidden">{room.type}</div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge variant="secondary">{room.type}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-muted-foreground">
+                      {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-bold text-foreground">€{room.price}</span>
+                      <span className="text-xs text-muted-foreground">/{t("rooms.night")}</span>
+                    </TableCell>
+                    <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <RoomToggle id={room.id} active={room.active} />
+                    </TableCell>
+                    <TableCell className="text-right hidden lg:table-cell" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/manager/rooms/${room.id}`}>Edit</Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
 
       {/* Add Room Dialog */}
