@@ -2,9 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function PATCH(request: NextRequest) {
-  const { id, status } = await request.json();
+  const body = await request.json();
+  const { id, ...updates } = body;
   const supabase = createAdminClient();
-  const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+
+  // Only allow updating specific fields
+  const allowed: Record<string, unknown> = {};
+  if (updates.status) allowed.status = updates.status;
+  if (updates.check_out) allowed.check_out = updates.check_out;
+  if (updates.check_in) allowed.check_in = updates.check_in;
+
+  const { error } = await supabase.from("bookings").update(allowed).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
 }

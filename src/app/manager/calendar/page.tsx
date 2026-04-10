@@ -4,8 +4,11 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BedDouble, ChevronLeft, ChevronRight } from "lucide-react";
+import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,8 +112,34 @@ export default function CalendarPage() {
         dateStr >= b.check_in &&
         dateStr < b.check_out
     );
-    if (booking) return { booked: true, guest: booking.guests?.name, bookingId: booking.id };
-    return { booked: false, guest: null, bookingId: null };
+    if (booking) {
+      const nights = Math.round((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / 86400000);
+      return { booked: true, guest: booking.guests?.name, bookingId: booking.id, checkIn: booking.check_in, checkOut: booking.check_out, nights };
+    }
+    return { booked: false, guest: null, bookingId: null, checkIn: null, checkOut: null, nights: 0 };
+  }
+
+  async function extendBooking(bookingId: string, currentCheckOut: string, days: number) {
+    const newDate = new Date(currentCheckOut);
+    newDate.setDate(newDate.getDate() + days);
+    const newCheckOut = newDate.toISOString().split("T")[0];
+
+    // Optimistic update
+    setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, check_out: newCheckOut } : b));
+
+    try {
+      const res = await fetch("/api/bookings/status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: bookingId, check_out: newCheckOut }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(days > 0 ? "Extended +1 night" : "Shortened -1 night");
+    } catch {
+      // Revert
+      setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, check_out: currentCheckOut } : b));
+      toast.error("Failed to update");
+    }
   }
 
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
@@ -245,27 +274,63 @@ export default function CalendarPage() {
                       {days.map((d, i) => {
                         const cell = getCellStatus(room.id, d);
                         const dateStr = d.toISOString().split("T")[0];
+
+                        if (cell.booked && cell.bookingId) {
+                          return (
+                            <Popover key={i}>
+                              <PopoverTrigger asChild>
+                                <button
+                                  className="rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25"
+                                >
+                                  <span className="truncate px-1">{cell.guest?.split(" ")[0]}</span>
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-56 p-3" align="center">
+                                <div className="space-y-3">
+                                  <div>
+                                    <div className="font-medium text-foreground text-sm">{cell.guest}</div>
+                                    <div className="text-xs text-muted-foreground">{cell.checkIn} → {cell.checkOut}</div>
+                                    <Badge variant="secondary" className="mt-1 text-xs">{cell.nights} night{cell.nights !== 1 ? "s" : ""}</Badge>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="flex-1"
+                                      disabled={cell.nights <= 1}
+                                      onClick={() => extendBooking(cell.bookingId!, cell.checkOut!, -1)}
+                                    >
+                                      <Minus size={14} /> 1 night
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="flex-1"
+                                      onClick={() => extendBooking(cell.bookingId!, cell.checkOut!, 1)}
+                                    >
+                                      <Plus size={14} /> 1 night
+                                    </Button>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full text-xs"
+                                    onClick={() => router.push(`/manager/bookings/${cell.bookingId}`)}
+                                  >
+                                    View booking details
+                                  </Button>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          );
+                        }
+
                         return (
                           <button
                             key={i}
-                            onClick={() => {
-                              if (cell.booked && cell.bookingId) {
-                                router.push(`/manager/bookings/${cell.bookingId}`);
-                              } else {
-                                router.push(`/manager/bookings/new?checkIn=${dateStr}`);
-                              }
-                            }}
-                            className={cn(
-                              "rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors",
-                              cell.booked
-                                ? "bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25"
-                                : "bg-muted/30 border border-transparent hover:bg-muted/60"
-                            )}
-                          >
-                            {cell.booked && (
-                              <span className="truncate px-1">{cell.guest?.split(" ")[0]}</span>
-                            )}
-                          </button>
+                            onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                            className="rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors bg-muted/30 border border-transparent hover:bg-muted/60"
+                          />
                         );
                       })}
                     </div>
