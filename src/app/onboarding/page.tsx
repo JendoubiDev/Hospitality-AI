@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { Key, Send, Bot, User, Mic, MicOff, Copy, Check, Code, Link } from "lucide-react";
+import {Send, Bot, User, Mic, MicOff, Copy, Check, Code, Link } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Embed code component shown at end of setup
@@ -213,7 +213,7 @@ export default function OnboardingPage() {
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-2xl flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <Key size={20} className="text-primary" />
+            <span className="font-bold text-inherit">B</span>
             <span className="font-bold text-foreground">Bedly</span>
             <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>

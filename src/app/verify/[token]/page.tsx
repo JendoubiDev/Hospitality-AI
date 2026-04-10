@@ -17,7 +17,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Key, Camera, Check, Shield, FileText, FileUp } from "lucide-react";
+import {Camera, Check, Shield, FileText, FileUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 async function pdfToImage(file: File): Promise<string> {
@@ -143,7 +143,7 @@ export default function VerifyPage() {
     <div className="min-h-screen bg-muted/30 flex flex-col items-center justify-start p-4 pt-8 lg:pt-16">
       {/* Header */}
       <div className="flex items-center gap-2 mb-8">
-        <Key size={20} className="text-primary" />
+        <span className="font-bold text-inherit">B</span>
         <span className="font-bold text-foreground">Bedly</span>
         <Badge variant="secondary" className="text-sm">Verification</Badge>
       </div>

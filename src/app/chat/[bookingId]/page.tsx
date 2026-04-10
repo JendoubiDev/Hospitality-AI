@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { Key, Send, User, Building2, MessageCircle, RotateCcw, AlertCircle } from "lucide-react";
+import {Send, User, Building2, MessageCircle, RotateCcw, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -139,7 +139,7 @@ export default function ChatPage() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-primary text-primary-foreground">
         <div className="mx-auto max-w-xl flex items-center gap-3 px-4 py-3">
-          <Key size={20} />
+          <span className="font-bold text-inherit">B</span>
           <div className="flex-1">
             <div className="font-semibold text-base">Your Host</div>
             <div className="text-sm opacity-80">Chat with your host</div>

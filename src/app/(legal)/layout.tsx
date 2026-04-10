@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Key } from "lucide-react";
+
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,7 +8,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         <div className="mx-auto max-w-3xl px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
-              <Key size={14} />
+              <span className="font-bold text-inherit">B</span>
             </div>
             <span className="font-bold text-foreground">Bedly</span>
           </Link>

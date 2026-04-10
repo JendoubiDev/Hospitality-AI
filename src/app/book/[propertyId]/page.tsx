@@ -6,7 +6,7 @@ import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
 import GuestChat from "@/components/chat/GuestChat";
 import { Button } from "@/components/ui/button";
-import { Key, CalendarCheck } from "lucide-react";
+import {CalendarCheck } from "lucide-react";
 
 export default function BookPage() {
   const params = useParams();
@@ -25,7 +25,7 @@ export default function BookPage() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
       <div className="text-center space-y-4">
         <div className="flex items-center justify-center gap-2 mb-2">
-          <Key size={24} className="text-primary" />
+          <span className="font-bold text-inherit">B</span>
           <span className="text-xl font-bold text-foreground">Bedly</span>
         </div>
         <p className="text-muted-foreground text-sm">

@@ -68,7 +68,7 @@ export default function SignupPage() {
           {/* Logo */}
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-              <Key size={18} />
+              <span className="font-bold text-inherit">B</span>
             </div>
             <div>
               <div className="text-lg font-bold text-foreground tracking-tight">Bedly</div>

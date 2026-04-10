@@ -162,7 +162,7 @@ export default function BedlyLanding() {
       <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <Key size={24} className="text-primary" />
+            <span className="font-bold text-inherit">B</span>
             <span className="text-xl font-bold text-foreground tracking-tight">Bedly</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
@@ -311,7 +311,7 @@ export default function BedlyLanding() {
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs">
-                          <Key size={14} className="text-primary" />
+                          <span className="font-bold text-inherit">B</span>
                         </div>
                         <div>
                           <div className="text-xs font-medium text-foreground">Code sent to guest</div>
@@ -439,7 +439,7 @@ export default function BedlyLanding() {
             <CardContent className="p-6">
               <div className="flex items-center gap-2 mb-6">
                 <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-                  <Key size={20} className="text-primary-foreground" />
+                  <span className="font-bold text-inherit">B</span>
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground">Bedly</h3>
@@ -676,7 +676,7 @@ export default function BedlyLanding() {
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 mb-5">
                   <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-                    <Key size={20} className="text-primary-foreground" />
+                    <span className="font-bold text-inherit">B</span>
                   </div>
                   <div>
                     <h3 className="font-bold text-foreground">Bedly Pro</h3>
@@ -748,7 +748,7 @@ export default function BedlyLanding() {
         <div className="mx-auto max-w-6xl px-6 py-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <Key size={20} className="text-primary" />
+              <span className="font-bold text-inherit">B</span>
               <span className="font-bold text-foreground">Bedly</span>
             </div>
             <div className="flex items-center gap-6 text-sm text-muted-foreground">
