@@ -328,16 +328,21 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-border bg-card">
-        <div className="mx-auto max-w-5xl px-6 py-8">
+        <div className="mx-auto max-w-5xl px-6 py-8 space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <p className="font-bold text-foreground">Casa Galati</p>
               <p className="text-xs text-muted-foreground">Boutique Rooms · Toscana, Italy</p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              © 2026 Casa Galati. All rights reserved.
-            </p>
+            <div className="flex gap-4 text-xs text-muted-foreground">
+              <a href="/privacy" className="hover:text-foreground">Privacy</a>
+              <a href="/terms" className="hover:text-foreground">Terms</a>
+              <a href="/cookies" className="hover:text-foreground">Cookies</a>
+            </div>
           </div>
+          <p className="text-xs text-muted-foreground text-center sm:text-left">
+            © 2026 Casa Galati. Powered by KeyStay. All rights reserved.
+          </p>
         </div>
       </footer>
 
