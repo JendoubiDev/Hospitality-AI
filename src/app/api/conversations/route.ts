@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -13,7 +13,7 @@ function relativeTime(dateStr: string): string {
 }
 
 export async function GET() {
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { data: messages, error } = await supabase
     .from("messages")
@@ -74,7 +74,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const { guest_id, content, channel, booking_id } = await request.json();
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { data, error } = await supabase
     .from("messages")
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const { guest_id } = await request.json();
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   await supabase
     .from("messages")

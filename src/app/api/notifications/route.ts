@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -13,7 +13,7 @@ function relativeTime(dateStr: string): string {
 }
 
 export async function GET() {
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
   const notifications: Array<{
     id: string;
     type: "booking" | "message" | "checkin" | "task";

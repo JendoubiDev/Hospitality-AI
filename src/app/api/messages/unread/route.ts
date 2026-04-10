@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function GET() {
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { count, error } = await supabase
     .from("messages")

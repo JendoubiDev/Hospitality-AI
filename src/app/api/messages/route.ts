@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 const VALID_SENDERS = ["guest", "manager", "ai"];
 
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
   const limitParam = request.nextUrl.searchParams.get("limit");
   const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   let query = supabase.from("messages").select("*").order("created_at", { ascending: true }).limit(limit);
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "propertyId is required" }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { data, error } = await supabase
     .from("messages")

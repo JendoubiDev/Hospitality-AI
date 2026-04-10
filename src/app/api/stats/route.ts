@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -30,7 +30,7 @@ function fmt(d: Date) { return d.toISOString().split("T")[0]; }
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
+    const supabase = await createApiClient();
     const period = request.nextUrl.searchParams.get("period") || "week";
 
     const { data: bookings, error } = await supabase

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function POST(request: NextRequest) {
   const { message, bookingId } = await request.json();
@@ -9,13 +8,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Message required" }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   // Fetch property info for context
   const { data: property } = await supabase
     .from("properties")
     .select("name, address, description, settings")
-    .eq("id", await getPropertyId())
+    .limit(1)
     .single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;

@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function GET() {
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
+  const supabase = await createApiClient();
   const { data, error } = await supabase
     .from("tasks")
     .select("*")
-    .eq("property_id", propertyId)
-    .order("due_date", { ascending: true, nullsFirst: false });
+        .order("due_date", { ascending: true, nullsFirst: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -38,13 +35,12 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
+  const supabase = await createApiClient();
 
   const { data, error } = await supabase
     .from("tasks")
     .insert({
-      property_id: propertyId,
+      property_id: (await supabase.from("properties").select("id").limit(1).single()).data?.id,
       description: body.description,
       type: body.type || null,
       assignee: body.assignee || null,
@@ -62,7 +58,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const body = await request.json();
   const { id, ...updates } = body;
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { error } = await supabase.from("tasks").update(updates).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -73,8 +69,9 @@ export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
   const { error } = await supabase.from("tasks").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
 }
+

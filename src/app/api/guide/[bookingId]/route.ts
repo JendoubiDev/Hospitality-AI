@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> }
 ) {
   const { bookingId } = await params;
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   // Fetch booking with room and guest
   const { data: booking, error: bookingError } = await supabase
@@ -24,7 +23,7 @@ export async function GET(
   const { data: property } = await supabase
     .from("properties")
     .select("name, address, description, settings, photos")
-    .eq("id", await getPropertyId())
+    .limit(1)
     .single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;

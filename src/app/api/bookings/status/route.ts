@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function PATCH(request: NextRequest) {
   const body = await request.json();
   const { id, ...updates } = body;
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   // Only allow updating specific fields
   const allowed: Record<string, unknown> = {};

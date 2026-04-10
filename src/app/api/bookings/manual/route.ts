@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total, notes } = body;
 

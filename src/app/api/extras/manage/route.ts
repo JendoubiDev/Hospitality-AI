@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function POST(request: NextRequest) {
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
+  const supabase = await createApiClient();
   const body = await request.json();
 
   const { data, error } = await supabase
     .from("extras")
     .insert({
-      property_id: propertyId,
+      property_id: (await supabase.from("properties").select("id").limit(1).single()).data?.id,
       name: body.name,
       price: body.price,
       unit: body.unit,
@@ -25,7 +23,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
   const body = await request.json();
   const { id, ...updates } = body;
 
@@ -41,7 +39,7 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
   const { id } = await request.json();
 
   const { error } = await supabase.from("extras").delete().eq("id", id);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q")?.trim();
@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ bookings: [], guests: [], rooms: [] });
   }
 
-  const supabase = createAdminClient();
+  const supabase = await createApiClient();
 
   // Search guests first, then find their bookings
   const [guestsRes, roomsRes] = await Promise.all([

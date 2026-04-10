@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { createApiClient } from "@/lib/supabase/api-client";
 
 export async function GET() {
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
-
+  const supabase = await createApiClient();
   const { data, error } = await supabase
     .from("properties")
     .select("*")
-    .eq("id", propertyId)
+    .limit(1)
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -17,9 +14,12 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
+  const supabase = await createApiClient();
   const body = await request.json();
+
+  // Get user's property (RLS filters)
+  const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
+  if (!prop) return NextResponse.json({ error: "Property not found" }, { status: 404 });
 
   const { data, error } = await supabase
     .from("properties")
@@ -29,7 +29,7 @@ export async function PUT(request: NextRequest) {
       description: body.description,
       settings: body.settings,
     })
-    .eq("id", propertyId)
+    .eq("id", prop.id)
     .select()
     .single();
 

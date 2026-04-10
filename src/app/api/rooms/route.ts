@@ -7,9 +7,9 @@ export async function GET(request: NextRequest) {
   const all = request.nextUrl.searchParams.get("all");
 
   if (all === "true") {
-    // Return all rooms (for manager)
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const supabase = createAdminClient();
+    // Return all rooms (for manager) — RLS filters by property
+    const { createApiClient } = await import("@/lib/supabase/api-client");
+    const supabase = await createApiClient();
     const { data } = await supabase.from("rooms").select("*").order("price");
     return NextResponse.json(data || []);
   }
