@@ -135,7 +135,7 @@ export default function LoginPage() {
           {/* Sign up link */}
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
-            <Link href="/onboarding" className="text-primary hover:underline font-medium">
+            <Link href="/signup" className="text-primary hover:underline font-medium">
               Sign up free
             </Link>
           </p>

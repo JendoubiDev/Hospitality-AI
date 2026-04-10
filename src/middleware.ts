@@ -6,5 +6,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/manager/:path*", "/login"],
+  matcher: ["/manager/:path*", "/login", "/signup"],
 };
