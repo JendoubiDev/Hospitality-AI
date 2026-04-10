@@ -149,6 +149,28 @@ export default function Sidebar() {
           icon={Settings}
           active={pathname.startsWith("/manager/settings")}
         />
+        {/* Settings sub-links */}
+        {pathname.startsWith("/manager/settings") && (
+          <div className="pl-9 space-y-0.5">
+            {[
+              { href: "/manager/settings/property", label: "Property" },
+              { href: "/manager/settings/team", label: "Team" },
+              { href: "/manager/settings/account", label: "Account" },
+            ].map((sub) => (
+              <Button
+                key={sub.href}
+                variant="ghost"
+                asChild
+                className={cn(
+                  "w-full justify-start h-8 text-sm px-3",
+                  pathname === sub.href ? "text-primary font-medium" : "text-muted-foreground"
+                )}
+              >
+                <Link href={sub.href}>{sub.label}</Link>
+              </Button>
+            ))}
+          </div>
+        )}
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 px-3 text-muted-foreground h-10"
