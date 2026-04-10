@@ -25,7 +25,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import type { BookingStatus } from "@/lib/supabase/types";
-import { BookOpen, Plus, Download } from "lucide-react";
+import { BookOpen, Plus, Download, List, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -79,12 +80,24 @@ export default function BookingsPage() {
   const router = useRouter();
 
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
+  const [weekStart, setWeekStart] = useState(() => {
+    const d = new Date();
+    const day = d.getDay();
+    d.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
 
   useEffect(() => {
-    fetch("/api/bookings-list")
-      .then((r) => r.json())
-      .then((data) => setBookings(Array.isArray(data) ? data : []))
-      .catch(() => {})
+    Promise.all([
+      fetch("/api/bookings-list").then((r) => r.json()),
+      fetch("/api/rooms?all=true").then((r) => r.json()),
+    ]).then(([b, r]) => {
+      setBookings(Array.isArray(b) ? b : []);
+      setRooms(Array.isArray(r) ? r : []);
+    }).catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
@@ -302,6 +315,15 @@ export default function BookingsPage() {
             <Badge variant="secondary" className="ml-1">{bookings.length}</Badge>
           </div>
           <div className="flex items-center gap-2">
+            {/* View toggle */}
+            <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
+              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")}>
+                <List size={14} />
+              </Button>
+              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "calendar" && "bg-muted")} onClick={() => setView("calendar")}>
+                <CalendarDays size={14} />
+              </Button>
+            </div>
             <Button
               variant="outline"
               size="sm"
@@ -331,50 +353,169 @@ export default function BookingsPage() {
           </div>
         </div>
 
-        {/* Tabs — scrollable on mobile */}
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <TabsList className="w-max sm:w-auto">
-            {filters.map((f) => (
-              <TabsTrigger key={f.value} value={f.value} className="text-sm">
-                {t(f.labelKey as Parameters<typeof t>[0])}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        {loading ? (
-          <Card className="mt-4">
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 p-4">
-                    <Skeleton className="h-10 w-10 rounded-full shrink-0" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-3 w-24" />
-                    </div>
-                    <Skeleton className="h-5 w-16" />
-                  </div>
+        {view === "list" ? (
+          <>
+            {/* Tabs — scrollable on mobile */}
+            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <TabsList className="w-max sm:w-auto">
+                {filters.map((f) => (
+                  <TabsTrigger key={f.value} value={f.value} className="text-sm">
+                    {t(f.labelKey as Parameters<typeof t>[0])}
+                  </TabsTrigger>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          filters.map((f) => (
-            <TabsContent key={f.value} value={f.value}>
-              <Card>
+              </TabsList>
+            </div>
+
+            {loading ? (
+              <Card className="mt-4">
                 <CardContent className="p-0">
-                  {renderTable(
-                    f.value === "all"
-                      ? bookings
-                      : bookings.filter((b) => b.status === f.value)
-                  )}
+                  <div className="divide-y divide-border">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="flex items-center gap-3 p-4">
+                        <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3 w-24" />
+                        </div>
+                        <Skeleton className="h-5 w-16" />
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
-            </TabsContent>
-          ))
+            ) : (
+              filters.map((f) => (
+                <TabsContent key={f.value} value={f.value}>
+                  <Card>
+                    <CardContent className="p-0">
+                      {renderTable(
+                        f.value === "all"
+                          ? bookings
+                          : bookings.filter((b) => b.status === f.value)
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              ))
+            )}
+          </>
+        ) : (
+          /* ── Calendar View ── */
+          <CalendarView
+            bookings={bookings}
+            rooms={rooms}
+            weekStart={weekStart}
+            setWeekStart={setWeekStart}
+            router={router}
+          />
         )}
       </Tabs>
+    </div>
+  );
+}
+
+// ── Inline Calendar View Component ──
+const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function getWeekDays(startDate: Date) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+}
+
+function CalendarView({
+  bookings, rooms, weekStart, setWeekStart, router,
+}: {
+  bookings: BookingRow[];
+  rooms: Array<{ id: string; name: string }>;
+  weekStart: Date;
+  setWeekStart: (d: Date) => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const days = getWeekDays(weekStart);
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  function getBooking(roomId: string, date: Date) {
+    const dateStr = date.toISOString().split("T")[0];
+    return bookings.find(
+      (b) => b.room_id === roomId && b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out
+    );
+  }
+
+  return (
+    <div className="space-y-4 mt-4">
+      {/* Week navigation */}
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }}>
+          <ChevronLeft size={16} />
+        </Button>
+        <span className="text-sm font-medium text-foreground min-w-[140px] text-center">
+          {days[0].toLocaleDateString("en", { month: "short", day: "numeric" })} – {days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}
+        </span>
+        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }}>
+          <ChevronRight size={16} />
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="p-2 sm:p-4 overflow-x-auto">
+          <div className="min-w-[480px]">
+            {/* Day headers */}
+            <div className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+              <div />
+              {days.map((d, i) => {
+                const isToday = d.toISOString().split("T")[0] === todayStr;
+                return (
+                  <div key={i} className={cn("text-center py-2 rounded-xl text-xs font-medium", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+                    <div>{WEEK_DAYS[i]}</div>
+                    <div className="text-base font-bold">{d.getDate()}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Room rows */}
+            {rooms.map((room) => (
+              <div key={room.id} className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+                <div className="flex items-center text-sm font-medium text-card-foreground pr-2">
+                  <span className="truncate">{room.name}</span>
+                </div>
+                {days.map((d, i) => {
+                  const booking = getBooking(room.id, d);
+                  const dateStr = d.toISOString().split("T")[0];
+
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => booking ? router.push(`/manager/bookings/${booking.id}`) : router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                      className={cn(
+                        "rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors",
+                        booking
+                          ? "bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25"
+                          : "bg-muted/30 border border-transparent hover:bg-muted/60"
+                      )}
+                    >
+                      {booking && <span className="truncate px-1">{booking.guests?.name?.split(" ")[0]}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Legend */}
+      <div className="flex gap-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" /> Booked
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="h-3 w-3 rounded bg-muted/30" /> Available
+        </div>
+      </div>
     </div>
   );
 }

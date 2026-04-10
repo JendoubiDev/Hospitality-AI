@@ -77,7 +77,7 @@ export default function RoomsPage() {
         if (Array.isArray(data)) {
           setRooms(data);
           // Auto-switch to list for 7+ rooms
-          if (data.length >= 7) setView("list");
+          if (data.length >= 7 && window.innerWidth >= 640) setView("list");
         }
       })
       .finally(() => setLoading(false));
@@ -129,28 +129,17 @@ export default function RoomsPage() {
   return (
     <div className="p-4 lg:p-0 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
           <Badge variant="secondary">{rooms.length}</Badge>
         </div>
         <div className="flex items-center gap-2">
-          {/* View toggle */}
-          <div className="flex border border-border rounded-lg overflow-hidden">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")}
-              onClick={() => setView("grid")}
-            >
+          <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")}>
               <LayoutGrid size={14} />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")}
-              onClick={() => setView("list")}
-            >
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")}>
               <List size={14} />
             </Button>
           </div>
@@ -160,31 +149,24 @@ export default function RoomsPage() {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Filters — single row on all screens */}
       {rooms.length > 0 && (
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative max-w-xs flex-1">
+        <div className="flex gap-2 items-center">
+          <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search rooms..."
-              className="pl-9"
-            />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="pl-9" />
           </div>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="w-28 sm:w-36 shrink-0">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
-              {roomTypes.map((type) => (
-                <SelectItem key={type} value={type}>{type}</SelectItem>
-              ))}
+              {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="w-20 sm:w-28 shrink-0">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
