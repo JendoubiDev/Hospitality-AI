@@ -70,7 +70,12 @@ export default function BookingWidget() {
           )}
 
           <SheetTitle className="text-base font-semibold text-foreground">
-            {step === "confirmation" ? "Confirmed" : "Book a Room"}
+            {step === "dates" && "Select dates"}
+            {step === "rooms" && "Choose a room"}
+            {step === "extras" && "Add extras"}
+            {step === "guest-info" && "Your details"}
+            {step === "review" && "Review & Pay"}
+            {step === "confirmation" && "Confirmed!"}
           </SheetTitle>
 
           <Button
