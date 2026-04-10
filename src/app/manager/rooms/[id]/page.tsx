@@ -78,8 +78,8 @@ export default function EditRoomPage() {
           <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
           <div className="text-sm text-muted-foreground">{t("editRoom.deleteDesc")}</div>
         </div>
-        <Button variant="destructive" size="sm" onClick={() => setDeleteDialogOpen(true)}>
-          <Trash2 size={14} /> Delete
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
+          <Trash2 size={14} /> {t("common.delete")}
         </Button>
       </div>
 
