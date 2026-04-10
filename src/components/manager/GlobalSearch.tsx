@@ -113,20 +113,23 @@ export default function GlobalSearch() {
   const desktopSearch = (
     <div ref={containerRef} className="relative hidden lg:block">
       <div className="relative">
-        <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground z-10" />
         <input
           ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
           placeholder="Search"
-          className="flex h-10 w-80 rounded-full border border-input bg-muted/40 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background focus:bg-background transition-colors"
+          className={cn(
+            "flex h-10 rounded-full border border-input bg-muted/40 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background focus:bg-background transition-all duration-200",
+            focused ? "w-96" : "w-64"
+          )}
         />
       </div>
 
       {/* Dropdown */}
       {showDropdown && (
-        <Card className="absolute top-full left-0 w-80 mt-1 z-50 shadow-lg border rounded-xl overflow-hidden">
+        <Card className="absolute top-full left-0 w-96 mt-1 z-50 shadow-lg border rounded-xl overflow-hidden">
           <div className="max-h-[400px] overflow-y-auto">
             {/* Recent searches (when no query) */}
             {query.length < 2 && recentSearches.length > 0 && (
