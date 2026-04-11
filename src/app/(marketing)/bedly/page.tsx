@@ -314,7 +314,7 @@ export default function BedlyLanding() {
                     <span>{plan.cta}</span>
                   </Button>
 
-                  <ul className="space-y-3 mt-auto">
+                  <ul className="space-y-3">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <Check size={16} className="text-primary shrink-0 mt-0.5" />
