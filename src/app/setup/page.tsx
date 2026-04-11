@@ -36,25 +36,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 
-const AMENITIES_LIST = [
-  "Wi-Fi",
-  "A/C",
-  "Heating",
-  "Balcony",
-  "Terrace",
-  "Garden View",
-  "Sea View",
-  "Mini Bar",
-  "Safe",
-  "TV",
-  "Kitchenette",
-  "Private Bathroom",
-  "Hair Dryer",
-  "Iron",
-  "Desk",
-  "Crib",
-];
 import { cn } from "@/lib/utils";
+import { AMENITIES } from "@/lib/amenities";
 
 type RoomData = {
   name: string;
@@ -323,27 +306,29 @@ export default function SetupPage() {
                   <div className="flex flex-col gap-1.5">
                     <Label>Amenities <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <div className="flex flex-wrap gap-2">
-                      {AMENITIES_LIST.map((amenity) => {
+                      {AMENITIES.map((amenity) => {
                         const selected = room.amenities.split(",").map(a => a.trim()).filter(Boolean);
-                        const isChecked = selected.includes(amenity);
+                        const isChecked = selected.includes(amenity.name);
+                        const Icon = amenity.icon;
                         return (
                           <button
-                            key={amenity}
+                            key={amenity.name}
                             type="button"
                             onClick={() => {
                               const updated = isChecked
-                                ? selected.filter(a => a !== amenity)
-                                : [...selected, amenity];
+                                ? selected.filter(a => a !== amenity.name)
+                                : [...selected, amenity.name];
                               updateRoom(i, "amenities", updated.join(", "));
                             }}
                             className={cn(
-                              "px-3 py-2 rounded-full text-sm font-medium border-2 transition-all min-h-[44px]",
+                              "inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all min-h-[44px]",
                               isChecked
                                 ? "border-primary bg-primary/10 text-primary"
                                 : "border-border bg-background text-foreground hover:border-primary/30"
                             )}
                           >
-                            {amenity}
+                            <Icon size={15} />
+                            {amenity.name}
                           </button>
                         );
                       })}

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
+import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 
 const ROOM_IMAGES: Record<string, string> = {
@@ -114,11 +115,15 @@ function RoomCard({
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-3">
-          {room.amenities.map((a) => (
-            <Badge key={a} variant="secondary" className="text-sm">
-              {a}
-            </Badge>
-          ))}
+          {room.amenities.map((a) => {
+            const Icon = getAmenityIcon(a);
+            return (
+              <Badge key={a} variant="secondary" className="text-sm inline-flex items-center gap-1">
+                {Icon && <Icon size={12} />}
+                {a}
+              </Badge>
+            );
+          })}
         </div>
 
         <Separator className="mb-3" />

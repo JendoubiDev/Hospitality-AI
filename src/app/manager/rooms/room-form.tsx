@@ -18,6 +18,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 
 type RoomData = {
@@ -39,6 +40,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const [loading, setLoading] = useState(false);
   const [roomType, setRoomType] = useState(room?.type || "Double");
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
   const isEdit = !!room?.id;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -140,13 +142,35 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="amenities">Amenities (comma-separated)</Label>
-            <Input
-              id="amenities"
-              name="amenities"
-              defaultValue={room?.amenities?.join(", ")}
-              placeholder="Wi-Fi, A/C, Balcony, Mini Bar"
-            />
+            <Label>Amenities</Label>
+            <input type="hidden" name="amenities" value={selectedAmenities.join(", ")} />
+            <div className="flex flex-wrap gap-2">
+              {AMENITIES.map((amenity) => {
+                const isChecked = selectedAmenities.includes(amenity.name);
+                const Icon = amenity.icon;
+                return (
+                  <button
+                    key={amenity.name}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAmenities(isChecked
+                        ? selectedAmenities.filter(a => a !== amenity.name)
+                        : [...selectedAmenities, amenity.name]
+                      );
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all min-h-[44px]",
+                      isChecked
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-background text-foreground hover:border-primary/30"
+                    )}
+                  >
+                    <Icon size={15} />
+                    {amenity.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">

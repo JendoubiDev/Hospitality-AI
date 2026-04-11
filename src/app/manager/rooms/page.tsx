@@ -31,6 +31,7 @@ import {
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import { getAmenityIcon } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -232,9 +233,15 @@ export default function RoomsPage() {
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {room.amenities?.slice(0, 4).map((a: string) => (
-                    <Badge key={a} variant="secondary" className="text-sm">{a}</Badge>
-                  ))}
+                  {room.amenities?.slice(0, 4).map((a: string) => {
+                    const Icon = getAmenityIcon(a);
+                    return (
+                      <Badge key={a} variant="secondary" className="text-sm inline-flex items-center gap-1">
+                        {Icon && <Icon size={12} />}
+                        {a}
+                      </Badge>
+                    );
+                  })}
                   {room.amenities?.length > 4 && (
                     <Badge variant="secondary" className="text-sm">+{room.amenities.length - 4}</Badge>
                   )}

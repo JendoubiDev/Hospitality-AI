@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getAmenityIcon } from "@/lib/amenities";
 import {
   Dialog,
   DialogContent,
@@ -153,9 +154,15 @@ export default function EditRoomPage() {
 
               {room.amenities?.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {room.amenities.map((a) => (
-                    <Badge key={a} variant="secondary" className="text-xs">{a}</Badge>
-                  ))}
+                  {room.amenities.map((a) => {
+                    const Icon = getAmenityIcon(a);
+                    return (
+                      <Badge key={a} variant="secondary" className="text-xs inline-flex items-center gap-1">
+                        {Icon && <Icon size={12} />}
+                        {a}
+                      </Badge>
+                    );
+                  })}
                 </div>
               )}
 
