@@ -1,0 +1,80 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createApiClient } from "@/lib/supabase/api-client";
+
+// GET — check MFA status + list factors
+export async function GET() {
+  try {
+    const supabase = await createApiClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const totpFactor = factors?.totp?.[0];
+
+    return NextResponse.json({
+      enabled: totpFactor?.status === "verified",
+      factorId: totpFactor?.id || null,
+    });
+  } catch (err) {
+    console.error("[api/auth/mfa GET]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
+// POST — enroll (generate QR) or verify (complete enrollment) or unenroll
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createApiClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { action, code, factorId } = body;
+
+    if (action === "enroll") {
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "Bedly Authenticator",
+      });
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({
+        factorId: data.id,
+        qrCode: data.totp.qr_code,
+        secret: data.totp.secret,
+        uri: data.totp.uri,
+      });
+    }
+
+    if (action === "verify") {
+      if (!factorId || !code) {
+        return NextResponse.json({ error: "Missing factorId or code" }, { status: 400 });
+      }
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
+      if (challengeError) return NextResponse.json({ error: challengeError.message }, { status: 400 });
+
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId,
+        challengeId: challenge.id,
+        code,
+      });
+      if (verifyError) return NextResponse.json({ error: verifyError.message }, { status: 400 });
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "unenroll") {
+      if (!factorId) return NextResponse.json({ error: "Missing factorId" }, { status: 400 });
+      const { error } = await supabase.auth.mfa.unenroll({ factorId });
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ success: true });
+    }
+
+    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+  } catch (err) {
+    console.error("[api/auth/mfa POST]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

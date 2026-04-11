@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "@/lib/actions/auth";
+import { signIn, verifyMfa } from "@/lib/actions/auth";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
-import { AlertCircle, Sparkles, Key } from "lucide-react";
+import { AlertCircle, Sparkles, ShieldCheck } from "lucide-react";
 
 const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
 
@@ -17,6 +17,12 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
+
+  // MFA state
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaLoading, setMfaLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,9 +32,28 @@ export default function LoginPage() {
     const formData = new FormData(e.currentTarget);
     const result = await signIn(formData);
 
+    if (result?.mfaRequired) {
+      setMfaRequired(true);
+      setMfaFactorId(result.factorId);
+      setLoading(false);
+      return;
+    }
+
     if (result?.error) {
       setError(result.error);
       setLoading(false);
+    }
+  };
+
+  const handleMfaVerify = async () => {
+    if (mfaCode.length !== 6 || !mfaFactorId) return;
+    setMfaLoading(true);
+    setError(null);
+
+    const result = await verifyMfa(mfaFactorId, mfaCode);
+    if (result?.error) {
+      setError(result.error);
+      setMfaLoading(false);
     }
   };
 
@@ -56,82 +81,138 @@ export default function LoginPage() {
       {/* Left: Form */}
       <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
-          {/* Logo */}
           <LogoFull />
 
-          {/* Heading */}
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Welcome back</h1>
-            <p className="text-sm text-muted-foreground mt-1">Sign in to your dashboard</p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                name="email"
-                placeholder="manager@casagalati.com"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link href="/forgot-password" className="text-sm text-primary hover:underline">
-                  Forgot password?
-                </Link>
+          {mfaRequired ? (
+            /* MFA verification step */
+            <>
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <ShieldCheck size={20} className="text-primary" />
+                  <h1 className="text-2xl font-bold text-foreground">Two-factor authentication</h1>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Enter the 6-digit code from your authenticator app.
+                </p>
               </div>
-              <Input
-                id="password"
-                type="password"
-                name="password"
-                placeholder="••••••••"
-                required
-              />
-            </div>
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Login failed</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="mfa-code">Verification code</Label>
+                  <Input
+                    id="mfa-code"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    maxLength={6}
+                    className="font-mono text-center text-lg tracking-widest"
+                    autoFocus
+                  />
+                </div>
 
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? "Signing in..." : "Sign In"}
-            </Button>
-          </form>
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Verification failed</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center"><Separator /></div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">or</span>
-            </div>
-          </div>
+                <Button
+                  onClick={handleMfaVerify}
+                  disabled={mfaCode.length !== 6 || mfaLoading}
+                  className="w-full"
+                >
+                  {mfaLoading ? "Verifying..." : "Verify"}
+                </Button>
 
-          {/* Demo button */}
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={demoLoading}
-            onClick={handleDemo}
-          >
-            <Sparkles size={16} />
-            {demoLoading ? "Creating your demo..." : "Try the demo — no signup needed"}
-          </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full"
+                  onClick={() => {
+                    setMfaRequired(false);
+                    setMfaCode("");
+                    setError(null);
+                  }}
+                >
+                  Back to login
+                </Button>
+              </div>
+            </>
+          ) : (
+            /* Normal login form */
+            <>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">Welcome back</h1>
+                <p className="text-sm text-muted-foreground mt-1">Sign in to your dashboard</p>
+              </div>
 
-          {/* Sign up link */}
-          <p className="text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="text-primary hover:underline font-medium">
-              Sign up free
-            </Link>
-          </p>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    name="email"
+                    placeholder="manager@casagalati.com"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Password</Label>
+                    <Link href="/forgot-password" className="text-sm text-primary hover:underline">
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <Input
+                    id="password"
+                    type="password"
+                    name="password"
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
+
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Login failed</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+
+                <Button type="submit" disabled={loading} className="w-full">
+                  {loading ? "Signing in..." : "Sign In"}
+                </Button>
+              </form>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center"><Separator /></div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">or</span>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={demoLoading}
+                onClick={handleDemo}
+              >
+                <Sparkles size={16} />
+                {demoLoading ? "Creating your demo..." : "Try the demo — no signup needed"}
+              </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Don&apos;t have an account?{" "}
+                <Link href="/signup" className="text-primary hover:underline font-medium">
+                  Sign up free
+                </Link>
+              </p>
+            </>
+          )}
         </div>
       </div>
 
