@@ -520,7 +520,7 @@ export default function BedlyLanding() {
       <section className="bg-muted/50">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
         <div className="text-center mb-16">
-          <Badge variant="secondary" className="mb-4">How it works</Badge>
+          <p className="text-sm font-semibold text-primary mb-3">How it works</p>
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
             Go live in 15 minutes
           </h2>
@@ -548,7 +548,7 @@ export default function BedlyLanding() {
       {/* ─── TESTIMONIALS ─── */}
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
         <div className="text-center mb-16">
-          <Badge variant="secondary" className="mb-4">Testimonials</Badge>
+          <p className="text-sm font-semibold text-primary mb-3">Testimonials</p>
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
             Loved by hosts across Europe
           </h2>
