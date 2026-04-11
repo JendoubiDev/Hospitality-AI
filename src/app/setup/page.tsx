@@ -88,6 +88,7 @@ export default function SetupPage() {
   // Property
   const [propertyName, setPropertyName] = useState("");
   const [address, setAddress] = useState("");
+  const [email, setEmail] = useState("");
   const [description, setDescription] = useState("");
 
   // Rooms
@@ -122,7 +123,7 @@ export default function SetupPage() {
   };
 
   const canProceed = () => {
-    if (step === 0) return propertyName.trim().length > 0 && address.trim().length > 0;
+    if (step === 0) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@");
     if (step === 1) return rooms.some(r => r.name.trim() && r.price.trim());
     return true;
   };
@@ -178,7 +179,7 @@ export default function SetupPage() {
       const createRes = await fetch("/api/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyName, address, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
+        body: JSON.stringify({ propertyName, address, email, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
       });
       const data = await createRes.json();
       if (data.success) {
@@ -230,6 +231,13 @@ export default function SetupPage() {
                   <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
                   <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" className={cn(showErrors && !address.trim() && "border-destructive")} />
                   {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="email">Your Email <span className="text-destructive">*</span></Label>
+                  <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={cn(showErrors && !email.includes("@") && "border-destructive")} />
+                  {showErrors && !email.includes("@") && <p className="text-xs text-destructive">Valid email required</p>}
+                  <p className="text-xs text-muted-foreground">We&apos;ll send your dashboard login credentials here.</p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
