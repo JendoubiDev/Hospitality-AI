@@ -150,7 +150,7 @@ export default function OnboardingPage() {
     setSpeechSupported(!!SR);
   }, []);
 
-  const toggleListening = useCallback(() => {
+  const toggleListening = useCallback(async () => {
     if (isListening) {
       recognitionRef.current?.stop();
       setIsListening(false);
@@ -159,6 +159,16 @@ export default function OnboardingPage() {
 
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) return;
+
+    // Request microphone access first to ensure the correct device is used
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Stop the stream immediately — we just need the permission grant
+      stream.getTracks().forEach((track) => track.stop());
+    } catch {
+      // If mic access denied, don't proceed
+      return;
+    }
 
     const recognition = new SR();
     recognition.continuous = false;
