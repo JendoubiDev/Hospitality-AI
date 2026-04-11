@@ -18,6 +18,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Key,
   Building2,
@@ -35,6 +36,25 @@ import {
   Code,
   MessageCircle,
 } from "lucide-react";
+
+const AMENITIES_LIST = [
+  "Wi-Fi",
+  "A/C",
+  "Heating",
+  "Balcony",
+  "Terrace",
+  "Garden View",
+  "Sea View",
+  "Mini Bar",
+  "Safe",
+  "TV",
+  "Kitchenette",
+  "Private Bathroom",
+  "Hair Dryer",
+  "Iron",
+  "Desk",
+  "Crib",
+];
 import { cn } from "@/lib/utils";
 
 type RoomData = {
@@ -296,12 +316,7 @@ export default function SetupPage() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between">
-                        <Label>Price/night</Label>
-                        <Button variant="ghost" size="sm" className="text-xs h-6 px-1.5 text-primary" onClick={() => suggestPrice(i)} disabled={aiLoading === `room-price-${i}`}>
-                          {aiLoading === `room-price-${i}` ? <Spinner className="h-3 w-3" /> : <Sparkles size={12} />}
-                        </Button>
-                      </div>
+                      <Label>Price/night (€)</Label>
                       <Input type="number" value={room.price} onChange={e => updateRoom(i, "price", e.target.value)} placeholder="89" />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -315,24 +330,31 @@ export default function SetupPage() {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label>Amenities</Label>
-                      <Button variant="ghost" size="sm" className="text-xs h-6 px-1.5 gap-1 text-primary" onClick={() => suggestAmenities(i)} disabled={aiLoading === `room-amenities-${i}`}>
-                        {aiLoading === `room-amenities-${i}` ? <Spinner className="h-3 w-3" /> : <Sparkles size={12} />}
-                        Suggest
-                      </Button>
+                    <Label>Amenities</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {AMENITIES_LIST.map((amenity) => {
+                        const selected = room.amenities.split(",").map(a => a.trim()).filter(Boolean);
+                        const isChecked = selected.includes(amenity);
+                        return (
+                          <label key={amenity} className="flex items-center gap-2 cursor-pointer">
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={(checked) => {
+                                const updated = checked
+                                  ? [...selected, amenity]
+                                  : selected.filter(a => a !== amenity);
+                                updateRoom(i, "amenities", updated.join(", "));
+                              }}
+                            />
+                            <span className="text-sm text-foreground">{amenity}</span>
+                          </label>
+                        );
+                      })}
                     </div>
-                    <Input value={room.amenities} onChange={e => updateRoom(i, "amenities", e.target.value)} placeholder="Wi-Fi, A/C, Balcony, Mini Bar" />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label>Description</Label>
-                      <Button variant="ghost" size="sm" className="text-xs h-6 px-1.5 gap-1 text-primary" onClick={() => generateRoomDescription(i)} disabled={!room.name.trim() || aiLoading === `room-desc-${i}`}>
-                        {aiLoading === `room-desc-${i}` ? <Spinner className="h-3 w-3" /> : <Sparkles size={12} />}
-                        Generate
-                      </Button>
-                    </div>
+                    <Label>Description <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <Textarea value={room.description} onChange={e => updateRoom(i, "description", e.target.value)} placeholder="Describe this room..." rows={2} />
                   </div>
 
