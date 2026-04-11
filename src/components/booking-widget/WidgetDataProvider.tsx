@@ -28,23 +28,26 @@ interface WidgetDataContextType {
   extras: WidgetExtra[];
   lowestPrice: number;
   loading: boolean;
+  propertyId: string | undefined;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
   extras: [],
   lowestPrice: 0,
   loading: true,
+  propertyId: undefined,
 });
 
-export function WidgetDataProvider({ children }: { children: ReactNode }) {
+export function WidgetDataProvider({ children, propertyId }: { children: ReactNode; propertyId?: string }) {
   const [extras, setExtras] = useState<WidgetExtra[]>([]);
   const [lowestPrice, setLowestPrice] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const pid = propertyId ? `?propertyId=${propertyId}` : "";
     Promise.all([
-      fetch("/api/extras").then((r) => r.json()),
-      fetch("/api/rooms").then((r) => r.json()),
+      fetch(`/api/extras${pid}`).then((r) => r.json()),
+      fetch(`/api/rooms${pid}`).then((r) => r.json()),
     ]).then(([extrasData, roomsData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
@@ -54,10 +57,10 @@ export function WidgetDataProvider({ children }: { children: ReactNode }) {
       }
     }).catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId }}>
       {children}
     </WidgetDataContext.Provider>
   );

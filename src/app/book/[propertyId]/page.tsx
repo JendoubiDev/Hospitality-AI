@@ -38,7 +38,7 @@ export default function BookPage() {
           </Button>
         )}
       </div>
-      <BookingWidget />
+      <BookingWidget propertyId={propertyId} />
       <GuestChat propertyId={propertyId} />
     </div>
   );

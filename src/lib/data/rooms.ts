@@ -1,23 +1,31 @@
 import { createClient } from "@/lib/supabase/server";
 
-export async function getRooms() {
+export async function getRooms(propertyId?: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("rooms")
     .select("*")
     .eq("active", true)
     .order("price");
+  if (propertyId) {
+    query = query.eq("property_id", propertyId);
+  }
+  const { data, error } = await query;
   if (error) throw error;
   return data;
 }
 
-export async function getAvailableRooms(checkIn: string, checkOut: string) {
+export async function getAvailableRooms(checkIn: string, checkOut: string, propertyId?: string) {
   const supabase = await createClient();
-  const { data: allRooms, error: roomsError } = await supabase
+  let roomsQuery = supabase
     .from("rooms")
     .select("*")
     .eq("active", true)
     .order("price");
+  if (propertyId) {
+    roomsQuery = roomsQuery.eq("property_id", propertyId);
+  }
+  const { data: allRooms, error: roomsError } = await roomsQuery;
   if (roomsError) throw roomsError;
 
   const { data: conflicting, error: bookingsError } = await supabase

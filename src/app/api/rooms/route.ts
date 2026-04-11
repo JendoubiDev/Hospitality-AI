@@ -5,6 +5,7 @@ export async function GET(request: NextRequest) {
   const checkIn = request.nextUrl.searchParams.get("checkIn");
   const checkOut = request.nextUrl.searchParams.get("checkOut");
   const all = request.nextUrl.searchParams.get("all");
+  const propertyId = request.nextUrl.searchParams.get("propertyId");
 
   if (all === "true") {
     // Return all rooms (for manager) — RLS filters by property
@@ -16,8 +17,8 @@ export async function GET(request: NextRequest) {
 
   const rooms =
     checkIn && checkOut
-      ? await getAvailableRooms(checkIn, checkOut)
-      : await getRooms();
+      ? await getAvailableRooms(checkIn, checkOut, propertyId || undefined)
+      : await getRooms(propertyId || undefined);
 
   return NextResponse.json(rooms);
 }

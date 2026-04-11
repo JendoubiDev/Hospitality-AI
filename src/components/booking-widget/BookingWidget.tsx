@@ -41,13 +41,13 @@ function StepContent() {
   );
 }
 
-export default function BookingWidget() {
+export default function BookingWidget({ propertyId }: { propertyId?: string }) {
   const { isOpen, close, step, back } = useBookingStore();
 
   const canGoBack = step !== "dates" && step !== "confirmation";
 
   return (
-    <WidgetDataProvider>
+    <WidgetDataProvider propertyId={propertyId}>
     <Sheet open={isOpen} onOpenChange={(open) => { if (!open) close(); }}>
       <SheetContent
         side="bottom"

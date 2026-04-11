@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { useWidgetData } from "../WidgetDataProvider";
 import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X } from "lucide-react";
 
 const ROOM_IMAGES: Record<string, string> = {
@@ -136,6 +137,7 @@ export default function RoomStep() {
     selectedRoom, selectedRooms, selectRoom, toggleRoom,
     next, setCheckIn, setCheckOut, goTo,
   } = useBookingStore();
+  const { propertyId } = useWidgetData();
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,7 +153,8 @@ export default function RoomStep() {
     setWaitlisted(false);
     const ci = checkIn.toISOString().split("T")[0];
     const co = checkOut.toISOString().split("T")[0];
-    fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`)
+    const pid = propertyId ? `&propertyId=${propertyId}` : "";
+    fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`)
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) {
@@ -179,7 +182,8 @@ export default function RoomStep() {
       altOut.setDate(altOut.getDate() + nights);
       if (altIn < new Date()) continue;
       try {
-        const res = await fetch(`/api/rooms?checkIn=${altIn.toISOString().split("T")[0]}&checkOut=${altOut.toISOString().split("T")[0]}`);
+        const pidParam = propertyId ? `&propertyId=${propertyId}` : "";
+        const res = await fetch(`/api/rooms?checkIn=${altIn.toISOString().split("T")[0]}&checkOut=${altOut.toISOString().split("T")[0]}${pidParam}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           alts.push({ checkIn: altIn, checkOut: altOut, roomCount: data.length });

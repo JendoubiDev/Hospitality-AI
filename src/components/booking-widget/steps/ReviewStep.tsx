@@ -7,8 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { AlertTriangle, CreditCard, Smartphone } from "lucide-react";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban } from "lucide-react";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -16,7 +15,6 @@ function formatDate(d: Date | null): string {
     weekday: "short",
     day: "numeric",
     month: "short",
-    year: "numeric",
   });
 }
 
@@ -42,15 +40,14 @@ export default function ReviewStep() {
     selectRoom,
     selectedExtras,
     guestInfo,
-    paymentMethod,
-    setPaymentMethod,
     goTo,
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS } = useWidgetData();
+  const { extras: EXTRAS, propertyId } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [roomUnavailable, setRoomUnavailable] = useState(false);
 
   const roomTotal = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
 
@@ -64,19 +61,17 @@ export default function ReviewStep() {
 
   const grandTotal = roomTotal + extrasTotal;
 
-  const [roomUnavailable, setRoomUnavailable] = useState(false);
-
   const handlePay = async () => {
-    if (!paymentMethod || selectedRooms.length === 0 || !checkIn || !checkOut) return;
+    if (selectedRooms.length === 0 || !checkIn || !checkOut) return;
     setIsProcessing(true);
     setError(null);
     setRoomUnavailable(false);
 
-    // Re-check availability before payment
     try {
       const ci = checkIn.toISOString().split("T")[0];
       const co = checkOut.toISOString().split("T")[0];
-      const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}`);
+      const pid = propertyId ? `&propertyId=${propertyId}` : "";
+      const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`);
       const available = await res.json();
       if (Array.isArray(available)) {
         const availableIds = new Set(available.map((r: { id: string }) => r.id));
@@ -99,10 +94,8 @@ export default function ReviewStep() {
         price: calcExtraPrice(e, nights),
       }));
 
-      // Create the booking first (status: pending)
       await confirmBooking(extrasForBooking);
 
-      // Then redirect to Stripe Checkout for payment
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -113,7 +106,7 @@ export default function ReviewStep() {
           extras: extrasForBooking,
           guestEmail: guestInfo.email,
           guestName: guestInfo.name,
-          bookingRef: "pending", // Will be set by confirmBooking
+          bookingRef: "pending",
           checkIn: checkIn?.toISOString().split("T")[0],
           checkOut: checkOut?.toISOString().split("T")[0],
         }),
@@ -122,204 +115,172 @@ export default function ReviewStep() {
       const stripeData = await stripeRes.json();
 
       if (stripeData.url) {
-        // Redirect to Stripe Checkout
         window.location.href = stripeData.url;
         return;
       }
-
-      // If Stripe is not configured, fall through to confirmation
     } catch {
-      setError("Payment failed. Please try again or use a different method.");
+      setError("Payment failed. Please try again.");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const paymentMethods = [
-    { id: "apple-pay" as const, label: "Apple Pay", icon: <Smartphone size={18} /> },
-    { id: "google-pay" as const, label: "Google Pay", icon: <Smartphone size={18} /> },
-    { id: "card" as const, label: "Credit Card", icon: <CreditCard size={18} /> },
-  ];
-
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
-        <h2 className="text-xl font-bold text-foreground mb-5">
-          Review &amp; Pay
+        <h2 className="text-xl font-bold text-foreground mb-4">
+          Review your booking
         </h2>
 
-        {/* Dates */}
-        <Card
-          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          onClick={() => goTo("dates")}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Dates
-              </span>
-              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
-                Edit
-              </Badge>
-            </div>
-            <div className="text-base text-foreground">
-              {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
-            </div>
-            <div className="text-sm text-muted-foreground mt-0.5">
-              {nights} night{nights !== 1 ? "s" : ""}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Room(s) */}
-        <Card
-          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          onClick={() => goTo("rooms")}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
-              </span>
-              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
-                Edit
-              </Badge>
-            </div>
-            <div className="space-y-2">
+        {/* Unified booking summary card */}
+        <Card className="mb-4">
+          <CardContent className="p-0">
+            {/* Room with thumbnail */}
+            <div
+              className="p-4 cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => goTo("rooms")}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
+                </span>
+                <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                  Edit
+                </Badge>
+              </div>
               {selectedRooms.map((room) => (
-                <div key={room.id} className="flex items-center gap-2">
-                  <span className="text-xl">{room.emoji}</span>
-                  <div>
+                <div key={room.id} className="flex items-center gap-3">
+                  {room.image ? (
+                    <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0">
+                      <img
+                        src={room.image}
+                        alt={room.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                      <span className="text-2xl">{room.emoji}</span>
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
                     <div className="text-base font-semibold text-foreground">
                       {room.name}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      &euro;{room.pricePerNight}/night &times; {nights} ={" "}
-                      &euro;{room.pricePerNight * nights}
+                      {room.type} &middot; Max {room.maxGuests} guests
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Extras */}
-        <Card
-          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          onClick={() => goTo("extras")}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Extras
-              </span>
-              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
-                Edit
-              </Badge>
-            </div>
-            {selectedExtrasData.length > 0 ? (
-              <div className="space-y-1">
-                {selectedExtrasData.map((e) => (
-                  <div
-                    key={e.id}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <span className="text-foreground">
-                      {e.icon || "✨"} {e.name}
-                    </span>
-                    <span className="text-muted-foreground">
-                      &euro;{calcExtraPrice(e, nights)}
-                    </span>
-                  </div>
-                ))}
+            <Separator />
+
+            {/* Dates */}
+            <div
+              className="px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => goTo("dates")}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-sm text-foreground">
+                    {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
+                  </span>
+                  <span className="text-sm text-muted-foreground ml-2">
+                    &middot; {nights} night{nights !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <Badge variant="outline" className="text-xs text-primary border-0 px-0">
+                  Edit
+                </Badge>
               </div>
-            ) : (
-              <div className="text-base text-muted-foreground">No extras</div>
-            )}
+            </div>
+
+            <Separator />
+
+            {/* Guest */}
+            <div
+              className="px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => goTo("guest-info")}
+            >
+              <div className="flex items-center justify-between">
+                <div className="min-w-0">
+                  <span className="text-sm text-foreground">{guestInfo.name}</span>
+                  <span className="text-sm text-muted-foreground ml-2">&middot; {guestInfo.email}</span>
+                </div>
+                <Badge variant="outline" className="text-xs text-primary border-0 px-0 shrink-0 ml-2">
+                  Edit
+                </Badge>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        {/* Guest info */}
-        <Card
-          className="mb-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          onClick={() => goTo("guest-info")}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-2">
+        {/* Price breakdown */}
+        <Card className="mb-4">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Guest
+                Price breakdown
               </span>
-              <Badge variant="outline" className="text-sm text-primary border-0 px-0">
-                Edit
+              <Badge
+                variant="outline"
+                className="text-xs text-primary border-0 px-0 cursor-pointer"
+                onClick={() => goTo("extras")}
+              >
+                Edit extras
               </Badge>
             </div>
-            <div className="text-base text-foreground">{guestInfo.name}</div>
-            <div className="text-sm text-muted-foreground">
-              {guestInfo.email} &middot; {guestInfo.phone}
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Total */}
-        <Card className="border-2 border-primary/20 bg-primary/5 mb-5">
-          <CardContent className="p-4">
+            {/* Room lines */}
+            {selectedRooms.map((room) => (
+              <div key={room.id} className="flex items-center justify-between text-sm">
+                <span className="text-foreground">
+                  {room.name} &times; {nights} night{nights !== 1 ? "s" : ""}
+                </span>
+                <span className="text-foreground font-medium">
+                  &euro;{room.pricePerNight * nights}
+                </span>
+              </div>
+            ))}
+
+            {/* Extra lines */}
+            {selectedExtrasData.map((e) => (
+              <div key={e.id} className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {e.icon || "✨"} {e.name}
+                </span>
+                <span className="text-foreground font-medium">
+                  &euro;{calcExtraPrice(e, nights)}
+                </span>
+              </div>
+            ))}
+
+            {selectedExtrasData.length === 0 && (
+              <div className="text-sm text-muted-foreground">No extras added</div>
+            )}
+
+            <Separator className="!mt-3 !mb-2" />
+
+            {/* Total */}
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-foreground">Total</span>
-              <span className="text-2xl font-bold text-foreground">
+              <span className="text-base font-bold text-foreground">Total</span>
+              <span className="text-xl font-bold text-foreground">
                 &euro;{grandTotal}
               </span>
             </div>
           </CardContent>
         </Card>
 
-        <Separator className="mb-4" />
-
-        {/* Payment method */}
-        <div className="mb-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-            Payment Method
-          </h3>
-          <div className="space-y-2">
-            {paymentMethods.map((pm) => (
-              <Button
-                key={pm.id}
-                variant="outline"
-                onClick={() => setPaymentMethod(pm.id)}
-                className={cn(
-                  "w-full justify-start gap-3 h-auto px-4 py-3 rounded-xl border-2 transition-all",
-                  paymentMethod === pm.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/30"
-                )}
-              >
-                <span className="w-6 flex items-center justify-center text-muted-foreground">{pm.icon}</span>
-                <span className="text-sm font-medium text-foreground">
-                  {pm.label}
-                </span>
-                {paymentMethod === pm.id && (
-                  <div className="ml-auto w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 12 12"
-                      fill="none"
-                    >
-                      <path
-                        d="M2.5 6l2.5 2.5 4.5-4.5"
-                        stroke="white"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                )}
-              </Button>
-            ))}
-          </div>
+        {/* Cancellation policy */}
+        <div className="rounded-xl bg-muted/50 px-4 py-3 mb-4">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Free cancellation</span> up to 48 hours before check-in. After that, the first night is non-refundable.
+          </p>
         </div>
 
+        {/* Error states */}
         {roomUnavailable && (
           <Card className="border-destructive/30 bg-destructive/5 mb-4">
             <CardContent className="p-4 space-y-3">
@@ -330,7 +291,7 @@ export default function ReviewStep() {
                     Room no longer available
                   </div>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Sorry, {selectedRoom?.name} was booked by someone else while you were reviewing.
+                    Sorry, this room was booked by someone else.
                   </p>
                 </div>
               </div>
@@ -349,21 +310,49 @@ export default function ReviewStep() {
         )}
 
         {error && (
-          <div className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive mb-4">
+          <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive mb-4">
             {error}
           </div>
         )}
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-border px-6 py-4 bg-card">
+      <div className="border-t border-border px-6 py-4 bg-card space-y-3">
         <Button
-          disabled={!paymentMethod || isProcessing}
+          disabled={isProcessing}
           onClick={handlePay}
-          className="w-full rounded-xl py-3.5 h-auto"
+          className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
         >
           {isProcessing ? "Processing..." : `Pay \u20AC${grandTotal}`}
         </Button>
+
+        {/* Stripe branding */}
+        <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Lock size={11} />
+          <span>Secure checkout powered by</span>
+          <svg viewBox="0 0 60 25" className="h-[14px] inline-block" aria-label="Stripe">
+            <path
+              fill="currentColor"
+              d="M59.64 14.28h-8.06c.19 1.93 1.6 2.55 3.2 2.55 1.64 0 2.96-.37 4.05-.95v3.32a12.3 12.3 0 0 1-4.56.85c-4.14 0-6.6-2.55-6.6-6.8 0-3.65 2.16-6.87 6.1-6.87 3.72 0 5.98 2.74 5.98 6.5 0 .42-.05 1.01-.11 1.4zm-4.14-5.62c0-.05-3.54-.05-3.54 0-.02 0-.03.03-.03.03 0 1.35.67 2.82 1.82 2.82 1.2 0 1.78-1.47 1.78-2.82 0 0-.01-.03-.03-.03zM41.14 20h3.93V7.5h-3.93V20zm0-14.65h3.93V1.5h-3.93v3.85zM35.42 7.97c-.61-.32-1.44-.53-2.24-.53-2.68 0-4.28 1.93-4.28 4.53 0 2.37 1.4 4.27 4.02 4.27.91 0 1.76-.21 2.5-.62V19c-.84.41-1.94.63-3.19.63-4.94 0-7.4-3.32-7.4-7.6 0-4.18 2.93-7.67 7.63-7.67 1.13 0 2.22.22 2.96.57v3.04zM22.4 7.5h-2.72v-3.4l-3.93.82V7.5H13.5v3.17h2.25v4.67c0 3.02 1.27 4.67 4.33 4.67 1.07 0 2.08-.22 2.82-.65v-3.08c-.49.22-1.12.36-1.67.36-1.04 0-1.55-.63-1.55-1.69V10.67h2.72V7.5zM10.87 13.08c0-1.84-.75-3.12-2.38-3.12-.98 0-1.85.57-2.33 1.35V7.5H2.23V20h3.93v-6.87c.28-.66.88-1.13 1.56-1.13.85 0 1.18.6 1.18 1.53V20h3.97v-6.92z"
+            />
+          </svg>
+        </div>
+
+        {/* Trust signals */}
+        <div className="flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Ban size={11} />
+            No hidden fees
+          </span>
+          <span className="flex items-center gap-1">
+            <Zap size={11} />
+            Instant confirmation
+          </span>
+          <span className="flex items-center gap-1">
+            <ShieldCheck size={11} />
+            Secure payment
+          </span>
+        </div>
       </div>
     </div>
   );
