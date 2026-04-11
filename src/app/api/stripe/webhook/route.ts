@@ -43,8 +43,6 @@ export async function POST(request: NextRequest) {
 
         if (error) {
           console.error("[Stripe Webhook] Failed to update booking:", error);
-        } else {
-          console.log(`[Stripe Webhook] Booking ${bookingRef} paid: €${amountPaid}`);
         }
 
         // Create payment record
@@ -79,7 +77,6 @@ export async function POST(request: NextRequest) {
           .eq("booking_ref", bookingRef)
           .eq("status", "pending");
 
-        console.log(`[Stripe Webhook] Payment expired for ${bookingRef}`);
       }
       break;
     }

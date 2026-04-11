@@ -1,57 +1,57 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
-
-const VALID_SENDERS = ["guest", "manager", "ai"];
+import { publicMessageSchema } from "@/lib/validations";
 
 export async function GET(request: NextRequest) {
-  const bookingId = request.nextUrl.searchParams.get("bookingId");
-  const propertyId = request.nextUrl.searchParams.get("propertyId");
-  const limitParam = request.nextUrl.searchParams.get("limit");
-  const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
-  const supabase = await createApiClient();
+  try {
+    const bookingId = request.nextUrl.searchParams.get("bookingId");
+    const propertyId = request.nextUrl.searchParams.get("propertyId");
+    const limitParam = request.nextUrl.searchParams.get("limit");
+    const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
+    const supabase = await createApiClient();
 
-  let query = supabase.from("messages").select("*").order("created_at", { ascending: true }).limit(limit);
+    let query = supabase.from("messages").select("*").order("created_at", { ascending: true }).limit(limit);
 
-  if (bookingId) query = query.eq("booking_id", bookingId);
-  else if (propertyId) query = query.eq("property_id", propertyId);
-  else return NextResponse.json([]);
+    if (bookingId) query = query.eq("booking_id", bookingId);
+    else if (propertyId) query = query.eq("property_id", propertyId);
+    else return NextResponse.json([]);
 
-  const { data, error } = await query;
-  if (error) return NextResponse.json([], { status: 500 });
-  return NextResponse.json(data);
+    const { data, error } = await query;
+    if (error) return NextResponse.json([], { status: 500 });
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error("[api/messages GET]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
+  try {
+    const body = await request.json();
+    const parsed = publicMessageSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
 
-  // Validate required fields
-  if (!body.content || typeof body.content !== "string" || !body.content.trim()) {
-    return NextResponse.json({ error: "Content must be a non-empty string" }, { status: 400 });
+    const supabase = await createApiClient();
+
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({
+        booking_id: parsed.data.bookingId || null,
+        property_id: parsed.data.propertyId,
+        guest_id: parsed.data.guestId || null,
+        sender: parsed.data.sender,
+        content: parsed.data.content.trim(),
+        channel: parsed.data.channel || "web",
+      })
+      .select()
+      .single();
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error("[api/messages POST]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-
-  if (!body.sender || !VALID_SENDERS.includes(body.sender)) {
-    return NextResponse.json({ error: "Sender must be one of: guest, manager, ai" }, { status: 400 });
-  }
-
-  if (!body.propertyId || typeof body.propertyId !== "string") {
-    return NextResponse.json({ error: "propertyId is required" }, { status: 400 });
-  }
-
-  const supabase = await createApiClient();
-
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      booking_id: body.bookingId || null,
-      property_id: body.propertyId,
-      guest_id: body.guestId || null,
-      sender: body.sender,
-      content: body.content.trim(),
-      channel: body.channel || "web",
-    })
-    .select()
-    .single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data);
 }

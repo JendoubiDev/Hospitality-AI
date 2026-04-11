@@ -133,7 +133,6 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
 </html>`;
 
   if (!resend) {
-    console.log("Resend not configured — skipping email for booking", data.bookingRef);
     return;
   }
 

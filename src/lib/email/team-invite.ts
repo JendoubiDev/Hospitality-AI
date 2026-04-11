@@ -11,7 +11,6 @@ interface TeamInviteData {
 
 export async function sendTeamInviteEmail(data: TeamInviteData) {
   if (!resend) {
-    console.warn("[email] Resend not configured, skipping team invite email");
     return;
   }
 

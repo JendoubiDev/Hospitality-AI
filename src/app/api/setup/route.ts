@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resend } from "@/lib/email/resend";
+import { setupSchema } from "@/lib/validations";
 
 function generatePassword(): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -12,91 +13,98 @@ function generatePassword(): string {
 }
 
 export async function POST(request: NextRequest) {
-  const { propertyName, address, email, description, rooms, extras } = await request.json();
-  const supabase = createAdminClient();
+  try {
+    const body = await request.json();
+    const parsed = setupSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
 
-  // 1. Create property
-  const { data: property, error: propError } = await supabase
-    .from("properties")
-    .insert({ name: propertyName, address, description })
-    .select("id")
-    .single();
+    const { propertyName, address, email, description, rooms, extras } = parsed.data;
+    const supabase = createAdminClient();
 
-  if (propError || !property) {
-    return NextResponse.json({ error: propError?.message || "Failed to create property" }, { status: 500 });
-  }
+    // 1. Create property
+    const { data: property, error: propError } = await supabase
+      .from("properties")
+      .insert({ name: propertyName, address, description })
+      .select("id")
+      .single();
 
-  // 2. Create rooms
-  const roomsSummary: { name: string; type: string; price: number }[] = [];
-  for (const room of rooms) {
-    const price = Number(room.price);
-    await supabase.from("rooms").insert({
-      property_id: property.id,
-      name: room.name,
-      type: room.type,
-      price,
-      max_guests: Number(room.maxGuests) || 2,
-      size_sqm: Number(room.sizeSqm) || null,
-      amenities: room.amenities.split(",").map((a: string) => a.trim()).filter(Boolean),
-      description: room.description || null,
-      photos: room.photos || [],
-    });
-    roomsSummary.push({ name: room.name, type: room.type, price });
-  }
+    if (propError || !property) {
+      return NextResponse.json({ error: propError?.message || "Failed to create property" }, { status: 500 });
+    }
 
-  // 3. Create extras
-  const extrasSummary: { name: string; price: number }[] = [];
-  for (const extra of extras) {
-    const price = Number(extra.price);
-    await supabase.from("extras").insert({
-      property_id: property.id,
-      name: extra.name,
-      price,
-      unit: extra.unit,
-      icon: extra.icon || "🎁",
-    });
-    extrasSummary.push({ name: extra.name, price });
-  }
+    // 2. Create rooms
+    const roomsSummary: { name: string; type: string; price: number }[] = [];
+    for (const room of rooms) {
+      const price = Number(room.price);
+      await supabase.from("rooms").insert({
+        property_id: property.id,
+        name: room.name,
+        type: room.type,
+        price,
+        max_guests: Number(room.maxGuests) || 2,
+        size_sqm: Number(room.sizeSqm) || null,
+        amenities: (room.amenities || "").split(",").map((a: string) => a.trim()).filter(Boolean),
+        description: room.description || null,
+        photos: room.photos || [],
+      });
+      roomsSummary.push({ name: room.name, type: room.type, price });
+    }
 
-  // 4. Create user account (if email provided)
-  let emailSent = false;
-  if (email) {
-    const password = generatePassword();
+    // 3. Create extras
+    const extrasSummary: { name: string; price: number }[] = [];
+    for (const extra of extras) {
+      const price = Number(extra.price);
+      await supabase.from("extras").insert({
+        property_id: property.id,
+        name: extra.name,
+        price,
+        unit: extra.unit,
+        icon: extra.icon || "🎁",
+      });
+      extrasSummary.push({ name: extra.name, price });
+    }
 
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { role: "manager" },
-    });
+    // 4. Create user account (if email provided)
+    let emailSent = false;
+    if (email) {
+      const password = generatePassword();
 
-    if (!authError && authData.user) {
-      // Link property to user
-      await supabase
-        .from("properties")
-        .update({ settings: { owner_user_id: authData.user.id } })
-        .eq("id", property.id);
+      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { role: "manager" },
+      });
 
-      // Send welcome email
-      if (resend) {
-        const baseUrl = "https://booking-system-design-forward.vercel.app";
+      if (!authError && authData.user) {
+        // Link property to user
+        await supabase
+          .from("properties")
+          .update({ settings: { owner_user_id: authData.user.id } })
+          .eq("id", property.id);
 
-        const roomsHtml = roomsSummary.map(r =>
-          `<tr><td style="padding:6px 0;color:#222;">${r.name}</td><td style="padding:6px 0;color:#888;">${r.type}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
-        ).join("");
+        // Send welcome email
+        if (resend) {
+          const baseUrl = "https://booking-system-design-forward.vercel.app";
 
-        const extrasHtml = extrasSummary.length > 0
-          ? `<div style="margin-top:16px;">
-              <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
-              ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${e.name} — €${e.price}</p>`).join("")}
-            </div>`
-          : "";
+          const roomsHtml = roomsSummary.map(r =>
+            `<tr><td style="padding:6px 0;color:#222;">${r.name}</td><td style="padding:6px 0;color:#888;">${r.type}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+          ).join("");
 
-        await resend.emails.send({
-          from: "Bedly <onboarding@resend.dev>",
-          to: email,
-          subject: `Welcome to Bedly — ${propertyName} is live!`,
-          html: `
+          const extrasHtml = extrasSummary.length > 0
+            ? `<div style="margin-top:16px;">
+                <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
+                ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${e.name} — €${e.price}</p>`).join("")}
+              </div>`
+            : "";
+
+          await resend.emails.send({
+            from: "Bedly <onboarding@resend.dev>",
+            to: email,
+            subject: `Welcome to Bedly — ${propertyName} is live!`,
+            html: `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -163,12 +171,16 @@ export async function POST(request: NextRequest) {
   </div>
 </body>
 </html>`.trim(),
-        });
+          });
 
-        emailSent = true;
+          emailSent = true;
+        }
       }
     }
-  }
 
-  return NextResponse.json({ success: true, propertyId: property.id, emailSent });
+    return NextResponse.json({ success: true, propertyId: property.id, emailSent });
+  } catch (err) {
+    console.error("[api/setup POST]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }

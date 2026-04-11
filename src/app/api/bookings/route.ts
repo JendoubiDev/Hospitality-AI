@@ -1,23 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submitBooking } from "@/lib/actions/booking";
+import { guestBookingSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
+  try {
+    const body = await request.json();
+    const parsed = guestBookingSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
 
-  console.log("[booking] Creating booking for", body.guest?.email, "RESEND_KEY exists:", !!process.env.RESEND_API_KEY);
+    const result = await submitBooking({
+      room_id: parsed.data.room_id,
+      check_in: parsed.data.check_in,
+      check_out: parsed.data.check_out,
+      guest: parsed.data.guest,
+      extras: parsed.data.extras,
+      total: parsed.data.total,
+      payMethod: parsed.data.payMethod,
+      group_ref: parsed.data.group_ref,
+    });
 
-  const result = await submitBooking({
-    room_id: body.room_id,
-    check_in: body.check_in,
-    check_out: body.check_out,
-    guest: body.guest,
-    extras: body.extras,
-    total: body.total,
-    payMethod: body.payMethod,
-    group_ref: body.group_ref,
-  });
-
-  console.log("[booking] Booking created:", result.bookingRef);
-
-  return NextResponse.json(result);
+    return NextResponse.json(result);
+  } catch (err) {
+    console.error("[api/bookings POST]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }

@@ -2,121 +2,142 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
-import { createTeamMemberSchema } from "@/lib/validations";
+import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
 
 export async function GET() {
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
-  const { data, error } = await supabase
-    .from("team_members")
-    .select("id, property_id, name, email, phone, role, permissions, active, created_at")
-    .eq("property_id", propertyId)
-    .order("created_at", { ascending: true });
+  try {
+    const supabase = createAdminClient();
+    const propertyId = await getPropertyId();
+    const { data, error } = await supabase
+      .from("team_members")
+      .select("id, property_id, name, email, phone, role, permissions, active, created_at")
+      .eq("property_id", propertyId)
+      .order("created_at", { ascending: true });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data || []);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(data || []);
+  } catch (err) {
+    console.error("[api/team GET]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const parsed = createTeamMemberSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
-  }
+  try {
+    const body = await request.json();
+    const parsed = createTeamMemberSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
 
-  const { name, email, phone, role } = parsed.data;
-  const supabase = createAdminClient();
-  const propertyId = await getPropertyId();
+    const { name, email, phone, role } = parsed.data;
+    const supabase = createAdminClient();
+    const propertyId = await getPropertyId();
 
-  // Create Supabase auth user
-  const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-  const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
-    email,
-    password: tempPassword,
-    email_confirm: true,
-  });
+    // Create Supabase auth user
+    const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
+      email,
+      password: tempPassword,
+      email_confirm: true,
+    });
 
-  if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 500 });
-  }
+    if (authError) {
+      return NextResponse.json({ error: authError.message }, { status: 500 });
+    }
 
-  // Create team member
-  const { data: member, error: memberError } = await supabase
-    .from("team_members")
-    .insert({
-      property_id: propertyId,
+    // Create team member
+    const { data: member, error: memberError } = await supabase
+      .from("team_members")
+      .insert({
+        property_id: propertyId,
+        name,
+        email,
+        phone: phone || null,
+        role: role || "collaborator",
+        permissions: role === "manager" ? ["tasks", "bookings", "rooms", "guests", "inbox", "stats", "settings"] : ["tasks"],
+        auth_user_id: authUser.user.id,
+      })
+      .select()
+      .single();
+
+    if (memberError) {
+      // Clean up auth user
+      await supabase.auth.admin.deleteUser(authUser.user.id);
+      return NextResponse.json({ error: memberError.message }, { status: 500 });
+    }
+
+    // Send invite email
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://booking-system-design-forward.vercel.app";
+    await sendTeamInviteEmail({
       name,
       email,
-      phone: phone || null,
+      password: tempPassword,
       role: role || "collaborator",
-      permissions: role === "manager" ? ["tasks", "bookings", "rooms", "guests", "inbox", "stats", "settings"] : ["tasks"],
-      auth_user_id: authUser.user.id,
-    })
-    .select()
-    .single();
+      propertyName: "Casa Galati",
+      loginUrl: `${baseUrl}/login`,
+    });
 
-  if (memberError) {
-    // Clean up auth user
-    await supabase.auth.admin.deleteUser(authUser.user.id);
-    return NextResponse.json({ error: memberError.message }, { status: 500 });
+    // Don't return password in API response — only sent via email
+    return NextResponse.json({ ...member, invited: true });
+  } catch (err) {
+    console.error("[api/team POST]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-
-  // Send invite email
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://booking-system-design-forward.vercel.app";
-  await sendTeamInviteEmail({
-    name,
-    email,
-    password: tempPassword,
-    role: role || "collaborator",
-    propertyName: "Casa Galati",
-    loginUrl: `${baseUrl}/login`,
-  });
-
-  // Don't return password in API response — only sent via email
-  return NextResponse.json({ ...member, invited: true });
 }
 
 export async function PATCH(request: NextRequest) {
-  const body = await request.json();
-  const { id, ...updates } = body;
-  const supabase = createAdminClient();
+  try {
+    const body = await request.json();
+    const parsed = updateTeamMemberSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
+    const { id, ...updates } = parsed.data;
+    const supabase = createAdminClient();
 
-  const allowed = ["name", "phone", "role", "permissions", "active"];
-  const filtered = Object.fromEntries(Object.entries(updates).filter(([k]) => allowed.includes(k)));
-
-  const { error } = await supabase.from("team_members").update(filtered).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ success: true });
+    const { error } = await supabase.from("team_members").update(updates).eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("[api/team PATCH]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest) {
-  const id = request.nextUrl.searchParams.get("id");
-  const permanent = request.nextUrl.searchParams.get("permanent");
-  if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+  try {
+    const id = request.nextUrl.searchParams.get("id");
+    const permanent = request.nextUrl.searchParams.get("permanent");
+    if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-  const supabase = createAdminClient();
+    const supabase = createAdminClient();
 
-  if (permanent === "true") {
-    // Get auth_user_id before deleting
-    const { data: member } = await supabase
-      .from("team_members")
-      .select("auth_user_id")
-      .eq("id", id)
-      .single();
+    if (permanent === "true") {
+      // Get auth_user_id before deleting
+      const { data: member } = await supabase
+        .from("team_members")
+        .select("auth_user_id")
+        .eq("id", id)
+        .single();
 
-    // Delete from team_members
-    const { error } = await supabase.from("team_members").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      // Delete from team_members
+      const { error } = await supabase.from("team_members").delete().eq("id", id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    // Delete auth user
-    if (member?.auth_user_id) {
-      await supabase.auth.admin.deleteUser(member.auth_user_id);
+      // Delete auth user
+      if (member?.auth_user_id) {
+        await supabase.auth.admin.deleteUser(member.auth_user_id);
+      }
+    } else {
+      // Soft delete (deactivate)
+      const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
-  } else {
-    // Soft delete (deactivate)
-    const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  }
 
-  return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("[api/team DELETE]", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 }
