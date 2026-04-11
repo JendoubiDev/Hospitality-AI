@@ -217,28 +217,14 @@ export default function SetupPage() {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
-        <div className="mx-auto max-w-2xl flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-inherit">B</span>
-            <span className="font-bold text-foreground">Bedly</span>
-            <Badge variant="secondary" className="text-sm">Setup</Badge>
-          </div>
-          <span className="text-sm text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
+      <div className="mx-auto max-w-2xl px-4 pt-10 pb-8">
+        {/* Progress bar */}
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
         </div>
-      </header>
-
-      <div className="mx-auto max-w-2xl px-4 py-8">
-        {/* Progress */}
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-1.5 mb-8">
           {STEPS.map((_, i) => (
-            <div key={i} className={cn("flex-1 h-1.5 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
-          ))}
-        </div>
-        <div className="flex justify-between mb-8 text-xs text-muted-foreground">
-          {STEPS.map((s, i) => (
-            <span key={s} className={cn(i === step && "text-primary font-semibold")}>{s}</span>
+            <div key={i} className={cn("flex-1 h-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
           ))}
         </div>
 

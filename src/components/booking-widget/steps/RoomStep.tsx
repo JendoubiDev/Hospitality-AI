@@ -7,10 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
-import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X } from "lucide-react";
+import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 
 const ROOM_IMAGES: Record<string, string> = {
   "Olive Suite": "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop",
@@ -44,12 +43,14 @@ function RoomCard({
   isSelected,
   onToggle,
   multiMode,
+  isBestValue,
 }: {
   room: Room;
   nights: number;
   isSelected: boolean;
   onToggle: () => void;
   multiMode: boolean;
+  isBestValue: boolean;
 }) {
   const total = room.pricePerNight * nights;
 
@@ -64,9 +65,23 @@ function RoomCard({
       onClick={onToggle}
     >
       {/* Room image */}
-      {room.image && (
-        <div className="h-36 overflow-hidden rounded-t-xl -mx-px -mt-px">
+      {room.image ? (
+        <div className="h-36 overflow-hidden rounded-t-xl -mx-px -mt-px relative">
           <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
+          {isBestValue && (
+            <div className="absolute top-2 left-2">
+              <Badge variant="success">Best value</Badge>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="h-36 rounded-t-xl -mx-px -mt-px bg-muted flex items-center justify-center relative">
+          <Camera size={24} className="text-muted-foreground" />
+          {isBestValue && (
+            <div className="absolute top-2 left-2">
+              <Badge variant="success">Best value</Badge>
+            </div>
+          )}
         </div>
       )}
 
@@ -205,6 +220,22 @@ export default function RoomStep() {
   const totalPrice = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
   const noRooms = !loading && rooms.length === 0;
 
+  // Calculate best value room (lowest price per m²)
+  const bestValueRoomId = (() => {
+    const eligible = rooms.filter((r) => r.sizeSqm > 0);
+    if (eligible.length < 2) return null;
+    let best = eligible[0];
+    let bestRatio = best.pricePerNight / best.sizeSqm;
+    for (const r of eligible) {
+      const ratio = r.pricePerNight / r.sizeSqm;
+      if (ratio < bestRatio) {
+        bestRatio = ratio;
+        best = r;
+      }
+    }
+    return best.id;
+  })();
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
@@ -221,8 +252,26 @@ export default function RoomStep() {
         </div>
 
         {loading && (
-          <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
-            <Spinner className="h-4 w-4" /> Loading rooms...
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="h-36 bg-muted animate-pulse" />
+                <CardContent className="p-4 space-y-3">
+                  <div className="h-5 w-2/3 bg-muted animate-pulse rounded" />
+                  <div className="h-4 w-1/3 bg-muted animate-pulse rounded" />
+                  <div className="h-4 w-full bg-muted animate-pulse rounded" />
+                  <div className="flex gap-2">
+                    <div className="h-6 w-16 bg-muted animate-pulse rounded-full" />
+                    <div className="h-6 w-16 bg-muted animate-pulse rounded-full" />
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between">
+                    <div className="h-5 w-20 bg-muted animate-pulse rounded" />
+                    <div className="h-5 w-16 bg-muted animate-pulse rounded" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         )}
 
@@ -248,7 +297,7 @@ export default function RoomStep() {
             </Card>
             {loadingAlts && (
               <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-sm">
-                <Spinner className="h-4 w-4" /> Checking nearby dates...
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" /> Checking nearby dates...
               </div>
             )}
             {alternatives.length > 0 && (
@@ -329,6 +378,7 @@ export default function RoomStep() {
                   isSelected={selectedRooms.some((r) => r.id === room.id)}
                   onToggle={() => handleRoomClick(room)}
                   multiMode={multiMode}
+                  isBestValue={room.id === bestValueRoomId}
                 />
               ))}
             </div>

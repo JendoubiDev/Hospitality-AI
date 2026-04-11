@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useBookingStore, saveReturningGuest } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle, Lock, ShieldCheck, Zap, Ban } from "lucide-react";
@@ -150,9 +149,7 @@ export default function ReviewStep() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
                 </span>
-                <Badge variant="outline" className="text-xs text-primary border-0 px-0">
-                  Edit
-                </Badge>
+                <Button variant="link" size="sm" className="text-sm h-auto p-0">Edit</Button>
               </div>
               {selectedRooms.map((room) => (
                 <div key={room.id} className="flex items-center gap-3">
@@ -195,9 +192,7 @@ export default function ReviewStep() {
                     &middot; {nights} night{nights !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <Badge variant="outline" className="text-xs text-primary border-0 px-0">
-                  Edit
-                </Badge>
+                <Button variant="link" size="sm" className="text-sm h-auto p-0">Edit</Button>
               </div>
             </div>
 
@@ -213,9 +208,7 @@ export default function ReviewStep() {
                   <span className="text-sm text-foreground">{guestInfo.name}</span>
                   <span className="text-sm text-muted-foreground ml-2">&middot; {guestInfo.email}</span>
                 </div>
-                <Badge variant="outline" className="text-xs text-primary border-0 px-0 shrink-0 ml-2">
-                  Edit
-                </Badge>
+                <Button variant="link" size="sm" className="text-sm h-auto p-0 shrink-0 ml-2">Edit</Button>
               </div>
             </div>
           </CardContent>
@@ -228,13 +221,14 @@ export default function ReviewStep() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Price breakdown
               </span>
-              <Badge
-                variant="outline"
-                className="text-xs text-primary border-0 px-0 cursor-pointer"
+              <Button
+                variant="link"
+                size="sm"
+                className="text-sm h-auto p-0 cursor-pointer"
                 onClick={() => goTo("extras")}
               >
                 Edit extras
-              </Badge>
+              </Button>
             </div>
 
             {/* Room lines */}
@@ -343,17 +337,17 @@ export default function ReviewStep() {
         </div>
 
         {/* Trust signals */}
-        <div className="flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <Ban size={11} />
+            <Ban size={12} />
             No hidden fees
           </span>
           <span className="flex items-center gap-1">
-            <Zap size={11} />
+            <Zap size={12} />
             Instant confirmation
           </span>
           <span className="flex items-center gap-1">
-            <ShieldCheck size={11} />
+            <ShieldCheck size={12} />
             Secure payment
           </span>
         </div>

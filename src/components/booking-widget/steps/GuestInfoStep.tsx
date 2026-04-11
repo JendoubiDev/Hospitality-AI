@@ -6,10 +6,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, next } = useBookingStore();
   const [autoFilled, setAutoFilled] = useState(false);
+  const [phonePrefix, setPhonePrefix] = useState("+41");
 
   const isValid =
     guestInfo.name.length > 1 &&
@@ -50,6 +58,7 @@ export default function GuestInfoStep() {
             <Input
               id="guest-name"
               type="text"
+              autoFocus
               value={guestInfo.name}
               onChange={(e) => setGuestInfo({ name: e.target.value })}
               placeholder="e.g. Maria Rossi"
@@ -78,14 +87,35 @@ export default function GuestInfoStep() {
             <Label htmlFor="guest-phone" className="text-xs uppercase tracking-wider">
               Phone (WhatsApp)
             </Label>
-            <Input
-              id="guest-phone"
-              type="tel"
-              value={guestInfo.phone}
-              onChange={(e) => setGuestInfo({ phone: e.target.value })}
-              placeholder="+41 79 123 45 67"
-              className="h-11 rounded-xl"
-            />
+            <div className="flex gap-2">
+              <Select value={phonePrefix} onValueChange={(val) => {
+                setPhonePrefix(val);
+                // Update stored phone with new prefix
+                const localNum = guestInfo.phone.replace(/^\+\d+\s?/, "");
+                setGuestInfo({ phone: localNum ? `${val} ${localNum}` : "" });
+              }}>
+                <SelectTrigger className="w-[90px] h-11 rounded-xl shrink-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="+39">+39 IT</SelectItem>
+                  <SelectItem value="+41">+41 CH</SelectItem>
+                  <SelectItem value="+49">+49 DE</SelectItem>
+                  <SelectItem value="+33">+33 FR</SelectItem>
+                  <SelectItem value="+43">+43 AT</SelectItem>
+                  <SelectItem value="+44">+44 UK</SelectItem>
+                  <SelectItem value="+34">+34 ES</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                id="guest-phone"
+                type="tel"
+                value={guestInfo.phone.replace(/^\+\d+\s?/, "")}
+                onChange={(e) => setGuestInfo({ phone: `${phonePrefix} ${e.target.value}` })}
+                placeholder="79 123 45 67"
+                className="h-11 rounded-xl flex-1"
+              />
+            </div>
           </div>
         </div>
 

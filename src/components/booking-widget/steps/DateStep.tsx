@@ -109,7 +109,7 @@ export default function DateStep() {
           onClick={next}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          Continue
+          {canContinue ? `Continue · From €${lowestPrice}/night` : "Continue"}
         </Button>
       </div>
     </div>
