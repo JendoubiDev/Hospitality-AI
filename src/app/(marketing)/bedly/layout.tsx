@@ -45,5 +45,10 @@ export default function MarketingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <>
+      <style>{`html { scroll-behavior: smooth; }`}</style>
+      {children}
+    </>
+  );
 }
