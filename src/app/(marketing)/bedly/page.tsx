@@ -430,27 +430,102 @@ export default function BedlyLanding() {
 
       {/* ─── FEATURES ─── */}
       <section id="features" className="mx-auto max-w-6xl px-6 py-16 lg:py-24 scroll-mt-20">
-        <div className="text-center mb-16">
-          <Badge variant="secondary" className="mb-4">Features</Badge>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-            Everything you need to host better
-          </h2>
-          <p className="text-muted-foreground mt-3 text-lg max-w-2xl mx-auto">
-            From your first booking to AI-powered guest communication — all in one platform.
-          </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+          {/* Left — text */}
+          <div>
+            <p className="text-sm font-semibold text-primary mb-3">Manage smarter</p>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-4">
+              Everything you need to host better
+            </h2>
+            <p className="text-base text-muted-foreground leading-relaxed mb-10">
+              From your first booking to AI-powered guest communication — all in one mobile-first platform designed for small B&Bs.
+            </p>
+
+            <div className="space-y-8">
+              {FEATURES.slice(0, 4).map((f) => (
+                <div key={f.title} className="flex gap-4">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                    <f.icon size={20} className="text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-foreground mb-1">{f.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right — product mockup */}
+          <div className="relative">
+            <div className="rounded-3xl bg-primary/10 p-4 lg:p-6">
+              <Card className="shadow-2xl">
+                <CardContent className="p-5 space-y-4">
+                  {/* Dashboard header mockup */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+                        <span className="text-xs font-bold text-primary-foreground">B</span>
+                      </div>
+                      <span className="font-bold text-foreground text-sm">Dashboard</span>
+                    </div>
+                    <Badge variant="secondary">Today</Badge>
+                  </div>
+
+                  {/* KPI row */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { label: "Revenue", value: "€4,280", delta: "+12%" },
+                      { label: "Occupancy", value: "78%", delta: "+5%" },
+                      { label: "Bookings", value: "12", delta: "+3" },
+                      { label: "Rating", value: "4.9", delta: "★" },
+                    ].map((kpi) => (
+                      <div key={kpi.label} className="rounded-xl bg-muted/50 p-3">
+                        <div className="text-xs text-muted-foreground">{kpi.label}</div>
+                        <div className="flex items-baseline gap-2 mt-1">
+                          <span className="text-lg font-bold text-foreground">{kpi.value}</span>
+                          <span className="text-xs font-medium text-primary">{kpi.delta}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Separator />
+
+                  {/* Activity list */}
+                  <div>
+                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Today&apos;s Activity</div>
+                    <div className="space-y-2">
+                      {[
+                        { dot: "bg-green-500", text: "Check-in: Marco B. — Olive Suite" },
+                        { dot: "bg-blue-500", text: "New booking: Anna K. — Apr 18-21" },
+                        { dot: "bg-yellow-500", text: "Cleaning: Lavender Room ready" },
+                      ].map((item) => (
+                        <div key={item.text} className="flex items-center gap-3 rounded-lg bg-card border border-border px-3 py-2">
+                          <div className={cn("h-2 w-2 rounded-full shrink-0", item.dot)} />
+                          <span className="text-sm text-foreground">{item.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {FEATURES.map((f) => (
-            <Card key={f.title} className="hover:shadow-lg transition-shadow">
-              <CardContent className="p-6 space-y-3">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <f.icon size={20} className="text-primary" />
-                </div>
-                <h3 className="font-bold text-foreground">{f.title}</h3>
+        {/* Second row — remaining features as compact grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-16 lg:mt-24">
+          {FEATURES.slice(4).map((f) => (
+            <div key={f.title} className="flex gap-3">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <f.icon size={20} className="text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground mb-1">{f.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       </section>
@@ -630,19 +705,23 @@ export default function BedlyLanding() {
       <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── FINAL CTA ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
-        <div className="max-w-2xl mx-auto text-center space-y-6">
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-            Ready to take bookings directly?
+      <section className="py-20 lg:py-32">
+        <div className="mx-auto max-w-3xl px-6 text-center space-y-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+            Stop losing revenue to OTAs.
+            <br />
+            Start booking direct today.
           </h2>
-          <p className="text-lg text-muted-foreground">
-            Join hundreds of B&B owners who switched to direct bookings with Bedly. Setup takes 15 minutes — start free today.
+          <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+            Join hundreds of B&B owners across Europe who switched to direct bookings with Bedly. Setup takes 15 minutes.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex items-center justify-center gap-4 pt-2">
             <Button size="lg" asChild>
-              <a href="/signup">
-                Start free — no credit card
-                <ArrowRight size={18} />
+              <a href="/signup">Get started</a>
+            </Button>
+            <Button variant="ghost" size="lg" asChild>
+              <a href="#pricing">
+                Learn more <ArrowRight size={16} />
               </a>
             </Button>
           </div>
