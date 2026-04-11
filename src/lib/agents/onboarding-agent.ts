@@ -25,7 +25,7 @@ Your goal: Guide the user through setting up their property so they can start re
 - If they give you a brief description, expand it into a professional, inviting description.
 - Suggest reasonable defaults (e.g., "Most B&Bs charge €10-15 for breakfast, what works for you?")
 - For amenities, suggest common ones: Wi-Fi, A/C, Balcony, Garden View, Mini Bar, Kitchenette, Terrace, Crib, TV, Safe, Hairdryer
-- Use emoji sparingly — only for the room emoji selection.
+- Do NOT ask for or suggest emoji for rooms. Emoji are not used in the product.
 - After creating everything, tell them their booking page is live and give them the demo link.
 - If they ask something unrelated to setup, gently redirect: "Great question! Let's finish setting up first, then I can help with that."
 - Respond in the same language the user writes in (English, Italian, German, French).`,
@@ -61,9 +61,8 @@ Your goal: Guide the user through setting up their property so they can start re
         sizeSqm: z.number().optional().describe("Room size in square meters"),
         amenities: z.array(z.string()).describe("List of amenities"),
         description: z.string().describe("Room description (professional, inviting)"),
-        emoji: z.string().describe("An emoji representing the room theme"),
       }),
-      execute: async ({ propertyId, name, type, price, maxGuests, sizeSqm, amenities, description, emoji }) => {
+      execute: async ({ propertyId, name, type, price, maxGuests, sizeSqm, amenities, description }) => {
         const supabase = createAdminClient();
         const { data, error } = await supabase
           .from("rooms")
@@ -76,7 +75,7 @@ Your goal: Guide the user through setting up their property so they can start re
             size_sqm: sizeSqm || null,
             amenities,
             description,
-            emoji,
+
           })
           .select("id")
           .single();
