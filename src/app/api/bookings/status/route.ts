@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("booking_ref, check_in, check_out, total, status, paid, guest:guests(name, email), room:rooms(name)")
+    .select("booking_ref, check_in, check_out, total, status, paid, guest:guests(name, email), room:rooms(name, property_id)")
     .eq("booking_ref", ref)
     .single();
 
@@ -26,6 +26,18 @@ export async function GET(request: NextRequest) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const roomRaw = data.room as any;
   const room = Array.isArray(roomRaw) ? roomRaw[0] : roomRaw;
+
+  // Get VAT rate from property settings
+  let vatRate = 0;
+  if (room?.property_id) {
+    const { data: prop } = await supabase
+      .from("properties")
+      .select("settings")
+      .eq("id", room.property_id)
+      .single();
+    vatRate = (prop?.settings as { vatRate?: number })?.vatRate || 0;
+  }
+
   const checkIn = data.check_in as string;
   const checkOut = data.check_out as string;
   const nights = Math.round(
@@ -42,6 +54,7 @@ export async function GET(request: NextRequest) {
     total: data.paid || data.total || 0,
     nights,
     status: data.status,
+    vat_rate: vatRate,
   });
 }
 

@@ -18,6 +18,7 @@ interface BookingDetails {
   guest_email: string;
   total: number;
   nights: number;
+  vat_rate: number;
 }
 
 function formatDate(dateStr: string): string {
@@ -99,6 +100,19 @@ function SuccessContent() {
                   <span className="font-medium text-foreground">{formatDate(booking.check_out)}</span>
                 </div>
                 <Separator />
+                {booking.vat_rate > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Subtotal (excl. VAT)</span>
+                      <span className="font-medium text-foreground">&euro;{(booking.total / (1 + booking.vat_rate / 100)).toFixed(2)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">VAT ({booking.vat_rate}%)</span>
+                      <span className="font-medium text-foreground">&euro;{(booking.total - booking.total / (1 + booking.vat_rate / 100)).toFixed(2)}</span>
+                    </div>
+                    <Separator />
+                  </>
+                ) : null}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Total paid</span>
                   <span className="font-bold text-foreground text-base">&euro;{booking.total}</span>

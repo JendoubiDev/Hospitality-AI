@@ -47,6 +47,8 @@ export default function PropertySettingsPage() {
   const [localTips, setLocalTips] = useState("");
   const [hostPhone, setHostPhone] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
+  const [vatRate, setVatRate] = useState("0");
+  const [vatNumber, setVatNumber] = useState("");
 
   useEffect(() => {
     fetch("/api/property")
@@ -68,6 +70,8 @@ export default function PropertySettingsPage() {
           setLocalTips(data.settings?.localTips || "");
           setHostPhone(data.settings?.hostPhone || "");
           setEmergencyContact(data.settings?.emergencyContact || "");
+          setVatRate(data.settings?.vatRate?.toString() || "0");
+          setVatNumber(data.settings?.vatNumber || "");
         }
       })
       .catch(() => setError("Failed to load"))
@@ -82,7 +86,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber },
       }),
     });
     setSaving(false);
@@ -248,6 +252,24 @@ export default function PropertySettingsPage() {
             <div className="space-y-2">
               <Label htmlFor="checkout-time">Check-out Time</Label>
               <Input id="checkout-time" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Tax / VAT</h3>
+          <p className="text-sm text-muted-foreground">Prices shown to guests are inclusive of VAT. The VAT breakdown will appear on receipts and confirmation emails.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="vat-rate">VAT Rate (%)</Label>
+              <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
+              <p className="text-xs text-muted-foreground">Italy: 10% · Switzerland: 3.8% · 0 if exempt</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="vat-number">VAT Number <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
             </div>
           </div>
         </CardContent>
