@@ -419,7 +419,7 @@ export default function BedlyLanding() {
       {/* ─── FOOTER ─── */}
       <footer className="border-t border-border">
         <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <span className="font-bold text-inherit">B</span>
@@ -438,14 +438,6 @@ export default function BedlyLanding() {
               </div>
             </div>
             <div>
-              <h4 className="font-semibold text-foreground text-sm mb-3">Legal</h4>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <a href="/privacy" className="block hover:text-foreground">Privacy Policy</a>
-                <a href="/terms" className="block hover:text-foreground">Terms of Service</a>
-                <a href="/cookies" className="block hover:text-foreground">Cookie Policy</a>
-              </div>
-            </div>
-            <div>
               <h4 className="font-semibold text-foreground text-sm mb-3">Get started</h4>
               <div className="space-y-2 text-sm text-muted-foreground">
                 <a href="/signup" className="block hover:text-foreground">Create account</a>
@@ -455,9 +447,16 @@ export default function BedlyLanding() {
             </div>
           </div>
           <Separator className="my-8" />
-          <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Bedly. All rights reserved.
-          </p>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              &copy; {new Date().getFullYear()} Bedly. All rights reserved.
+            </p>
+            <div className="flex items-center gap-6 text-sm text-muted-foreground">
+              <a href="/privacy" className="hover:text-foreground">Privacy</a>
+              <a href="/terms" className="hover:text-foreground">Terms</a>
+              <a href="/cookies" className="hover:text-foreground">Cookies</a>
+            </div>
+          </div>
         </div>
       </footer>
     </div>
