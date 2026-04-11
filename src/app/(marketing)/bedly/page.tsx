@@ -12,7 +12,60 @@ import {
   Star,
   ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+
+/* ─── ANIMATION HELPERS ─── */
+
+function useInView(threshold = 0.15) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setInView(true); obs.disconnect(); } },
+      { threshold }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold]);
+  return { ref, inView };
+}
+
+function FadeIn({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const { ref, inView } = useInView();
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "transition-all duration-700 ease-out",
+        inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8",
+        className
+      )}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const { ref, inView } = useInView();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    let start = 0;
+    const duration = 1200;
+    const step = Math.max(1, Math.floor(value / 60));
+    const interval = setInterval(() => {
+      start += step;
+      if (start >= value) { setCount(value); clearInterval(interval); }
+      else setCount(start);
+    }, duration / (value / step));
+    return () => clearInterval(interval);
+  }, [inView, value]);
+  return <span ref={ref}>{count}{suffix}</span>;
+}
 
 /* ─── DATA ─── */
 
@@ -120,7 +173,7 @@ export default function BedlyLanding() {
       {/* ─── HERO ─── */}
       <section className="relative">
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-32 lg:pb-20">
-          <div className="max-w-2xl">
+          <FadeIn className="max-w-2xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight leading-[1.05]">
               Your B&B deserves direct bookings
             </h1>
@@ -137,7 +190,7 @@ export default function BedlyLanding() {
                 </a>
               </Button>
             </div>
-          </div>
+          </FadeIn>
         </div>
 
         {/* Full-width hero image */}
@@ -156,15 +209,20 @@ export default function BedlyLanding() {
       <section className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { value: "90s", label: "Average booking time" },
-            { value: "0%", label: "Booking commissions" },
-            { value: "15min", label: "Setup time" },
-            { value: "4.9/5", label: "Host rating" },
-          ].map((s) => (
-            <div key={s.label} className="rounded-2xl border border-border p-5 lg:p-6">
-              <div className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">{s.value}</div>
-              <div className="text-sm text-muted-foreground mt-2">{s.label}</div>
-            </div>
+            { num: 90, suffix: "s", label: "Average booking time" },
+            { num: 0, suffix: "%", label: "Booking commissions" },
+            { num: 15, suffix: "min", label: "Setup time" },
+            { num: 4.9, suffix: "/5", label: "Host rating", decimal: true },
+          ].map((s, i) => (
+            <FadeIn key={s.label} delay={i * 100}>
+              <div className="rounded-2xl border border-border p-5 lg:p-6">
+                <div className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
+                  {s.decimal ? s.num : <CountUp value={s.num} suffix={s.suffix} />}
+                  {s.decimal && `${s.num}${s.suffix}`}
+                </div>
+                <div className="text-sm text-muted-foreground mt-2">{s.label}</div>
+              </div>
+            </FadeIn>
           ))}
         </div>
       </section>
@@ -194,8 +252,8 @@ export default function BedlyLanding() {
                 desc: "Guests book and pay via Stripe. Money goes to your bank. Zero commissions.",
                 screenshot: "/app-screenshot-mobile.png",
               },
-            ].map((s) => (
-              <div key={s.title} className="text-center">
+            ].map((s, i) => (
+              <FadeIn key={s.title} delay={i * 150} className="text-center">
                 {/* iPhone mockup — cropped at bottom, white card behind */}
                 <div className="flex justify-center mb-8 h-[400px] overflow-hidden">
                   <div className="relative">
@@ -217,7 +275,7 @@ export default function BedlyLanding() {
                 {/* Text */}
                 <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto">{s.desc}</p>
-              </div>
+              </FadeIn>
             ))}
           </div>
         </div>
@@ -228,7 +286,7 @@ export default function BedlyLanding() {
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-0 lg:pt-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-end">
             {/* Text — vertically centered */}
-            <div className="pb-16 lg:pb-28">
+            <FadeIn className="pb-16 lg:pb-28">
               <h2 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
                 Manage your B&B from anywhere
               </h2>
@@ -240,7 +298,7 @@ export default function BedlyLanding() {
                   <a href="/signup">Try it free</a>
                 </Button>
               </div>
-            </div>
+            </FadeIn>
 
             {/* iPhone — frame, cropped at bottom */}
             <div className="flex justify-center lg:justify-end">
@@ -268,8 +326,9 @@ export default function BedlyLanding() {
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <Card key={t.name}>
+            {TESTIMONIALS.map((t, i) => (
+              <FadeIn key={t.name} delay={i * 150}>
+              <Card>
                 <CardContent className="p-6 space-y-4">
                   <div className="flex gap-0.5">
                     {[1, 2, 3, 4, 5].map((i) => (
@@ -283,6 +342,7 @@ export default function BedlyLanding() {
                   </div>
                 </CardContent>
               </Card>
+              </FadeIn>
             ))}
           </div>
         </div>
@@ -379,9 +439,14 @@ export default function BedlyLanding() {
                     {openFaq === i ? "−" : "+"}
                   </span>
                 </div>
-                {openFaq === i && (
-                  <p className="text-sm text-background/60 mt-4 leading-relaxed">{f.a}</p>
-                )}
+                <div className={cn(
+                  "grid transition-all duration-300 ease-out",
+                  openFaq === i ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"
+                )}>
+                  <div className="overflow-hidden">
+                    <p className="text-sm text-background/60 leading-relaxed">{f.a}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
