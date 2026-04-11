@@ -656,50 +656,47 @@ export default function BedlyLanding() {
 
 
       {/* ─── FAQ ─── */}
-      <section id="faq" className="mx-auto max-w-3xl px-6 py-16 lg:py-24 scroll-mt-20">
-        <div className="text-center mb-12">
-          <Badge variant="secondary" className="mb-4">FAQ</Badge>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+      <section id="faq" className="bg-foreground text-background scroll-mt-20">
+        <div className="mx-auto max-w-3xl px-6 py-16 lg:py-24">
+          <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight mb-12">
             Frequently asked questions
           </h2>
-        </div>
 
-        {/* FAQ Schema */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "FAQPage",
-              mainEntity: FAQ.map((f) => ({
-                "@type": "Question",
-                name: f.q,
-                acceptedAnswer: { "@type": "Answer", text: f.a },
-              })),
-            }),
-          }}
-        />
+          {/* FAQ Schema */}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: FAQ.map((f) => ({
+                  "@type": "Question",
+                  name: f.q,
+                  acceptedAnswer: { "@type": "Answer", text: f.a },
+                })),
+              }),
+            }}
+          />
 
-        <div className="space-y-2">
-          {FAQ.map((f, i) => (
-            <Card key={i} className="cursor-pointer" onClick={() => setOpenFaq(openFaq === i ? null : i)}>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h3 className="font-semibold text-foreground text-sm">{f.q}</h3>
-                  <ChevronDown
-                    size={18}
-                    className={cn(
-                      "text-muted-foreground shrink-0 transition-transform",
-                      openFaq === i && "rotate-180"
-                    )}
-                  />
+          <div className="divide-y divide-background/10">
+            {FAQ.map((f, i) => (
+              <div
+                key={i}
+                className="py-6 cursor-pointer"
+                onClick={() => setOpenFaq(openFaq === i ? null : i)}
+              >
+                <div className="flex items-center justify-between gap-6">
+                  <h3 className="font-semibold text-sm">{f.q}</h3>
+                  <span className="text-background/60 shrink-0 text-xl leading-none">
+                    {openFaq === i ? "−" : "+"}
+                  </span>
                 </div>
                 {openFaq === i && (
-                  <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{f.a}</p>
+                  <p className="text-sm text-background/60 mt-4 leading-relaxed">{f.a}</p>
                 )}
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
