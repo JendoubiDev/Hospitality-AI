@@ -637,11 +637,12 @@ export default function BedlyLanding() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {PLANS.map((plan) => (
-              <Card
+              <a
                 key={plan.name}
+                href={plan.href}
                 className={cn(
-                  "flex flex-col",
-                  plan.popular && "border-2 border-primary relative"
+                  "block rounded-[var(--radius-card)] bg-card border transition-shadow hover:shadow-lg flex flex-col",
+                  plan.popular ? "border-2 border-primary relative" : "border-border"
                 )}
               >
                 {plan.popular && (
@@ -649,7 +650,7 @@ export default function BedlyLanding() {
                     <Badge>Most popular</Badge>
                   </div>
                 )}
-                <CardContent className="p-6 lg:p-8 flex flex-col flex-1">
+                <div className="p-6 lg:p-8 flex flex-col flex-1">
                   <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>
                     {plan.name}
                   </h3>
@@ -661,11 +662,12 @@ export default function BedlyLanding() {
                   </div>
 
                   <Button
-                    className="w-full mb-8"
+                    className="w-full mb-6"
                     variant={plan.popular ? "default" : "outline"}
+                    tabIndex={-1}
                     asChild
                   >
-                    <a href={plan.href}>{plan.cta}</a>
+                    <span>{plan.cta}</span>
                   </Button>
 
                   <Separator className="mb-6" />
@@ -684,14 +686,10 @@ export default function BedlyLanding() {
                       </li>
                     )}
                   </ul>
-                </CardContent>
-              </Card>
+                </div>
+              </a>
             ))}
           </div>
-
-          <p className="text-center text-sm text-muted-foreground mt-8">
-            All plans include Stripe payment processing. Standard Stripe fees apply (1.4% + €0.25 per transaction).
-          </p>
         </div>
       </section>
 
