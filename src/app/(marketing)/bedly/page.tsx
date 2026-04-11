@@ -179,34 +179,41 @@ export default function BedlyLanding() {
             Three steps to your first direct booking
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mt-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12 mt-16">
             {[
               {
-                step: "01",
                 title: "Add your property",
                 desc: "Name, address, rooms, prices. Our AI writes descriptions for you. Done in minutes.",
-                img: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=600&q=80&auto=format&fit=crop",
+                screenshot: "/app-screenshot-mobile.png",
               },
               {
-                step: "02",
                 title: "Share your booking link",
                 desc: "One beautiful page. Share it on Instagram, WhatsApp, your website — anywhere your guests are.",
-                img: "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=600&q=80&auto=format&fit=crop",
+                screenshot: "/app-screenshot-mobile.png",
               },
               {
-                step: "03",
                 title: "Get paid directly",
                 desc: "Guests book and pay via Stripe. Money goes to your bank. Zero commissions.",
-                img: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=600&q=80&auto=format&fit=crop",
+                screenshot: "/app-screenshot-mobile.png",
               },
             ].map((s) => (
-              <div key={s.step}>
-                <div className="rounded-2xl overflow-hidden h-48 mb-6">
-                  <img src={s.img} alt={s.title} className="w-full h-full object-cover" />
+              <div key={s.title} className="text-center">
+                {/* iPhone mockup */}
+                <div className="flex justify-center mb-8">
+                  <div className="relative w-[220px] rounded-[2.4rem] border-[6px] border-foreground bg-foreground shadow-xl overflow-hidden">
+                    <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-[70px] h-[18px] bg-foreground rounded-full z-10" />
+                    <div className="w-full rounded-[1.8rem] overflow-hidden">
+                      <img
+                        src={s.screenshot}
+                        alt={s.title}
+                        className="w-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <span className="text-sm font-bold text-primary">{s.step}</span>
-                <h3 className="text-xl font-bold text-foreground mt-2 mb-2">{s.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                {/* Text */}
+                <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto">{s.desc}</p>
               </div>
             ))}
           </div>
