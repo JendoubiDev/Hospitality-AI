@@ -220,10 +220,10 @@ export default function BedlyLanding() {
 
       {/* ─── MOBILE APP ─── */}
       <section className="overflow-hidden">
-        <div className="mx-auto max-w-6xl px-6 pt-20 lg:pt-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            {/* Text */}
-            <div>
+        <div className="mx-auto max-w-6xl px-6 pt-20 pb-0 lg:pt-28">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-end">
+            {/* Text — vertically centered */}
+            <div className="pb-16 lg:pb-28">
               <h2 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
                 Manage your B&B from anywhere
               </h2>
@@ -237,14 +237,17 @@ export default function BedlyLanding() {
               </div>
             </div>
 
-            {/* Screenshot — wide, cropped right and bottom */}
-            <div className="relative lg:-mr-[200px]">
-              <div className="rounded-2xl rounded-r-none lg:rounded-r-none overflow-hidden shadow-2xl border border-border border-r-0">
-                <img
-                  src="/app-screenshot-mobile.png"
-                  alt="Bedly mobile dashboard"
-                  className="w-full object-cover object-top"
-                />
+            {/* iPhone — frame, cropped at bottom */}
+            <div className="flex justify-center lg:justify-end">
+              <div className="relative w-[300px] lg:w-[320px] rounded-t-[2.8rem] border-[7px] border-b-0 border-foreground bg-foreground shadow-2xl">
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[85px] h-[22px] bg-foreground rounded-full z-10" />
+                <div className="w-full rounded-t-[2rem] overflow-hidden">
+                  <img
+                    src="/app-screenshot-mobile.png"
+                    alt="Bedly mobile dashboard"
+                    className="w-full object-cover object-top"
+                  />
+                </div>
               </div>
             </div>
           </div>
