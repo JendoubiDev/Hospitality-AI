@@ -414,10 +414,10 @@ export default function BedlyLanding() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── PROBLEM / SOLUTION ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+      <section className="bg-muted/50">
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
         <div className="text-center mb-12">
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
             The problems we solve
@@ -449,9 +449,8 @@ export default function BedlyLanding() {
             </div>
           ))}
         </div>
+        </div>
       </section>
-
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── FEATURES ─── */}
       <section id="features" className="mx-auto max-w-6xl px-6 py-16 lg:py-24 scroll-mt-20">
@@ -555,10 +554,10 @@ export default function BedlyLanding() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── HOW IT WORKS ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+      <section className="bg-muted/50">
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
         <div className="text-center mb-16">
           <Badge variant="secondary" className="mb-4">How it works</Badge>
           <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
@@ -582,9 +581,8 @@ export default function BedlyLanding() {
             </div>
           ))}
         </div>
+        </div>
       </section>
-
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── TESTIMONIALS ─── */}
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
@@ -615,87 +613,88 @@ export default function BedlyLanding() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── PRICING ─── */}
-      <section id="pricing" className="bg-foreground text-background scroll-mt-20">
+      <section id="pricing" className="bg-muted/50 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
           <div className="text-center mb-12">
             <p className="text-sm font-semibold text-primary mb-3">Pricing</p>
-            <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight">
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
               Pricing that grows with you
             </h2>
-            <p className="mt-3 text-lg opacity-60 max-w-xl mx-auto">
+            <p className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto">
               Choose an affordable plan. No booking fees, no commissions, no surprises.
             </p>
           </div>
 
-          {/* Toggle (visual only for now — annual coming with Stripe Billing) */}
+          {/* Toggle */}
           <div className="flex items-center justify-center gap-1 mb-12">
-            <div className="inline-flex items-center rounded-full bg-background/10 p-1">
+            <div className="inline-flex items-center rounded-full bg-background border border-border p-1">
               <button className="rounded-full px-4 py-1.5 text-sm font-medium bg-primary text-primary-foreground">Monthly</button>
-              <button className="rounded-full px-4 py-1.5 text-sm font-medium opacity-60 hover:opacity-80 transition-opacity">Annually</button>
+              <button className="rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Annually</button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {PLANS.map((plan) => (
-              <div
+              <Card
                 key={plan.name}
                 className={cn(
-                  "rounded-2xl p-6 lg:p-8 flex flex-col",
-                  plan.popular
-                    ? "bg-background/10 ring-2 ring-primary"
-                    : "bg-background/5 ring-1 ring-background/10"
+                  "flex flex-col",
+                  plan.popular && "border-2 border-primary relative"
                 )}
               >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className={cn("text-lg font-bold", plan.popular ? "text-primary" : "")}>
+                {plan.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge>Most popular</Badge>
+                  </div>
+                )}
+                <CardContent className="p-6 lg:p-8 flex flex-col flex-1">
+                  <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>
                     {plan.name}
                   </h3>
-                  {plan.popular && <Badge>Most popular</Badge>}
-                </div>
+                  <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
 
-                <p className="text-sm opacity-60 mb-6">{plan.desc}</p>
+                  <div className="flex items-baseline gap-1 mb-6">
+                    <span className="text-4xl font-extrabold text-foreground">&euro;{plan.price}</span>
+                    {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
+                  </div>
 
-                <div className="flex items-baseline gap-1 mb-6">
-                  <span className="text-4xl font-extrabold">&euro;{plan.price}</span>
-                  {plan.period && <span className="opacity-60">{plan.period}</span>}
-                </div>
+                  <Button
+                    className="w-full mb-8"
+                    variant={plan.popular ? "default" : "outline"}
+                    asChild
+                  >
+                    <a href={plan.href}>{plan.cta}</a>
+                  </Button>
 
-                <Button
-                  className="w-full mb-8"
-                  variant={plan.popular ? "default" : "secondary"}
-                  asChild
-                >
-                  <a href={plan.href}>{plan.cta}</a>
-                </Button>
+                  <Separator className="mb-6" />
 
-                <ul className="space-y-3 mt-auto">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm">
-                      <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                      <span className="opacity-80">{f}</span>
-                    </li>
-                  ))}
-                  {plan.limitation && (
-                    <li className="flex items-start gap-2 text-sm">
-                      <X size={16} className="opacity-40 shrink-0 mt-0.5" />
-                      <span className="opacity-50">{plan.limitation}</span>
-                    </li>
-                  )}
-                </ul>
-              </div>
+                  <ul className="space-y-3 mt-auto">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm">
+                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{f}</span>
+                      </li>
+                    ))}
+                    {plan.limitation && (
+                      <li className="flex items-start gap-2 text-sm">
+                        <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{plan.limitation}</span>
+                      </li>
+                    )}
+                  </ul>
+                </CardContent>
+              </Card>
             ))}
           </div>
 
-          <p className="text-center text-sm opacity-40 mt-8">
+          <p className="text-center text-sm text-muted-foreground mt-8">
             All plans include Stripe payment processing. Standard Stripe fees apply (1.4% + €0.25 per transaction).
           </p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── FAQ ─── */}
       <section id="faq" className="mx-auto max-w-3xl px-6 py-16 lg:py-24 scroll-mt-20">
@@ -745,25 +744,24 @@ export default function BedlyLanding() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── FINAL CTA ─── */}
-      <section className="py-20 lg:py-32">
-        <div className="mx-auto max-w-3xl px-6 text-center space-y-6">
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+      <section className="bg-primary">
+        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28 text-center space-y-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-primary-foreground tracking-tight leading-tight">
             Stop losing revenue to OTAs.
             <br />
             Start booking direct today.
           </h2>
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+          <p className="text-lg text-primary-foreground/80 max-w-xl mx-auto">
             Join hundreds of B&B owners across Europe who switched to direct bookings with Bedly. Setup takes 15 minutes.
           </p>
           <div className="flex items-center justify-center gap-4 pt-2">
-            <Button size="lg" asChild>
-              <a href="/signup">Get started</a>
+            <Button size="lg" variant="secondary" asChild>
+              <a href="/signup">Get started free</a>
             </Button>
-            <Button variant="ghost" size="lg" asChild>
-              <a href="#pricing">
+            <Button size="lg" variant="ghost" asChild>
+              <a href="#pricing" className="text-primary-foreground hover:text-primary-foreground">
                 Learn more <ArrowRight size={16} />
               </a>
             </Button>
