@@ -279,10 +279,10 @@ export default function BedlyLanding() {
       </section>
 
       {/* ─── PRICING ─── */}
-      <section id="pricing" className="bg-foreground text-background scroll-mt-20">
+      <section id="pricing" className="bg-muted/50 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <p className="text-sm font-semibold text-primary mb-3">Pricing</p>
-          <h2 className="text-3xl lg:text-5xl font-extrabold tracking-tight max-w-lg mb-16">
+          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
             Simple pricing, no surprises
           </h2>
 
@@ -292,26 +292,25 @@ export default function BedlyLanding() {
                 key={plan.name}
                 href={plan.href}
                 className={cn(
-                  "block rounded-2xl transition-all hover:scale-[1.02] flex flex-col",
-                  plan.popular
-                    ? "bg-background/15 ring-2 ring-primary"
-                    : "bg-background/5 ring-1 ring-background/10 hover:ring-background/20"
+                  "block rounded-2xl bg-card border transition-all hover:shadow-lg flex flex-col",
+                  plan.popular ? "border-2 border-primary relative" : "border-border"
                 )}
               >
-                <div className="p-6 lg:p-8 flex flex-col flex-1">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className={cn("text-lg font-bold", plan.popular && "text-primary")}>{plan.name}</h3>
-                    {plan.popular && <Badge>Most popular</Badge>}
+                {plan.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge>Most popular</Badge>
                   </div>
-
-                  <p className="text-sm text-background/60 mb-6">{plan.desc}</p>
+                )}
+                <div className="p-6 lg:p-8 flex flex-col flex-1">
+                  <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
+                  <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
 
                   <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-5xl font-extrabold">&euro;{plan.price}</span>
-                    {plan.period && <span className="text-background/60">{plan.period}</span>}
+                    <span className="text-5xl font-extrabold text-foreground">&euro;{plan.price}</span>
+                    {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
                   </div>
 
-                  <Button className="w-full mb-8" variant={plan.popular ? "default" : "secondary"} tabIndex={-1} asChild>
+                  <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} tabIndex={-1} asChild>
                     <span>{plan.cta}</span>
                   </Button>
 
@@ -319,13 +318,13 @@ export default function BedlyLanding() {
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                        <span className="text-background/80">{f}</span>
+                        <span className="text-muted-foreground">{f}</span>
                       </li>
                     ))}
                     {plan.limitation && (
                       <li className="flex items-start gap-2 text-sm">
-                        <X size={16} className="text-background/30 shrink-0 mt-0.5" />
-                        <span className="text-background/40">{plan.limitation}</span>
+                        <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{plan.limitation}</span>
                       </li>
                     )}
                   </ul>
