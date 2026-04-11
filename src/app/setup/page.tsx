@@ -117,6 +117,9 @@ export default function SetupPage() {
   // AI loading states
   const [aiLoading, setAiLoading] = useState<string | null>(null);
 
+  // Validation
+  const [showErrors, setShowErrors] = useState(false);
+
   // Setup complete
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
@@ -250,18 +253,20 @@ export default function SetupPage() {
             <Card>
               <CardContent className="p-5 space-y-4">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="prop-name">Property Name</Label>
-                  <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" />
+                  <Label htmlFor="prop-name">Property Name <span className="text-destructive">*</span></Label>
+                  <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
+                  {showErrors && !propertyName.trim() && <p className="text-xs text-destructive">Required</p>}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="address">Address</Label>
-                  <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" />
+                  <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
+                  <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" className={cn(showErrors && !address.trim() && "border-destructive")} />
+                  {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="desc">Description</Label>
+                    <Label htmlFor="desc">Description <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
                       {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
                       Generate with AI
@@ -279,7 +284,7 @@ export default function SetupPage() {
           <div className="space-y-6">
             <div>
               <h2 className="text-2xl font-bold text-foreground">Add your rooms</h2>
-              <p className="text-muted-foreground mt-1">Add at least one room. AI can help with descriptions and pricing.</p>
+              <p className="text-muted-foreground mt-1">Add at least one room. Fields marked with <span className="text-destructive">*</span> are required.</p>
             </div>
 
             {rooms.map((room, i) => (
@@ -296,11 +301,12 @@ export default function SetupPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <Label>Room Name</Label>
-                      <Input value={room.name} onChange={e => updateRoom(i, "name", e.target.value)} placeholder="e.g. Olive Suite" />
+                      <Label>Room Name <span className="text-destructive">*</span></Label>
+                      <Input value={room.name} onChange={e => updateRoom(i, "name", e.target.value)} placeholder="e.g. Olive Suite" className={cn(showErrors && !room.name.trim() && "border-destructive")} />
+                      {showErrors && !room.name.trim() && <p className="text-xs text-destructive">Required</p>}
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <Label>Type</Label>
+                      <Label>Type <span className="text-destructive">*</span></Label>
                       <Select value={room.type} onValueChange={v => updateRoom(i, "type", v)}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
@@ -316,21 +322,21 @@ export default function SetupPage() {
 
                   <div className="grid grid-cols-3 gap-3">
                     <div className="flex flex-col gap-1.5">
-                      <Label>Price/night (€)</Label>
-                      <Input type="number" value={room.price} onChange={e => updateRoom(i, "price", e.target.value)} placeholder="89" />
+                      <Label>Price/night (€) <span className="text-destructive">*</span></Label>
+                      <Input type="number" value={room.price} onChange={e => updateRoom(i, "price", e.target.value)} placeholder="89" className={cn(showErrors && !room.price.trim() && "border-destructive")} />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <Label>Max guests</Label>
+                      <Label>Max guests <span className="text-destructive">*</span></Label>
                       <Input type="number" value={room.maxGuests} onChange={e => updateRoom(i, "maxGuests", e.target.value)} placeholder="2" />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <Label>Size (m²)</Label>
+                      <Label>Size (m²) <span className="text-muted-foreground font-normal">(opt.)</span></Label>
                       <Input type="number" value={room.sizeSqm} onChange={e => updateRoom(i, "sizeSqm", e.target.value)} placeholder="28" />
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <Label>Amenities</Label>
+                    <Label>Amenities <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <div className="grid grid-cols-2 gap-2">
                       {AMENITIES_LIST.map((amenity) => {
                         const selected = room.amenities.split(",").map(a => a.trim()).filter(Boolean);
@@ -360,7 +366,7 @@ export default function SetupPage() {
 
                   {/* Photos */}
                   <div>
-                    <Label className="mb-2 block">Photos</Label>
+                    <Label className="mb-2 block">Photos <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <PhotoUpload
                       photos={room.photos}
                       onPhotosChange={(p) => updateRoom(i, "photos", p as any)}
@@ -588,7 +594,14 @@ export default function SetupPage() {
                   <ArrowLeft size={16} /> Back
                 </Button>
               )}
-              <Button className="flex-1" onClick={() => step === 3 ? setStep(4) : setStep(step + 1)} disabled={!canProceed()}>
+              <Button className="flex-1" onClick={() => {
+                if (!canProceed()) {
+                  setShowErrors(true);
+                  return;
+                }
+                setShowErrors(false);
+                step === 3 ? setStep(4) : setStep(step + 1);
+              }}>
                 {step === 3 ? "Go Live" : "Continue"} <ArrowRight size={16} />
               </Button>
             </div>
