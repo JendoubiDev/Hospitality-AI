@@ -141,15 +141,15 @@ export default function ReviewStep() {
         <Card className="mb-4">
           <CardContent className="p-0">
             {/* Room with thumbnail */}
-            <div
-              className="p-4 cursor-pointer hover:bg-muted/50 transition-colors"
+            <button
+              className="w-full p-4 text-left cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => goTo("rooms")}
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
                 </span>
-                <Button variant="link" size="sm" className="text-sm h-auto p-0">Edit</Button>
+                <span className="text-sm text-primary">Edit</span>
               </div>
               {selectedRooms.map((room) => (
                 <div key={room.id} className="flex items-center gap-3">
@@ -174,13 +174,13 @@ export default function ReviewStep() {
                   </div>
                 </div>
               ))}
-            </div>
+            </button>
 
             <Separator />
 
             {/* Dates */}
-            <div
-              className="px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+            <button
+              className="w-full px-4 py-3 text-left cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => goTo("dates")}
             >
               <div className="flex items-center justify-between">
@@ -192,15 +192,15 @@ export default function ReviewStep() {
                     &middot; {nights} night{nights !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <Button variant="link" size="sm" className="text-sm h-auto p-0">Edit</Button>
+                <span className="text-sm text-primary">Edit</span>
               </div>
-            </div>
+            </button>
 
             <Separator />
 
             {/* Guest */}
-            <div
-              className="px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+            <button
+              className="w-full px-4 py-3 text-left cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => goTo("guest-info")}
             >
               <div className="flex items-center justify-between">
@@ -208,9 +208,9 @@ export default function ReviewStep() {
                   <span className="text-sm text-foreground">{guestInfo.name}</span>
                   <span className="text-sm text-muted-foreground ml-2">&middot; {guestInfo.email}</span>
                 </div>
-                <Button variant="link" size="sm" className="text-sm h-auto p-0 shrink-0 ml-2">Edit</Button>
+                <span className="text-sm text-primary shrink-0 ml-2">Edit</span>
               </div>
-            </div>
+            </button>
           </CardContent>
         </Card>
 
@@ -218,15 +218,10 @@ export default function ReviewStep() {
         <Card className="mb-4">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Price breakdown
               </span>
-              <Button
-                variant="link"
-                size="sm"
-                className="text-sm h-auto p-0 cursor-pointer"
-                onClick={() => goTo("extras")}
-              >
+              <Button variant="link" size="sm" onClick={() => goTo("extras")}>
                 Edit extras
               </Button>
             </div>
