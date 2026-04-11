@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoFull } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
@@ -8,9 +9,8 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
       {/* Nav — same as landing page */}
       <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-          <Link href="/bedly" className="flex items-center gap-2">
-            <span className="font-bold text-inherit">B</span>
-            <span className="text-xl font-bold text-foreground tracking-tight">Bedly</span>
+          <Link href="/bedly">
+            <LogoFull />
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             <Link href="/bedly#how" className="hover:text-foreground transition-colors">How it works</Link>
@@ -37,9 +37,8 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         <div className="mx-auto max-w-6xl px-6 py-12">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
             <div>
-              <Link href="/bedly" className="flex items-center gap-2 mb-4">
-                <span className="font-bold text-inherit">B</span>
-                <span className="font-bold text-foreground">Bedly</span>
+              <Link href="/bedly" className="mb-4 inline-block">
+                <LogoFull />
               </Link>
               <p className="text-sm text-muted-foreground">
                 Direct booking system for B&Bs and small hotels.

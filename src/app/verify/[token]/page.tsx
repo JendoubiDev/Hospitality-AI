@@ -17,6 +17,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { LogoFull } from "@/components/Logo";
 import {Camera, Check, Shield, FileText, FileUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -143,8 +144,7 @@ export default function VerifyPage() {
     <div className="min-h-screen bg-muted/30 flex flex-col items-center justify-start p-4 pt-8 lg:pt-16">
       {/* Header */}
       <div className="flex items-center gap-2 mb-8">
-        <span className="font-bold text-inherit">B</span>
-        <span className="font-bold text-foreground">Bedly</span>
+        <LogoFull />
         <Badge variant="secondary" className="text-sm">Verification</Badge>
       </div>
 

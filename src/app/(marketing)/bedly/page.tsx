@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { LogoFull } from "@/components/Logo";
 import {
   ArrowRight,
   Check,
@@ -150,10 +151,7 @@ export default function BedlyLanding() {
       {/* ─── NAV ─── */}
       <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-inherit">B</span>
-            <span className="text-xl font-bold text-foreground tracking-tight">Bedly</span>
-          </div>
+          <LogoFull />
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             <a href="#how" className="hover:text-foreground transition-colors">How it works</a>
             <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
@@ -498,9 +496,8 @@ export default function BedlyLanding() {
         <div className="mx-auto max-w-6xl px-6 py-12">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
             <div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="font-bold text-inherit">B</span>
-                <span className="font-bold text-foreground">Bedly</span>
+              <div className="mb-4">
+                <LogoFull />
               </div>
               <p className="text-sm text-muted-foreground">
                 Direct booking system for B&Bs and small hotels.

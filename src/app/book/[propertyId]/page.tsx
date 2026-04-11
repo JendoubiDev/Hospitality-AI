@@ -6,6 +6,7 @@ import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
 import GuestChat from "@/components/chat/GuestChat";
 import { Button } from "@/components/ui/button";
+import { LogoFull } from "@/components/Logo";
 import {CalendarCheck } from "lucide-react";
 
 export default function BookPage() {
@@ -24,9 +25,8 @@ export default function BookPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
       <div className="text-center space-y-4">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <span className="font-bold text-inherit">B</span>
-          <span className="text-xl font-bold text-foreground">Bedly</span>
+        <div className="flex items-center justify-center mb-2">
+          <LogoFull />
         </div>
         <p className="text-muted-foreground text-sm">
           Powered by Bedly

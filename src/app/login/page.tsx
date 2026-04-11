@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LogoFull } from "@/components/Logo";
 import { AlertCircle, Sparkles, Key } from "lucide-react";
 
 const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
@@ -56,15 +57,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
           {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-              <span className="font-bold text-inherit">B</span>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-foreground tracking-tight">Bedly</div>
-              <div className="text-xs text-muted-foreground">Booking Management</div>
-            </div>
-          </div>
+          <LogoFull />
 
           {/* Heading */}
           <div>

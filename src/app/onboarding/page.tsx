@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { LogoFull } from "@/components/Logo";
 import { Send, Bot, User, Copy, Check, Code, Link } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -160,8 +161,7 @@ export default function OnboardingPage() {
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-2xl flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-inherit">B</span>
-            <span className="font-bold text-foreground">Bedly</span>
+            <LogoFull />
             <Badge variant="secondary" className="text-sm">Setup</Badge>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

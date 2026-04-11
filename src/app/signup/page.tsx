@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LogoFull } from "@/components/Logo";
 import { AlertCircle, Key } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -66,15 +67,7 @@ export default function SignupPage() {
       <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
           {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-              <span className="font-bold text-inherit">B</span>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-foreground tracking-tight">Bedly</div>
-              <div className="text-xs text-muted-foreground">Booking Management</div>
-            </div>
-          </div>
+          <LogoFull />
 
           {/* Heading */}
           <div>
