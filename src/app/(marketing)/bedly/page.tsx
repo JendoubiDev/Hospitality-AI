@@ -264,42 +264,101 @@ export default function BedlyLanding() {
 
       {/* ─── HERO ─── */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-background to-background" />
-        <div className="relative mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-          <div className="max-w-3xl mx-auto text-center space-y-6">
-            <Badge variant="secondary">Now in public beta</Badge>
+        <div className="mx-auto max-w-6xl px-6 pt-16 pb-16 lg:pt-24 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+            {/* Left — text */}
+            <div className="space-y-8">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
+                Stop paying commissions.
+                <br />
+                <span className="text-primary">Book direct.</span>
+              </h1>
 
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.1]">
-              Stop paying commissions.{" "}
-              <span className="text-primary">Start booking direct.</span>
-            </h1>
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
+                Bedly gives your B&B a beautiful booking page, smart dashboard, and AI concierge.
+                Setup in 15 minutes — no technical skills needed. Free plan available.
+              </p>
 
-            <p className="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Bedly is the booking system built for B&Bs and small hotels. Beautiful booking page,
-              smart dashboard, AI concierge — live in 15 minutes. No technical skills needed.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-              <Button size="lg" asChild>
-                <a href="/signup">
-                  Start free — no credit card
-                  <ArrowRight size={18} />
-                </a>
-              </Button>
-              <Button variant="outline" size="lg" asChild>
-                <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank">
-                  See live demo
-                </a>
-              </Button>
+              <div className="flex items-center gap-4">
+                <Button size="lg" asChild>
+                  <a href="/signup">Get started</a>
+                </Button>
+                <Button variant="ghost" size="lg" asChild>
+                  <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank">
+                    Live demo <ArrowRight size={16} />
+                  </a>
+                </Button>
+              </div>
             </div>
 
-            <p className="text-sm text-muted-foreground">
-              Free forever for 1 room. No credit card required.
-            </p>
+            {/* Right — staggered image grid */}
+            <div className="relative hidden lg:block h-[540px]">
+              {/* Fade overlay on left edge */}
+              <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-background to-transparent z-10" />
+              {/* Fade overlay on top */}
+              <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background to-transparent z-10" />
+
+              {/* Image columns */}
+              <div className="absolute inset-0 flex gap-4">
+                {/* Column 1 */}
+                <div className="flex-1 flex flex-col gap-4 pt-24">
+                  <div className="rounded-2xl overflow-hidden h-56 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=80&auto=format&fit=crop"
+                      alt="Boutique hotel room"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="rounded-2xl overflow-hidden h-48 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=400&q=80&auto=format&fit=crop"
+                      alt="Hotel reception"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+
+                {/* Column 2 */}
+                <div className="flex-1 flex flex-col gap-4 pt-8">
+                  <div className="rounded-2xl overflow-hidden h-64 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop"
+                      alt="Cozy B&B bedroom"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="rounded-2xl overflow-hidden h-52 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&q=80&auto=format&fit=crop"
+                      alt="Pool area"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+
+                {/* Column 3 — partially visible */}
+                <div className="w-28 flex flex-col gap-4 pt-16">
+                  <div className="rounded-2xl overflow-hidden h-44 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=400&q=80&auto=format&fit=crop"
+                      alt="Breakfast setup"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="rounded-2xl overflow-hidden h-44 bg-muted">
+                    <img
+                      src="https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=400&q=80&auto=format&fit=crop"
+                      alt="Garden view"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 max-w-3xl mx-auto">
+          {/* Stats — below hero on all screens */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 lg:pt-20 max-w-3xl mx-auto">
             {STATS.map((s) => (
               <div key={s.label} className="text-center">
                 <div className="text-3xl md:text-4xl font-extrabold text-foreground">{s.value}</div>
