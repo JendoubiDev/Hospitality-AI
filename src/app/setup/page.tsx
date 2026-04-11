@@ -56,7 +56,6 @@ type ExtraData = {
   icon: string;
 };
 
-const EMOJIS = ["🏠", "🫒", "💜", "🌿", "🌸", "🌊", "☀️", "🍋", "🌺", "🏔️"];
 const STEPS = ["Property", "Rooms", "Extras", "Preview", "Live"];
 
 function emptyRoom(): RoomData {
@@ -275,14 +274,6 @@ export default function SetupPage() {
                     )}
                   </div>
 
-                  {/* Emoji selector */}
-                  <div className="flex gap-1.5 flex-wrap">
-                    {EMOJIS.map(e => (
-                      <button key={e} type="button" onClick={() => updateRoom(i, "emoji", e)}
-                        className={cn("h-9 w-9 rounded-lg text-lg flex items-center justify-center border-2 transition-all", room.emoji === e ? "border-primary bg-primary/10" : "border-border")}>{e}</button>
-                    ))}
-                  </div>
-
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
                       <Label>Room Name</Label>
@@ -461,7 +452,6 @@ export default function SetupPage() {
                 </div>
                 {rooms.filter(r => r.name.trim()).map((room, i) => (
                   <div key={i} className="flex items-center gap-3 py-2">
-                    <span className="text-2xl">{room.emoji}</span>
                     <div className="flex-1">
                       <div className="font-medium text-foreground">{room.name}</div>
                       <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>

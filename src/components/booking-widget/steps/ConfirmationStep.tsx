@@ -103,7 +103,6 @@ export default function ConfirmationStep() {
         <Card className="mb-5">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-3">
-              <span className="text-2xl">{selectedRoom?.emoji}</span>
               <div>
                 <div className="font-semibold text-foreground">
                   {selectedRoom?.name}

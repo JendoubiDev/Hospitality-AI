@@ -33,13 +33,10 @@ type RoomData = {
   emoji?: string | null;
 };
 
-const EMOJIS = ["🏠", "🫒", "💜", "🌿", "🌸", "🌊", "☀️", "🍋", "🌺", "🏔️"];
-
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [emoji, setEmoji] = useState(room?.emoji || "🏠");
   const [roomType, setRoomType] = useState(room?.type || "Double");
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const isEdit = !!room?.id;
@@ -50,7 +47,6 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    formData.set("emoji", emoji);
     formData.set("type", roomType);
 
     const result = isEdit
@@ -77,27 +73,13 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="name">Room Name</Label>
-            <div className="flex gap-2">
-              <div className="relative">
-                <select
-                  value={emoji}
-                  onChange={(e) => setEmoji(e.target.value)}
-                  className="h-12 w-14 rounded-lg border border-input bg-background text-center text-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                >
-                  {EMOJIS.map((e) => (
-                    <option key={e} value={e}>{e}</option>
-                  ))}
-                </select>
-              </div>
-              <Input
-                id="name"
-                name="name"
-                defaultValue={room?.name}
-                placeholder="Olive Suite"
-                required
-                className="flex-1"
-              />
-            </div>
+            <Input
+              id="name"
+              name="name"
+              defaultValue={room?.name}
+              placeholder="Olive Suite"
+              required
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

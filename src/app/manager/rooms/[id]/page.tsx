@@ -129,7 +129,7 @@ export default function EditRoomPage() {
             <CardContent className="p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="text-sm text-muted-foreground">{room.emoji} {room.type}</div>
+                  <div className="text-sm text-muted-foreground">{room.type}</div>
                   <div className="text-xl font-bold text-foreground">{room.name}</div>
                 </div>
                 <div className="text-right">
