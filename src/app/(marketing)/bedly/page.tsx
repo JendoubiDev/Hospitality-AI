@@ -454,6 +454,60 @@ export default function BedlyLanding() {
         </div>
       </section>
 
+      {/* ─── COMPARISON TABLE ─── */}
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+        <div className="text-center mb-12">
+          <p className="text-sm font-semibold text-primary mb-3">Compare</p>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+            Bedly vs Lodgify
+          </h2>
+          <p className="text-muted-foreground mt-3 text-lg max-w-xl mx-auto">
+            Public data from lodgify.com. Last verified April 2026.
+          </p>
+        </div>
+
+        <div className="max-w-3xl mx-auto">
+          <div className="grid grid-cols-3 gap-0 text-sm">
+            {/* Header */}
+            <div className="p-4 font-semibold text-muted-foreground">Feature</div>
+            <div className="p-4 font-bold text-foreground text-center bg-primary/5 rounded-t-xl">Bedly</div>
+            <div className="p-4 font-bold text-muted-foreground text-center">Lodgify</div>
+
+            {/* Rows */}
+            {[
+              { feature: "Starting price", bedly: "Free (€0)", lodgify: "€12/mo", win: "bedly" },
+              { feature: "Free tier", bedly: "Yes", lodgify: "No (7-day trial)", win: "bedly" },
+              { feature: "Booking commissions", bedly: "0% (Pro+)", lodgify: "0%", win: "tie" },
+              { feature: "Setup time", bedly: "15 minutes", lodgify: "Onboarding session required", win: "bedly" },
+              { feature: "AI features", bedly: "Concierge, replies, translations", lodgify: "None", win: "bedly" },
+              { feature: "Mobile dashboard", bedly: "Mobile-first", lodgify: "Mobile app available", win: "bedly" },
+              { feature: "Guest account required", bedly: "No", lodgify: "No", win: "tie" },
+              { feature: "Website builder", bedly: "Booking page", lodgify: "Full website builder", win: "lodgify" },
+              { feature: "OTA channel sync", bedly: "Coming soon", lodgify: "Yes", win: "lodgify" },
+              { feature: "Guest guide", bedly: "Included", lodgify: "Not included", win: "bedly" },
+              { feature: "Custom branding", bedly: "Pro plan", lodgify: "All plans", win: "lodgify" },
+              { feature: "Languages", bedly: "4 + AI auto-translate", lodgify: "Multiple", win: "tie" },
+            ].map((row, i) => (
+              <div key={row.feature} className="contents">
+                <div className={cn("p-4 text-muted-foreground border-t border-border", i % 2 === 0 && "bg-muted/30")}>{row.feature}</div>
+                <div className={cn("p-4 text-center font-medium border-t border-border bg-primary/5", row.win === "bedly" && "text-foreground")}>
+                  {row.win === "bedly" && <Check size={14} className="text-primary inline mr-1.5 -mt-0.5" />}
+                  {row.bedly}
+                </div>
+                <div className={cn("p-4 text-center border-t border-border text-muted-foreground", i % 2 === 0 && "bg-muted/30", row.win === "lodgify" && "text-foreground font-medium")}>
+                  {row.win === "lodgify" && <Check size={14} className="text-green-600 inline mr-1.5 -mt-0.5" />}
+                  {row.lodgify}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-xs text-muted-foreground mt-4 text-center">
+            Data sourced from lodgify.com public pricing page. Prices shown are monthly billing.
+          </p>
+        </div>
+      </section>
+
       {/* ─── FEATURES ─── */}
       <section id="features" className="mx-auto max-w-6xl px-6 py-16 lg:py-24 scroll-mt-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
