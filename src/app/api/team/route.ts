@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
 
 export async function GET() {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
     const supabase = createAdminClient();
     const propertyId = await getPropertyId();
     const { data, error } = await supabase
@@ -24,6 +28,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const parsed = createTeamMemberSchema.safeParse(body);
     if (!parsed.success) {
@@ -88,6 +95,9 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const parsed = updateTeamMemberSchema.safeParse(body);
     if (!parsed.success) {
@@ -107,6 +117,9 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
     const id = request.nextUrl.searchParams.get("id");
     const permanent = request.nextUrl.searchParams.get("permanent");
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
