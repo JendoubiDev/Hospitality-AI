@@ -756,24 +756,52 @@ export default function BedlyLanding() {
 
       {/* ─── FINAL CTA ─── */}
       <section className="bg-foreground">
-        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28 text-center space-y-6">
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-background tracking-tight leading-tight">
-            Stop losing revenue to OTAs.
-            <br />
-            Start booking direct today.
-          </h2>
-          <p className="text-lg text-background/60 max-w-xl mx-auto">
-            Join hundreds of B&B owners across Europe who switched to direct bookings with Bedly. Setup takes 15 minutes.
-          </p>
-          <div className="flex items-center justify-center gap-4 pt-2">
-            <Button size="lg" asChild>
-              <a href="/signup">Get started free</a>
-            </Button>
-            <Button size="lg" variant="ghost" asChild>
-              <a href="#pricing" className="text-background hover:text-background">
-                Learn more <ArrowRight size={16} />
-              </a>
-            </Button>
+        <div className="mx-auto max-w-6xl py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="relative isolate overflow-hidden bg-foreground/80 px-6 pt-16 sm:rounded-3xl sm:px-16 md:pt-24 lg:flex lg:gap-x-20 lg:px-24 lg:pt-0">
+            {/* Gradient blob */}
+            <svg
+              viewBox="0 0 1024 1024"
+              aria-hidden="true"
+              className="absolute top-1/2 left-1/2 -z-10 h-[64rem] w-[64rem] -translate-y-1/2 opacity-20 sm:left-full sm:-ml-80 lg:left-1/2 lg:ml-0 lg:-translate-x-1/2 lg:translate-y-0"
+              style={{ maskImage: "radial-gradient(closest-side, white, transparent)" }}
+            >
+              <circle r={512} cx={512} cy={512} fill="url(#cta-gradient)" fillOpacity="0.7" />
+              <defs>
+                <radialGradient id="cta-gradient">
+                  <stop stopColor="hsl(349, 100%, 44%)" />
+                  <stop offset={1} stopColor="hsl(349, 100%, 64%)" />
+                </radialGradient>
+              </defs>
+            </svg>
+
+            {/* Text */}
+            <div className="mx-auto max-w-md text-center lg:mx-0 lg:flex-auto lg:py-32 lg:text-left">
+              <h2 className="text-3xl font-extrabold tracking-tight text-background sm:text-4xl">
+                Stop losing revenue to OTAs. Start booking direct today.
+              </h2>
+              <p className="mt-6 text-base text-background/60 leading-relaxed">
+                Join hundreds of B&B owners across Europe who switched to direct bookings with Bedly. Setup takes 15 minutes — free plan available.
+              </p>
+              <div className="mt-10 flex items-center justify-center gap-4 lg:justify-start">
+                <Button size="lg" asChild>
+                  <a href="/signup">Get started</a>
+                </Button>
+                <Button size="lg" variant="ghost" asChild>
+                  <a href="#pricing" className="text-background hover:text-background">
+                    Learn more <ArrowRight size={16} />
+                  </a>
+                </Button>
+              </div>
+            </div>
+
+            {/* App screenshot */}
+            <div className="relative mt-16 h-80 lg:mt-8">
+              <img
+                alt="Bedly dashboard"
+                src="/app-screenshot-mobile.png"
+                className="absolute top-0 left-0 w-[280px] max-w-none rounded-2xl bg-background/5 ring-1 ring-background/10"
+              />
+            </div>
           </div>
         </div>
       </section>
