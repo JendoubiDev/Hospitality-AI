@@ -154,16 +154,16 @@ export default function BedlyLanding() {
 
       {/* ─── STATS BAR ─── */}
       <section className="mx-auto max-w-6xl px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { value: "90s", label: "Average booking time" },
             { value: "0%", label: "Booking commissions" },
             { value: "15min", label: "Setup time" },
             { value: "4.9/5", label: "Host rating" },
           ].map((s) => (
-            <div key={s.label}>
+            <div key={s.label} className="rounded-2xl border border-border p-5 lg:p-6">
               <div className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">{s.value}</div>
-              <div className="text-sm text-muted-foreground mt-1">{s.label}</div>
+              <div className="text-sm text-muted-foreground mt-2">{s.label}</div>
             </div>
           ))}
         </div>
@@ -255,7 +255,7 @@ export default function BedlyLanding() {
       </section>
 
       {/* ─── TESTIMONIALS ─── */}
-      <section className="bg-muted/50">
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <p className="text-sm font-semibold text-primary mb-3">Testimonials</p>
           <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
@@ -386,12 +386,12 @@ export default function BedlyLanding() {
       {/* ─── FINAL CTA ─── */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="relative isolate overflow-hidden bg-foreground rounded-3xl px-8 py-16 lg:px-16 lg:py-24 lg:flex lg:items-center lg:gap-x-20">
+          <div className="relative isolate overflow-hidden bg-foreground rounded-3xl px-8 py-16 lg:px-16 lg:py-24 text-center">
             {/* Gradient blob */}
             <svg
               viewBox="0 0 1024 1024"
               aria-hidden="true"
-              className="absolute top-1/2 left-1/2 -z-10 h-[64rem] w-[64rem] -translate-y-1/2 opacity-20 lg:left-auto lg:right-0 lg:translate-x-1/3"
+              className="absolute top-1/2 left-1/2 -z-10 h-[64rem] w-[64rem] -translate-x-1/2 -translate-y-1/2 opacity-20"
               style={{ maskImage: "radial-gradient(closest-side, white, transparent)" }}
             >
               <circle r={512} cx={512} cy={512} fill="url(#cta-gradient)" fillOpacity="0.7" />
@@ -403,23 +403,21 @@ export default function BedlyLanding() {
               </defs>
             </svg>
 
-            <div className="max-w-xl">
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-background tracking-tight">
-                Ready to take your first direct booking?
-              </h2>
-              <p className="mt-4 text-base text-background/60 leading-relaxed">
-                Setup takes 15 minutes. Free plan available. No credit card required.
-              </p>
-              <div className="mt-8 flex items-center gap-4">
-                <Button size="lg" asChild>
-                  <a href="/signup">Get started free</a>
-                </Button>
-                <Button size="lg" variant="ghost" asChild>
-                  <a href="#pricing" className="text-background hover:text-background">
-                    View pricing <ArrowRight size={16} />
-                  </a>
-                </Button>
-              </div>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-background tracking-tight max-w-xl mx-auto">
+              Ready to take your first direct booking?
+            </h2>
+            <p className="mt-4 text-base text-background/60 leading-relaxed max-w-md mx-auto">
+              Setup takes 15 minutes. Free plan available. No credit card required.
+            </p>
+            <div className="mt-8 flex items-center justify-center gap-4">
+              <Button size="lg" asChild>
+                <a href="/signup">Get started free</a>
+              </Button>
+              <Button size="lg" variant="ghost" asChild>
+                <a href="#pricing" className="text-background hover:text-background">
+                  View pricing <ArrowRight size={16} />
+                </a>
+              </Button>
             </div>
           </div>
         </div>
