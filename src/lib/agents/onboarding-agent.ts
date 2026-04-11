@@ -157,7 +157,7 @@ Your goal: Guide the user through setting up their property so they can start re
       execute: async ({ propertyId, propertyName, email, roomCount, extrasCount, roomsSummary, extrasSummary }) => {
         const supabase = createAdminClient();
         const password = generatePassword();
-        const baseUrl = "https://booking-system-design-forward.vercel.app";
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
         // 1. Create Supabase Auth user
         const { data: authData, error: authError } = await supabase.auth.admin.createUser({

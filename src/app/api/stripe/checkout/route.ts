@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://booking-system-design-forward.vercel.app";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
     // Build line items
     const lineItems: Array<{

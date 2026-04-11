@@ -10,7 +10,7 @@ export async function sendVerificationLink(data: {
 }) {
   if (!resend) return;
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://booking-system-design-forward.vercel.app";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
   const verifyUrl = `${baseUrl}/verify/${data.token}`;
 
   const html = `

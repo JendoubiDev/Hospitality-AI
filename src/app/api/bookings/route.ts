@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
+import { auditLog } from "@/lib/audit-log";
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,6 +20,14 @@ export async function POST(request: NextRequest) {
       total: parsed.data.total,
       payMethod: parsed.data.payMethod,
       group_ref: parsed.data.group_ref,
+    });
+
+    auditLog({
+      action: "booking.create",
+      resourceId: result.bookingRef,
+      resourceType: "booking",
+      metadata: { room_id: parsed.data.room_id, guest_email: parsed.data.guest?.email },
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0],
     });
 
     return NextResponse.json(result);

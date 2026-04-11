@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
+import { auditLog } from "@/lib/audit-log";
 
 export async function GET() {
   try {
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Send invite email
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://booking-system-design-forward.vercel.app";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
     await sendTeamInviteEmail({
       name,
       email,
@@ -83,6 +84,14 @@ export async function POST(request: NextRequest) {
       role: role || "collaborator",
       propertyName: "Casa Galati",
       loginUrl: `${baseUrl}/login`,
+    });
+
+    auditLog({
+      action: "team.invite",
+      userId: auth.user.id,
+      resourceId: member.id,
+      resourceType: "team_member",
+      metadata: { email, role: role || "collaborator" },
     });
 
     // Don't return password in API response — only sent via email
@@ -147,6 +156,14 @@ export async function DELETE(request: NextRequest) {
       const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    auditLog({
+      action: "team.remove",
+      userId: auth.user.id,
+      resourceId: id,
+      resourceType: "team_member",
+      metadata: { permanent: permanent === "true" },
+    });
 
     return NextResponse.json({ success: true });
   } catch (err) {

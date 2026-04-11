@@ -17,7 +17,7 @@ interface BookingEmailData {
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://booking-system-design-forward.vercel.app";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
 
   const extrasHtml = data.extras.length > 0
     ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${e.name}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${e.price}</td></tr>`).join("")

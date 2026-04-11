@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resend } from "@/lib/email/resend";
 import { setupSchema } from "@/lib/validations";
+import { escapeHtml } from "@/lib/utils/html-escape";
 
 function generatePassword(): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -87,16 +88,16 @@ export async function POST(request: NextRequest) {
 
         // Send welcome email
         if (resend) {
-          const baseUrl = "https://booking-system-design-forward.vercel.app";
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
           const roomsHtml = roomsSummary.map(r =>
-            `<tr><td style="padding:6px 0;color:#222;">${r.name}</td><td style="padding:6px 0;color:#888;">${r.type}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+            `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
           ).join("");
 
           const extrasHtml = extrasSummary.length > 0
             ? `<div style="margin-top:16px;">
                 <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
-                ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${e.name} — €${e.price}</p>`).join("")}
+                ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — €${e.price}</p>`).join("")}
               </div>`
             : "";
 
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
 
     <div style="background:hsl(349,100%,44%);padding:32px;text-align:center;">
       <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Welcome to Bedly</h1>
-      <p style="margin:8px 0 0;color:rgba(255,255,255,0.8);font-size:14px;">${propertyName} is now live</p>
+      <p style="margin:8px 0 0;color:rgba(255,255,255,0.8);font-size:14px;">${escapeHtml(propertyName)} is now live</p>
     </div>
 
     <div style="padding:32px;">
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
 
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
         <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your property</p>
-        <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${propertyName}</p>
+        <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${escapeHtml(propertyName)}</p>
         <p style="margin:0;font-size:14px;color:#888;">${rooms.length} room${rooms.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
 
         <div style="margin-top:16px;">

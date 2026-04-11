@@ -1,7 +1,36 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
+// Simple in-memory rate limiter for auth endpoints
+const authAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkAuthRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000; // 15 minutes
+  const maxAttempts = 10;
+  const entry = authAttempts.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    authAttempts.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= maxAttempts) return false;
+  entry.count++;
+  return true;
+}
+
 export async function middleware(request: NextRequest) {
+  // Rate limit login/signup POST attempts
+  if (
+    (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/signup") &&
+    request.method === "POST"
+  ) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    if (!checkAuthRateLimit(ip)) {
+      return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+    }
+  }
+
   const response = NextResponse.next();
 
   const supabase = createServerClient(

@@ -1,4 +1,5 @@
 import { resend } from "./resend";
+import { escapeHtml } from "@/lib/utils/html-escape";
 
 interface TeamInviteData {
   name: string;
@@ -15,9 +16,12 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
   }
 
   const { name, email, password, role, propertyName, loginUrl } = data;
+  const safeName = escapeHtml(name);
+  const safePropertyName = escapeHtml(propertyName);
+  const safeRole = escapeHtml(role);
 
   await resend.emails.send({
-    from: "Casa Galati <onboarding@resend.dev>",
+    from: "Bedly <onboarding@resend.dev>",
     to: email,
     subject: `You've been invited to ${propertyName}`,
     html: `
@@ -32,16 +36,16 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
 
     <!-- Header -->
     <div style="background:#222;padding:32px;text-align:center;">
-      <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">${propertyName}</h1>
+      <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">${safePropertyName}</h1>
       <p style="margin:8px 0 0;color:#999;font-size:14px;">Team Invitation</p>
     </div>
 
     <!-- Body -->
     <div style="padding:32px;">
-      <p style="margin:0 0 16px;font-size:16px;color:#222;">Hi ${name},</p>
+      <p style="margin:0 0 16px;font-size:16px;color:#222;">Hi ${safeName},</p>
 
       <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
-        You've been added as a <strong>${role}</strong> at ${propertyName}.
+        You've been added as a <strong>${safeRole}</strong> at ${safePropertyName}.
         You can now access the dashboard to view and manage your tasks.
       </p>
 
@@ -76,7 +80,7 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
     <!-- Footer -->
     <div style="border-top:1px solid #f0ebe3;padding:20px 32px;text-align:center;">
       <p style="margin:0;font-size:12px;color:#bbb;">
-        ${propertyName} — Powered by Bedly
+        ${safePropertyName} — Powered by Bedly
       </p>
     </div>
   </div>
