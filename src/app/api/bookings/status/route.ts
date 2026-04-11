@@ -1,6 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { bookingStatusSchema } from "@/lib/validations";
+
+export async function GET(request: NextRequest) {
+  const ref = request.nextUrl.searchParams.get("ref");
+  if (!ref) {
+    return NextResponse.json({ error: "Missing ref" }, { status: 400 });
+  }
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("booking_ref, check_in, check_out, total, status, paid, guest:guests(name, email), room:rooms(name)")
+    .eq("booking_ref", ref)
+    .single();
+
+  if (error || !data) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const guestRaw = data.guest as any;
+  const guest = Array.isArray(guestRaw) ? guestRaw[0] : guestRaw;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const roomRaw = data.room as any;
+  const room = Array.isArray(roomRaw) ? roomRaw[0] : roomRaw;
+  const checkIn = data.check_in as string;
+  const checkOut = data.check_out as string;
+  const nights = Math.round(
+    (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  return NextResponse.json({
+    booking_ref: data.booking_ref,
+    room_name: room?.name || "Room",
+    check_in: checkIn,
+    check_out: checkOut,
+    guest_name: guest?.name || "",
+    guest_email: guest?.email || "",
+    total: data.paid || data.total || 0,
+    nights,
+    status: data.status,
+  });
+}
 
 export async function PATCH(request: NextRequest) {
   const auth = await requireAuth();

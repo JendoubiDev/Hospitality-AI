@@ -1,21 +1,66 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, CalendarPlus, MessageCircle } from "lucide-react";
-import Link from "next/link";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { CheckCircle2, CalendarPlus, Share2, MapPin, Mail } from "lucide-react";
+
+interface BookingDetails {
+  booking_ref: string;
+  room_name: string;
+  check_in: string;
+  check_out: string;
+  guest_name: string;
+  guest_email: string;
+  total: number;
+  nights: number;
+}
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 function SuccessContent() {
   const params = useSearchParams();
-  const ref = params.get("ref") || "—";
+  const ref = params.get("ref");
+  const sessionId = params.get("session_id");
+  const [booking, setBooking] = useState<BookingDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!ref || ref === "pending") {
+      setLoading(false);
+      return;
+    }
+    fetch(`/api/bookings/status?ref=${ref}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && !data.error) {
+          setBooking(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [ref, sessionId]);
+
+  const bookingRef = booking?.booking_ref || ref || "—";
+  const displayRef = bookingRef === "pending" ? "—" : bookingRef;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <Card className="max-w-md w-full">
-        <CardContent className="pt-8 pb-6 text-center space-y-6">
+        <CardContent className="pt-8 pb-6 text-center space-y-5">
+          {/* Success icon */}
           <div className="flex justify-center">
             <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center animate-[scale-in_0.4s_ease-out]">
               <CheckCircle2 size={32} className="text-white" />
@@ -23,29 +68,81 @@ function SuccessContent() {
           </div>
 
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Payment Successful!</h1>
-            <p className="text-muted-foreground mt-2">Your booking is confirmed</p>
+            <h1 className="text-2xl font-bold text-foreground">Booking Confirmed!</h1>
+            <p className="text-muted-foreground mt-1">Thank you for your reservation</p>
           </div>
 
-          <Badge variant="secondary" className="px-4 py-2 text-lg font-bold tracking-wider">
-            {ref}
-          </Badge>
+          {loading ? (
+            <div className="flex items-center justify-center py-4">
+              <Spinner className="h-5 w-5" />
+            </div>
+          ) : booking ? (
+            <>
+              {/* Booking ref */}
+              <Badge variant="secondary" className="px-4 py-2 text-base font-mono font-bold tracking-wider">
+                {displayRef}
+              </Badge>
 
-          <p className="text-sm text-muted-foreground">
-            You'll receive a confirmation email shortly with all the details of your stay.
-          </p>
+              {/* Booking details */}
+              <div className="text-left rounded-xl bg-muted/50 p-4 space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Room</span>
+                  <span className="font-medium text-foreground">{booking.room_name}</span>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Check-in</span>
+                  <span className="font-medium text-foreground">{formatDate(booking.check_in)}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Check-out</span>
+                  <span className="font-medium text-foreground">{formatDate(booking.check_out)}</span>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Total paid</span>
+                  <span className="font-bold text-foreground text-base">&euro;{booking.total}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <Badge variant="secondary" className="px-4 py-2 text-base font-mono font-bold tracking-wider">
+              {displayRef}
+            </Badge>
+          )}
 
+          <div className="flex items-center gap-2 justify-center text-sm text-muted-foreground">
+            <Mail size={14} />
+            <span>Confirmation email sent to {booking?.guest_email || "your email"}</span>
+          </div>
+
+          {/* Actions */}
           <div className="space-y-3 pt-2">
-            <Button variant="outline" className="w-full" asChild>
-              <a href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Stay — ${ref}`)}`} target="_blank" rel="noopener noreferrer">
-                <CalendarPlus size={16} /> Add to Calendar
-              </a>
-            </Button>
-            <Button variant="outline" className="w-full" asChild>
-              <a href={`https://wa.me/?text=${encodeURIComponent(`Hi! I just booked (${ref}). Looking forward to my stay!`)}`} target="_blank" rel="noopener noreferrer">
-                <MessageCircle size={16} /> Share on WhatsApp
-              </a>
-            </Button>
+            {booking && (
+              <Button variant="outline" className="w-full" asChild>
+                <a
+                  href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Stay at ${booking.room_name}`)}&dates=${booking.check_in.replace(/-/g, "")}/${booking.check_out.replace(/-/g, "")}&details=${encodeURIComponent(`Booking ref: ${displayRef}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <CalendarPlus size={16} /> Add to Calendar
+                </a>
+              </Button>
+            )}
+            {typeof navigator !== "undefined" && navigator.share && booking && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  navigator.share({
+                    title: "My Booking",
+                    text: `I booked ${booking.room_name} from ${formatDate(booking.check_in)} to ${formatDate(booking.check_out)}. Ref: ${displayRef}`,
+                  }).catch(() => {});
+                }}
+              >
+                <Share2 size={16} /> Share Booking
+              </Button>
+            )}
           </div>
 
           <p className="text-xs text-muted-foreground pt-4">
