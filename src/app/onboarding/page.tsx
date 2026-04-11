@@ -3,13 +3,13 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import {Send, Bot, User, Mic, MicOff, Copy, Check, Code, Link } from "lucide-react";
+import { Send, Bot, User, Copy, Check, Code, Link } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Embed code component shown at end of setup
@@ -113,7 +113,7 @@ export default function OnboardingPage() {
   const welcomeMessage = {
     id: "welcome",
     role: "assistant" as const,
-    text: "Welcome to Bedly! 🔑 I'm here to help you set up your property in just a few minutes. You can type or tap the microphone to speak.\n\nLet's start — what's the name of your property?",
+    text: "Welcome to Bedly! I'm here to help you set up your property in just a few minutes.\n\nLet's start — what's the name of your property?",
   };
 
   const allMessages = [
@@ -122,10 +122,7 @@ export default function OnboardingPage() {
   ];
 
   const [input, setInput] = useState("");
-  const [isListening, setIsListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
 
   // Check if setup is complete (look for setupComplete tool result)
   const setupCompleteResult = messages.find((m) =>
@@ -143,66 +140,6 @@ export default function OnboardingPage() {
         return (part as { result?: { propertyId?: string } })?.result?.propertyId;
       })()
     : undefined;
-
-  // Check speech recognition support
-  useEffect(() => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    setSpeechSupported(!!SR);
-  }, []);
-
-  const toggleListening = useCallback(async () => {
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-      return;
-    }
-
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) return;
-
-    // Request microphone access first to ensure the correct device is used
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Stop the stream immediately — we just need the permission grant
-      stream.getTracks().forEach((track) => track.stop());
-    } catch {
-      // If mic access denied, don't proceed
-      return;
-    }
-
-    const recognition = new SR();
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = "en-US";
-
-    recognition.onresult = (event: any) => {
-      const transcript = Array.from(event.results as any)
-        .map((result: any) => result[0].transcript)
-        .join("");
-      setInput(transcript);
-
-      // If final result, auto-send
-      if (event.results[event.results.length - 1].isFinal) {
-        setIsListening(false);
-        if (transcript.trim() && status === "ready") {
-          sendMessage({ text: transcript.trim() });
-          setInput("");
-        }
-      }
-    };
-
-    recognition.onerror = () => {
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    recognition.start();
-    setIsListening(true);
-  }, [isListening, status, sendMessage]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -341,29 +278,13 @@ export default function OnboardingPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              isListening
-                ? "Listening..."
-                : status !== "ready"
+              status !== "ready"
                 ? "Waiting for response..."
-                : "Type or tap the mic to speak..."
+                : "Type your message..."
             }
-            disabled={status !== "ready" && !isListening}
-            className={cn("flex-1", isListening && "border-primary ring-2 ring-primary/20")}
+            disabled={status !== "ready"}
+            className="flex-1"
           />
-
-          {/* Mic button */}
-          {speechSupported && (
-            <Button
-              type="button"
-              size="icon"
-              variant={isListening ? "default" : "outline"}
-              onClick={toggleListening}
-              disabled={status !== "ready" && !isListening}
-              className={cn(isListening && "bg-primary animate-pulse")}
-            >
-              {isListening ? <MicOff size={18} /> : <Mic size={18} />}
-            </Button>
-          )}
 
           {/* Send button */}
           <Button type="submit" size="icon" disabled={!input.trim() || status !== "ready"}>
