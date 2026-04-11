@@ -221,7 +221,7 @@ export default function ReviewStep() {
               <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Price breakdown
               </span>
-              <Button variant="link" size="sm" onClick={() => goTo("extras")}>
+              <Button variant="ghost" size="sm" onClick={() => goTo("extras")}>
                 Edit extras
               </Button>
             </div>

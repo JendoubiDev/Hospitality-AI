@@ -438,7 +438,7 @@ export default function SetupPage() {
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Property</h3>
-                  <Button variant="link" size="sm" onClick={() => setStep(0)}>Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setStep(0)}>Edit</Button>
                 </div>
                 <div>
                   <div className="font-bold text-foreground text-lg">{propertyName}</div>
@@ -452,7 +452,7 @@ export default function SetupPage() {
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rooms ({rooms.filter(r => r.name.trim()).length})</h3>
-                  <Button variant="link" size="sm" onClick={() => setStep(1)}>Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setStep(1)}>Edit</Button>
                 </div>
                 {rooms.filter(r => r.name.trim()).map((room, i) => (
                   <div key={i} className="flex items-center gap-3 py-2">
@@ -474,7 +474,7 @@ export default function SetupPage() {
                 <CardContent className="p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Extras ({extras.filter(e => e.name.trim()).length})</h3>
-                    <Button variant="link" size="sm" onClick={() => setStep(2)}>Edit</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setStep(2)}>Edit</Button>
                   </div>
                   {extras.filter(e => e.name.trim()).map((extra, i) => (
                     <div key={i} className="flex items-center gap-3 py-2">
