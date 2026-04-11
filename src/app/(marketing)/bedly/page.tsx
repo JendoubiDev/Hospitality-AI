@@ -214,33 +214,35 @@ export default function BedlyLanding() {
       </section>
 
       {/* ─── MOBILE APP ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div>
-            <p className="text-sm font-semibold text-primary mb-3">Mobile-first</p>
-            <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight">
-              Manage your B&B from anywhere
-            </h2>
-            <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
-              Bookings, guests, calendar, tasks, inbox — everything in your pocket. Designed for your phone first.
-            </p>
-            <div className="mt-10 flex items-center gap-4">
-              <Button size="lg" asChild>
-                <a href="/signup">Try it free</a>
-              </Button>
+      <section className="overflow-hidden">
+        <div className="mx-auto max-w-6xl px-6 pt-20 lg:pt-28">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-end">
+            {/* Text — centered vertically */}
+            <div className="pb-20 lg:pb-28">
+              <h2 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
+                Manage your B&B from anywhere
+              </h2>
+              <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-md">
+                Bookings, guests, calendar, tasks, inbox — everything in your pocket. Designed for your phone first.
+              </p>
+              <div className="mt-10">
+                <Button size="lg" asChild>
+                  <a href="/signup">Try it free</a>
+                </Button>
+              </div>
             </div>
-          </div>
 
-          {/* iPhone */}
-          <div className="flex justify-center">
-            <div className="relative w-[280px] rounded-[3rem] border-[8px] border-foreground bg-foreground shadow-2xl overflow-hidden">
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[90px] h-[24px] bg-foreground rounded-full z-10" />
-              <div className="w-full rounded-[2.2rem] overflow-hidden">
-                <img
-                  src="/app-screenshot-mobile.png"
-                  alt="Bedly mobile dashboard"
-                  className="w-full object-cover object-top"
-                />
+            {/* Large iPhone — cropped at bottom */}
+            <div className="flex justify-center lg:justify-end">
+              <div className="relative w-[340px] lg:w-[380px] rounded-t-[3rem] border-[8px] border-b-0 border-foreground bg-foreground shadow-2xl overflow-hidden">
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 w-[100px] h-[28px] bg-foreground rounded-full z-10" />
+                <div className="w-full rounded-t-[2.2rem] overflow-hidden">
+                  <img
+                    src="/app-screenshot-mobile.png"
+                    alt="Bedly mobile dashboard"
+                    className="w-full object-cover object-top"
+                  />
+                </div>
               </div>
             </div>
           </div>
