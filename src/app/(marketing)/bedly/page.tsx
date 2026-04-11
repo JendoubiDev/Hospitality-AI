@@ -67,7 +67,7 @@ const COMPARISON = [
   { feature: "AI features", us: "Replies + Translation", lodgify: "None", winner: "us" },
   { feature: "Digital key", us: "NFC wallet card", lodgify: "None", winner: "us" },
   { feature: "WhatsApp", us: "Built-in", lodgify: "None", winner: "us" },
-  { feature: "Free tier", us: "Yes (3 rooms)", lodgify: "No", winner: "us" },
+  { feature: "Free tier", us: "Yes (1 room)", lodgify: "No", winner: "us" },
   { feature: "Guest account required", us: "No", lodgify: "Optional", winner: "us" },
   { feature: "Booking speed", us: "90 seconds", lodgify: "3-5 minutes", winner: "us" },
   { feature: "OTA channel sync", us: "Coming soon", lodgify: "Yes", winner: "lodgify" },
@@ -79,12 +79,14 @@ const PLANS = [
     price: "0",
     desc: "For small B&Bs getting started",
     features: [
-      "1 property",
-      "Up to 3 rooms",
+      "1 room",
+      "10 bookings/month",
+      "2 extras",
       "Booking widget + shareable link",
       "Email confirmations",
-      "Basic dashboard",
+      "Dashboard + calendar",
       "Guest CRM",
+      "5% fee on payments",
     ],
     cta: "Start free",
     popular: false,
@@ -94,15 +96,16 @@ const PLANS = [
     price: "29",
     desc: "For established B&Bs that want to grow",
     features: [
-      "Everything in Free",
-      "Unlimited rooms",
-      "WhatsApp integration",
-      "AI message replies",
-      "Auto-translation (4 languages)",
-      "Task management",
-      "Smart lock / wallet card",
+      "Up to 5 rooms",
+      "Unlimited bookings",
+      "Unlimited extras",
+      "0% fee on payments",
+      "2 team members",
+      "AI concierge + reply suggestions",
       "Digital guest guide",
-      "Priority support",
+      "Custom branding",
+      "Full stats + CSV export",
+      "Task management",
     ],
     cta: "Go Pro",
     popular: true,
@@ -112,15 +115,12 @@ const PLANS = [
     price: "59",
     desc: "For multi-property managers",
     features: [
+      "Up to 10 rooms",
+      "5 team members",
+      "Multi-property support",
+      "White-label (no Bedly branding)",
+      "Priority support",
       "Everything in Pro",
-      "Unlimited properties",
-      "OTA channel sync",
-      "Dynamic pricing (AI)",
-      "P&L analytics",
-      "AI concierge",
-      "Loyalty automation",
-      "Custom branding",
-      "Dedicated support",
     ],
     cta: "Scale up",
     popular: false,
@@ -199,9 +199,11 @@ export default function BedlyLanding() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" className="h-12 px-8 text-base">
-                Start free — no credit card
-                <ArrowRight size={18} />
+              <Button size="lg" asChild>
+                <a href="/signup">
+                  Start free — no credit card
+                  <ArrowRight size={18} />
+                </a>
               </Button>
               <Button variant="outline" size="lg" className="h-12 px-8 text-base" asChild>
                 <a href="/">See live demo</a>
@@ -578,8 +580,10 @@ export default function BedlyLanding() {
                   <span className="text-muted-foreground">/mo</span>
                 </div>
 
-                <Button className="w-full" variant={plan.popular ? "default" : "outline"}>
-                  {plan.cta}
+                <Button className="w-full" variant={plan.popular ? "default" : "outline"} asChild>
+                  <a href={plan.price === "0" ? "/signup" : `/signup?plan=${plan.name.toLowerCase()}`}>
+                    {plan.cta}
+                  </a>
                 </Button>
 
                 <Separator />
