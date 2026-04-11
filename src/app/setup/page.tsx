@@ -18,7 +18,6 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Key,
   Building2,
@@ -323,23 +322,29 @@ export default function SetupPage() {
 
                   <div className="flex flex-col gap-1.5">
                     <Label>Amenities <span className="text-muted-foreground font-normal">(optional)</span></Label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {AMENITIES_LIST.map((amenity) => {
                         const selected = room.amenities.split(",").map(a => a.trim()).filter(Boolean);
                         const isChecked = selected.includes(amenity);
                         return (
-                          <label key={amenity} className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox
-                              checked={isChecked}
-                              onCheckedChange={(checked) => {
-                                const updated = checked
-                                  ? [...selected, amenity]
-                                  : selected.filter(a => a !== amenity);
-                                updateRoom(i, "amenities", updated.join(", "));
-                              }}
-                            />
-                            <span className="text-sm text-foreground">{amenity}</span>
-                          </label>
+                          <button
+                            key={amenity}
+                            type="button"
+                            onClick={() => {
+                              const updated = isChecked
+                                ? selected.filter(a => a !== amenity)
+                                : [...selected, amenity];
+                              updateRoom(i, "amenities", updated.join(", "));
+                            }}
+                            className={cn(
+                              "px-3 py-2 rounded-full text-sm font-medium border-2 transition-all min-h-[44px]",
+                              isChecked
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-background text-foreground hover:border-primary/30"
+                            )}
+                          >
+                            {amenity}
+                          </button>
                         );
                       })}
                     </div>
