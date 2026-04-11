@@ -65,8 +65,6 @@ const FAQ = [
   { q: "What payment methods do guests use?", a: "Credit/debit cards, Apple Pay, and Google Pay — all powered by Stripe. You receive payouts directly to your bank account." },
   { q: "Is there a free plan?", a: "Yes. The Free plan includes 1 room, 10 bookings per month, and basic features. It has a 5% fee on payments. Upgrade to Pro for 0% fees and unlimited bookings." },
   { q: "Can I use Bedly alongside Booking.com?", a: "Yes. Many hosts use Bedly for direct bookings while keeping their OTA listings. Over time, you can reduce your OTA dependency and save on commissions." },
-  { q: "What languages does Bedly support?", a: "The dashboard supports English, Italian, German, and French. The AI concierge can communicate with guests in any language automatically." },
-  { q: "Is my data secure?", a: "Yes. We use Supabase with row-level security, Stripe for PCI-compliant payments, and all data is encrypted. We comply with GDPR and the Swiss nFADP." },
 ];
 
 /* ─── COMPONENT ─── */
@@ -342,9 +340,12 @@ export default function BedlyLanding() {
       {/* ─── FAQ ─── */}
       <section id="faq" className="bg-foreground text-background scroll-mt-20">
         <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28">
-          <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight mb-12">
+          <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight mb-3">
             Frequently asked questions
           </h2>
+          <p className="text-base text-background/60 mb-12">
+            Everything you need to know about Bedly. Can&apos;t find the answer? Contact us.
+          </p>
 
           <script
             type="application/ld+json"
@@ -365,7 +366,7 @@ export default function BedlyLanding() {
             {FAQ.map((f, i) => (
               <div key={i} className="py-6 cursor-pointer" onClick={() => setOpenFaq(openFaq === i ? null : i)}>
                 <div className="flex items-center justify-between gap-6">
-                  <h3 className="font-semibold text-sm">{f.q}</h3>
+                  <h3 className="font-semibold text-base">{f.q}</h3>
                   <span className="text-background/60 shrink-0 text-xl leading-none">
                     {openFaq === i ? "−" : "+"}
                   </span>
