@@ -2,6 +2,16 @@ import { ToolLoopAgent, tool } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resend } from "@/lib/email/resend";
+
+function generatePassword(): string {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let pw = "";
+  for (let i = 0; i < 10; i++) {
+    pw += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return pw;
+}
 
 export const onboardingAgent = new ToolLoopAgent({
   model: anthropic("claude-sonnet-4-20250514"),
@@ -13,10 +23,11 @@ Your goal: Guide the user through setting up their property so they can start re
 
 1. **Welcome** — Greet warmly. Ask for the property name.
 2. **Property details** — Ask for address and a brief description (or offer to write one for them based on a few keywords).
-3. **Rooms** — Ask how many rooms they have, then for each room ask: name, type (Double/Twin/Single/Family/Suite), price per night, max guests, size in m², and amenities. Suggest amenities based on the room type. After each room, ask "Want to add another room?"
-4. **Extras** — Ask if they offer extras like breakfast, parking, airport transfer, etc. For each, ask the price and unit (per night, per person/night, one-way, flat).
-5. **Preview** — Summarize everything and ask if they want to change anything.
-6. **Go live** — Create everything in the database using the tools, then congratulate them and share their booking link.
+3. **Your email** — Ask for their email address. This will be used to create their dashboard account and send login credentials.
+4. **Rooms** — Ask how many rooms they have, then for each room ask: name, type (Double/Twin/Single/Family/Suite), price per night, max guests, size in m², and amenities. Suggest amenities based on the room type. After each room, ask "Want to add another room?"
+5. **Extras** — Ask if they offer extras like breakfast, parking, airport transfer, etc. For each, ask the price and unit (per night, per person/night, one-way, flat).
+6. **Preview** — Summarize everything and ask if they want to change anything.
+7. **Go live** — Create everything in the database using the tools. First call createProperty, then createRoom for each room, then createExtra for each extra, then call setupComplete with the user's email. This will create their account and send credentials by email. Congratulate them and tell them to check their email for login details.
 
 ## Rules
 
@@ -26,7 +37,7 @@ Your goal: Guide the user through setting up their property so they can start re
 - Suggest reasonable defaults (e.g., "Most B&Bs charge €10-15 for breakfast, what works for you?")
 - For amenities, suggest common ones: Wi-Fi, A/C, Balcony, Garden View, Mini Bar, Kitchenette, Terrace, Crib, TV, Safe, Hairdryer
 - Do NOT ask for or suggest emoji for rooms. Emoji are not used in the product.
-- After creating everything, tell them their booking page is live and give them the demo link.
+- After creating everything, tell them to check their email for login credentials and their booking page link.
 - If they ask something unrelated to setup, gently redirect: "Great question! Let's finish setting up first, then I can help with that."
 - Respond in the same language the user writes in (English, Italian, German, French).`,
 
@@ -75,7 +86,6 @@ Your goal: Guide the user through setting up their property so they can start re
             size_sqm: sizeSqm || null,
             amenities,
             description,
-
           })
           .select("id")
           .single();
@@ -127,21 +137,140 @@ Your goal: Guide the user through setting up their property so they can start re
     }),
 
     setupComplete: tool({
-      description: "Mark the onboarding as complete and generate the embed codes for the booking widget",
+      description: "Finalize onboarding: create user account, link property, send welcome email with credentials",
       inputSchema: z.object({
         propertyId: z.string().describe("The property ID returned from createProperty"),
         propertyName: z.string(),
+        email: z.string().describe("The user's email address for account creation"),
         roomCount: z.number(),
         extrasCount: z.number(),
+        roomsSummary: z.array(z.object({
+          name: z.string(),
+          type: z.string(),
+          price: z.number(),
+        })).describe("Summary of rooms created"),
+        extrasSummary: z.array(z.object({
+          name: z.string(),
+          price: z.number(),
+        })).optional().describe("Summary of extras created"),
       }),
-      execute: async ({ propertyId, propertyName, roomCount, extrasCount }) => {
+      execute: async ({ propertyId, propertyName, email, roomCount, extrasCount, roomsSummary, extrasSummary }) => {
+        const supabase = createAdminClient();
+        const password = generatePassword();
+        const baseUrl = "https://booking-system-design-forward.vercel.app";
+
+        // 1. Create Supabase Auth user
+        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { role: "manager" },
+        });
+
+        if (authError) {
+          return { success: false, error: `Account creation failed: ${authError.message}` };
+        }
+
+        // 2. Link property to user via settings
+        const userId = authData.user.id;
+        await supabase
+          .from("properties")
+          .update({ settings: { owner_user_id: userId } })
+          .eq("id", propertyId);
+
+        // 3. Send welcome email with credentials and summary
+        if (resend) {
+          const roomsHtml = roomsSummary.map(r =>
+            `<tr><td style="padding:6px 0;color:#222;">${r.name}</td><td style="padding:6px 0;color:#888;">${r.type}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+          ).join("");
+
+          const extrasHtml = extrasSummary && extrasSummary.length > 0
+            ? `<div style="margin-top:16px;">
+                <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
+                ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${e.name} — €${e.price}</p>`).join("")}
+              </div>`
+            : "";
+
+          await resend.emails.send({
+            from: "Bedly <onboarding@resend.dev>",
+            to: email,
+            subject: `Welcome to Bedly — ${propertyName} is live!`,
+            html: `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f5f0e8;font-family:'DM Sans',system-ui,sans-serif;">
+  <div style="max-width:480px;margin:40px auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+
+    <div style="background:hsl(349,100%,44%);padding:32px;text-align:center;">
+      <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Welcome to Bedly</h1>
+      <p style="margin:8px 0 0;color:rgba(255,255,255,0.8);font-size:14px;">${propertyName} is now live</p>
+    </div>
+
+    <div style="padding:32px;">
+      <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
+        Your property is set up and ready to accept bookings. Here are your dashboard credentials and a summary of what was created.
+      </p>
+
+      <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your login credentials</p>
+        <table style="width:100%;font-size:15px;color:#222;">
+          <tr>
+            <td style="padding:4px 0;color:#888;width:80px;">Email</td>
+            <td style="padding:4px 0;font-weight:600;">${email}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#888;">Password</td>
+            <td style="padding:4px 0;font-weight:600;font-family:monospace;background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e5e0d8;">${password}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your property</p>
+        <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${propertyName}</p>
+        <p style="margin:0;font-size:14px;color:#888;">${roomCount} room${roomCount !== 1 ? "s" : ""} · ${extrasCount} extra${extrasCount !== 1 ? "s" : ""}</p>
+
+        <div style="margin-top:16px;">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Rooms</p>
+          <table style="width:100%;font-size:14px;">${roomsHtml}</table>
+        </div>
+
+        ${extrasHtml}
+      </div>
+
+      <div style="text-align:center;margin:0 0 16px;">
+        <a href="${baseUrl}/manager/login" style="display:inline-block;background:hsl(349,100%,44%);color:#fff;font-size:15px;font-weight:600;padding:14px 32px;border-radius:999px;text-decoration:none;">
+          Open Dashboard
+        </a>
+      </div>
+
+      <div style="text-align:center;margin:0 0 24px;">
+        <a href="${baseUrl}/book/${propertyId}" style="font-size:14px;color:hsl(349,100%,44%);text-decoration:underline;">
+          View your booking page
+        </a>
+      </div>
+
+      <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
+        We recommend changing your password after your first login.
+      </p>
+    </div>
+
+    <div style="border-top:1px solid #f0ebe3;padding:20px 32px;text-align:center;">
+      <p style="margin:0;font-size:12px;color:#bbb;">Powered by Bedly</p>
+    </div>
+  </div>
+</body>
+</html>`.trim(),
+          });
+        }
+
         return {
           success: true,
           propertyId,
           propertyName,
-          dashboardLink: `https://booking-system-design-forward.vercel.app/manager/login`,
-          summary: `${propertyName} is now live with ${roomCount} room${roomCount !== 1 ? "s" : ""} and ${extrasCount} extra${extrasCount !== 1 ? "s" : ""}!`,
-          instructions: "The embed codes (direct link, iframe, and script) are shown below. The user can copy any of them to add the booking widget to their website.",
+          emailSent: !!resend,
+          summary: `${propertyName} is now live with ${roomCount} room${roomCount !== 1 ? "s" : ""} and ${extrasCount} extra${extrasCount !== 1 ? "s" : ""}! Login credentials have been sent to ${email}.`,
         };
       },
     }),
