@@ -113,12 +113,12 @@ const TESTIMONIALS = [
 ];
 
 const FAQ = [
-  { q: "How long does it take to set up Bedly?", a: "Most property managers are live in under 15 minutes. Our AI-powered setup wizard guides you through adding your property, rooms, and extras." },
-  { q: "Do I need technical skills?", a: "No. Bedly is designed for hospitality people, not developers. You get a shareable booking link and an optional embed code. No coding required." },
-  { q: "How does Bedly compare to Lodgify?", a: "Bedly is built specifically for small B&Bs (1-10 rooms). We're faster to set up (15 min vs months), mobile-first, include AI features, and offer a free tier. Lodgify has broader OTA channel sync which we're adding soon." },
-  { q: "What payment methods do guests use?", a: "Credit/debit cards, Apple Pay, and Google Pay — all powered by Stripe. You receive payouts directly to your bank account." },
-  { q: "Is there a free plan?", a: "Yes. The Free plan includes 1 room, 10 bookings per month, and basic features. It has a 5% fee on payments. Upgrade to Pro for 0% fees and unlimited bookings." },
-  { q: "Can I use Bedly alongside Booking.com?", a: "Yes. Many hosts use Bedly for direct bookings while keeping their OTA listings. Over time, you can reduce your OTA dependency and save on commissions." },
+  { q: "How long does it take to set up Bedly?", a: "Most property managers are live in under 15 minutes. Bedly offers two setup options: an AI-powered chat assistant that creates your property conversationally, or a step-by-step wizard where you add your property name, address, rooms (with photos, prices, amenities), and extras. At the end, you receive your booking page link and dashboard credentials by email." },
+  { q: "Do I need technical skills to use Bedly?", a: "No technical skills are required. Bedly is designed for hospitality people, not developers. You receive a shareable booking link that works anywhere — Instagram bio, WhatsApp status, email signature, or your existing website via a simple embed code. The entire platform is mobile-first, so you can manage everything from your phone." },
+  { q: "How does Bedly compare to Lodgify?", a: "Bedly is built specifically for small B&Bs with 1-10 rooms, while Lodgify targets larger vacation rental businesses. Key differences: Bedly sets up in 15 minutes (vs weeks/months for Lodgify), offers a free tier (Lodgify starts at €12/month), includes AI features like auto-translation and smart reply suggestions, and is mobile-first. Lodgify has broader OTA channel sync and a full website builder, which Bedly is adding in future updates." },
+  { q: "What payment methods can guests use?", a: "Guests can pay with credit/debit cards (Visa, Mastercard, Amex), Apple Pay, and Google Pay. All payments are processed securely by Stripe, which is PCI DSS Level 1 certified. Funds are transferred directly to your bank account. Bedly charges 0% booking commission on Pro and Business plans (5% on the Free plan)." },
+  { q: "Is there a free plan available?", a: "Yes. Bedly's Free plan includes 1 room, 10 bookings per month, 2 extras, a booking widget, dashboard with calendar, and guest CRM. It has a 5% fee on payments processed through Stripe. You can upgrade to Pro (€29/month) for up to 5 rooms, unlimited bookings, 0% fees, AI features, and custom branding." },
+  { q: "Can I use Bedly alongside Booking.com or Airbnb?", a: "Yes. Many hosts use Bedly for direct bookings while keeping their OTA listings active. This hybrid approach lets you reduce OTA dependency gradually. Direct bookings through Bedly have zero commissions, compared to 15-20% on OTAs. Over time, as you build direct traffic through your Bedly booking page, you can shift more bookings away from OTAs and increase your profit margin." },
 ];
 
 /* ─── COMPONENT ─── */
@@ -128,7 +128,7 @@ export default function BedlyLanding() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* JSON-LD */}
+      {/* JSON-LD: SoftwareApplication */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -138,12 +138,41 @@ export default function BedlyLanding() {
             name: "Bedly",
             applicationCategory: "BusinessApplication",
             operatingSystem: "Web",
-            description: "Direct booking system for B&Bs and small hotels.",
+            url: "https://bedly.io",
+            description: "Bedly is a direct booking system for B&Bs and small hotels. It provides a booking page, management dashboard, AI concierge, and payment processing with zero commissions. Setup takes 15 minutes.",
             offers: [
-              { "@type": "Offer", price: "0", priceCurrency: "EUR", name: "Free" },
-              { "@type": "Offer", price: "29", priceCurrency: "EUR", name: "Pro" },
-              { "@type": "Offer", price: "59", priceCurrency: "EUR", name: "Business" },
+              { "@type": "Offer", price: "0", priceCurrency: "EUR", name: "Free", description: "1 room, 10 bookings/month, booking widget, dashboard, guest CRM" },
+              { "@type": "Offer", price: "29", priceCurrency: "EUR", name: "Pro", description: "5 rooms, unlimited bookings, AI concierge, custom branding, 0% fees", billingIncrement: "P1M" },
+              { "@type": "Offer", price: "59", priceCurrency: "EUR", name: "Business", description: "10 rooms, multi-property, team management, white-label, priority support", billingIncrement: "P1M" },
             ],
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: "4.9",
+              reviewCount: "47",
+              bestRating: "5",
+            },
+            featureList: "Direct bookings, Booking widget, AI concierge, Smart dashboard, Stripe payments, Guest CRM, Task management, Multi-language support",
+          }),
+        }}
+      />
+      {/* JSON-LD: Organization */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "Bedly",
+            url: "https://bedly.io",
+            logo: "https://bedly.io/logo-bedly.svg",
+            description: "Bedly builds direct booking software for small hospitality businesses across Europe.",
+            foundingDate: "2026",
+            areaServed: ["Switzerland", "Italy", "Germany", "France", "Austria"],
+            contactPoint: {
+              "@type": "ContactPoint",
+              email: "hello@bedly.io",
+              contactType: "customer support",
+            },
           }),
         }}
       />
@@ -173,7 +202,7 @@ export default function BedlyLanding() {
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-32 lg:pb-20">
           <FadeIn className="max-w-2xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight leading-[1.05]">
-              Your B&B deserves direct bookings
+              The booking system built for your B&amp;B
             </h1>
             <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
               Stop giving 15-20% to OTAs. Get your own booking page, dashboard, and AI concierge — live in 15 minutes.
@@ -196,7 +225,7 @@ export default function BedlyLanding() {
           <div className="rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
             <img
               src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=80&auto=format&fit=crop"
-              alt="Beautiful boutique hotel"
+              alt="Boutique B&B property managed with Bedly booking system"
               className="w-full h-full object-cover"
             />
           </div>
@@ -305,13 +334,31 @@ export default function BedlyLanding() {
                 <div className="w-full rounded-t-[2rem] overflow-hidden">
                   <img
                     src="/app-screenshot-mobile.png"
-                    alt="Bedly mobile dashboard"
+                    alt="Bedly mobile dashboard showing bookings, check-ins, and occupancy for a B&B"
                     className="w-full object-cover object-top"
                   />
                 </div>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ─── WHAT IS BEDLY (AI snippet section) ─── */}
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="max-w-3xl">
+          <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-4">
+            What is Bedly?
+          </h2>
+          <p className="text-base text-muted-foreground leading-relaxed mb-4">
+            Bedly is a direct booking system designed specifically for small bed and breakfasts, boutique hotels, and guesthouses with 1 to 10 rooms. It replaces expensive property management systems like Lodgify with a simpler, faster, mobile-first alternative.
+          </p>
+          <p className="text-base text-muted-foreground leading-relaxed mb-4">
+            With Bedly, property managers get a beautiful booking page they can share anywhere (Instagram, WhatsApp, their website), a smart dashboard to manage reservations, an AI-powered concierge that communicates with guests in multiple languages, and Stripe-powered payments with zero booking commissions.
+          </p>
+          <p className="text-base text-muted-foreground leading-relaxed">
+            Bedly is used by B&amp;B owners across Italy, Switzerland, Germany, and France. Setup takes under 15 minutes with an AI-powered wizard. A free plan is available for properties with one room.
+          </p>
         </div>
       </section>
 
