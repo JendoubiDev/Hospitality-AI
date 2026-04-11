@@ -198,11 +198,11 @@ export default function BedlyLanding() {
               },
             ].map((s) => (
               <div key={s.title} className="text-center">
-                {/* iPhone mockup */}
-                <div className="flex justify-center mb-8">
-                  <div className="relative w-[220px] rounded-[2.4rem] border-[6px] border-foreground bg-foreground shadow-xl overflow-hidden">
+                {/* iPhone mockup — cropped at bottom */}
+                <div className="flex justify-center mb-8 h-[360px] overflow-hidden">
+                  <div className="relative w-[220px] rounded-t-[2.4rem] border-[6px] border-b-0 border-foreground bg-foreground shadow-xl overflow-hidden">
                     <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-[70px] h-[18px] bg-foreground rounded-full z-10" />
-                    <div className="w-full rounded-[1.8rem] overflow-hidden">
+                    <div className="w-full rounded-t-[1.8rem] overflow-hidden">
                       <img
                         src={s.screenshot}
                         alt={s.title}
