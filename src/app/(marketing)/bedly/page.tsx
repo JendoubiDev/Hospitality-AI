@@ -576,74 +576,73 @@ export default function BedlyLanding() {
 
 
       {/* ─── PRICING ─── */}
-      <section id="pricing" className="bg-muted/50 scroll-mt-20">
+      <section id="pricing" className="bg-foreground text-background scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
           <div className="text-center mb-12">
             <p className="text-sm font-semibold text-primary mb-3">Pricing</p>
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+            <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight">
               Pricing that grows with you
             </h2>
-            <p className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto">
+            <p className="mt-3 text-lg text-background/60 max-w-xl mx-auto">
               Choose an affordable plan. No booking fees, no commissions, no surprises.
             </p>
           </div>
 
           {/* Toggle */}
           <div className="flex items-center justify-center gap-1 mb-12">
-            <div className="inline-flex items-center rounded-full bg-background border border-border p-1">
+            <div className="inline-flex items-center rounded-full bg-background/10 p-1">
               <button className="rounded-full px-4 py-1.5 text-sm font-medium bg-primary text-primary-foreground">Monthly</button>
-              <button className="rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Annually</button>
+              <button className="rounded-full px-4 py-1.5 text-sm font-medium text-background/60 hover:text-background transition-colors">Annually</button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {PLANS.map((plan) => (
               <a
                 key={plan.name}
                 href={plan.href}
                 className={cn(
-                  "block rounded-[var(--radius-card)] bg-card border transition-shadow hover:shadow-lg flex flex-col",
-                  plan.popular ? "border-2 border-primary relative" : "border-border"
+                  "block rounded-2xl transition-all hover:scale-[1.02] flex flex-col",
+                  plan.popular
+                    ? "bg-background/15 ring-2 ring-primary"
+                    : "bg-background/5 ring-1 ring-background/10 hover:ring-background/20"
                 )}
               >
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge>Most popular</Badge>
-                  </div>
-                )}
                 <div className="p-6 lg:p-8 flex flex-col flex-1">
-                  <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>
-                    {plan.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className={cn("text-lg font-bold", plan.popular && "text-primary")}>
+                      {plan.name}
+                    </h3>
+                    {plan.popular && <Badge>Most popular</Badge>}
+                  </div>
+
+                  <p className="text-sm text-background/60 mb-6">{plan.desc}</p>
 
                   <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-4xl font-extrabold text-foreground">&euro;{plan.price}</span>
-                    {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
+                    <span className="text-5xl font-extrabold">&euro;{plan.price}</span>
+                    {plan.period && <span className="text-background/60">{plan.period}</span>}
                   </div>
 
                   <Button
-                    className="w-full mb-6"
-                    variant={plan.popular ? "default" : "outline"}
+                    className="w-full mb-8"
+                    variant={plan.popular ? "default" : "secondary"}
                     tabIndex={-1}
                     asChild
                   >
                     <span>{plan.cta}</span>
                   </Button>
 
-                  <Separator className="mb-6" />
-
                   <ul className="space-y-3 mt-auto">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{f}</span>
+                        <span className="text-background/80">{f}</span>
                       </li>
                     ))}
                     {plan.limitation && (
                       <li className="flex items-start gap-2 text-sm">
-                        <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{plan.limitation}</span>
+                        <X size={16} className="text-background/30 shrink-0 mt-0.5" />
+                        <span className="text-background/40">{plan.limitation}</span>
                       </li>
                     )}
                   </ul>
