@@ -58,7 +58,7 @@ type ExtraData = {
   icon: string;
 };
 
-const STEPS = ["Property", "Rooms", "Extras", "Preview", "Live"];
+const STEPS = ["Property", "Rooms", "Extras", "Preview"];
 
 function emptyRoom(): RoomData {
   return { name: "", type: "Double", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠", photos: [] };
@@ -489,22 +489,8 @@ export default function SetupPage() {
           </div>
         )}
 
-        {/* Step 4: Live */}
-        {step === 4 && !created && (
-          <div className="space-y-6 text-center">
-            <div>
-              <Rocket size={48} className="mx-auto text-primary mb-4" />
-              <h2 className="text-2xl font-bold text-foreground">Ready to go live!</h2>
-              <p className="text-muted-foreground mt-1">We&apos;ll create your property and make it bookable instantly.</p>
-            </div>
-
-            <Button className="w-full h-12 text-base" onClick={handleCreate} disabled={creating}>
-              {creating ? <><Spinner className="h-5 w-5" /> Creating your property...</> : <><Rocket size={18} /> Launch my property</>}
-            </Button>
-          </div>
-        )}
-
-        {step === 4 && created && (
+        {/* Success — shown after creation */}
+        {created && (
           <div className="space-y-6">
             <div className="text-center">
               <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
@@ -561,7 +547,7 @@ export default function SetupPage() {
         )}
 
         {/* Navigation */}
-        {step < 4 && (
+        {!created && (
           <>
             <Separator className="my-8" />
             <div className="flex gap-3">
@@ -570,16 +556,22 @@ export default function SetupPage() {
                   <ArrowLeft size={16} /> Back
                 </Button>
               )}
-              <Button className="flex-1" onClick={() => {
-                if (!canProceed()) {
-                  setShowErrors(true);
-                  return;
-                }
-                setShowErrors(false);
-                step === 3 ? setStep(4) : setStep(step + 1);
-              }}>
-                {step === 3 ? "Go Live" : "Continue"} <ArrowRight size={16} />
-              </Button>
+              {step === 3 ? (
+                <Button className="flex-1" onClick={handleCreate} disabled={creating}>
+                  {creating ? <><Spinner className="h-5 w-5" /> Creating...</> : <><Rocket size={16} /> Go Live</>}
+                </Button>
+              ) : (
+                <Button className="flex-1" onClick={() => {
+                  if (!canProceed()) {
+                    setShowErrors(true);
+                    return;
+                  }
+                  setShowErrors(false);
+                  setStep(step + 1);
+                }}>
+                  Continue <ArrowRight size={16} />
+                </Button>
+              )}
             </div>
 
             {step === 0 && (
