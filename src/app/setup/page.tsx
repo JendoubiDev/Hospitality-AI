@@ -437,8 +437,8 @@ export default function SetupPage() {
             <Card>
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Property</h3>
-                  <Button variant="ghost" size="sm" className="text-xs h-6 text-primary" onClick={() => setStep(0)}>Edit</Button>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Property</h3>
+                  <Button variant="link" size="sm" onClick={() => setStep(0)}>Edit</Button>
                 </div>
                 <div>
                   <div className="font-bold text-foreground text-lg">{propertyName}</div>
@@ -451,18 +451,18 @@ export default function SetupPage() {
             <Card>
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rooms ({rooms.filter(r => r.name.trim()).length})</h3>
-                  <Button variant="ghost" size="sm" className="text-xs h-6 text-primary" onClick={() => setStep(1)}>Edit</Button>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rooms ({rooms.filter(r => r.name.trim()).length})</h3>
+                  <Button variant="link" size="sm" onClick={() => setStep(1)}>Edit</Button>
                 </div>
                 {rooms.filter(r => r.name.trim()).map((room, i) => (
                   <div key={i} className="flex items-center gap-3 py-2">
                     <div className="flex-1">
-                      <div className="font-medium text-foreground">{room.name}</div>
+                      <div className="font-semibold text-foreground">{room.name}</div>
                       <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-foreground">€{room.price}</div>
-                      <div className="text-xs text-muted-foreground">/night</div>
+                      <div className="text-sm text-muted-foreground">/night</div>
                     </div>
                   </div>
                 ))}
@@ -473,11 +473,11 @@ export default function SetupPage() {
               <Card>
                 <CardContent className="p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Extras ({extras.filter(e => e.name.trim()).length})</h3>
-                    <Button variant="ghost" size="sm" className="text-xs h-6 text-primary" onClick={() => setStep(2)}>Edit</Button>
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Extras ({extras.filter(e => e.name.trim()).length})</h3>
+                    <Button variant="link" size="sm" onClick={() => setStep(2)}>Edit</Button>
                   </div>
                   {extras.filter(e => e.name.trim()).map((extra, i) => (
-                    <div key={i} className="flex items-center gap-3 py-1">
+                    <div key={i} className="flex items-center gap-3 py-2">
                       <span className="text-xl">{extra.icon}</span>
                       <span className="flex-1 text-sm text-foreground">{extra.name}</span>
                       <span className="text-sm text-muted-foreground">€{extra.price} / {extra.unit}</span>
