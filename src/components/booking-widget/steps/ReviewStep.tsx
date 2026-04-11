@@ -96,6 +96,9 @@ export default function ReviewStep() {
 
       await confirmBooking(extrasForBooking);
 
+      // Get the bookingRef that was just created
+      const currentBookingId = useBookingStore.getState().bookingId;
+
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -106,7 +109,7 @@ export default function ReviewStep() {
           extras: extrasForBooking,
           guestEmail: guestInfo.email,
           guestName: guestInfo.name,
-          bookingRef: "pending",
+          bookingRef: currentBookingId || "pending",
           checkIn: checkIn?.toISOString().split("T")[0],
           checkOut: checkOut?.toISOString().split("T")[0],
         }),
@@ -118,6 +121,9 @@ export default function ReviewStep() {
         window.location.href = stripeData.url;
         return;
       }
+
+      // Stripe not configured — go to confirmation directly
+      goTo("confirmation");
     } catch {
       setError("Payment failed. Please try again.");
     } finally {

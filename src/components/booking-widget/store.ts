@@ -243,7 +243,6 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         bookingId: groupRef
           ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
           : firstRef,
-        step: "confirmation",
         pendingBooking: null,
       });
     } catch (err) {
@@ -254,7 +253,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         set({ pendingBooking: payloads[0] as PendingBooking });
         throw err;
       }
-      set({ bookingId: generateBookingId(), step: "confirmation", pendingBooking: null });
+      set({ bookingId: generateBookingId(), pendingBooking: null });
     }
 
     if (typeof window !== "undefined") {
