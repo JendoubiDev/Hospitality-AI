@@ -98,7 +98,36 @@ export default function ReviewStep() {
         name: e.name,
         price: calcExtraPrice(e, nights),
       }));
+
+      // Create the booking first (status: pending)
       await confirmBooking(extrasForBooking);
+
+      // Then redirect to Stripe Checkout for payment
+      const stripeRes = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roomName: selectedRoom?.name,
+          roomPrice: selectedRoom?.pricePerNight,
+          nights,
+          extras: extrasForBooking,
+          guestEmail: guestInfo.email,
+          guestName: guestInfo.name,
+          bookingRef: "pending", // Will be set by confirmBooking
+          checkIn: checkIn?.toISOString().split("T")[0],
+          checkOut: checkOut?.toISOString().split("T")[0],
+        }),
+      });
+
+      const stripeData = await stripeRes.json();
+
+      if (stripeData.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = stripeData.url;
+        return;
+      }
+
+      // If Stripe is not configured, fall through to confirmation
     } catch {
       setError("Payment failed. Please try again or use a different method.");
     } finally {
