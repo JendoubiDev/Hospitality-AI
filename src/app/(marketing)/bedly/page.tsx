@@ -357,15 +357,6 @@ export default function BedlyLanding() {
             </div>
           </div>
 
-          {/* Stats — below hero on all screens */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 lg:pt-20 max-w-3xl mx-auto">
-            {STATS.map((s) => (
-              <div key={s.label} className="text-center">
-                <div className="text-3xl md:text-4xl font-extrabold text-foreground">{s.value}</div>
-                <div className="text-sm text-muted-foreground mt-1">{s.label}</div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -390,6 +381,40 @@ export default function BedlyLanding() {
           </div>
         </div>
       </section>
+
+      {/* ─── MISSION + STATS ─── */}
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
+          {/* Left — mission text */}
+          <div>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-6">
+              Built for small hospitality businesses
+            </h2>
+            <p className="text-base text-muted-foreground leading-relaxed mb-6">
+              We believe small B&Bs and boutique hotels deserve the same powerful tools as big hotel chains — without the complexity or the cost. Bedly was built from day one for properties with 1-10 rooms.
+            </p>
+            <p className="text-base text-muted-foreground leading-relaxed">
+              No more losing 15-20% of your revenue to OTA commissions. No more spending months setting up clunky software. With Bedly, you&apos;re live in 15 minutes and every booking goes directly to you.
+            </p>
+          </div>
+
+          {/* Right — big stats */}
+          <div className="flex flex-col justify-center space-y-10">
+            {[
+              { value: "90 seconds", label: "Average booking time for guests" },
+              { value: "€0", label: "Commissions on every booking" },
+              { value: "15 minutes", label: "From signup to first booking" },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <div className="text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight">{stat.value}</div>
+                <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── PROBLEM / SOLUTION ─── */}
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
@@ -593,63 +618,81 @@ export default function BedlyLanding() {
       <div className="mx-auto max-w-6xl px-6"><Separator /></div>
 
       {/* ─── PRICING ─── */}
-      <section id="pricing" className="mx-auto max-w-6xl px-6 py-16 lg:py-24 scroll-mt-20">
-        <div className="text-center mb-16">
-          <Badge variant="secondary" className="mb-4">Pricing</Badge>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-            Simple, transparent pricing
-          </h2>
-          <p className="text-muted-foreground mt-3 text-lg">
-            No booking fees. No commissions. No surprises.
-          </p>
-        </div>
+      <section id="pricing" className="bg-foreground text-background scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+          <div className="text-center mb-12">
+            <p className="text-sm font-semibold text-primary mb-3">Pricing</p>
+            <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight">
+              Pricing that grows with you
+            </h2>
+            <p className="mt-3 text-lg opacity-60 max-w-xl mx-auto">
+              Choose an affordable plan. No booking fees, no commissions, no surprises.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          {PLANS.map((plan) => (
-            <Card key={plan.name} className={plan.popular ? "border-2 border-primary relative" : ""}>
-              {plan.popular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge>Most popular</Badge>
-                </div>
-              )}
-              <CardHeader className="pb-2 pt-6">
-                <CardTitle className="text-lg">{plan.name}</CardTitle>
-                <p className="text-sm text-muted-foreground">{plan.desc}</p>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold text-foreground">&euro;{plan.price}</span>
-                  {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
+          {/* Toggle (visual only for now — annual coming with Stripe Billing) */}
+          <div className="flex items-center justify-center gap-1 mb-12">
+            <div className="inline-flex items-center rounded-full bg-background/10 p-1">
+              <button className="rounded-full px-4 py-1.5 text-sm font-medium bg-primary text-primary-foreground">Monthly</button>
+              <button className="rounded-full px-4 py-1.5 text-sm font-medium opacity-60 hover:opacity-80 transition-opacity">Annually</button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className={cn(
+                  "rounded-2xl p-6 lg:p-8 flex flex-col",
+                  plan.popular
+                    ? "bg-background/10 ring-2 ring-primary"
+                    : "bg-background/5 ring-1 ring-background/10"
+                )}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className={cn("text-lg font-bold", plan.popular ? "text-primary" : "")}>
+                    {plan.name}
+                  </h3>
+                  {plan.popular && <Badge>Most popular</Badge>}
                 </div>
 
-                <Button className="w-full" variant={plan.popular ? "default" : "outline"} asChild>
+                <p className="text-sm opacity-60 mb-6">{plan.desc}</p>
+
+                <div className="flex items-baseline gap-1 mb-6">
+                  <span className="text-4xl font-extrabold">&euro;{plan.price}</span>
+                  {plan.period && <span className="opacity-60">{plan.period}</span>}
+                </div>
+
+                <Button
+                  className="w-full mb-8"
+                  variant={plan.popular ? "default" : "secondary"}
+                  asChild
+                >
                   <a href={plan.href}>{plan.cta}</a>
                 </Button>
 
-                <Separator />
-
-                <ul className="space-y-3">
+                <ul className="space-y-3 mt-auto">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-sm">
                       <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                      <span className="text-muted-foreground">{f}</span>
+                      <span className="opacity-80">{f}</span>
                     </li>
                   ))}
                   {plan.limitation && (
                     <li className="flex items-start gap-2 text-sm">
-                      <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
-                      <span className="text-muted-foreground">{plan.limitation}</span>
+                      <X size={16} className="opacity-40 shrink-0 mt-0.5" />
+                      <span className="opacity-50">{plan.limitation}</span>
                     </li>
                   )}
                 </ul>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              </div>
+            ))}
+          </div>
 
-        <p className="text-center text-sm text-muted-foreground mt-8">
-          All plans include Stripe payment processing. Standard Stripe fees apply (1.4% + €0.25 per transaction).
-        </p>
+          <p className="text-center text-sm opacity-40 mt-8">
+            All plans include Stripe payment processing. Standard Stripe fees apply (1.4% + €0.25 per transaction).
+          </p>
+        </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-6"><Separator /></div>
