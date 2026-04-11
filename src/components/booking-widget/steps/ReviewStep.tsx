@@ -165,9 +165,7 @@ export default function ReviewStep() {
                       />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                      <span className="text-2xl">{room.emoji}</span>
-                    </div>
+                    <div className="w-14 h-14 rounded-lg bg-muted shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="text-base font-semibold text-foreground">

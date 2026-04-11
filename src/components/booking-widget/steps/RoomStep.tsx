@@ -73,7 +73,6 @@ function RoomCard({
       <CardContent className={cn("p-4", room.image && "pt-3")}>
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-3">
-            {!room.image && <span className="text-3xl">{room.emoji}</span>}
             <div>
               <div className="font-semibold text-foreground">{room.name}</div>
               <Badge variant="secondary" className="mt-1">
@@ -303,7 +302,7 @@ export default function RoomStep() {
                   </div>
                   {selectedRooms.map((r) => (
                     <div key={r.id} className="flex items-center justify-between text-sm">
-                      <span className="text-foreground">{r.emoji} {r.name}</span>
+                      <span className="text-foreground">{r.name}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground">&euro;{r.pricePerNight * nights}</span>
                         <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); toggleRoom(r); }}>
