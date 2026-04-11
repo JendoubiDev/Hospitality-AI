@@ -482,66 +482,101 @@ export default function BedlyLanding() {
 
           {/* Right — iPhone mockup */}
           <div className="flex justify-center">
-            <div className="relative w-[280px] h-[580px] rounded-[3rem] border-[8px] border-foreground bg-foreground shadow-2xl overflow-hidden">
-              {/* Notch */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[120px] h-[28px] bg-foreground rounded-b-2xl z-10" />
+            <div className="relative w-[280px] rounded-[3rem] border-[8px] border-foreground bg-foreground shadow-2xl overflow-hidden">
+              {/* Dynamic Island */}
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[90px] h-[24px] bg-foreground rounded-full z-10" />
               {/* Screen content */}
-              <div className="w-full h-full rounded-[2.2rem] overflow-hidden bg-background">
-                <div className="pt-10 px-4 pb-4 space-y-3">
-                  {/* Status bar */}
-                  <div className="flex items-center justify-between px-1 mb-2">
-                    <span className="text-xs font-semibold text-foreground">9:41</span>
-                    <div className="flex items-center gap-1">
-                      <div className="w-4 h-2 rounded-sm border border-foreground">
-                        <div className="w-3 h-full rounded-sm bg-foreground" />
-                      </div>
-                    </div>
-                  </div>
-
+              <div className="w-full rounded-[2.2rem] overflow-hidden bg-background">
+                <div className="pt-12 px-3.5 pb-3 space-y-2.5">
                   {/* App header */}
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
-                        <span className="text-[10px] font-bold text-primary-foreground">B</span>
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-6 w-6 rounded-md bg-primary flex items-center justify-center">
+                        <span className="text-[8px] font-bold text-primary-foreground">B</span>
                       </div>
-                      <span className="font-bold text-foreground text-sm">Home</span>
+                      <span className="font-bold text-foreground text-xs">Home</span>
                     </div>
                     <Badge variant="secondary">Today</Badge>
                   </div>
 
                   {/* KPIs */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-1.5">
                     {[
-                      { label: "Revenue", value: "€4,280" },
-                      { label: "Occupancy", value: "78%" },
+                      { label: "Revenue", value: "€4,280", delta: "+12%" },
+                      { label: "Occupancy", value: "78%", delta: "+5%" },
+                      { label: "Bookings", value: "12", delta: "+3" },
+                      { label: "Avg. rate", value: "€95", delta: "+€8" },
                     ].map((kpi) => (
-                      <div key={kpi.label} className="rounded-xl bg-muted/50 p-2.5">
-                        <div className="text-[10px] text-muted-foreground">{kpi.label}</div>
-                        <div className="text-base font-bold text-foreground mt-0.5">{kpi.value}</div>
+                      <div key={kpi.label} className="rounded-lg bg-muted/50 p-2">
+                        <div className="text-[9px] text-muted-foreground">{kpi.label}</div>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <span className="text-sm font-bold text-foreground">{kpi.value}</span>
+                          <span className="text-[9px] font-medium text-primary">{kpi.delta}</span>
+                        </div>
                       </div>
                     ))}
+                  </div>
+
+                  {/* Room status */}
+                  <div>
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Rooms</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { name: "Olive", status: "Occupied", color: "bg-primary/10 text-primary" },
+                        { name: "Lavender", status: "Free", color: "bg-green-100 text-green-700" },
+                        { name: "Rosemary", status: "Checkout", color: "bg-yellow-100 text-yellow-700" },
+                      ].map((room) => (
+                        <div key={room.name} className="rounded-lg border border-border p-1.5 text-center">
+                          <div className="text-[9px] font-semibold text-foreground">{room.name}</div>
+                          <div className={cn("text-[8px] font-medium rounded-full px-1.5 py-0.5 mt-0.5 inline-block", room.color)}>{room.status}</div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Activity */}
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Activity</div>
-                    {[
-                      { dot: "bg-green-500", text: "Check-in: Marco B." },
-                      { dot: "bg-blue-500", text: "New booking: Anna K." },
-                      { dot: "bg-yellow-500", text: "Cleaning: Room 2" },
-                    ].map((item) => (
-                      <div key={item.text} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2">
-                        <div className={cn("h-1.5 w-1.5 rounded-full shrink-0", item.dot)} />
-                        <span className="text-xs text-foreground">{item.text}</span>
-                      </div>
-                    ))}
+                  <div>
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Activity</div>
+                    <div className="space-y-1">
+                      {[
+                        { dot: "bg-green-500", text: "Check-in: Marco B. — Olive Suite", time: "3:00 PM" },
+                        { dot: "bg-blue-500", text: "New booking: Anna K. — Apr 18", time: "1:22 PM" },
+                        { dot: "bg-yellow-500", text: "Cleaning done: Lavender Room", time: "11:30 AM" },
+                        { dot: "bg-primary", text: "Payment: €267 received", time: "10:15 AM" },
+                      ].map((item) => (
+                        <div key={item.text} className="flex items-center gap-2 rounded-lg border border-border px-2 py-1.5">
+                          <div className={cn("h-1.5 w-1.5 rounded-full shrink-0", item.dot)} />
+                          <span className="text-[10px] text-foreground flex-1">{item.text}</span>
+                          <span className="text-[8px] text-muted-foreground shrink-0">{item.time}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tasks */}
+                  <div>
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Tasks</div>
+                    <div className="space-y-1">
+                      {[
+                        { text: "Prepare Room 2 for check-in", done: true },
+                        { text: "Reply to Sophie D.", done: false },
+                        { text: "Restock minibar", done: false },
+                      ].map((task) => (
+                        <div key={task.text} className="flex items-center gap-2 px-2 py-1">
+                          <div className={cn("h-3.5 w-3.5 rounded border shrink-0 flex items-center justify-center", task.done ? "bg-primary border-primary" : "border-border")}>
+                            {task.done && <Check size={8} className="text-primary-foreground" />}
+                          </div>
+                          <span className={cn("text-[10px]", task.done ? "text-muted-foreground line-through" : "text-foreground")}>{task.text}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Bottom tab bar */}
-                  <div className="flex items-center justify-around pt-2 border-t border-border mt-2">
+                  <div className="flex items-center justify-around pt-2 border-t border-border">
                     {["Home", "Bookings", "Calendar", "Inbox", "More"].map((tab) => (
                       <div key={tab} className="text-center">
-                        <div className={cn("text-[9px] font-medium", tab === "Home" ? "text-primary" : "text-muted-foreground")}>{tab}</div>
+                        <div className={cn("text-[8px] font-medium", tab === "Home" ? "text-primary" : "text-muted-foreground")}>{tab}</div>
                       </div>
                     ))}
                   </div>
@@ -551,9 +586,9 @@ export default function BedlyLanding() {
           </div>
         </div>
 
-        {/* Second row — remaining features as grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mt-16 lg:mt-24">
-          {FEATURES.slice(3).map((f) => (
+        {/* Second row — 4 feature cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-16 lg:mt-24">
+          {FEATURES.slice(3, 7).map((f) => (
             <Card key={f.title}>
               <CardContent className="p-5 space-y-3">
                 <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
