@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
+import { notifySlack } from "@/lib/slack";
 
 const orderSchema = z.object({
   name: z.string().min(1).max(200),
@@ -80,6 +81,8 @@ export async function POST(request: NextRequest) {
       success_url: `${baseUrl}/services/success?order=${order.id}`,
       cancel_url: `${baseUrl}/services?cancelled=true`,
     });
+
+    notifySlack(`Website order: ${pkg} package by ${name} (${email})`, "payment");
 
     return NextResponse.json({ url: session.url, orderId: order.id });
   } catch (err) {

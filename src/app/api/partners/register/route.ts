@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
 import { resend } from "@/lib/email/resend";
 import { escapeHtml } from "@/lib/utils/html-escape";
+import { notifySlack } from "@/lib/slack";
 
 const partnerSchema = z.object({
   name: z.string().min(1).max(200),
@@ -98,6 +99,8 @@ export async function POST(request: NextRequest) {
 </html>`.trim(),
       });
     }
+
+    notifySlack(`New partner: ${name} (${email})`, "partner");
 
     return NextResponse.json({ success: true, refCode: partner.ref_code });
   } catch (err) {

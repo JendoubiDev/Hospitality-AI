@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifySlack } from "@/lib/slack";
 
 export async function POST(request: NextRequest) {
   const stripe = getStripe();
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
             status: "completed",
           });
         }
+
+        notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
       }
 
       // Subscription checkout — store customer ID and plan
@@ -87,6 +90,8 @@ export async function POST(request: NextRequest) {
             })
             .eq("id", properties[0].id);
         }
+
+        notifySlack(`New subscription: ${plan} plan by user ${userId}`, "payment");
       }
 
       // Website order payment

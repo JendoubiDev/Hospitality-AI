@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
+import { notifySlack } from "@/lib/slack";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +30,8 @@ export async function POST(request: NextRequest) {
       metadata: { room_id: parsed.data.room_id, guest_email: parsed.data.guest?.email },
       ip: request.headers.get("x-forwarded-for")?.split(",")[0],
     });
+
+    notifySlack(`New booking: ${parsed.data.guest?.name} — ${parsed.data.check_in} to ${parsed.data.check_out}`, "booking");
 
     return NextResponse.json(result);
   } catch (err) {

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { resend } from "@/lib/email/resend";
 import { setupSchema } from "@/lib/validations";
 import { escapeHtml } from "@/lib/utils/html-escape";
+import { notifySlack } from "@/lib/slack";
 
 function generatePassword(): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -178,6 +179,8 @@ export async function POST(request: NextRequest) {
         }
       }
     }
+
+    notifySlack(`New signup: ${propertyName} (${email || "no email"})`, "signup");
 
     return NextResponse.json({ success: true, propertyId: property.id, emailSent });
   } catch (err) {

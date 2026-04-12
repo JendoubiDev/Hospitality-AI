@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
+import { notifySlack } from "@/lib/slack";
 
 const waitlistSchema = z.object({
   email: z.string().email(),
@@ -20,6 +21,8 @@ export async function POST(request: NextRequest) {
     await supabase
       .from("waitlist")
       .upsert({ email: parsed.data.email }, { onConflict: "email" });
+
+    notifySlack(`Waitlist signup: ${parsed.data.email}`, "signup");
 
     return NextResponse.json({ success: true });
   } catch (err) {
