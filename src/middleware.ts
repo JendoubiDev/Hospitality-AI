@@ -52,6 +52,11 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
+  // Coming soon: redirect / to /coming-soon (remove after launch)
+  if (request.nextUrl.pathname === "/") {
+    return NextResponse.redirect(new URL("/coming-soon", request.url));
+  }
+
   // Protect /manager/* routes — redirect to login if not authenticated
   if (!user && request.nextUrl.pathname.startsWith("/manager")) {
     const loginUrl = new URL("/login", request.url);
@@ -77,5 +82,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/manager/:path*", "/login", "/signup", "/bedly", "/signup"],
+  matcher: ["/", "/manager/:path*", "/login", "/signup", "/bedly"],
 };
