@@ -92,9 +92,9 @@ const PLANS = [
 ];
 
 const TESTIMONIALS = [
-  { name: "Marco B.", role: "Villa Toscana", text: "I was paying €200/month in Booking.com commissions. With Bedly I keep everything and my guests love the 90-second booking.", rating: 5 },
-  { name: "Anna K.", role: "Pension Alpenblick", text: "Setup took me 12 minutes. My Lodgify setup took two months and I still wasn't happy with it.", rating: 5 },
-  { name: "Sophie D.", role: "Maison Lavande", text: "The AI auto-translation is a game changer. I host German, Italian and French guests — Bedly handles it all.", rating: 5 },
+  { name: "Marco B.", role: "Villa Toscana, Italy", text: "I was paying €200/month in Booking.com commissions. With Bedly I keep everything and my guests love the 90-second booking.", rating: 5, avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80&auto=format&fit=crop&crop=face" },
+  { name: "Anna K.", role: "Pension Alpenblick, Switzerland", text: "Setup took me 12 minutes. My Lodgify setup took two months and I still wasn't happy with it.", rating: 5, avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80&auto=format&fit=crop&crop=face" },
+  { name: "Sophie D.", role: "Maison Lavande, France", text: "The AI auto-translation is a game changer. I host German, Italian and French guests — Bedly handles it all.", rating: 5, avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80&auto=format&fit=crop&crop=face" },
 ];
 
 const FAQ = [
@@ -176,15 +176,15 @@ export default function BedlyLanding() {
               The booking system built for your B&amp;B
             </h1>
             <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
-              Stop giving 15-20% to OTAs. Get your own booking page, dashboard, and AI concierge — live in 15 minutes.
+              Stop giving 15-20% of your revenue to OTAs. Get your own booking page, smart dashboard, and AI concierge — your property goes live in 15 minutes.
             </p>
             <div className="mt-10 flex items-center gap-4">
               <Button size="lg" asChild>
-                <a href="/signup">Start free</a>
+                <a href="/signup">Set up your booking page</a>
               </Button>
               <Button variant="ghost" size="lg" asChild>
                 <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank" rel="noopener noreferrer">
-                  See a live demo <ArrowRight size={16} />
+                  See it in action <ArrowRight size={16} />
                 </a>
               </Button>
             </div>
@@ -195,8 +195,8 @@ export default function BedlyLanding() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
             <img
-              src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=80&auto=format&fit=crop"
-              alt="Boutique B&B property managed with Bedly booking system"
+              src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1400&q=80&auto=format&fit=crop"
+              alt="B&B host welcoming guests at a charming boutique property"
               className="w-full h-full object-cover"
             />
           </div>
@@ -317,19 +317,30 @@ export default function BedlyLanding() {
 
       {/* ─── WHAT IS BEDLY (AI snippet section) ─── */}
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-        <div className="max-w-3xl">
-          <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-4">
-            What is Bedly?
-          </h2>
-          <p className="text-base text-muted-foreground leading-relaxed mb-4">
-            Bedly is a direct booking system designed specifically for small bed and breakfasts, boutique hotels, and guesthouses with 1 to 10 rooms. It replaces expensive property management systems like Lodgify with a simpler, faster, mobile-first alternative.
-          </p>
-          <p className="text-base text-muted-foreground leading-relaxed mb-4">
-            With Bedly, property managers get a beautiful booking page they can share anywhere (Instagram, WhatsApp, their website), a smart dashboard to manage reservations, an AI-powered concierge that communicates with guests in multiple languages, and Stripe-powered payments with zero booking commissions.
-          </p>
-          <p className="text-base text-muted-foreground leading-relaxed">
-            Bedly is used by B&amp;B owners across Italy, Switzerland, Germany, and France. Setup takes under 15 minutes with an AI-powered wizard. A free plan is available for properties with one room.
-          </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <FadeIn>
+            <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-4">
+              What is Bedly?
+            </h2>
+            <p className="text-base text-muted-foreground leading-relaxed mb-4">
+              Bedly is the booking system built for people like you — B&amp;B owners, boutique hoteliers, and guesthouse managers with 1 to 10 rooms who are tired of paying OTA commissions and fighting with complex software.
+            </p>
+            <p className="text-base text-muted-foreground leading-relaxed mb-4">
+              Share your beautiful booking page on Instagram, WhatsApp, or your website. Manage everything from your phone — bookings, guests, calendar, tasks, and messages. Let the AI concierge handle guest questions in any language while you focus on what you do best: hosting.
+            </p>
+            <p className="text-base text-muted-foreground leading-relaxed">
+              Used by hosts across Italy, Switzerland, Germany, and France. Your property goes live in 15 minutes. Free plan available.
+            </p>
+          </FadeIn>
+          <FadeIn delay={200}>
+            <div className="rounded-2xl overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&q=80&auto=format&fit=crop"
+                alt="B&B owner managing their property on a laptop"
+                className="w-full h-[320px] object-cover"
+              />
+            </div>
+          </FadeIn>
         </div>
       </section>
 
@@ -352,9 +363,12 @@ export default function BedlyLanding() {
                     ))}
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">&ldquo;{t.text}&rdquo;</p>
-                  <div>
-                    <div className="font-semibold text-foreground">{t.name}</div>
-                    <div className="text-sm text-muted-foreground">{t.role}</div>
+                  <div className="flex items-center gap-3">
+                    <img src={t.avatar} alt={t.name} className="w-10 h-10 rounded-full object-cover" />
+                    <div>
+                      <div className="font-semibold text-foreground">{t.name}</div>
+                      <div className="text-sm text-muted-foreground">{t.role}</div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -445,6 +459,26 @@ export default function BedlyLanding() {
         />
       </div>
 
+      {/* ─── FOUNDER NOTE ─── */}
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+        <FadeIn>
+          <div className="max-w-2xl mx-auto text-center space-y-6">
+            <img
+              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&q=80&auto=format&fit=crop&crop=face"
+              alt="Giuseppe, founder of Bedly"
+              className="w-16 h-16 rounded-full object-cover mx-auto"
+            />
+            <blockquote className="text-lg text-foreground leading-relaxed italic">
+              &ldquo;I built Bedly because I saw too many small B&B owners paying 20% commissions to OTAs while struggling with software designed for big hotel chains. Your property is personal — your tools should be too.&rdquo;
+            </blockquote>
+            <div>
+              <div className="font-semibold text-foreground">Giuseppe</div>
+              <div className="text-sm text-muted-foreground">Founder, Bedly</div>
+            </div>
+          </div>
+        </FadeIn>
+      </section>
+
       {/* ─── FINAL CTA ─── */}
       <section>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
@@ -466,18 +500,18 @@ export default function BedlyLanding() {
             </svg>
 
             <h2 className="text-3xl lg:text-4xl font-extrabold text-background tracking-tight max-w-xl mx-auto">
-              Ready to take your first direct booking?
+              Your guests are waiting. Give them a better way to book.
             </h2>
             <p className="mt-4 text-base text-background/60 leading-relaxed max-w-md mx-auto">
-              Setup takes 15 minutes. Free plan available. No credit card required.
+              Set up your booking page in 15 minutes. Free forever for 1 room. No credit card required.
             </p>
             <div className="mt-8 flex items-center justify-center gap-4">
               <Button size="lg" asChild>
-                <a href="/signup">Get started free</a>
+                <a href="/signup">Create your booking page</a>
               </Button>
               <Button size="lg" variant="ghost" asChild>
                 <a href="#pricing" className="text-background hover:text-background">
-                  View pricing <ArrowRight size={16} />
+                  See pricing <ArrowRight size={16} />
                 </a>
               </Button>
             </div>
