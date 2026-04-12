@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,17 @@ import { AlertCircle, Key } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const HERO_IMAGE = "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1200&q=80&auto=format&fit=crop";
+
+function RefTracker() {
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) {
+      document.cookie = `ref=${ref}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=lax`;
+    }
+  }, [searchParams]);
+  return null;
+}
 
 export default function SignupPage() {
   const router = useRouter();
@@ -63,6 +74,7 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
+      <Suspense><RefTracker /></Suspense>
       {/* Left: Form */}
       <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
