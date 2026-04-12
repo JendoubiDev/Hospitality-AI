@@ -32,6 +32,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +57,10 @@ export default function SignupPage() {
         email,
         password,
         options: {
-          data: { full_name: name },
+          data: {
+            full_name: name,
+            terms_accepted_at: new Date().toISOString(),
+          },
         },
       });
 
@@ -136,6 +140,21 @@ export default function SignupPage() {
               />
             </div>
 
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-border accent-primary"
+              />
+              <span className="text-sm text-muted-foreground leading-relaxed">
+                I agree to the{" "}
+                <a href="/terms" target="_blank" className="text-primary hover:underline">Terms of Service</a>
+                {" "}and{" "}
+                <a href="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</a>
+              </span>
+            </label>
+
             {error && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
@@ -143,13 +162,13 @@ export default function SignupPage() {
               </Alert>
             )}
 
-            <Button type="submit" disabled={loading} className="w-full">
+            <Button type="submit" disabled={loading || !termsAccepted} className="w-full">
               {loading ? "Creating account..." : "Create account"}
             </Button>
           </form>
 
           <p className="text-center text-xs text-muted-foreground">
-            By signing up, you agree to our Terms of Service and Privacy Policy.
+            Free forever for 1 room. No credit card required.
           </p>
 
           {/* Login link */}
