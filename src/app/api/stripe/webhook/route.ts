@@ -88,6 +88,19 @@ export async function POST(request: NextRequest) {
             .eq("id", properties[0].id);
         }
       }
+
+      // Website order payment
+      const orderType = session.metadata?.type;
+      const orderId = session.metadata?.order_id;
+      if (orderType === "website_order" && orderId) {
+        await supabase
+          .from("website_orders")
+          .update({
+            status: "paid",
+            stripe_id: session.payment_intent as string,
+          })
+          .eq("id", orderId);
+      }
       break;
     }
 
