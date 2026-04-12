@@ -10,7 +10,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
-import { ArrowRight, Check, Copy, Share2, DollarSign, Users, Laptop, PenTool, Globe, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, Copy, Share2, DollarSign, Users, Globe, MessageCircle } from "lucide-react";
 
 const PARTNER_FAQ = [
   { q: "How much can I earn?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €69.60 over a year. 10 referrals can earn over €1,000/year." },
@@ -72,14 +72,14 @@ export default function PartnersPage() {
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
         <FadeIn className="max-w-2xl">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-            Turn your network into passive income
+            Help B&B owners thrive — and earn while you do
           </h1>
           <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-            Refer B&B owners to Bedly and earn <strong className="text-foreground">20% recurring commission</strong> for 12 months. Earn up to €1,044/year with just 10 referrals.
+            Know someone who runs a B&B? Refer them to Bedly and earn <strong className="text-foreground">20% recurring commission</strong> for 12 months. That&apos;s up to €1,044/year with just 10 referrals.
           </p>
           <div className="mt-10 flex items-center gap-4">
             <Button size="lg" asChild>
-              <a href="#join">Start earning</a>
+              <a href="#join">Get your referral link</a>
             </Button>
             <Button variant="ghost" size="lg" asChild>
               <a href="#how">Learn more <ArrowRight size={16} /></a>
@@ -97,16 +97,14 @@ export default function PartnersPage() {
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              { icon: Laptop, title: "Web designers", desc: "Working with hospitality clients" },
-              { icon: PenTool, title: "Travel bloggers", desc: "With an audience of hosts" },
-              { icon: Globe, title: "Hospitality consultants", desc: "Advising small properties" },
-              { icon: Users, title: "B&B owners", desc: "Who know other owners" },
+              { title: "Web designers", desc: "Working with hospitality clients", avatar: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&q=80&auto=format&fit=crop&crop=face" },
+              { title: "Travel bloggers", desc: "With an audience of hosts", avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200&q=80&auto=format&fit=crop&crop=face" },
+              { title: "Hospitality consultants", desc: "Advising small properties", avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&q=80&auto=format&fit=crop&crop=face" },
+              { title: "B&B owners", desc: "Who know other owners", avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&q=80&auto=format&fit=crop&crop=face" },
             ].map((p, i) => (
               <FadeIn key={p.title} delay={i * 100}>
-                <div className="text-center space-y-2">
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-                    <p.icon size={22} className="text-primary" />
-                  </div>
+                <div className="text-center space-y-3">
+                  <img src={p.avatar} alt={p.title} className="w-16 h-16 rounded-full object-cover mx-auto" />
                   <h3 className="font-semibold text-foreground text-sm">{p.title}</h3>
                   <p className="text-xs text-muted-foreground">{p.desc}</p>
                 </div>
@@ -284,7 +282,7 @@ export default function PartnersPage() {
             <>
               <div className="text-center mb-8">
                 <h2 className="text-2xl font-bold text-foreground">Join the Partner Program</h2>
-                <p className="text-muted-foreground mt-2">Free to join. Start earning in minutes.</p>
+                <p className="text-muted-foreground mt-2">Free to join. No commitments. You could be earning by tomorrow.</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">

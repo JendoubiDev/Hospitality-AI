@@ -117,15 +117,28 @@ export default function ServicesPage() {
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
         <FadeIn className="max-w-2xl">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-            Your B&B deserves a beautiful website
+            Let your property shine online
           </h1>
           <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-            We design and build a professional, mobile-first website for your property — delivered in 5 days. Your Bedly booking widget is embedded automatically.
+            Our design team builds a stunning, mobile-first website for your B&B — delivered in 5 days. Your Bedly booking widget is embedded automatically, so guests can book directly from your site.
           </p>
           <div className="mt-10 flex items-center gap-4">
             <Button size="lg" asChild>
-              <a href="#order">Get started — from €299 <ArrowRight size={16} /></a>
+              <a href="#order">Get your website — from €299 <ArrowRight size={16} /></a>
             </Button>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* Hero image */}
+      <section className="mx-auto max-w-6xl px-6 pb-8">
+        <FadeIn>
+          <div className="rounded-2xl overflow-hidden h-[250px] md:h-[360px]">
+            <img
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80&auto=format&fit=crop"
+              alt="Design team working on a website for a boutique hotel"
+              className="w-full h-full object-cover"
+            />
           </div>
         </FadeIn>
       </section>
@@ -245,9 +258,9 @@ export default function ServicesPage() {
       <section id="order" className="scroll-mt-20">
         <div className="mx-auto max-w-xl px-6 py-20 lg:py-28">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-foreground">Order your website</h2>
+            <h2 className="text-2xl font-bold text-foreground">Let&apos;s build your website</h2>
             <p className="text-muted-foreground mt-2">
-              Selected: <strong className="text-primary">{PACKAGES.find((p) => p.id === selectedPkg)?.name}</strong> — €{PACKAGES.find((p) => p.id === selectedPkg)?.price}
+              Selected: <strong className="text-primary">{PACKAGES.find((p) => p.id === selectedPkg)?.name}</strong> — €{PACKAGES.find((p) => p.id === selectedPkg)?.price} · Delivered in 5-7 days
             </p>
           </div>
 
