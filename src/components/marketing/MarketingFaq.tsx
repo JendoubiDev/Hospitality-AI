@@ -38,17 +38,18 @@ export function MarketingFaq({
 
         <div className={cn("divide-y", dark ? "divide-background/10" : "divide-border")}>
           {items.map((f, i) => (
-            <div
-              key={i}
-              className="py-6 cursor-pointer"
-              onClick={() => setOpen(open === i ? null : i)}
-            >
-              <div className="flex items-center justify-between gap-6">
+            <div key={i} className="py-6">
+              <button
+                type="button"
+                className="w-full flex items-center justify-between gap-6 text-left cursor-pointer"
+                onClick={() => setOpen(open === i ? null : i)}
+                aria-expanded={open === i}
+              >
                 <h3 className="font-semibold text-base">{f.q}</h3>
                 <span className={cn("shrink-0 text-xl leading-none", dark ? "text-background/60" : "text-muted-foreground")}>
                   {open === i ? "−" : "+"}
                 </span>
-              </div>
+              </button>
               <div className={cn(
                 "grid transition-all duration-300 ease-out",
                 open === i ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"

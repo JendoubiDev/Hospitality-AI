@@ -8,7 +8,7 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
           <div>
-            <Link href="/bedly" className="mb-4 inline-block">
+            <Link href="/bedly" className="mb-4 inline-block" aria-label="Bedly home">
               <LogoFull />
             </Link>
             <p className="text-sm text-muted-foreground">

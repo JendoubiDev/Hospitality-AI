@@ -61,7 +61,8 @@ export default function PartnersPage() {
     }
   };
 
-  const referralLink = `${typeof window !== "undefined" ? window.location.origin : ""}/signup?ref=${refCode}`;
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://bedly.io";
+  const referralLink = `${baseUrl}/signup?ref=${refCode}`;
 
   return (
     <div className="min-h-screen bg-background">

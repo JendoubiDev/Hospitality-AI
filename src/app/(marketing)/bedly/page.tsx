@@ -183,7 +183,7 @@ export default function BedlyLanding() {
                 <a href="/signup">Start free</a>
               </Button>
               <Button variant="ghost" size="lg" asChild>
-                <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank">
+                <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank" rel="noopener noreferrer">
                   See a live demo <ArrowRight size={16} />
                 </a>
               </Button>
@@ -346,9 +346,9 @@ export default function BedlyLanding() {
               <FadeIn key={t.name} delay={i * 150}>
               <Card>
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} size={16} className={i <= t.rating ? "text-yellow-500 fill-yellow-500" : "text-border"} />
+                  <div className="flex gap-0.5" aria-label={`${t.rating} out of 5 stars`} role="img">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star key={s} size={16} className={s <= t.rating ? "text-primary fill-primary" : "text-border"} />
                     ))}
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">&ldquo;{t.text}&rdquo;</p>
@@ -396,8 +396,8 @@ export default function BedlyLanding() {
                     {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
                   </div>
 
-                  <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} tabIndex={-1} asChild>
-                    <span>{plan.cta}</span>
+                  <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} asChild>
+                    <a href={plan.href}>{plan.cta}</a>
                   </Button>
 
                   <ul className="space-y-3">
