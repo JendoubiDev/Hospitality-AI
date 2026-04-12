@@ -166,7 +166,7 @@ export default function BedlyLanding() {
         }}
       />
 
-      <MarketingNav links={[{label:"How it works",href:"#how"},{label:"Pricing",href:"#pricing"},{label:"FAQ",href:"#faq"}]} />
+      <MarketingNav />
 
       {/* ─── HERO ─── */}
       <section className="relative">
