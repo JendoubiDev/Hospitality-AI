@@ -26,26 +26,23 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient();
 
   switch (event.type) {
+    /* ─── BOOKING PAYMENTS ─── */
     case "checkout.session.completed": {
       const session = event.data.object;
-      const bookingRef = session.metadata?.booking_ref;
-      const amountPaid = (session.amount_total || 0) / 100;
 
-      if (bookingRef) {
-        // Update booking: mark as paid
+      // Booking payment
+      const bookingRef = session.metadata?.booking_ref;
+      if (bookingRef && bookingRef !== "pending") {
+        const amountPaid = (session.amount_total || 0) / 100;
         const { error } = await supabase
           .from("bookings")
-          .update({
-            paid: amountPaid,
-            status: "confirmed",
-          })
+          .update({ paid: amountPaid, status: "confirmed" })
           .eq("booking_ref", bookingRef);
 
         if (error) {
           console.error("[Stripe Webhook] Failed to update booking:", error);
         }
 
-        // Create payment record
         const { data: booking } = await supabase
           .from("bookings")
           .select("id")
@@ -62,21 +59,106 @@ export async function POST(request: NextRequest) {
           });
         }
       }
+
+      // Subscription checkout — store customer ID and plan
+      const plan = session.metadata?.plan;
+      const userId = session.metadata?.user_id;
+      if (plan && userId && session.subscription) {
+        const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+        const customerId = subscription.customer as string;
+
+        const { data: properties } = await supabase
+          .from("properties")
+          .select("id, settings")
+          .contains("settings", { owner_user_id: userId })
+          .limit(1);
+
+        if (properties?.[0]) {
+          const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
+          await supabase
+            .from("properties")
+            .update({
+              settings: {
+                ...currentSettings,
+                plan,
+                stripe_customer_id: customerId,
+                stripe_subscription_id: subscription.id,
+              },
+            })
+            .eq("id", properties[0].id);
+        }
+      }
       break;
     }
 
     case "checkout.session.expired": {
       const session = event.data.object;
       const bookingRef = session.metadata?.booking_ref;
-
       if (bookingRef) {
-        // Mark booking as cancelled if payment expired
         await supabase
           .from("bookings")
           .update({ status: "cancelled" })
           .eq("booking_ref", bookingRef)
           .eq("status", "pending");
+      }
+      break;
+    }
 
+    /* ─── SUBSCRIPTION LIFECYCLE ─── */
+    case "customer.subscription.updated": {
+      const subscription = event.data.object;
+      const userId = subscription.metadata?.user_id;
+      const plan = subscription.metadata?.plan;
+
+      if (userId && plan) {
+        // Update plan in property settings
+        const { data: properties } = await supabase
+          .from("properties")
+          .select("id, settings")
+          .contains("settings", { owner_user_id: userId })
+          .limit(1);
+
+        if (properties?.[0]) {
+          const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
+          await supabase
+            .from("properties")
+            .update({
+              settings: {
+                ...currentSettings,
+                plan: subscription.status === "active" ? plan : "free",
+              },
+            })
+            .eq("id", properties[0].id);
+        }
+      }
+      break;
+    }
+
+    case "customer.subscription.deleted": {
+      const subscription = event.data.object;
+      const userId = subscription.metadata?.user_id;
+
+      if (userId) {
+        // Downgrade to free
+        const { data: properties } = await supabase
+          .from("properties")
+          .select("id, settings")
+          .contains("settings", { owner_user_id: userId })
+          .limit(1);
+
+        if (properties?.[0]) {
+          const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
+          await supabase
+            .from("properties")
+            .update({
+              settings: {
+                ...currentSettings,
+                plan: "free",
+                stripe_subscription_id: null,
+              },
+            })
+            .eq("id", properties[0].id);
+        }
       }
       break;
     }

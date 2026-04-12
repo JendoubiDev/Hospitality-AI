@@ -135,10 +135,10 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Plan */}
+      {/* Plan & Billing */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Plan</h3>
+          <h3 className="font-semibold text-foreground mb-3">Plan & Billing</h3>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Badge variant={plan === "free" ? "secondary" : "default"} className="text-sm px-3 py-1">
@@ -148,14 +148,46 @@ export default function AccountSettingsPage() {
                 €{PLAN_PRICES[plan]}/mo
               </span>
             </div>
-            {plan !== "business" && (
-              <Button variant="outline" size="sm" asChild>
-                <a href="/bedly#pricing">
-                  Upgrade <ArrowRight size={14} />
-                </a>
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {plan !== "free" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    const res = await fetch("/api/stripe/portal", { method: "POST" });
+                    const data = await res.json();
+                    if (data.url) window.location.href = data.url;
+                    else toast.error(data.error || "Failed to open billing portal");
+                  }}
+                >
+                  Manage billing
+                </Button>
+              )}
+              {plan !== "business" && (
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    const targetPlan = plan === "free" ? "pro" : "business";
+                    const res = await fetch("/api/stripe/subscribe", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ plan: targetPlan }),
+                    });
+                    const data = await res.json();
+                    if (data.url) window.location.href = data.url;
+                    else toast.error(data.error || "Failed to start checkout");
+                  }}
+                >
+                  Upgrade to {plan === "free" ? "Pro" : "Business"} <ArrowRight size={14} />
+                </Button>
+              )}
+            </div>
           </div>
+          {plan === "free" && (
+            <p className="text-sm text-muted-foreground">
+              You&apos;re on the Free plan (1 room, 10 bookings/month, 5% fee). Upgrade to Pro for unlimited bookings and 0% fees.
+            </p>
+          )}
         </CardContent>
       </Card>
 

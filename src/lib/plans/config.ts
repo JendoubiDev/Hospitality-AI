@@ -20,10 +20,10 @@ export type Feature =
   | "team_management"
   | "csv_export";
 
-export const PLAN_LIMITS: Record<Plan, { maxRooms: number; maxProperties: number }> = {
-  free: { maxRooms: 3, maxProperties: 1 },
-  pro: { maxRooms: Infinity, maxProperties: 1 },
-  business: { maxRooms: Infinity, maxProperties: Infinity },
+export const PLAN_LIMITS: Record<Plan, { maxRooms: number; maxProperties: number; maxBookingsPerMonth: number; maxExtras: number }> = {
+  free: { maxRooms: 1, maxProperties: 1, maxBookingsPerMonth: 10, maxExtras: 2 },
+  pro: { maxRooms: 5, maxProperties: 1, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
+  business: { maxRooms: 10, maxProperties: Infinity, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
 };
 
 export const PLAN_FEATURES: Record<Plan, Feature[]> = {
