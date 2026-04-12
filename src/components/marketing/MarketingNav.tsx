@@ -16,7 +16,8 @@ interface MarketingNavProps {
 const DEFAULT_LINKS: NavLink[] = [
   { label: "How it works", href: "/bedly#how" },
   { label: "Pricing", href: "/bedly#pricing" },
-  { label: "FAQ", href: "/bedly#faq" },
+  { label: "Partners", href: "/partners" },
+  { label: "Services", href: "/services" },
 ];
 
 export function MarketingNav({ links = DEFAULT_LINKS }: MarketingNavProps) {

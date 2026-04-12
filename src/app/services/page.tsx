@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { FadeIn } from "@/components/marketing/FadeIn";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Globe, Paintbrush, Rocket, Zap } from "lucide-react";
 
@@ -114,7 +115,7 @@ export default function ServicesPage() {
 
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="max-w-2xl">
+        <FadeIn className="max-w-2xl">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
             Your B&B deserves a beautiful website
           </h1>
@@ -126,7 +127,7 @@ export default function ServicesPage() {
               <a href="#order">Get started — from €299 <ArrowRight size={16} /></a>
             </Button>
           </div>
-        </div>
+        </FadeIn>
       </section>
 
       {/* Problem */}
@@ -137,14 +138,16 @@ export default function ServicesPage() {
               { icon: Globe, title: "No website = invisible", desc: "Without a website, you're invisible to guests searching Google. You rely 100% on OTAs and their commissions." },
               { icon: Paintbrush, title: "Designers are expensive", desc: "A custom website costs €2,000-5,000 and takes months. Too much for a small B&B with 1-5 rooms." },
               { icon: Zap, title: "We already have your data", desc: "Your rooms, photos, and descriptions are in Bedly. We generate your website from that — in 5 days, not months." },
-            ].map((item) => (
-              <div key={item.title} className="space-y-3">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <item.icon size={20} className="text-primary" />
+            ].map((item, i) => (
+              <FadeIn key={item.title} delay={i * 150}>
+                <div className="space-y-3">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <item.icon size={20} className="text-primary" />
+                  </div>
+                  <h3 className="font-bold text-foreground">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
                 </div>
-                <h3 className="font-bold text-foreground">{item.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-              </div>
+              </FadeIn>
             ))}
           </div>
         </div>
@@ -158,50 +161,51 @@ export default function ServicesPage() {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {PACKAGES.map((pkg) => (
-            <Card
-              key={pkg.id}
-              className={cn(
-                "cursor-pointer transition-all hover:shadow-lg",
-                pkg.popular && "border-2 border-primary relative",
-                selectedPkg === pkg.id && "ring-2 ring-primary"
-              )}
-              onClick={() => setSelectedPkg(pkg.id)}
-            >
-              {pkg.popular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge>Most popular</Badge>
-                </div>
-              )}
-              <CardContent className="p-6 lg:p-8 space-y-6">
-                <div>
-                  <h3 className={cn("text-lg font-bold text-foreground", pkg.popular && "text-primary")}>{pkg.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">{pkg.desc}</p>
-                </div>
+          {PACKAGES.map((pkg, i) => (
+            <FadeIn key={pkg.id} delay={i * 150}>
+              <Card
+                className={cn(
+                  "cursor-pointer transition-all hover:shadow-lg",
+                  pkg.popular && "border-2 border-primary relative",
+                  selectedPkg === pkg.id && "ring-2 ring-primary"
+                )}
+                onClick={() => setSelectedPkg(pkg.id)}
+              >
+                {pkg.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge>Most popular</Badge>
+                  </div>
+                )}
+                <CardContent className="p-6 lg:p-8 space-y-6">
+                  <div>
+                    <h3 className={cn("text-lg font-bold text-foreground", pkg.popular && "text-primary")}>{pkg.name}</h3>
+                    <p className="text-sm text-muted-foreground mt-1">{pkg.desc}</p>
+                  </div>
 
-                <div className="flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold text-foreground">€{pkg.price}</span>
-                  <span className="text-muted-foreground">one-time</span>
-                </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-extrabold text-foreground">€{pkg.price}</span>
+                    <span className="text-muted-foreground">one-time</span>
+                  </div>
 
-                <ul className="space-y-2">
-                  {pkg.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm">
-                      <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                      <span className="text-muted-foreground">{f}</span>
-                    </li>
-                  ))}
-                </ul>
+                  <ul className="space-y-2">
+                    {pkg.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm">
+                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{f}</span>
+                      </li>
+                    ))}
+                  </ul>
 
-                <Button
-                  variant={selectedPkg === pkg.id ? "default" : "outline"}
-                  className="w-full"
-                  asChild
-                >
-                  <a href="#order">Select {pkg.name}</a>
-                </Button>
-              </CardContent>
-            </Card>
+                  <Button
+                    variant={selectedPkg === pkg.id ? "default" : "outline"}
+                    className="w-full"
+                    asChild
+                  >
+                    <a href="#order">Select {pkg.name}</a>
+                  </Button>
+                </CardContent>
+              </Card>
+            </FadeIn>
           ))}
         </div>
 
@@ -226,12 +230,12 @@ export default function ServicesPage() {
               { step: "02", icon: Paintbrush, title: "Design", desc: "We create a mockup and share it with you for feedback (Day 1-2)." },
               { step: "03", icon: Rocket, title: "Build", desc: "We develop your website — fast, mobile-first, SEO-ready (Day 3-5)." },
               { step: "04", icon: Globe, title: "Launch", desc: "You review, approve, and we deploy to your domain (Day 6-7)." },
-            ].map((s) => (
-              <div key={s.step}>
+            ].map((s, i) => (
+              <FadeIn key={s.step} delay={i * 150}>
                 <span className="text-sm font-bold text-primary">{s.step}</span>
                 <h3 className="text-lg font-bold text-foreground mt-2 mb-2">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-              </div>
+              </FadeIn>
             ))}
           </div>
         </div>

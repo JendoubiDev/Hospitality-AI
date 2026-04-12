@@ -22,6 +22,7 @@ export function MarketingFooter() {
               <Link href="/bedly#pricing" className="block hover:text-foreground">Pricing</Link>
               <Link href="/bedly#faq" className="block hover:text-foreground">FAQ</Link>
               <Link href="/partners" className="block hover:text-foreground">Partners</Link>
+              <Link href="/services" className="block hover:text-foreground">Website service</Link>
             </div>
           </div>
           <div>

@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { FadeIn } from "@/components/marketing/FadeIn";
 import { ArrowRight, Check, Copy, Share2, DollarSign, Users } from "lucide-react";
 
 const PARTNER_FAQ = [
@@ -60,7 +61,7 @@ export default function PartnersPage() {
 
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="max-w-2xl">
+        <FadeIn className="max-w-2xl">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
             Earn 20% for every B&B you refer
           </h1>
@@ -72,7 +73,7 @@ export default function PartnersPage() {
               <a href="#join">Join the program <ArrowRight size={16} /></a>
             </Button>
           </div>
-        </div>
+        </FadeIn>
       </section>
 
       {/* How it works */}
@@ -88,15 +89,15 @@ export default function PartnersPage() {
               { icon: Share2, step: "01", title: "Sign up & get your link", desc: "Fill out a quick form. You'll receive your unique referral link by email — no account needed." },
               { icon: Users, step: "02", title: "Share with B&B owners", desc: "Recommend Bedly to B&B owners via your blog, social media, email, or in person. Use your link." },
               { icon: DollarSign, step: "03", title: "Earn 20% every month", desc: "When a referral subscribes to Pro or Business, you earn 20% of their plan — every month for 12 months." },
-            ].map((s) => (
-              <div key={s.step}>
+            ].map((s, i) => (
+              <FadeIn key={s.step} delay={i * 150}>
                 <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                   <s.icon size={24} className="text-primary" />
                 </div>
                 <span className="text-sm font-bold text-primary">{s.step}</span>
                 <h3 className="text-xl font-bold text-foreground mt-2 mb-2">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-              </div>
+              </FadeIn>
             ))}
           </div>
         </div>
@@ -120,17 +121,19 @@ export default function PartnersPage() {
               { referrals: "10 referrals", plan: "Pro (€29/mo)", monthly: "€58", annual: "€696" },
               { referrals: "5 referrals", plan: "Business (€59/mo)", monthly: "€59", annual: "€708" },
               { referrals: "10 referrals", plan: "Mix", monthly: "€87", annual: "€1,044" },
-            ].map((e) => (
-              <div key={e.referrals + e.plan} className="flex items-center justify-between rounded-xl border border-border p-4">
-                <div>
-                  <div className="font-semibold text-foreground">{e.referrals}</div>
-                  <div className="text-sm text-muted-foreground">{e.plan}</div>
+            ].map((e, i) => (
+              <FadeIn key={e.referrals + e.plan} delay={i * 100}>
+                <div className="flex items-center justify-between rounded-xl border border-border p-4">
+                  <div>
+                    <div className="font-semibold text-foreground">{e.referrals}</div>
+                    <div className="text-sm text-muted-foreground">{e.plan}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm text-muted-foreground">{e.monthly}/mo</div>
+                    <div className="text-lg font-bold text-primary">{e.annual}/year</div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-sm text-muted-foreground">{e.monthly}/mo</div>
-                  <div className="text-lg font-bold text-primary">{e.annual}/year</div>
-                </div>
-              </div>
+              </FadeIn>
             ))}
           </div>
         </div>

@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { FadeIn } from "@/components/marketing/FadeIn";
 import {
   ArrowRight,
   Check,
   X,
   Star,
 } from "lucide-react";
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 
 /* ─── ANIMATION HELPERS ─── */
@@ -32,23 +33,6 @@ function useInView(threshold = 0.15) {
     return () => obs.disconnect();
   }, [threshold]);
   return { ref, inView };
-}
-
-function FadeIn({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const { ref, inView } = useInView();
-  return (
-    <div
-      ref={ref}
-      className={cn(
-        "transition-all duration-700 ease-out",
-        inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8",
-        className
-      )}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
 }
 
 function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
