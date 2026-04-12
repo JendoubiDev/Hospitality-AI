@@ -72,7 +72,7 @@ export async function sendVerificationLink(data: {
 </html>`;
 
   await resend.emails.send({
-    from: `${data.propertyName} <onboarding@resend.dev>`,
+    from: `${data.propertyName} <security@bedly.io>`,
     to: data.guestEmail,
     subject: `Verify your identity for check-in — ${data.propertyName}`,
     html,

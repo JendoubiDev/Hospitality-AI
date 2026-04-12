@@ -21,7 +21,7 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
   const safeRole = escapeHtml(role);
 
   await resend.emails.send({
-    from: "Bedly <onboarding@resend.dev>",
+    from: "Bedly <team@bedly.io>",
     to: email,
     subject: `You've been invited to ${propertyName}`,
     html: `

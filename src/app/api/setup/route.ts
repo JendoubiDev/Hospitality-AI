@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
             : "";
 
           await resend.emails.send({
-            from: "Bedly <onboarding@resend.dev>",
+            from: "Bedly <onboarding@bedly.io>",
             to: email,
             subject: `Welcome to Bedly — ${propertyName} is live!`,
             html: `

@@ -137,7 +137,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   }
 
   await resend.emails.send({
-    from: `${data.propertyName} <onboarding@resend.dev>`,
+    from: `${data.propertyName} <booking@bedly.io>`,
     to: data.guestEmail,
     subject: `Booking Confirmed — #${data.bookingRef} | ${data.propertyName}`,
     html,

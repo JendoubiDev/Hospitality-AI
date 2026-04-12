@@ -192,7 +192,7 @@ Your goal: Guide the user through setting up their property so they can start re
             : "";
 
           await resend.emails.send({
-            from: "Bedly <onboarding@resend.dev>",
+            from: "Bedly <onboarding@bedly.io>",
             to: email,
             subject: `Welcome to Bedly — ${propertyName} is live!`,
             html: `

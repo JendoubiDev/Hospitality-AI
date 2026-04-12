@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       const safeName = escapeHtml(name);
 
       await resend.emails.send({
-        from: "Bedly Partners <onboarding@resend.dev>",
+        from: "Bedly Partners <partners@bedly.io>",
         to: email,
         subject: "Welcome to the Bedly Partner Program!",
         html: `
