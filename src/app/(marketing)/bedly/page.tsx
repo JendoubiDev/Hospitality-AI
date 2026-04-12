@@ -3,15 +3,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { LogoFull } from "@/components/Logo";
+import { MarketingNav } from "@/components/marketing/MarketingNav";
+import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import {
   ArrowRight,
   Check,
   X,
   Star,
-  ChevronDown,
 } from "lucide-react";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
@@ -125,7 +125,6 @@ const FAQ = [
 /* ─── COMPONENT ─── */
 
 export default function BedlyLanding() {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [currency, setCurrency] = useState<Currency>("EUR");
 
   useEffect(() => {
@@ -183,25 +182,7 @@ export default function BedlyLanding() {
         }}
       />
 
-      {/* ─── NAV ─── */}
-      <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-          <LogoFull />
-          <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
-            <a href="#how" className="hover:text-foreground transition-colors">How it works</a>
-            <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
-            <a href="#faq" className="hover:text-foreground transition-colors">FAQ</a>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" asChild>
-              <a href="/manager/login">Sign In</a>
-            </Button>
-            <Button size="sm" asChild>
-              <a href="/signup">Get started</a>
-            </Button>
-          </div>
-        </div>
-      </nav>
+      <MarketingNav links={[{label:"How it works",href:"#how"},{label:"Pricing",href:"#pricing"},{label:"FAQ",href:"#faq"}]} />
 
       {/* ─── HERO ─── */}
       <section className="relative">
@@ -457,52 +438,28 @@ export default function BedlyLanding() {
       </section>
 
       {/* ─── FAQ ─── */}
-      <section id="faq" className="bg-foreground text-background scroll-mt-20">
-        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28">
-          <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight mb-3">
-            Frequently asked questions
-          </h2>
-          <p className="text-base text-background/60 mb-12">
-            Everything you need to know about Bedly. Can&apos;t find the answer? Contact us.
-          </p>
-
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "FAQPage",
-                mainEntity: FAQ.map((f) => ({
-                  "@type": "Question",
-                  name: f.q,
-                  acceptedAnswer: { "@type": "Answer", text: f.a },
-                })),
-              }),
-            }}
-          />
-
-          <div className="divide-y divide-background/10">
-            {FAQ.map((f, i) => (
-              <div key={i} className="py-6 cursor-pointer" onClick={() => setOpenFaq(openFaq === i ? null : i)}>
-                <div className="flex items-center justify-between gap-6">
-                  <h3 className="font-semibold text-base">{f.q}</h3>
-                  <span className="text-background/60 shrink-0 text-xl leading-none">
-                    {openFaq === i ? "−" : "+"}
-                  </span>
-                </div>
-                <div className={cn(
-                  "grid transition-all duration-300 ease-out",
-                  openFaq === i ? "grid-rows-[1fr] opacity-100 mt-4" : "grid-rows-[0fr] opacity-0"
-                )}>
-                  <div className="overflow-hidden">
-                    <p className="text-sm text-background/60 leading-relaxed">{f.a}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          }),
+        }}
+      />
+      <div id="faq" className="scroll-mt-20">
+        <MarketingFaq
+          title="Frequently asked questions"
+          subtitle="Everything you need to know about Bedly. Can't find the answer? Contact us."
+          items={FAQ}
+          dark
+        />
+      </div>
 
       {/* ─── FINAL CTA ─── */}
       <section>
@@ -544,48 +501,7 @@ export default function BedlyLanding() {
         </div>
       </section>
 
-      {/* ─── FOOTER ─── */}
-      <footer className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
-            <div>
-              <div className="mb-4">
-                <LogoFull />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Direct booking system for B&Bs and small hotels.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-foreground text-sm mb-3">Product</h4>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <a href="#how" className="block hover:text-foreground">How it works</a>
-                <a href="#pricing" className="block hover:text-foreground">Pricing</a>
-                <a href="#faq" className="block hover:text-foreground">FAQ</a>
-              </div>
-            </div>
-            <div>
-              <h4 className="font-semibold text-foreground text-sm mb-3">Get started</h4>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <a href="/signup" className="block hover:text-foreground">Create account</a>
-                <a href="/setup" className="block hover:text-foreground">Setup wizard</a>
-                <a href="/manager/login" className="block hover:text-foreground">Sign in</a>
-              </div>
-            </div>
-          </div>
-          <Separator className="my-8" />
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              &copy; {new Date().getFullYear()} Bedly. All rights reserved.
-            </p>
-            <div className="flex items-center gap-6 text-sm text-muted-foreground">
-              <a href="/privacy" className="hover:text-foreground">Privacy</a>
-              <a href="/terms" className="hover:text-foreground">Terms</a>
-              <a href="/cookies" className="hover:text-foreground">Cookies</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

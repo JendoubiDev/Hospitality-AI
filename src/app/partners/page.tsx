@@ -6,11 +6,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { LogoFull } from "@/components/Logo";
-import { cn } from "@/lib/utils";
-import { ArrowRight, Check, Copy, Share2, DollarSign, Users, Repeat } from "lucide-react";
+import { MarketingNav } from "@/components/marketing/MarketingNav";
+import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { ArrowRight, Check, Copy, Share2, DollarSign, Users } from "lucide-react";
+
+const PARTNER_FAQ = [
+  { q: "How much can I earn?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €69.60 over a year." },
+  { q: "When do I get paid?", a: "Monthly, by bank transfer, once your balance reaches €50." },
+  { q: "Is there a limit on referrals?", a: "No limit. The more you refer, the more you earn." },
+  { q: "What if a referral cancels?", a: "Your commission stops when they cancel their subscription." },
+  { q: "Do I need a website?", a: "No. You can share your link via WhatsApp, email, social media, or in person." },
+];
 
 export default function PartnersPage() {
   const [name, setName] = useState("");
@@ -48,15 +56,7 @@ export default function PartnersPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-          <a href="/bedly"><LogoFull /></a>
-          <Button size="sm" asChild>
-            <a href="#join">Become a partner</a>
-          </Button>
-        </div>
-      </nav>
+      <MarketingNav />
 
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
@@ -203,36 +203,9 @@ export default function PartnersPage() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-6 py-20 lg:py-28">
-        <h2 className="text-2xl font-bold text-foreground mb-8">Frequently asked questions</h2>
-        <div className="space-y-6">
-          {[
-            { q: "How much can I earn?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €69.60 over a year." },
-            { q: "When do I get paid?", a: "Monthly, by bank transfer, once your balance reaches €50." },
-            { q: "Is there a limit on referrals?", a: "No limit. The more you refer, the more you earn." },
-            { q: "What if a referral cancels?", a: "Your commission stops when they cancel their subscription." },
-            { q: "Do I need a website?", a: "No. You can share your link via WhatsApp, email, social media, or in person." },
-          ].map((f) => (
-            <div key={f.q}>
-              <h3 className="font-semibold text-foreground mb-1">{f.q}</h3>
-              <p className="text-sm text-muted-foreground">{f.a}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <MarketingFaq items={PARTNER_FAQ} />
 
-      {/* Footer */}
-      <footer className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-6 py-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} Bedly. All rights reserved.</p>
-            <div className="flex items-center gap-6 text-sm text-muted-foreground">
-              <a href="/privacy" className="hover:text-foreground">Privacy</a>
-              <a href="/terms" className="hover:text-foreground">Terms</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }
