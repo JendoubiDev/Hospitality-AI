@@ -14,6 +14,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useState, useEffect, useRef, type ReactNode } from "react";
+import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 
 /* ─── ANIMATION HELPERS ─── */
 
@@ -125,6 +126,11 @@ const FAQ = [
 
 export default function BedlyLanding() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [currency, setCurrency] = useState<Currency>("EUR");
+
+  useEffect(() => {
+    setCurrency(getCurrency());
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -421,7 +427,7 @@ export default function BedlyLanding() {
                   <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
 
                   <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-5xl font-extrabold text-foreground">&euro;{plan.price}</span>
+                    <span className="text-5xl font-extrabold text-foreground">{formatPrice(Number(plan.price), currency)}</span>
                     {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
                   </div>
 

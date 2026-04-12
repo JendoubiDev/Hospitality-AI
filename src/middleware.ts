@@ -64,9 +64,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/manager/home", request.url));
   }
 
+  // Geo-detection: set country cookie from Vercel header
+  const country = request.headers.get("x-vercel-ip-country") || "unknown";
+  response.cookies.set("country", country, {
+    httpOnly: false,
+    secure: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24, // 24h
+  });
+
   return response;
 }
 
 export const config = {
-  matcher: ["/manager/:path*", "/login", "/signup"],
+  matcher: ["/manager/:path*", "/login", "/signup", "/bedly", "/signup"],
 };
