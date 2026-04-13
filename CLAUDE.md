@@ -238,7 +238,7 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 ### Remaining — Blockers (before launch)
 - [x] ~~**Stripe payment integration**~~ — Guest checkout, webhook, subscription, billing portal all working end-to-end
 - [x] ~~**Domain bedly.io**~~ — Configured with Vercel, staging.bedly.io for testing
-- [ ] **Cookie consent banner** — GDPR required
+- [x] ~~**Cookie consent banner**~~ — CookieBanner component implemented in layout
 - [ ] **Legal review by lawyer** — CH + EU tech/privacy
 - [ ] **Supabase production project** — separate from dev with backups
 
