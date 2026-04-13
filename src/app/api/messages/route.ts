@@ -4,11 +4,15 @@ import { publicMessageSchema } from "@/lib/validations";
 
 export async function GET(request: NextRequest) {
   try {
+    const { requireAuth } = await import("@/lib/supabase/auth-guard");
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
     const bookingId = request.nextUrl.searchParams.get("bookingId");
     const propertyId = request.nextUrl.searchParams.get("propertyId");
     const limitParam = request.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
-    const supabase = await createApiClient();
+    const { supabase } = auth;
 
     let query = supabase.from("messages").select("*").order("created_at", { ascending: true }).limit(limit);
 
