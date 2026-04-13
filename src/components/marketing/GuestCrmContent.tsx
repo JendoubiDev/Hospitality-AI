@@ -74,7 +74,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Host reviewing guest profiles on a tablet",
     },
-    cta: { title: "Your guests deserve to be remembered.", subtitle: "Start building your guest CRM today. Free forever for 1 room. No credit card required.", cta: "Create your booking page" },
+    cta: { title: "Stop losing guest details between bookings.", subtitle: "Every stay, every preference, every note — in one place. Free forever for 1 room. No credit card required.", cta: "Create your booking page" },
     faq: [
       { q: "Is the CRM included in the free plan?", a: "Yes. Guest CRM is available on all plans — Free, Pro, and Business. You get full access to guest profiles, search, notes, and CSV export." },
       { q: "Do I need to enter guest data manually?", a: "No. Guest profiles are created automatically when a booking is made. Name, email, phone, and language are pulled from the booking form. Returning guests are matched by email." },
@@ -124,7 +124,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Host che consulta i profili ospiti su tablet",
     },
-    cta: { title: "I tuoi ospiti meritano di essere ricordati.", subtitle: "Inizia a costruire il tuo CRM ospiti oggi. Gratis per sempre per 1 camera. Nessuna carta di credito.", cta: "Crea la tua pagina di prenotazione" },
+    cta: { title: "Smetti di perdere i dettagli degli ospiti tra una prenotazione e l'altra.", subtitle: "Ogni soggiorno, ogni preferenza, ogni nota — in un unico posto. Gratis per sempre per 1 camera. Nessuna carta di credito.", cta: "Crea la tua pagina di prenotazione" },
     faq: [
       { q: "Il CRM è incluso nel piano gratuito?", a: "Sì. Il CRM ospiti è disponibile su tutti i piani — Free, Pro e Business. Hai accesso completo a profili, ricerca, note ed esportazione CSV." },
       { q: "Devo inserire i dati degli ospiti manualmente?", a: "No. I profili vengono creati automaticamente quando viene fatta una prenotazione. Nome, email, telefono e lingua vengono presi dal modulo di prenotazione. Gli ospiti di ritorno vengono riconosciuti tramite email." },
@@ -174,7 +174,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Gastgeber prüft Gästeprofile auf einem Tablet",
     },
-    cta: { title: "Ihre Gäste verdienen es, erinnert zu werden.", subtitle: "Starten Sie heute Ihr Gäste-CRM. Für immer kostenlos für 1 Zimmer. Keine Kreditkarte.", cta: "Buchungsseite erstellen" },
+    cta: { title: "Verlieren Sie keine Gästedetails mehr zwischen Buchungen.", subtitle: "Jeder Aufenthalt, jede Präferenz, jede Notiz — an einem Ort. Für immer kostenlos für 1 Zimmer. Keine Kreditkarte.", cta: "Buchungsseite erstellen" },
     faq: [
       { q: "Ist das CRM im kostenlosen Plan enthalten?", a: "Ja. Das Gäste-CRM ist in allen Plänen verfügbar — Free, Pro und Business. Voller Zugang zu Profilen, Suche, Notizen und CSV-Export." },
       { q: "Muss ich Gästedaten manuell eingeben?", a: "Nein. Profile werden automatisch bei jeder Buchung erstellt. Name, E-Mail, Telefon und Sprache werden aus dem Buchungsformular übernommen. Wiederkehrende Gäste werden per E-Mail erkannt." },
@@ -224,7 +224,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Hôte consultant les profils clients sur tablette",
     },
-    cta: { title: "Vos clients méritent qu'on se souvienne d'eux.", subtitle: "Commencez votre CRM clients aujourd'hui. Gratuit pour toujours pour 1 chambre. Aucune carte de crédit.", cta: "Créer votre page de réservation" },
+    cta: { title: "Arrêtez de perdre les détails clients entre les réservations.", subtitle: "Chaque séjour, chaque préférence, chaque note — au même endroit. Gratuit pour toujours pour 1 chambre. Aucune carte de crédit.", cta: "Créer votre page de réservation" },
     faq: [
       { q: "Le CRM est-il inclus dans le plan gratuit ?", a: "Oui. Le CRM clients est disponible sur tous les plans — Free, Pro et Business. Accès complet aux profils, recherche, notes et export CSV." },
       { q: "Dois-je saisir les données manuellement ?", a: "Non. Les profils sont créés automatiquement lors de chaque réservation. Nom, email, téléphone et langue sont récupérés du formulaire. Les clients de retour sont reconnus par email." },
