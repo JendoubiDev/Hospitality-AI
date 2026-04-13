@@ -14,6 +14,9 @@ import {
   Check,
   X,
   Star,
+  Bot,
+  MessageCircle,
+  Sparkles,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
@@ -228,6 +231,49 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         </div>
       </section>
 
+      {/* ─── AI CO-HOST ─── */}
+      <section className="overflow-hidden bg-muted/50 py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-16 lg:grid-cols-2 lg:gap-y-20">
+            <div className="lg:pt-4 lg:pr-8">
+              <div className="lg:max-w-lg">
+                <p className="text-sm font-semibold text-primary mb-3">Your AI co-host</p>
+                <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+                  You host. Bedly handles the rest.
+                </h2>
+                <p className="mt-6 text-base text-muted-foreground leading-relaxed">
+                  Bedly isn&apos;t just a booking system — it&apos;s your AI co-host. It works alongside you, handling the tasks that take time away from your guests.
+                </p>
+
+                <div className="mt-10 space-y-6">
+                  <div className="relative pl-9">
+                    <Bot size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
+                    <span className="font-semibold text-foreground">AI concierge.</span>{" "}
+                    <span className="text-muted-foreground">Answers guest questions 24/7 in any language. Local tips, check-in info, house rules — automatically.</span>
+                  </div>
+                  <div className="relative pl-9">
+                    <MessageCircle size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
+                    <span className="font-semibold text-foreground">Smart replies.</span>{" "}
+                    <span className="text-muted-foreground">AI suggests responses to guest messages. One tap to send. Auto-translates between 4 languages.</span>
+                  </div>
+                  <div className="relative pl-9">
+                    <Sparkles size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
+                    <span className="font-semibold text-foreground">AI setup.</span>{" "}
+                    <span className="text-muted-foreground">Writes your property descriptions, generates room details, and sets up your booking page — in minutes, not hours.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <img
+              src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?w=900&q=80&auto=format&fit=crop"
+              alt="Host smiling while managing their property effortlessly"
+              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[500px]"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* ─── HOW IT WORKS ─── */}
       <section id="how" className="bg-muted/50 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
@@ -302,33 +348,19 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         </div>
       </section>
 
-      {/* ─── WHAT IS BEDLY (AI snippet section) ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <FadeIn>
-            <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-4">
-              {t.whatIs.title}
-            </h2>
-            <p className="text-base text-muted-foreground leading-relaxed mb-4">
+      {/* ─── OUR MISSION ─── */}
+      <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
+        <FadeIn>
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            <p className="text-sm font-semibold text-primary">{t.whatIs.title}</p>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
               {t.whatIs.p1}
-            </p>
-            <p className="text-base text-muted-foreground leading-relaxed mb-4">
+            </h2>
+            <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
               {t.whatIs.p2}
             </p>
-            <p className="text-base text-muted-foreground leading-relaxed">
-              {t.whatIs.p3}
-            </p>
-          </FadeIn>
-          <FadeIn delay={200}>
-            <div className="rounded-2xl overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&q=80&auto=format&fit=crop"
-                alt="B&B owner managing their property on a laptop"
-                className="w-full h-[320px] object-cover"
-              />
-            </div>
-          </FadeIn>
-        </div>
+          </div>
+        </FadeIn>
       </section>
 
       {/* ─── TESTIMONIALS ─── */}

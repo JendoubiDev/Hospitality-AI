@@ -36,7 +36,7 @@ export const mt: Record<MarketingLocale, {
 }> = {
   en: {
     nav: { howItWorks: "How it works", pricing: "Pricing", partners: "Partners", services: "Services", signIn: "Sign In", getStarted: "Get started" },
-    hero: { title: "The booking system built for your B&B", subtitle: "Stop giving 15-20% of your revenue to OTAs. Get your own booking page, smart dashboard, and AI concierge — your property goes live in 15 minutes.", cta: "Set up your booking page", demo: "See it in action" },
+    hero: { title: "Your AI co-host for direct bookings", subtitle: "Stop giving 15-20% of your revenue to OTAs. Bedly gives you a booking page, smart dashboard, and an AI co-host that handles guest communication, translations, and replies — so you can focus on hosting.", cta: "Set up your booking page", demo: "See it in action" },
     stats: { bookingTime: "Average booking time", commissions: "Booking commissions", setupTime: "Setup time", hostRating: "Host rating" },
     howItWorks: { eyebrow: "How it works", title: "Three steps to your first direct booking", steps: [
       { title: "Add your property", desc: "Name, address, rooms, prices. Our AI writes descriptions for you. Done in minutes." },
@@ -44,7 +44,7 @@ export const mt: Record<MarketingLocale, {
       { title: "Get paid directly", desc: "Guests book and pay via Stripe. Money goes to your bank. Zero commissions." },
     ]},
     mobile: { title: "Manage your B&B from anywhere", subtitle: "Bookings, guests, calendar, tasks, inbox — everything in your pocket. Designed for your phone first.", cta: "Try it free" },
-    whatIs: { title: "What is Bedly?", p1: "Bedly is the booking system built for people like you — B&B owners, boutique hoteliers, and guesthouse managers with 1 to 10 rooms who are tired of paying OTA commissions and fighting with complex software.", p2: "Share your beautiful booking page on Instagram, WhatsApp, or your website. Manage everything from your phone — bookings, guests, calendar, tasks, and messages. Let the AI concierge handle guest questions in any language while you focus on what you do best: hosting.", p3: "Used by hosts across Italy, Switzerland, Germany, and France. Your property goes live in 15 minutes. Free plan available." },
+    whatIs: { title: "Our mission", p1: "Small B&B owners shouldn't spend their time fighting software. They should spend it doing what they love: hosting.", p2: "We built Bedly as your AI co-host — it handles guest messages, translates conversations, suggests replies, writes descriptions, and manages your calendar. You focus on creating memorable stays. Bedly handles the rest.", p3: "Used by hosts across Italy, Switzerland, Germany, and France. Your property goes live in 15 minutes. Free plan available." },
     testimonials: { eyebrow: "Testimonials", title: "Loved by hosts across Europe" },
     pricing: { eyebrow: "Pricing", title: "Simple pricing, no surprises", free: "Perfect to get started", pro: "For B&Bs ready to grow", business: "For multi-property managers", cta: { free: "Start free", pro: "Start 14-day free trial", business: "Start 14-day free trial" } },
     faq: { title: "Frequently asked questions", subtitle: "Everything you need to know about Bedly. Can't find the answer? Contact us." },
