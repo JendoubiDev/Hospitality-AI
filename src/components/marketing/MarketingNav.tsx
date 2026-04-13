@@ -60,9 +60,8 @@ export function MarketingNav({ links, locale = "en", signIn = "Sign In", getStar
           {/* Language switcher — DS DropdownMenu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" aria-label="Change language">
+              <Button variant="ghost" size="icon" aria-label="Change language">
                 <Globe size={16} />
-                <span className="hidden sm:inline">{LOCALE_LABELS[locale]}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
