@@ -64,55 +64,58 @@ function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
 
 /* ─── DATA ─── */
 
-const PLANS_DATA = [
+const AVATARS = [
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80&auto=format&fit=crop&crop=face",
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80&auto=format&fit=crop&crop=face",
+  "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80&auto=format&fit=crop&crop=face",
+];
+
+type PricingFeatureKey = keyof typeof mt.en.pricingFeatures;
+
+const PLANS_DATA: Array<{
+  name: string;
+  price: string;
+  period: boolean;
+  descKey: "free" | "pro" | "business";
+  featureKeys: PricingFeatureKey[];
+  limitationKey: PricingFeatureKey | null;
+  ctaKey: "free" | "pro" | "business";
+  href: string;
+  popular: boolean;
+}> = [
   {
     name: "Free",
     price: "0",
-    period: "",
-    descKey: "free" as const,
-    features: ["1 room", "10 bookings/month", "2 extras", "Booking widget", "Dashboard + calendar", "Guest CRM", "Email confirmations"],
-    limitation: "5% fee on payments",
-    ctaKey: "free" as const,
+    period: false,
+    descKey: "free",
+    featureKeys: ["rooms1", "bookings10", "extras2", "bookingWidget", "dashboardCalendar", "guestCrm", "emailConfirmations"],
+    limitationKey: "fee5",
+    ctaKey: "free",
     href: "/signup",
     popular: false,
   },
   {
     name: "Pro",
     price: "29",
-    period: "/month",
-    descKey: "pro" as const,
-    features: ["Up to 5 rooms", "Unlimited bookings", "Unlimited extras", "0% fee on payments", "2 team members", "AI concierge + reply suggestions", "Digital guest guide", "Custom branding", "Full analytics + CSV export", "Task management"],
-    limitation: null,
-    ctaKey: "pro" as const,
+    period: true,
+    descKey: "pro",
+    featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement"],
+    limitationKey: null,
+    ctaKey: "pro",
     href: "/signup?plan=pro",
     popular: true,
   },
   {
     name: "Business",
     price: "59",
-    period: "/month",
-    descKey: "business" as const,
-    features: ["Up to 10 rooms", "5 team members", "Multi-property support", "White-label (no Bedly branding)", "Priority support", "Everything in Pro"],
-    limitation: null,
-    ctaKey: "business" as const,
+    period: true,
+    descKey: "business",
+    featureKeys: ["rooms10", "team5", "multiProperty", "whiteLabel", "prioritySupport", "everythingInPro"],
+    limitationKey: null,
+    ctaKey: "business",
     href: "/signup?plan=business",
     popular: false,
   },
-];
-
-const TESTIMONIALS = [
-  { name: "Marco B.", role: "Villa Toscana, Italy", text: "I was paying €200/month in Booking.com commissions. With Bedly I keep everything and my guests love the 90-second booking.", rating: 5, avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80&auto=format&fit=crop&crop=face" },
-  { name: "Anna K.", role: "Pension Alpenblick, Switzerland", text: "Setup took me 12 minutes. My Lodgify setup took two months and I still wasn't happy with it.", rating: 5, avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80&auto=format&fit=crop&crop=face" },
-  { name: "Sophie D.", role: "Maison Lavande, France", text: "The AI auto-translation is a game changer. I host German, Italian and French guests — Bedly handles it all.", rating: 5, avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80&auto=format&fit=crop&crop=face" },
-];
-
-const FAQ = [
-  { q: "How long does it take to set up Bedly?", a: "Most property managers are live in under 15 minutes. Bedly offers two setup options: an AI-powered chat assistant that creates your property conversationally, or a step-by-step wizard where you add your property name, address, rooms (with photos, prices, amenities), and extras. At the end, you receive your booking page link and dashboard credentials by email." },
-  { q: "Do I need technical skills to use Bedly?", a: "No technical skills are required. Bedly is designed for hospitality people, not developers. You receive a shareable booking link that works anywhere — Instagram bio, WhatsApp status, email signature, or your existing website via a simple embed code. The entire platform is mobile-first, so you can manage everything from your phone." },
-  { q: "How does Bedly compare to Lodgify?", a: "Bedly is built specifically for small B&Bs with 1-10 rooms, while Lodgify targets larger vacation rental businesses. Key differences: Bedly sets up in 15 minutes (vs weeks/months for Lodgify), offers a free tier (Lodgify starts at €12/month), includes AI features like auto-translation and smart reply suggestions, and is mobile-first. Lodgify has broader OTA channel sync and a full website builder, which Bedly is adding in future updates." },
-  { q: "What payment methods can guests use?", a: "Guests can pay with credit/debit cards (Visa, Mastercard, Amex), Apple Pay, and Google Pay. All payments are processed securely by Stripe, which is PCI DSS Level 1 certified. Funds are transferred directly to your bank account. Bedly charges 0% booking commission on Pro and Business plans (5% on the Free plan)." },
-  { q: "Is there a free plan available?", a: "Yes. Bedly's Free plan includes 1 room, 10 bookings per month, 2 extras, a booking widget, dashboard with calendar, and guest CRM. It has a 5% fee on payments processed through Stripe. You can upgrade to Pro (€29/month) for up to 5 rooms, unlimited bookings, 0% fees, AI features, and custom branding." },
-  { q: "Can I use Bedly alongside Booking.com or Airbnb?", a: "Yes. Many hosts use Bedly for direct bookings while keeping their OTA listings active. This hybrid approach lets you reduce OTA dependency gradually. Direct bookings through Bedly have zero commissions, compared to 15-20% on OTAs. Over time, as you build direct traffic through your Bedly booking page, you can shift more bookings away from OTAs and increase your profit margin." },
 ];
 
 /* ─── COMPONENT ─── */
@@ -241,29 +244,29 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           <div className="grid grid-cols-1 gap-x-8 gap-y-16 lg:grid-cols-2 lg:gap-y-20">
             <div className="lg:pt-4 lg:pr-8">
               <div className="lg:max-w-lg">
-                <p className="text-sm font-semibold text-primary mb-3">Your AI co-host</p>
+                <p className="text-sm font-semibold text-primary mb-3">{t.aiCoHost.eyebrow}</p>
                 <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                  You host. Bedly handles the rest.
+                  {t.aiCoHost.title}
                 </h2>
                 <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                  Bedly isn&apos;t just a booking system — it&apos;s your AI co-host. It works alongside you, handling the tasks that take time away from your guests.
+                  {t.aiCoHost.intro}
                 </p>
 
                 <div className="mt-10 space-y-6">
                   <div className="relative pl-9">
                     <Bot size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">AI concierge.</span>{" "}
-                    <span className="text-muted-foreground">Answers guest questions 24/7 in any language. Local tips, check-in info, house rules — automatically.</span>
+                    <span className="font-semibold text-foreground">{t.aiCoHost.conciergeLabel}</span>{" "}
+                    <span className="text-muted-foreground">{t.aiCoHost.conciergeDesc}</span>
                   </div>
                   <div className="relative pl-9">
                     <MessageCircle size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">Smart replies.</span>{" "}
-                    <span className="text-muted-foreground">AI suggests responses to guest messages. One tap to send. Auto-translates between 4 languages.</span>
+                    <span className="font-semibold text-foreground">{t.aiCoHost.repliesLabel}</span>{" "}
+                    <span className="text-muted-foreground">{t.aiCoHost.repliesDesc}</span>
                   </div>
                   <div className="relative pl-9">
                     <Sparkles size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">AI setup.</span>{" "}
-                    <span className="text-muted-foreground">Writes your property descriptions, generates room details, and sets up your booking page — in minutes, not hours.</span>
+                    <span className="font-semibold text-foreground">{t.aiCoHost.setupLabel}</span>{" "}
+                    <span className="text-muted-foreground">{t.aiCoHost.setupDesc}</span>
                   </div>
                 </div>
               </div>
@@ -302,7 +305,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             <div className="mt-12 text-center">
               <Button variant="outline" size="lg" asChild>
                 <a href="/features/booking-widget">
-                  Try our booking widget <ArrowRight size={16} />
+                  {t.common.tryBookingWidget} <ArrowRight size={16} />
                 </a>
               </Button>
             </div>
@@ -378,18 +381,18 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((te, i) => (
+            {t.testimonialsContent.items.map((te, i) => (
               <FadeIn key={te.name} delay={i * 150}>
               <Card>
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex gap-0.5" aria-label={`${te.rating} out of 5 stars`} role="img">
+                  <div className="flex gap-0.5" aria-label="5 out of 5 stars" role="img">
                     {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} size={16} className={s <= te.rating ? "text-primary fill-primary" : "text-border"} />
+                      <Star key={s} size={16} className="text-primary fill-primary" />
                     ))}
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">&ldquo;{te.text}&rdquo;</p>
                   <div className="flex items-center gap-3">
-                    <img src={te.avatar} alt={te.name} className="w-10 h-10 rounded-full object-cover" />
+                    <img src={AVATARS[i] || AVATARS[0]} alt={te.name} className="w-10 h-10 rounded-full object-cover" />
                     <div>
                       <div className="font-semibold text-foreground">{te.name}</div>
                       <div className="text-sm text-muted-foreground">{te.role}</div>
@@ -440,16 +443,16 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   </Button>
 
                   <ul className="space-y-3">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-sm">
+                    {plan.featureKeys.map((key) => (
+                      <li key={key} className="flex items-start gap-2 text-sm">
                         <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{f}</span>
+                        <span className="text-muted-foreground">{t.pricingFeatures[key]}</span>
                       </li>
                     ))}
-                    {plan.limitation && (
+                    {plan.limitationKey && (
                       <li className="flex items-start gap-2 text-sm">
                         <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{plan.limitation}</span>
+                        <span className="text-muted-foreground">{t.pricingFeatures[plan.limitationKey]}</span>
                       </li>
                     )}
                   </ul>
@@ -467,7 +470,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: FAQ.map((f) => ({
+            mainEntity: t.faqContent.items.map((f) => ({
               "@type": "Question",
               name: f.q,
               acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -479,7 +482,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         <MarketingFaq
           title={t.faq.title}
           subtitle={t.faq.subtitle}
-          items={FAQ}
+          items={t.faqContent.items}
           dark
         />
       </div>
@@ -491,7 +494,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         secondaryCta={{ label: t.cta.secondary, href: "#pricing" }}
       />
 
-      <MarketingFooter />
+      <MarketingFooter locale={locale} />
     </div>
   );
 }
