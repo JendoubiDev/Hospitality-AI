@@ -14,7 +14,9 @@ import {
   StickyNote,
   Search,
   Download,
-  ArrowRight,
+  ClipboardList,
+  Sparkles,
+  Heart,
   BedDouble,
   Globe,
   FileSpreadsheet,
@@ -24,7 +26,7 @@ import {
 type Locale = "en" | "it" | "de" | "fr";
 
 const translations: Record<Locale, {
-  hero: { badge: string; title: string; subtitle: string; cta: string; demo: string; imgAlt: string };
+  hero: { badge: string; title: string; subtitle: string; cta: string; imgAlt: string };
   features: { badge: string; title: string; items: { title: string; desc: string }[] };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
   builtFor: { badge: string; title: string; subtitle: string; items: { title: string; desc: string }[]; imgAlt: string };
@@ -37,7 +39,6 @@ const translations: Record<Locale, {
       title: "Know your guests. Before they even arrive.",
       subtitle: "Every booking, preference, and message in one place. Recognize returning guests automatically, personalize their stay, and build loyalty — without spreadsheets or extra tools.",
       cta: "Start free",
-      demo: "Try the demo",
       imgAlt: "Guest CRM showing guest profiles, stay history, and notes",
     },
     features: {
@@ -64,12 +65,12 @@ const translations: Record<Locale, {
     builtFor: {
       badge: "Built for hosts",
       title: "Your guests deserve to be remembered",
-      subtitle: "Whether you run a 2-room B&B or a 10-room boutique hotel, the CRM adapts to you.",
+      subtitle: "Whether you run a 2-room B&B or a 10-room boutique hotel, the CRM adapts to you. No training, no setup, no extra cost.",
       items: [
-        { title: "B&Bs with returning guests", desc: "Recognize loyal guests and make them feel at home before they arrive." },
-        { title: "Multi-language properties", desc: "Guest language is stored automatically. Communicate in their preferred language." },
-        { title: "Hosts who hate spreadsheets", desc: "No Excel, no Google Sheets. Guest data lives in your dashboard, always up to date." },
-        { title: "Growing properties", desc: "From 1 to 10 rooms, the CRM scales with you. Free plan included." },
+        { title: "B&Bs with returning guests.", desc: "Recognize loyal guests and make them feel at home before they arrive." },
+        { title: "Multi-language properties.", desc: "Guest language is stored automatically. Communicate in their preferred language." },
+        { title: "Hosts who hate spreadsheets.", desc: "No Excel, no Google Sheets. Guest data lives in your dashboard, always up to date." },
+        { title: "Growing properties.", desc: "From 1 to 10 rooms, the CRM scales with you. Free plan included." },
       ],
       imgAlt: "Host reviewing guest profiles on a tablet",
     },
@@ -88,7 +89,6 @@ const translations: Record<Locale, {
       title: "Conosci i tuoi ospiti. Prima ancora che arrivino.",
       subtitle: "Ogni prenotazione, preferenza e messaggio in un unico posto. Riconosci gli ospiti di ritorno automaticamente, personalizza il loro soggiorno e costruisci fedeltà — senza fogli di calcolo.",
       cta: "Inizia gratis",
-      demo: "Prova la demo",
       imgAlt: "CRM ospiti con profili, cronologia soggiorni e note",
     },
     features: {
@@ -115,12 +115,12 @@ const translations: Record<Locale, {
     builtFor: {
       badge: "Pensato per gli host",
       title: "I tuoi ospiti meritano di essere ricordati",
-      subtitle: "Che tu gestisca un B&B con 2 camere o un boutique hotel con 10, il CRM si adatta a te.",
+      subtitle: "Che tu gestisca un B&B con 2 camere o un boutique hotel con 10, il CRM si adatta a te. Nessun addestramento, nessun setup, nessun costo extra.",
       items: [
-        { title: "B&B con ospiti di ritorno", desc: "Riconosci gli ospiti fedeli e falli sentire a casa prima ancora che arrivino." },
-        { title: "Strutture multilingue", desc: "La lingua dell'ospite viene salvata automaticamente. Comunica nella loro lingua preferita." },
-        { title: "Host che odiano i fogli di calcolo", desc: "Niente Excel, niente Google Sheets. I dati degli ospiti vivono nella tua dashboard, sempre aggiornati." },
-        { title: "Strutture in crescita", desc: "Da 1 a 10 camere, il CRM cresce con te. Piano gratuito incluso." },
+        { title: "B&B con ospiti di ritorno.", desc: "Riconosci gli ospiti fedeli e falli sentire a casa prima ancora che arrivino." },
+        { title: "Strutture multilingue.", desc: "La lingua dell'ospite viene salvata automaticamente. Comunica nella loro lingua preferita." },
+        { title: "Host che odiano i fogli di calcolo.", desc: "Niente Excel, niente Google Sheets. I dati degli ospiti vivono nella tua dashboard, sempre aggiornati." },
+        { title: "Strutture in crescita.", desc: "Da 1 a 10 camere, il CRM cresce con te. Piano gratuito incluso." },
       ],
       imgAlt: "Host che consulta i profili ospiti su tablet",
     },
@@ -139,7 +139,6 @@ const translations: Record<Locale, {
       title: "Kennen Sie Ihre Gäste. Bevor sie ankommen.",
       subtitle: "Jede Buchung, Präferenz und Nachricht an einem Ort. Wiederkehrende Gäste automatisch erkennen, ihren Aufenthalt personalisieren und Loyalität aufbauen — ohne Tabellen oder Zusatztools.",
       cta: "Kostenlos starten",
-      demo: "Demo testen",
       imgAlt: "Gäste-CRM mit Profilen, Aufenthaltshistorie und Notizen",
     },
     features: {
@@ -166,12 +165,12 @@ const translations: Record<Locale, {
     builtFor: {
       badge: "Für Gastgeber gebaut",
       title: "Ihre Gäste verdienen es, erinnert zu werden",
-      subtitle: "Ob Sie eine 2-Zimmer-Pension oder ein 10-Zimmer-Boutique-Hotel betreiben — das CRM passt sich an.",
+      subtitle: "Ob Sie eine 2-Zimmer-Pension oder ein 10-Zimmer-Boutique-Hotel betreiben — das CRM passt sich an. Kein Training, kein Setup, keine Extrakosten.",
       items: [
-        { title: "Pensionen mit Stammgästen", desc: "Treue Gäste erkennen und ihnen das Gefühl geben, zu Hause zu sein — bevor sie ankommen." },
-        { title: "Mehrsprachige Unterkünfte", desc: "Die Sprache des Gastes wird automatisch gespeichert. Kommunizieren Sie in der bevorzugten Sprache." },
-        { title: "Gastgeber, die Tabellen hassen", desc: "Kein Excel, kein Google Sheets. Gästedaten leben in Ihrem Dashboard, immer aktuell." },
-        { title: "Wachsende Unterkünfte", desc: "Von 1 bis 10 Zimmern — das CRM wächst mit Ihnen. Kostenloser Plan inklusive." },
+        { title: "Pensionen mit Stammgästen.", desc: "Treue Gäste erkennen und ihnen das Gefühl geben, zu Hause zu sein — bevor sie ankommen." },
+        { title: "Mehrsprachige Unterkünfte.", desc: "Die Sprache des Gastes wird automatisch gespeichert. Kommunizieren Sie in der bevorzugten Sprache." },
+        { title: "Gastgeber, die Tabellen hassen.", desc: "Kein Excel, kein Google Sheets. Gästedaten leben in Ihrem Dashboard, immer aktuell." },
+        { title: "Wachsende Unterkünfte.", desc: "Von 1 bis 10 Zimmern — das CRM wächst mit Ihnen. Kostenloser Plan inklusive." },
       ],
       imgAlt: "Gastgeber prüft Gästeprofile auf einem Tablet",
     },
@@ -190,7 +189,6 @@ const translations: Record<Locale, {
       title: "Connaissez vos clients. Avant même leur arrivée.",
       subtitle: "Chaque réservation, préférence et message en un seul endroit. Reconnaissez automatiquement les clients de retour, personnalisez leur séjour et fidélisez — sans tableurs ni outils supplémentaires.",
       cta: "Commencer gratuitement",
-      demo: "Essayer la démo",
       imgAlt: "CRM clients avec profils, historique des séjours et notes",
     },
     features: {
@@ -217,12 +215,12 @@ const translations: Record<Locale, {
     builtFor: {
       badge: "Conçu pour les hôtes",
       title: "Vos clients méritent qu'on se souvienne d'eux",
-      subtitle: "Que vous gériez un B&B de 2 chambres ou un hôtel boutique de 10, le CRM s'adapte à vous.",
+      subtitle: "Que vous gériez un B&B de 2 chambres ou un hôtel boutique de 10, le CRM s'adapte à vous. Pas de formation, pas de configuration, pas de coût supplémentaire.",
       items: [
-        { title: "B&B avec clients fidèles", desc: "Reconnaissez les clients loyaux et faites-les se sentir chez eux avant même leur arrivée." },
-        { title: "Propriétés multilingues", desc: "La langue du client est enregistrée automatiquement. Communiquez dans leur langue préférée." },
-        { title: "Hôtes qui détestent les tableurs", desc: "Pas d'Excel, pas de Google Sheets. Les données clients vivent dans votre tableau de bord, toujours à jour." },
-        { title: "Propriétés en croissance", desc: "De 1 à 10 chambres, le CRM grandit avec vous. Plan gratuit inclus." },
+        { title: "B&B avec clients fidèles.", desc: "Reconnaissez les clients loyaux et faites-les se sentir chez eux avant même leur arrivée." },
+        { title: "Propriétés multilingues.", desc: "La langue du client est enregistrée automatiquement. Communiquez dans leur langue préférée." },
+        { title: "Hôtes qui détestent les tableurs.", desc: "Pas d'Excel, pas de Google Sheets. Les données clients vivent dans votre tableau de bord, toujours à jour." },
+        { title: "Propriétés en croissance.", desc: "De 1 à 10 chambres, le CRM grandit avec vous. Plan gratuit inclus." },
       ],
       imgAlt: "Hôte consultant les profils clients sur tablette",
     },
@@ -237,130 +235,134 @@ const translations: Record<Locale, {
   },
 };
 
-const FEATURE_ICONS = [Users, UserCheck, History, StickyNote, Search, Download];
-const BUILT_FOR_ICONS = [BedDouble, Globe, FileSpreadsheet, TrendingUp];
+const featureIcons = [Users, UserCheck, History, StickyNote, Search, Download];
+const stepIcons = [ClipboardList, Sparkles, Heart];
+const builtForIcons = [BedDouble, Globe, FileSpreadsheet, TrendingUp];
 
 export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
 
   return (
     <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: t.faq.map((item) => ({
+              "@type": "Question",
+              name: item.q,
+              acceptedAnswer: { "@type": "Answer", text: item.a },
+            })),
+          }),
+        }}
+      />
       <MarketingNav locale={locale} />
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-28 lg:pb-20">
-        <FadeIn className="max-w-2xl">
-          <span className="inline-block text-sm font-semibold text-primary mb-4">{t.hero.badge}</span>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-            {t.hero.title}
-          </h1>
-          <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-            {t.hero.subtitle}
-          </p>
-          <div className="mt-10 flex flex-col sm:flex-row gap-4">
-            <Button size="lg" className="w-full sm:w-auto" asChild>
-              <a href="/signup">{t.hero.cta}</a>
-            </Button>
-            <Button variant="ghost" size="lg" className="w-full sm:w-auto" asChild>
-              <a href="/api/demo/create">
-                {t.hero.demo} <ArrowRight size={16} />
-              </a>
-            </Button>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* Hero image */}
-      <div className="mx-auto max-w-6xl px-6">
-        <div className="rounded-2xl overflow-hidden h-[240px] md:h-[380px] lg:h-[460px]">
-          <img
-            src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1400&q=80&auto=format&fit=crop"
-            alt={t.hero.imgAlt}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </div>
-
-      {/* Features */}
-      <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <FadeIn>
-          <span className="text-sm font-semibold text-primary mb-3 block">{t.features.badge}</span>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
-            {t.features.title}
-          </h2>
-        </FadeIn>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {t.features.items.map((item, i) => {
-            const Icon = FEATURE_ICONS[i];
-            return (
-              <FadeIn key={item.title} delay={i * 100}>
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                      <Icon size={20} className="text-primary" />
-                    </div>
-                    <h3 className="font-bold text-foreground mb-2">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                  </CardContent>
-                </Card>
-              </FadeIn>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="bg-muted/50 py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Hero — 2 columns like other feature pages */}
+      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <FadeIn>
-            <span className="text-sm font-semibold text-primary mb-3 block">{t.howItWorks.badge}</span>
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
-              {t.howItWorks.title}
-            </h2>
+            <p className="text-sm font-semibold text-primary mb-3">{t.hero.badge}</p>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
+              {t.hero.title}
+            </h1>
+            <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
+              {t.hero.subtitle}
+            </p>
+            <div className="mt-10">
+              <Button size="lg" className="w-full sm:w-auto" asChild>
+                <a href="/signup">{t.hero.cta}</a>
+              </Button>
+            </div>
           </FadeIn>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {t.howItWorks.steps.map((step, i) => (
-              <FadeIn key={step.title} delay={i * 150}>
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-lg">
-                    {i + 1}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-foreground mb-2">{step.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-                  </div>
-                </div>
-              </FadeIn>
-            ))}
+          <FadeIn delay={200}>
+            <img
+              src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=900&q=80&auto=format&fit=crop"
+              alt={t.hero.imgAlt}
+              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
+            />
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Features grid — muted background */}
+      <section className="bg-muted/50">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
+          <p className="text-sm font-semibold text-primary mb-3">{t.features.badge}</p>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
+            {t.features.title}
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {t.features.items.map((f, i) => {
+              const Icon = featureIcons[i];
+              return (
+                <FadeIn key={f.title} delay={i * 100}>
+                  <Card>
+                    <CardContent className="p-6 space-y-3">
+                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <Icon size={20} className="text-primary" />
+                      </div>
+                      <h3 className="font-bold text-foreground">{f.title}</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                    </CardContent>
+                  </Card>
+                </FadeIn>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Built for */}
-      <section className="py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* How it works — white background */}
+      <section>
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
+          <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.badge}</p>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
+            {t.howItWorks.title}
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {t.howItWorks.steps.map((s, i) => {
+              const Icon = stepIcons[i];
+              return (
+                <FadeIn key={s.title} delay={i * 150}>
+                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                    <Icon size={24} className="text-primary" />
+                  </div>
+                  <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                </FadeIn>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Built for hosts — muted background */}
+      <section className="bg-muted/50">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <FadeIn>
-              <span className="text-sm font-semibold text-primary mb-3 block">{t.builtFor.badge}</span>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-4">
+              <p className="text-sm font-semibold text-primary mb-3">{t.builtFor.badge}</p>
+              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
                 {t.builtFor.title}
               </h2>
-              <p className="text-muted-foreground mb-10">{t.builtFor.subtitle}</p>
+              <p className="mt-6 text-base text-muted-foreground leading-relaxed">
+                {t.builtFor.subtitle}
+              </p>
 
-              <div className="space-y-6">
-                {t.builtFor.items.map((item, i) => {
-                  const Icon = BUILT_FOR_ICONS[i];
+              <div className="mt-10 space-y-6">
+                {t.builtFor.items.map((f, i) => {
+                  const Icon = builtForIcons[i];
                   return (
-                    <div key={item.title} className="flex items-start gap-4">
-                      <div className="flex-shrink-0 h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Icon size={20} className="text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-foreground mb-1">{item.title}</h3>
-                        <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                      </div>
+                    <div key={f.title} className="relative pl-9">
+                      <Icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
+                      <span className="font-semibold text-foreground">{f.title}</span>{" "}
+                      <span className="text-muted-foreground">{f.desc}</span>
                     </div>
                   );
                 })}
@@ -371,25 +373,22 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
               <img
                 src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=900&q=80&auto=format&fit=crop"
                 alt={t.builtFor.imgAlt}
-                className="w-full rounded-2xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
+                className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
               />
             </FadeIn>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <MarketingFaq
-        title="FAQ"
-        items={t.faq}
-      />
-
-      {/* CTA */}
+      {/* CTA — dark */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
         cta={{ label: t.cta.cta, href: "/signup" }}
       />
+
+      {/* FAQ — dark */}
+      <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />
     </div>
