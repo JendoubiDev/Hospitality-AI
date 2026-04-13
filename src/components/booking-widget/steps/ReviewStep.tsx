@@ -43,7 +43,7 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -311,13 +311,31 @@ export default function ReviewStep() {
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card space-y-3">
-        <Button
-          disabled={isProcessing}
-          onClick={handlePay}
-          className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
-        >
-          {isProcessing ? "Processing..." : `Pay \u20AC${grandTotal}`}
-        </Button>
+        {demoMode ? (
+          <div className="space-y-3">
+            <Button
+              disabled
+              className="w-full rounded-xl py-3.5 h-auto text-base font-semibold opacity-50"
+            >
+              Pay €{grandTotal}
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
+              asChild
+            >
+              <a href="/signup">Sign up to accept bookings</a>
+            </Button>
+          </div>
+        ) : (
+          <Button
+            disabled={isProcessing}
+            onClick={handlePay}
+            className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
+          >
+            {isProcessing ? "Processing..." : `Pay \u20AC${grandTotal}`}
+          </Button>
+        )}
 
         {/* Stripe branding */}
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

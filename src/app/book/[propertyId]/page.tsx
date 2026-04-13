@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
 import GuestChat from "@/components/chat/GuestChat";
 import { Button } from "@/components/ui/button";
 import { LogoFull } from "@/components/Logo";
-import {CalendarCheck } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 
-export default function BookPage() {
+function BookContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const propertyId = params.propertyId as string;
+  const demoMode = searchParams.get("demo") === "true";
   const open = useBookingStore((s) => s.open);
   const isOpen = useBookingStore((s) => s.isOpen);
 
@@ -38,8 +41,16 @@ export default function BookPage() {
           </Button>
         )}
       </div>
-      <BookingWidget propertyId={propertyId} />
-      <GuestChat propertyId={propertyId} />
+      <BookingWidget propertyId={propertyId} demoMode={demoMode} />
+      {!demoMode && <GuestChat propertyId={propertyId} />}
     </div>
+  );
+}
+
+export default function BookPage() {
+  return (
+    <Suspense>
+      <BookContent />
+    </Suspense>
   );
 }

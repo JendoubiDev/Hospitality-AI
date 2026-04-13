@@ -29,6 +29,7 @@ interface WidgetDataContextType {
   lowestPrice: number;
   loading: boolean;
   propertyId: string | undefined;
+  demoMode: boolean;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
@@ -36,9 +37,10 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   lowestPrice: 0,
   loading: true,
   propertyId: undefined,
+  demoMode: false,
 });
 
-export function WidgetDataProvider({ children, propertyId }: { children: ReactNode; propertyId?: string }) {
+export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
   const [extras, setExtras] = useState<WidgetExtra[]>([]);
   const [lowestPrice, setLowestPrice] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,7 @@ export function WidgetDataProvider({ children, propertyId }: { children: ReactNo
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );
