@@ -148,8 +148,8 @@ export default function BookingWidgetPage() {
             </div>
 
             <img
-              src="https://images.unsplash.com/photo-1522199755839-a2bacb67c546?w=900&q=80&auto=format&fit=crop"
-              alt="Person booking a stay on their phone from a cozy setting"
+              src="https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?w=900&q=80&auto=format&fit=crop"
+              alt="Person relaxing on a sofa browsing their phone to book a stay"
               className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border lg:-ml-0 object-cover h-[500px]"
             />
           </div>
