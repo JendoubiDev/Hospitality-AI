@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
@@ -19,6 +21,7 @@ const WIDGET_FAQ = [
 ];
 
 export default function BookingWidgetPage() {
+  const [activeStep, setActiveStep] = useState(0);
   return (
     <div className="min-h-screen bg-background">
       <MarketingNav />
@@ -115,32 +118,65 @@ export default function BookingWidgetPage() {
         </div>
       </section>
 
-      {/* Guest booking flow */}
+      {/* Guest booking flow — interactive */}
       <section className="bg-muted/50">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            5 steps, 90 seconds, zero friction
-          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+            <div>
+              <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
+              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-8">
+                5 steps, 90 seconds
+              </h2>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-            {[
-              { step: "Dates", desc: "Pick check-in and check-out" },
-              { step: "Room", desc: "Browse with photos and prices" },
-              { step: "Extras", desc: "Breakfast, parking, transfer" },
-              { step: "Info", desc: "Name, email, phone — no account" },
-              { step: "Pay", desc: "Card, Apple Pay, Google Pay" },
-            ].map((s, i) => (
-              <FadeIn key={s.step} delay={i * 100}>
-                <div className="text-center space-y-2">
-                  <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg font-bold mx-auto">
-                    {i + 1}
-                  </div>
-                  <h3 className="font-bold text-foreground text-sm">{s.step}</h3>
-                  <p className="text-xs text-muted-foreground">{s.desc}</p>
-                </div>
-              </FadeIn>
-            ))}
+              <div className="space-y-2">
+                {[
+                  { title: "Select dates", desc: "Guests pick check-in and check-out on a beautiful calendar. Available rooms update instantly." },
+                  { title: "Choose a room", desc: "Browse rooms with photos, prices, amenities, and size. Best value badge highlights the top pick." },
+                  { title: "Add extras", desc: "Optional add-ons like breakfast, parking, or airport transfer. One tap to add, one to skip." },
+                  { title: "Enter details", desc: "Just name, email, and phone. No account creation needed. Returning guests are auto-filled." },
+                  { title: "Pay & confirm", desc: "Secure checkout via Stripe. Card, Apple Pay, or Google Pay. Confirmation email sent instantly." },
+                ].map((s, i) => (
+                  <button
+                    key={s.title}
+                    type="button"
+                    onClick={() => setActiveStep(i)}
+                    className={cn(
+                      "w-full text-left p-4 rounded-xl transition-all",
+                      activeStep === i
+                        ? "bg-card border border-border shadow-sm"
+                        : "hover:bg-card/50"
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={cn(
+                        "h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 transition-colors",
+                        activeStep === i
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                      )}>
+                        {i + 1}
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-foreground text-sm">{s.title}</h3>
+                        {activeStep === i && (
+                          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{s.desc}</p>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <FadeIn delay={200}>
+              <div className="rounded-2xl overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80&auto=format&fit=crop"
+                  alt="Guest booking a stay on their phone"
+                  className="w-full h-[480px] object-cover"
+                />
+              </div>
+            </FadeIn>
           </div>
         </div>
       </section>
