@@ -32,7 +32,6 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
             <div className="space-y-2 text-sm text-muted-foreground">
               <Link href="/bedly#pricing" className="block hover:text-foreground">Pricing</Link>
               <Link href="/bedly#how" className="block hover:text-foreground">How it works</Link>
-              <Link href="/bedly#faq" className="block hover:text-foreground">FAQ</Link>
               <Link href="/signup" className="block hover:text-foreground">Sign up free</Link>
             </div>
           </div>
@@ -65,7 +64,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
             <h4 className="font-semibold text-foreground text-sm mb-3">Support</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a href="mailto:hello@bedly.io" className="block hover:text-foreground">Contact us</a>
-              <Link href="/bedly#faq" className="block hover:text-foreground">Help center</Link>
+              <Link href="/help" className="block hover:text-foreground">Help center</Link>
             </div>
           </div>
         </div>

@@ -220,14 +220,16 @@ export default function ServicesPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {[
-              { step: "01", icon: Paintbrush, title: "Brief", desc: "Tell us your style preferences. We pull your property data from Bedly." },
-              { step: "02", icon: Paintbrush, title: "Design", desc: "We create a mockup and share it with you for feedback (Day 1-2)." },
-              { step: "03", icon: Rocket, title: "Build", desc: "We develop your website — fast, mobile-first, SEO-ready (Day 3-5)." },
-              { step: "04", icon: Globe, title: "Launch", desc: "You review, approve, and we deploy to your domain (Day 6-7)." },
+              { icon: Paintbrush, title: "Brief", desc: "Tell us your style preferences. We pull your property data from Bedly." },
+              { icon: Paintbrush, title: "Design", desc: "We create a mockup and share it with you for feedback (Day 1-2)." },
+              { icon: Rocket, title: "Build", desc: "We develop your website — fast, mobile-first, SEO-ready (Day 3-5)." },
+              { icon: Globe, title: "Launch", desc: "You review, approve, and we deploy to your domain (Day 6-7)." },
             ].map((s, i) => (
-              <FadeIn key={s.step} delay={i * 150}>
-                <span className="text-sm font-bold text-primary">{s.step}</span>
-                <h3 className="text-lg font-bold text-foreground mt-2 mb-2">{s.title}</h3>
+              <FadeIn key={s.title} delay={i * 150}>
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <s.icon size={24} className="text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-foreground mb-2">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
               </FadeIn>
             ))}
