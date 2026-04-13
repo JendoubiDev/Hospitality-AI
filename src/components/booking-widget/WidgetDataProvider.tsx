@@ -29,6 +29,7 @@ interface WidgetDataContextType {
   lowestPrice: number;
   loading: boolean;
   propertyId: string | undefined;
+  propertyName: string;
   demoMode: boolean;
 }
 
@@ -37,12 +38,14 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   lowestPrice: 0,
   loading: true,
   propertyId: undefined,
+  propertyName: "",
   demoMode: false,
 });
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
   const [extras, setExtras] = useState<WidgetExtra[]>([]);
   const [lowestPrice, setLowestPrice] = useState(0);
+  const [propertyName, setPropertyName] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,19 +53,21 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
     Promise.all([
       fetch(`/api/extras${pid}`).then((r) => r.json()),
       fetch(`/api/rooms${pid}`).then((r) => r.json()),
-    ]).then(([extrasData, roomsData]) => {
+      fetch(`/api/property/public${pid}`).then((r) => r.json()).catch(() => ({})),
+    ]).then(([extrasData, roomsData, propData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
       }
       if (Array.isArray(roomsData) && roomsData.length > 0) {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
+      if (propData?.name) setPropertyName(propData.name);
     }).catch(() => {})
       .finally(() => setLoading(false));
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

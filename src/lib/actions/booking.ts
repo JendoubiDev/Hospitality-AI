@@ -4,6 +4,7 @@ import { findOrCreateGuest } from "@/lib/data/guests";
 import { createBooking } from "@/lib/data/bookings";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getProperty } from "@/lib/supabase/get-property-id";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -15,7 +16,10 @@ export async function submitBooking(data: {
   payMethod: string;
   group_ref?: string;
 }) {
-  const guest = await findOrCreateGuest(data.guest);
+  const [guest, property] = await Promise.all([
+    findOrCreateGuest(data.guest),
+    getProperty(),
+  ]);
 
   const booking = await createBooking({
     room_id: data.room_id,
@@ -56,8 +60,8 @@ export async function submitBooking(data: {
       nights,
       total: data.total,
       extras: data.extras,
-      propertyName: "Casa Galati",
-      propertyAddress: "Via delle Rose 15, Toscana, Italy",
+      propertyName: property.name,
+      propertyAddress: property.address,
     });
   } catch {
     // Email failure should not block booking

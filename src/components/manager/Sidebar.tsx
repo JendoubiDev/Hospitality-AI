@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { usePlan } from "@/lib/plans/context";
 import {
   Home,
   BookOpen,
@@ -77,6 +78,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useI18n();
   const { userRole, loading: roleLoading } = useUserRole();
+  const { propertyName, propertyInitials, propertyTagline } = usePlan();
   const [unreadCount, setUnreadCount] = useState(0);
 
   // While loading, show all items to avoid flash. Once resolved, filter by role.
@@ -101,15 +103,17 @@ export default function Sidebar() {
       {/* Logo area */}
       <div className="flex h-20 items-center gap-3 px-6">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-          CG
+          {propertyInitials || "B"}
         </div>
         <div className="flex flex-col">
           <span className="text-lg font-bold leading-tight text-foreground tracking-tight">
-            Casa Galati
+            {propertyName || "Bedly"}
           </span>
+          {propertyTagline && (
           <span className="text-xs text-muted-foreground">
-            Boutique Rooms &middot; Toscana
+            {propertyTagline}
           </span>
+          )}
         </div>
       </div>
 

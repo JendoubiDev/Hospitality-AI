@@ -3,10 +3,12 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendVerificationLink } from "@/lib/email/verification-link";
 import { verifyDocument } from "@/lib/ai/verify-document";
+import { getProperty } from "@/lib/supabase/get-property-id";
 import { randomBytes } from "crypto";
 
 export async function createVerificationRequest(bookingId: string) {
   const supabase = createAdminClient();
+  const property = await getProperty();
 
   // Get booking + guest details
   const { data: booking } = await supabase
@@ -36,7 +38,7 @@ export async function createVerificationRequest(bookingId: string) {
       guestName: booking.guests.name,
       guestEmail: booking.guests.email,
       token: existing.token,
-      propertyName: "Casa Galati",
+      propertyName: property.name,
       roomName: booking.rooms?.name || "Room",
       checkIn: booking.check_in,
     });
@@ -63,7 +65,7 @@ export async function createVerificationRequest(bookingId: string) {
     guestName: booking.guests.name,
     guestEmail: booking.guests.email,
     token,
-    propertyName: "Casa Galati",
+    propertyName: property.name,
     roomName: booking.rooms?.name || "Room",
     checkIn: booking.check_in,
   });

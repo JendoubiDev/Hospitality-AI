@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
       prompt: `You are an AI assistant helping a small B&B manager reply to guest messages. Generate a suggested reply that the manager can approve, edit, or ignore.
 
 Property info:
-- Name: ${propertyContext?.name || "Casa Galati"}
-- Address: ${propertyContext?.address || "Via delle Rose 15, Toscana, Italy"}
+- Name: ${propertyContext?.name || "Your Property"}
+- Address: ${propertyContext?.address || ""}
 - Check-in: 3:00 PM, Check-out: 11:00 AM
 - Free Wi-Fi, free parking, breakfast available (€12/person)
 - Self check-in with smart lock code

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getProperty } from "@/lib/supabase/get-property-id";
 import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       email,
       password: tempPassword,
       role: role || "collaborator",
-      propertyName: "Casa Galati",
+      propertyName: (await getProperty()).name,
       loginUrl: `${baseUrl}/login`,
     });
 

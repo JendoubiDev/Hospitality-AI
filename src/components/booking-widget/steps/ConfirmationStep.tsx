@@ -34,7 +34,7 @@ function calcExtraPrice(extra: WidgetExtra, nights: number): number {
 export default function ConfirmationStep() {
   const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, guestInfo, reset, close } =
     useBookingStore();
-  const { extras: EXTRAS } = useWidgetData();
+  const { extras: EXTRAS, propertyName } = useWidgetData();
   const [copied, setCopied] = useState(false);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
@@ -167,7 +167,7 @@ export default function ConfirmationStep() {
           <Button
             variant="outline"
             onClick={() => {
-              const title = `Stay at Casa Galati - ${selectedRoom?.name}`;
+              const title = `Stay at ${propertyName || "Property"} - ${selectedRoom?.name}`;
               const start = checkIn?.toISOString().replace(/[-:]/g, "").split(".")[0] ?? "";
               const end = checkOut?.toISOString().replace(/[-:]/g, "").split(".")[0] ?? "";
               const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${start}/${end}`;

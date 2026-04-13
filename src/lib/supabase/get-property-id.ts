@@ -8,6 +8,31 @@ const FALLBACK_PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
  * Gets the property_id for the current authenticated user.
  * Used in API routes (server-side only).
  */
+export interface PropertyInfo {
+  id: string;
+  name: string;
+  address: string;
+}
+
+/**
+ * Gets full property info (id, name, address) for the current authenticated user.
+ */
+export async function getProperty(): Promise<PropertyInfo> {
+  const id = await getPropertyId();
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("properties")
+    .select("id, name, address")
+    .eq("id", id)
+    .single();
+
+  return {
+    id: data?.id || id,
+    name: data?.name || "Your Property",
+    address: data?.address || "",
+  };
+}
+
 export async function getPropertyId(): Promise<string> {
   try {
     const cookieStore = await cookies();
