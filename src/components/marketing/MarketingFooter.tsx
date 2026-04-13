@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 import { LogoFull } from "@/components/Logo";
+import { Globe } from "lucide-react";
+import { type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
 
-export function MarketingFooter() {
+const LOCALE_LABELS: Record<MarketingLocale, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+};
+
+export function MarketingFooter({ locale = "en" as MarketingLocale }) {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto max-w-6xl px-6 py-12">
@@ -57,8 +66,7 @@ export function MarketingFooter() {
             <div className="space-y-2 text-sm text-muted-foreground">
               <a href="mailto:hello@bedly.io" className="block hover:text-foreground">Contact us</a>
               <Link href="/bedly#faq" className="block hover:text-foreground">Help center</Link>
-              <Link href="/privacy" className="block hover:text-foreground">Privacy policy</Link>
-              <Link href="/terms" className="block hover:text-foreground">Terms of service</Link>
+              <Link href="/manager/login" className="block hover:text-foreground">Sign in</Link>
             </div>
           </div>
         </div>
@@ -70,6 +78,19 @@ export function MarketingFooter() {
             &copy; {new Date().getFullYear()} Bedly. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
+            {/* Language switcher */}
+            <div className="flex items-center gap-1">
+              <Globe size={14} />
+              {MARKETING_LOCALES.map((l) => (
+                <Link
+                  key={l}
+                  href={`${l === "en" ? "" : `/${l}`}/bedly`}
+                  className={`px-1.5 py-0.5 rounded text-xs ${l === locale ? "font-bold text-foreground" : "hover:text-foreground"}`}
+                >
+                  {LOCALE_LABELS[l]}
+                </Link>
+              ))}
+            </div>
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link href="/terms" className="hover:text-foreground">Terms</Link>
           </div>

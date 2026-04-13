@@ -2,22 +2,8 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { LogoFull } from "@/components/Logo";
-import { Globe } from "lucide-react";
-import { type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
-
-const LOCALE_LABELS: Record<MarketingLocale, string> = {
-  en: "English",
-  it: "Italiano",
-  de: "Deutsch",
-  fr: "Français",
-};
+import { type MarketingLocale } from "@/lib/i18n/marketing-translations";
 
 interface NavLink {
   label: string;
@@ -57,27 +43,6 @@ export function MarketingNav({ links, locale = "en", signIn = "Sign In", getStar
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Language switcher — DS DropdownMenu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Change language">
-                <Globe size={16} />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {MARKETING_LOCALES.map((l) => (
-                <DropdownMenuItem key={l} asChild>
-                  <Link
-                    href={`${l === "en" ? "" : `/${l}`}/bedly`}
-                    className={l === locale ? "font-medium text-primary" : ""}
-                  >
-                    {LOCALE_LABELS[l]}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
           <Button variant="ghost" size="sm" asChild>
             <Link href="/manager/login">{signIn}</Link>
           </Button>
