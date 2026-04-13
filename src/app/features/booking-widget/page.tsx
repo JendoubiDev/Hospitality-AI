@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
@@ -21,7 +19,6 @@ const WIDGET_FAQ = [
 ];
 
 export default function BookingWidgetPage() {
-  const [activeStep, setActiveStep] = useState(0);
   return (
     <div className="min-h-screen bg-background">
       <MarketingNav />
@@ -118,75 +115,41 @@ export default function BookingWidgetPage() {
         </div>
       </section>
 
-      {/* Guest booking flow — interactive */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <div>
-              <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-10">
-                5 steps, 90 seconds
-              </h2>
+      {/* Guest booking flow — Tailwind Plus pattern */}
+      <section className="overflow-hidden bg-muted/50 py-20 lg:py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-16 lg:grid-cols-2 lg:gap-y-20">
+            <div className="lg:pt-4 lg:pr-8">
+              <div className="lg:max-w-lg">
+                <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
+                <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+                  Your guests book in 5 simple steps
+                </h2>
+                <p className="mt-6 text-base text-muted-foreground leading-relaxed">
+                  No account needed, no friction. Guests go from selecting dates to confirmed booking in under 90 seconds — on any device.
+                </p>
 
-              <div className="relative">
-                {/* Vertical progress line */}
-                <div className="absolute left-4 top-4 bottom-4 w-px bg-border" />
-
-                <div className="space-y-1">
+                <div className="mt-10 space-y-8">
                   {[
-                    { title: "Select dates", desc: "Guests pick check-in and check-out on a beautiful calendar. Available rooms update instantly." },
-                    { title: "Choose a room", desc: "Browse rooms with photos, prices, amenities, and size. Best value badge highlights the top pick." },
-                    { title: "Add extras", desc: "Optional add-ons like breakfast, parking, or airport transfer. One tap to add, one to skip." },
-                    { title: "Enter details", desc: "Just name, email, and phone. No account creation needed. Returning guests are auto-filled." },
-                    { title: "Pay & confirm", desc: "Secure checkout via Stripe. Card, Apple Pay, or Google Pay. Confirmation email sent instantly." },
-                  ].map((s, i) => (
-                    <button
-                      key={s.title}
-                      type="button"
-                      onClick={() => setActiveStep(i)}
-                      className={cn(
-                        "w-full text-left p-3 pl-0 rounded-xl transition-all relative",
-                        activeStep === i ? "bg-card border border-border shadow-sm pl-3" : "hover:bg-card/50"
-                      )}
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors relative z-10",
-                          activeStep === i
-                            ? "bg-primary text-primary-foreground"
-                            : i < activeStep
-                            ? "bg-primary/20 text-primary"
-                            : "bg-background border border-border text-muted-foreground"
-                        )}>
-                          {i + 1}
-                        </div>
-                        <div className="pt-1">
-                          <h3 className="font-semibold text-foreground text-sm">{s.title}</h3>
-                          <div className={cn(
-                            "grid transition-all duration-300 ease-out",
-                            activeStep === i ? "grid-rows-[1fr] opacity-100 mt-1" : "grid-rows-[0fr] opacity-0"
-                          )}>
-                            <div className="overflow-hidden">
-                              <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </button>
+                    { icon: Clock, title: "Select dates.", desc: "Guests pick check-in and check-out on a clean calendar. Available rooms update instantly." },
+                    { icon: Smartphone, title: "Choose a room.", desc: "Browse with real photos, prices, amenities, and size. Best value badge highlights the top pick." },
+                    { icon: CreditCard, title: "Add extras & pay.", desc: "Optional breakfast, parking, or transfer. Then pay with card, Apple Pay, or Google Pay via Stripe." },
+                  ].map((f) => (
+                    <div key={f.title} className="relative pl-9">
+                      <f.icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
+                      <span className="font-semibold text-foreground">{f.title}</span>{" "}
+                      <span className="text-muted-foreground">{f.desc}</span>
+                    </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            <FadeIn delay={200}>
-              <div className="rounded-2xl overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80&auto=format&fit=crop"
-                  alt="Guest relaxing while booking a stay on their phone"
-                  className="w-full h-[480px] object-cover"
-                />
-              </div>
-            </FadeIn>
+            <img
+              src="https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=900&q=80&auto=format&fit=crop"
+              alt="Guest browsing a booking page on their phone while relaxing"
+              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border lg:-ml-0 object-cover h-[500px]"
+            />
           </div>
         </div>
       </section>
