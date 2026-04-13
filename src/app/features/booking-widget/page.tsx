@@ -123,10 +123,10 @@ export default function BookingWidgetPage() {
               <div className="lg:max-w-lg">
                 <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
                 <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                  Your guests book in 5 simple steps
+                  Book in 3 taps, no account needed
                 </h2>
                 <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                  No account needed, no friction. Guests go from selecting dates to confirmed booking in under 90 seconds — on any device.
+                  Your guests go from selecting dates to confirmed booking in under 90 seconds. No account creation, no friction — just a smooth experience on any device.
                 </p>
 
                 <div className="mt-10 space-y-8">
@@ -146,8 +146,8 @@ export default function BookingWidgetPage() {
             </div>
 
             <img
-              src="https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=900&q=80&auto=format&fit=crop"
-              alt="Guest browsing a booking page on their phone while relaxing"
+              src="https://images.unsplash.com/photo-1522199755839-a2bacb67c546?w=900&q=80&auto=format&fit=crop"
+              alt="Person booking a stay on their phone from a cozy setting"
               className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border lg:-ml-0 object-cover h-[500px]"
             />
           </div>
