@@ -124,55 +124,65 @@ export default function BookingWidgetPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <div>
               <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-8">
+              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-10">
                 5 steps, 90 seconds
               </h2>
 
-              <div className="space-y-2">
-                {[
-                  { title: "Select dates", desc: "Guests pick check-in and check-out on a beautiful calendar. Available rooms update instantly." },
-                  { title: "Choose a room", desc: "Browse rooms with photos, prices, amenities, and size. Best value badge highlights the top pick." },
-                  { title: "Add extras", desc: "Optional add-ons like breakfast, parking, or airport transfer. One tap to add, one to skip." },
-                  { title: "Enter details", desc: "Just name, email, and phone. No account creation needed. Returning guests are auto-filled." },
-                  { title: "Pay & confirm", desc: "Secure checkout via Stripe. Card, Apple Pay, or Google Pay. Confirmation email sent instantly." },
-                ].map((s, i) => (
-                  <button
-                    key={s.title}
-                    type="button"
-                    onClick={() => setActiveStep(i)}
-                    className={cn(
-                      "w-full text-left p-4 rounded-xl transition-all",
-                      activeStep === i
-                        ? "bg-card border border-border shadow-sm"
-                        : "hover:bg-card/50"
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={cn(
-                        "h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 transition-colors",
-                        activeStep === i
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground"
-                      )}>
-                        {i + 1}
+              <div className="relative">
+                {/* Vertical progress line */}
+                <div className="absolute left-4 top-4 bottom-4 w-px bg-border" />
+
+                <div className="space-y-1">
+                  {[
+                    { title: "Select dates", desc: "Guests pick check-in and check-out on a beautiful calendar. Available rooms update instantly." },
+                    { title: "Choose a room", desc: "Browse rooms with photos, prices, amenities, and size. Best value badge highlights the top pick." },
+                    { title: "Add extras", desc: "Optional add-ons like breakfast, parking, or airport transfer. One tap to add, one to skip." },
+                    { title: "Enter details", desc: "Just name, email, and phone. No account creation needed. Returning guests are auto-filled." },
+                    { title: "Pay & confirm", desc: "Secure checkout via Stripe. Card, Apple Pay, or Google Pay. Confirmation email sent instantly." },
+                  ].map((s, i) => (
+                    <button
+                      key={s.title}
+                      type="button"
+                      onClick={() => setActiveStep(i)}
+                      className={cn(
+                        "w-full text-left p-3 pl-0 rounded-xl transition-all relative",
+                        activeStep === i ? "bg-card border border-border shadow-sm pl-3" : "hover:bg-card/50"
+                      )}
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors relative z-10",
+                          activeStep === i
+                            ? "bg-primary text-primary-foreground"
+                            : i < activeStep
+                            ? "bg-primary/20 text-primary"
+                            : "bg-background border border-border text-muted-foreground"
+                        )}>
+                          {i + 1}
+                        </div>
+                        <div className="pt-1">
+                          <h3 className="font-semibold text-foreground text-sm">{s.title}</h3>
+                          <div className={cn(
+                            "grid transition-all duration-300 ease-out",
+                            activeStep === i ? "grid-rows-[1fr] opacity-100 mt-1" : "grid-rows-[0fr] opacity-0"
+                          )}>
+                            <div className="overflow-hidden">
+                              <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-foreground text-sm">{s.title}</h3>
-                        {activeStep === i && (
-                          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{s.desc}</p>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                ))}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             <FadeIn delay={200}>
               <div className="rounded-2xl overflow-hidden">
                 <img
-                  src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80&auto=format&fit=crop"
-                  alt="Guest booking a stay on their phone"
+                  src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80&auto=format&fit=crop"
+                  alt="Guest relaxing while booking a stay on their phone"
                   className="w-full h-[480px] object-cover"
                 />
               </div>
