@@ -9,6 +9,7 @@ import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
 import { CTASection } from "@/components/marketing/CTASection";
+import { MissionSection } from "@/components/marketing/MissionSection";
 import {
   ArrowRight,
   Check,
@@ -17,6 +18,9 @@ import {
   Bot,
   MessageCircle,
   Sparkles,
+  Share2,
+  CreditCard,
+  BedDouble,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
@@ -275,40 +279,34 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       </section>
 
       {/* ─── HOW IT WORKS ─── */}
-      <section id="how" className="bg-muted/50 scroll-mt-20">
+      <section id="how" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.eyebrow}</p>
-          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg">
+          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
             {t.howItWorks.title}
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12 mt-16">
-            {t.howItWorks.steps.map((s, i) => (
-              <FadeIn key={s.title} delay={i * 150} className="text-center">
-                {/* iPhone mockup — cropped at bottom, white card behind */}
-                <div className="flex justify-center mb-8 h-[400px] overflow-hidden">
-                  <div className="relative">
-                    {/* White backdrop */}
-                    <div className="absolute inset-x-[-40px] top-[30px] bottom-0 bg-background rounded-3xl shadow-sm" />
-                    {/* Phone */}
-                    <div className="relative w-[220px] rounded-t-[2.4rem] border-[6px] border-b-0 border-foreground bg-foreground shadow-xl overflow-hidden">
-                      <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-[70px] h-[18px] bg-foreground rounded-full z-10" />
-                      <div className="w-full rounded-t-[1.8rem] overflow-hidden">
-                        <img
-                          src="/app-screenshot-mobile.png"
-                          alt={s.title}
-                          className="w-full object-cover object-top"
-                        />
-                      </div>
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {[BedDouble, Share2, CreditCard].map((Icon, i) => (
+              <FadeIn key={t.howItWorks.steps[i].title} delay={i * 150}>
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <Icon size={24} className="text-primary" />
                 </div>
-                {/* Text */}
-                <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto">{s.desc}</p>
+                <h3 className="text-xl font-bold text-foreground mb-2">{t.howItWorks.steps[i].title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{t.howItWorks.steps[i].desc}</p>
               </FadeIn>
             ))}
           </div>
+
+          <FadeIn delay={500}>
+            <div className="mt-12 text-center">
+              <Button variant="outline" size="lg" asChild>
+                <a href="/features/booking-widget">
+                  Try our booking widget <ArrowRight size={16} />
+                </a>
+              </Button>
+            </div>
+          </FadeIn>
         </div>
       </section>
 
@@ -349,19 +347,26 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       </section>
 
       {/* ─── OUR MISSION ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <FadeIn>
-          <div className="max-w-3xl mx-auto text-center space-y-6">
-            <p className="text-sm font-semibold text-primary">{t.whatIs.title}</p>
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight leading-tight">
-              {t.whatIs.p1}
-            </h2>
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              {t.whatIs.p2}
-            </p>
-          </div>
-        </FadeIn>
-      </section>
+      <MissionSection
+        eyebrow={t.whatIs.title}
+        title={t.whatIs.p1}
+        paragraphs={[
+          t.whatIs.p2,
+          t.whatIs.p3,
+        ]}
+        quote={{
+          text: t.founder.quote,
+          name: t.founder.name,
+          role: t.founder.role,
+        }}
+        image="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80&auto=format&fit=crop"
+        stats={[
+          { label: "Founded", value: "2026" },
+          { label: "Markets", value: "4" },
+          { label: "Languages", value: "4" },
+          { label: "Setup time", value: "15min" },
+        ]}
+      />
 
       {/* ─── TESTIMONIALS ─── */}
       <section>
@@ -477,26 +482,6 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           dark
         />
       </div>
-
-      {/* ─── FOUNDER NOTE ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
-        <FadeIn>
-          <div className="max-w-2xl mx-auto text-center space-y-6">
-            <img
-              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&q=80&auto=format&fit=crop&crop=face"
-              alt="Giuseppe, founder of Bedly"
-              className="w-16 h-16 rounded-full object-cover mx-auto"
-            />
-            <blockquote className="text-lg text-foreground leading-relaxed italic">
-              &ldquo;{t.founder.quote}&rdquo;
-            </blockquote>
-            <div>
-              <div className="font-semibold text-foreground">{t.founder.name}</div>
-              <div className="text-sm text-muted-foreground">{t.founder.role}</div>
-            </div>
-          </div>
-        </FadeIn>
-      </section>
 
       <CTASection
         title={t.cta.title}
