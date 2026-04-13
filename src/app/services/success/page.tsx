@@ -40,7 +40,7 @@ export default function ServiceSuccessPage() {
           </p>
 
           <Button asChild className="w-full">
-            <Link href="/bedly">
+            <Link href="/">
               Back to Bedly <ArrowRight size={16} />
             </Link>
           </Button>

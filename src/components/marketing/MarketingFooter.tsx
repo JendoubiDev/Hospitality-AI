@@ -16,11 +16,12 @@ const LOCALE_LABELS: Record<MarketingLocale, string> = {
 
 export function MarketingFooter({ locale = "en" as MarketingLocale }) {
   const pathname = usePathname();
+  const home = locale === "en" ? "/" : `/${locale}`;
   const prefix = locale === "en" ? "" : `/${locale}`;
   const t = mt[locale].footer;
 
-  // Strip locale prefix from current path to get the base path
-  const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/bedly";
+  // Strip locale prefix and /bedly from current path to get the base path
+  const basePath = pathname.replace(/^\/(it|de|fr)/, "").replace(/^\/bedly$/, "/") || "/";
 
   function localizedHref(l: MarketingLocale) {
     const p = l === "en" ? "" : `/${l}`;
@@ -33,7 +34,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           {/* Logo + tagline */}
           <div className="col-span-2 md:col-span-1">
-            <Link href={`${prefix}/bedly`} className="mb-4 inline-block" aria-label="Bedly home">
+            <Link href={home} className="mb-4 inline-block" aria-label="Bedly home">
               <LogoFull />
             </Link>
             <p className="text-sm text-muted-foreground">
@@ -45,8 +46,8 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Bedly</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href={`${prefix}/bedly#pricing`} className="block hover:text-foreground">{mt[locale].nav.pricing}</Link>
-              <Link href={`${prefix}/bedly#how`} className="block hover:text-foreground">{mt[locale].nav.howItWorks}</Link>
+              <Link href={`${home}#pricing`} className="block hover:text-foreground">{mt[locale].nav.pricing}</Link>
+              <Link href={`${home}#how`} className="block hover:text-foreground">{mt[locale].nav.howItWorks}</Link>
               <Link href="/signup" className="block hover:text-foreground">{t.getStarted}</Link>
             </div>
           </div>

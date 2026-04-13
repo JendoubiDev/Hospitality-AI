@@ -11,17 +11,17 @@ interface MarketingNavProps {
 
 export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const t = mt[locale].nav;
-  const prefix = locale === "en" ? "" : `/${locale}`;
+  const home = locale === "en" ? "/" : `/${locale}`;
 
   const navLinks = [
-    { label: t.howItWorks, href: `${prefix}/bedly#how` },
-    { label: t.pricing, href: `${prefix}/bedly#pricing` },
+    { label: t.howItWorks, href: `${home}#how` },
+    { label: t.pricing, href: `${home}#pricing` },
   ];
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
       <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-        <Link href={`${prefix}/bedly`} aria-label="Bedly home">
+        <Link href={home} aria-label="Bedly home">
           <LogoFull />
         </Link>
 
