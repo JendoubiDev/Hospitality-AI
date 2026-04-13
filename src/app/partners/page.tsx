@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
@@ -33,7 +34,7 @@ export default function PartnersPage() {
 
   // Earnings calculator
   const [referralCount, setReferralCount] = useState(5);
-  const [planMix, setPlanMix] = useState(70); // % Pro vs Business
+  const [planMix, setPlanMix] = useState(70);
   const proReferrals = Math.round(referralCount * planMix / 100);
   const bizReferrals = referralCount - proReferrals;
   const monthlyEarnings = proReferrals * 5.80 + bizReferrals * 11.80;
@@ -82,67 +83,14 @@ export default function PartnersPage() {
               <a href="#join">Get your referral link</a>
             </Button>
             <Button variant="ghost" size="lg" asChild>
-              <a href="#how">Learn more <ArrowRight size={16} /></a>
+              <a href="#calculator">See how much you can earn <ArrowRight size={16} /></a>
             </Button>
           </div>
         </FadeIn>
       </section>
 
-      {/* Who is this for */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-          <p className="text-sm font-semibold text-primary mb-3">Who is this for</p>
-          <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-10">
-            Perfect for anyone who knows B&B owners
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { title: "Web designers", desc: "Working with hospitality clients", avatar: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&q=80&auto=format&fit=crop&crop=face" },
-              { title: "Travel bloggers", desc: "With an audience of hosts", avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200&q=80&auto=format&fit=crop&crop=face" },
-              { title: "Hospitality consultants", desc: "Advising small properties", avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&q=80&auto=format&fit=crop&crop=face" },
-              { title: "B&B owners", desc: "Who know other owners", avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&q=80&auto=format&fit=crop&crop=face" },
-            ].map((p, i) => (
-              <FadeIn key={p.title} delay={i * 100}>
-                <div className="text-center space-y-3">
-                  <img src={p.avatar} alt={p.title} className="w-16 h-16 rounded-full object-cover mx-auto" />
-                  <h3 className="font-semibold text-foreground text-sm">{p.title}</h3>
-                  <p className="text-xs text-muted-foreground">{p.desc}</p>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">How it works</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16">
-            Three steps to earning
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {[
-              { icon: Share2, step: "01", title: "Sign up & get your link", desc: "Fill out a quick form. You'll receive your unique referral link by email — no account needed." },
-              { icon: Users, step: "02", title: "Share with B&B owners", desc: "Recommend Bedly via your blog, social media, email, WhatsApp, or in person." },
-              { icon: DollarSign, step: "03", title: "Earn 20% every month", desc: "When a referral subscribes to Pro or Business, you earn 20% of their plan — every month for 12 months." },
-            ].map((s, i) => (
-              <FadeIn key={s.step} delay={i * 150}>
-                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                  <s.icon size={24} className="text-primary" />
-                </div>
-                <span className="text-sm font-bold text-primary">{s.step}</span>
-                <h3 className="text-xl font-bold text-foreground mt-2 mb-2">{s.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Earnings calculator */}
-      <section className="bg-muted/50">
+      {/* Earnings calculator — moved up for conversion */}
+      <section id="calculator" className="bg-muted/50 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <FadeIn>
@@ -214,6 +162,60 @@ export default function PartnersPage() {
         </div>
       </section>
 
+      {/* Who is this for — redesigned with pills */}
+      <section>
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+          <FadeIn>
+            <p className="text-sm font-semibold text-primary mb-3">Who is this for</p>
+            <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-8">
+              Perfect for anyone who knows B&B owners
+            </h2>
+            <div className="flex flex-wrap gap-3">
+              {[
+                "Web designers",
+                "Travel bloggers",
+                "Hospitality consultants",
+                "B&B owners",
+                "Marketing agencies",
+                "Real estate agents",
+                "Tourism boards",
+                "Interior designers",
+              ].map((persona, i) => (
+                <FadeIn key={persona} delay={i * 50}>
+                  <Badge variant="secondary" className="text-sm px-4 py-2">
+                    {persona}
+                  </Badge>
+                </FadeIn>
+              ))}
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* How it works — numbers above, no icons below */}
+      <section id="how" className="bg-muted/50 scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
+          <p className="text-sm font-semibold text-primary mb-3">How it works</p>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16">
+            Three steps to earning
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {[
+              { step: "01", icon: Share2, title: "Sign up & get your link", desc: "Fill out a quick form. You'll receive your unique referral link by email — no account needed." },
+              { step: "02", icon: Users, title: "Share with B&B owners", desc: "Recommend Bedly via your blog, social media, email, WhatsApp, or in person." },
+              { step: "03", icon: DollarSign, title: "Earn 20% every month", desc: "When a referral subscribes to Pro or Business, you earn 20% of their plan — every month for 12 months." },
+            ].map((s, i) => (
+              <FadeIn key={s.step} delay={i * 150}>
+                <span className="text-3xl font-extrabold text-primary">{s.step}</span>
+                <h3 className="text-xl font-bold text-foreground mt-3 mb-2">{s.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Signup form */}
       <section id="join" className="scroll-mt-20">
         <div className="mx-auto max-w-xl px-6 py-20 lg:py-28">
@@ -248,7 +250,6 @@ export default function PartnersPage() {
                   </CardContent>
                 </Card>
 
-                {/* Share suggestions */}
                 <Card>
                   <CardContent className="p-4 space-y-3">
                     <Label className="text-xs text-muted-foreground uppercase tracking-wider">Quick share</Label>
@@ -312,7 +313,8 @@ export default function PartnersPage() {
         </div>
       </section>
 
-      <MarketingFaq items={PARTNER_FAQ} />
+      {/* FAQ — dark background for consistency */}
+      <MarketingFaq items={PARTNER_FAQ} dark />
 
       <MarketingFooter />
     </div>

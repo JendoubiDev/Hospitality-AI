@@ -313,7 +313,7 @@ export default function ServicesPage() {
       </section>
 
       {/* FAQ */}
-      <MarketingFaq items={SERVICE_FAQ} />
+      <MarketingFaq items={SERVICE_FAQ} dark />
 
       <MarketingFooter />
     </div>
