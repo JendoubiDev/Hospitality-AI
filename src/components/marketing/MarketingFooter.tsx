@@ -40,7 +40,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Features</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href="/bedly#how" className="block hover:text-foreground">Booking widget</Link>
+              <Link href="/features/booking-widget" className="block hover:text-foreground">Booking widget</Link>
               <Link href="/bedly#how" className="block hover:text-foreground">Smart dashboard</Link>
               <Link href="/bedly#how" className="block hover:text-foreground">AI concierge</Link>
               <Link href="/bedly#how" className="block hover:text-foreground">Guest CRM</Link>

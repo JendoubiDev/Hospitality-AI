@@ -8,8 +8,6 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
-import BookingWidget from "@/components/booking-widget/BookingWidget";
-import { useBookingStore } from "@/components/booking-widget/store";
 import {
   ArrowRight,
   Check,
@@ -174,40 +172,35 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
       {/* ─── HERO ─── */}
       <section className="relative">
-        <div className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-28 lg:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Left — text */}
-            <FadeIn>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.05]">
-                {t.hero.title}
-              </h1>
-              <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
-                {t.hero.subtitle}
-              </p>
-              <div className="mt-10 flex items-center gap-4">
-                <Button size="lg" asChild>
-                  <a href="/signup">{t.hero.cta}</a>
-                </Button>
-                <Button variant="ghost" size="lg" asChild>
-                  <a href="#how">
-                    {t.hero.demo} <ArrowRight size={16} />
-                  </a>
-                </Button>
-              </div>
-            </FadeIn>
+        <div className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-32 lg:pb-20">
+          <FadeIn className="max-w-2xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight leading-[1.05]">
+              {t.hero.title}
+            </h1>
+            <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
+              {t.hero.subtitle}
+            </p>
+            <div className="mt-10 flex items-center gap-4">
+              <Button size="lg" asChild>
+                <a href="/signup">{t.hero.cta}</a>
+              </Button>
+              <Button variant="ghost" size="lg" asChild>
+                <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank" rel="noopener noreferrer">
+                  {t.hero.demo} <ArrowRight size={16} />
+                </a>
+              </Button>
+            </div>
+          </FadeIn>
+        </div>
 
-            {/* Right — interactive booking widget */}
-            <FadeIn delay={200}>
-              <div className="rounded-2xl border border-border shadow-xl overflow-hidden bg-card">
-                <div className="h-[520px] overflow-hidden">
-                  <iframe
-                    src="/book/00000000-0000-0000-0000-000000000001?demo=true"
-                    className="w-full h-full border-0"
-                    title="Bedly booking widget demo"
-                  />
-                </div>
-              </div>
-            </FadeIn>
+        {/* Full-width hero image */}
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
+            <img
+              src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1400&q=80&auto=format&fit=crop"
+              alt="B&B host welcoming guests at a charming boutique property"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
       </section>
