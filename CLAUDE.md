@@ -181,7 +181,7 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 
 ---
 
-## Implementation Status (as of 2026-04-10)
+## Implementation Status (as of 2026-04-13)
 
 ### Manager Dashboard — COMPLETE
 - [x] **Home** — KPI cards (revenue, occupancy, check-ins/outs), today's activity, room status, tasks
@@ -226,11 +226,20 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **Security** — RLS, auth guards, Zod validation, rate limiting, session client
 - [x] **Color system** — Distinct destructive, warmer backgrounds, better status badges
 
+### Additional features (session 4)
+- [x] **Stripe webhook hardening** — Event logging table, idempotency by event ID, retry with backoff, error logging
+- [x] **Dynamic property names** — getProperty() helper, PlanContext exposes propertyName/initials/tagline, no more hardcoded "Casa Galati" in code
+- [x] **Marketing i18n 100%** — All pages fully translated (nav, footer, testimonials, pricing features, AI co-host, FAQ, help center)
+- [x] **Help center i18n** — HelpContent component with 6 FAQ categories × 4 languages, /it/help, /de/help, /fr/help pages
+- [x] **Staging/Production environments** — main → staging.bedly.io (preview), production → bedly.io (live)
+- [x] **GitHub ↔ Vercel integration** — Auto-deploy on push, production branch protection
+- [x] **Collaboration workflow** — Documented on Notion, branch naming conventions, PR-based workflow
+
 ### Remaining — Blockers (before launch)
-- [ ] **Stripe payment integration** — guest payments + extend stay payment links
+- [x] ~~**Stripe payment integration**~~ — Guest checkout, webhook, subscription, billing portal all working end-to-end
+- [x] ~~**Domain bedly.io**~~ — Configured with Vercel, staging.bedly.io for testing
 - [ ] **Cookie consent banner** — GDPR required
 - [ ] **Legal review by lawyer** — CH + EU tech/privacy
-- [ ] **Domain bedly.io** — purchase + DNS config
 - [ ] **Supabase production project** — separate from dev with backups
 
 ### Remaining — High Priority (post-launch)
@@ -291,7 +300,7 @@ All UI must use components from `src/components/ui/*` — no custom alternatives
 - `src/lib/email/` — Email templates (booking-confirmation, team-invite, verification-link)
 - `src/styles/ds-tokens.css` — Theme tokens with Airbnb overrides
 - `scripts/sync-ds.sh` — Pull DS components from agency-ds-v2
-- `supabase/migrations/` — 4 migration files (schema, guest_documents, messages, team_members)
+- `supabase/migrations/` — 11 migration files (schema, guest_documents, messages, team_members, RLS, audit_logs, partners, website_orders, waitlist, stripe_webhook_logs)
 - `public/manifest.json` — PWA manifest
 - `public/sw.js` — Service worker
 - FigJam board: https://www.figma.com/file/9F2rmTDshAUi6jESI4C6sn/Booking-system
@@ -299,7 +308,8 @@ All UI must use components from `src/components/ui/*` — no custom alternatives
 ## Database Tables
 ```
 properties, rooms, guests, bookings, extras, payments, tasks, expenses,
-messages, guest_documents, reviews, smart_lock_codes, team_members
+messages, guest_documents, reviews, smart_lock_codes, team_members,
+stripe_webhook_logs, website_orders, waitlist, partners, audit_logs
 ```
 
 ---
