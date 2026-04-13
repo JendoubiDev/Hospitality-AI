@@ -8,6 +8,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import { CTASection } from "@/components/marketing/CTASection";
 import {
   ArrowRight,
   Check,
@@ -465,45 +466,12 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         </FadeIn>
       </section>
 
-      {/* ─── FINAL CTA ─── */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="relative isolate overflow-hidden bg-foreground rounded-3xl px-8 py-16 lg:px-16 lg:py-24 text-center">
-            {/* Gradient blob */}
-            <svg
-              viewBox="0 0 1024 1024"
-              aria-hidden="true"
-              className="absolute top-1/2 left-1/2 -z-10 h-[64rem] w-[64rem] -translate-x-1/2 -translate-y-1/2 opacity-20"
-              style={{ maskImage: "radial-gradient(closest-side, white, transparent)" }}
-            >
-              <circle r={512} cx={512} cy={512} fill="url(#cta-gradient)" fillOpacity="0.7" />
-              <defs>
-                <radialGradient id="cta-gradient">
-                  <stop stopColor="hsl(349, 100%, 44%)" />
-                  <stop offset={1} stopColor="hsl(349, 100%, 64%)" />
-                </radialGradient>
-              </defs>
-            </svg>
-
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-background tracking-tight max-w-xl mx-auto">
-              {t.cta.title}
-            </h2>
-            <p className="mt-4 text-base text-background/60 leading-relaxed max-w-md mx-auto">
-              {t.cta.subtitle}
-            </p>
-            <div className="mt-8 flex items-center justify-center gap-4">
-              <Button size="lg" asChild>
-                <a href="/signup">{t.cta.button}</a>
-              </Button>
-              <Button size="lg" variant="ghost" asChild>
-                <a href="#pricing" className="text-background hover:text-background">
-                  {t.cta.secondary} <ArrowRight size={16} />
-                </a>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CTASection
+        title={t.cta.title}
+        subtitle={t.cta.subtitle}
+        cta={{ label: t.cta.button, href: "/signup" }}
+        secondaryCta={{ label: t.cta.secondary, href: "#pricing" }}
+      />
 
       <MarketingFooter />
     </div>

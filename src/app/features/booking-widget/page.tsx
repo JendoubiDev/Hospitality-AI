@@ -5,8 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { CTASection } from "@/components/marketing/CTASection";
 import { FadeIn } from "@/components/marketing/FadeIn";
-import { ArrowRight, Check, Smartphone, Zap, CreditCard, Globe, Clock, Palette } from "lucide-react";
+import { Smartphone, Zap, CreditCard, Globe, Clock, Palette } from "lucide-react";
 
 const WIDGET_FAQ = [
   { q: "How long does it take a guest to book?", a: "About 90 seconds. Select dates, choose a room, add extras, enter basic info, and pay — all in one smooth flow. No account required." },
@@ -144,29 +145,12 @@ export default function BookingWidgetPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section>
-        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28 text-center space-y-6">
-          <FadeIn>
-            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-              Ready to start receiving direct bookings?
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-md mx-auto">
-              Set up your booking page in 15 minutes. Free forever for 1 room.
-            </p>
-            <div className="flex items-center justify-center gap-4 pt-2">
-              <Button size="lg" asChild>
-                <a href="/signup">Create your booking page</a>
-              </Button>
-              <Button variant="ghost" size="lg" asChild>
-                <a href="/bedly#pricing">
-                  See pricing <ArrowRight size={16} />
-                </a>
-              </Button>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      <CTASection
+        title="Ready to start receiving direct bookings?"
+        subtitle="Set up your booking page in 15 minutes. Free forever for 1 room. No credit card required."
+        cta={{ label: "Create your booking page", href: "/signup" }}
+        secondaryCta={{ label: "See pricing", href: "/bedly#pricing" }}
+      />
 
       <MarketingFaq items={WIDGET_FAQ} dark />
 
