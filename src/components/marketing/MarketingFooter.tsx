@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
 import { LogoFull } from "@/components/Logo";
 import { Globe } from "lucide-react";
@@ -12,13 +15,24 @@ const LOCALE_LABELS: Record<MarketingLocale, string> = {
 };
 
 export function MarketingFooter({ locale = "en" as MarketingLocale }) {
+  const pathname = usePathname();
+  const prefix = locale === "en" ? "" : `/${locale}`;
+
+  // Strip locale prefix from current path to get the base path
+  const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/bedly";
+
+  function localizedHref(l: MarketingLocale) {
+    const p = l === "en" ? "" : `/${l}`;
+    return `${p}${basePath}`;
+  }
+
   return (
     <footer className="border-t border-border">
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           {/* Logo + tagline */}
           <div className="col-span-2 md:col-span-1">
-            <Link href="/bedly" className="mb-4 inline-block" aria-label="Bedly home">
+            <Link href={`${prefix}/bedly`} className="mb-4 inline-block" aria-label="Bedly home">
               <LogoFull />
             </Link>
             <p className="text-sm text-muted-foreground">
@@ -30,8 +44,8 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Bedly</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href="/bedly#pricing" className="block hover:text-foreground">Pricing</Link>
-              <Link href="/bedly#how" className="block hover:text-foreground">How it works</Link>
+              <Link href={`${prefix}/bedly#pricing`} className="block hover:text-foreground">Pricing</Link>
+              <Link href={`${prefix}/bedly#how`} className="block hover:text-foreground">How it works</Link>
               <Link href="/signup" className="block hover:text-foreground">Sign up free</Link>
             </div>
           </div>
@@ -40,10 +54,10 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Features</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href="/features/booking-widget" className="block hover:text-foreground">Booking widget</Link>
-              <Link href="/bedly#how" className="block hover:text-foreground">Smart dashboard</Link>
-              <Link href="/bedly#how" className="block hover:text-foreground">AI concierge</Link>
-              <Link href="/bedly#how" className="block hover:text-foreground">Guest CRM</Link>
+              <Link href={`${prefix}/features/booking-widget`} className="block hover:text-foreground">Booking widget</Link>
+              <Link href={`${prefix}/features/smart-dashboard`} className="block hover:text-foreground">Smart dashboard</Link>
+              <Link href={`${prefix}/features/ai-concierge`} className="block hover:text-foreground">AI concierge</Link>
+              <span className="block text-muted-foreground/50">Guest CRM <span className="text-xs">(coming soon)</span></span>
               <span className="block text-muted-foreground/50">Smart lock <span className="text-xs">(coming soon)</span></span>
               <span className="block text-muted-foreground/50">Mobile app <span className="text-xs">(coming soon)</span></span>
             </div>
@@ -53,8 +67,8 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Resources</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href="/partners" className="block hover:text-foreground">Partner program</Link>
-              <Link href="/services" className="block hover:text-foreground">Website service</Link>
+              <Link href={`${prefix}/partners`} className="block hover:text-foreground">Partner program</Link>
+              <Link href={`${prefix}/services`} className="block hover:text-foreground">Website service</Link>
               <Link href="/book/00000000-0000-0000-0000-000000000001" className="block hover:text-foreground">Live demo</Link>
             </div>
           </div>
@@ -82,7 +96,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
               {MARKETING_LOCALES.map((l) => (
                 <Link
                   key={l}
-                  href={`${l === "en" ? "" : `/${l}`}/bedly`}
+                  href={localizedHref(l)}
                   className={`px-1.5 py-0.5 rounded text-xs ${l === locale ? "font-bold text-foreground" : "hover:text-foreground"}`}
                 >
                   {LOCALE_LABELS[l]}

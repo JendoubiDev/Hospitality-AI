@@ -19,28 +19,21 @@ function BookContent() {
   const isOpen = useBookingStore((s) => s.isOpen);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isOpen) open();
-    }, 500);
-    return () => clearTimeout(timer);
+    if (!isOpen) open();
   }, []);
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
-      <div className="text-center space-y-4">
-        <div className="flex items-center justify-center mb-2">
-          <LogoFull />
+      {!isOpen && (
+        <div className="text-center space-y-4">
+          <div className="flex items-center justify-center mb-2">
+            <LogoFull />
+          </div>
+          <p className="text-muted-foreground text-sm">
+            Powered by Bedly
+          </p>
         </div>
-        <p className="text-muted-foreground text-sm">
-          Powered by Bedly
-        </p>
-        {!isOpen && (
-          <Button onClick={open} size="lg" className="mt-4">
-            <CalendarCheck size={18} />
-            Open Booking Widget
-          </Button>
-        )}
-      </div>
+      )}
       <BookingWidget propertyId={propertyId} demoMode={demoMode} />
       {!demoMode && <GuestChat propertyId={propertyId} />}
     </div>

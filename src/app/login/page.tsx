@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { signIn, verifyMfa } from "@/lib/actions/auth";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
@@ -11,12 +13,31 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle, Sparkles, ShieldCheck } from "lucide-react";
 
-const HERO_IMAGE = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop";
+const HERO_IMAGE = "/images/login-bg.jpg";
 
-export default function LoginPage() {
+function LoginContent() {
+  const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
+
+  // Auto-login for demo redirect
+  useEffect(() => {
+    const demoEmail = searchParams.get("demo_email");
+    const demoPassword = searchParams.get("demo_password");
+    if (demoEmail && demoPassword) {
+      setDemoLoading(true);
+      const formData = new FormData();
+      formData.set("email", demoEmail);
+      formData.set("password", demoPassword);
+      signIn(formData).then((result) => {
+        if (result?.error) {
+          setError(result.error);
+          setDemoLoading(false);
+        }
+      });
+    }
+  }, [searchParams]);
 
   // MFA state
   const [mfaRequired, setMfaRequired] = useState(false);
@@ -236,5 +257,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginContent />
+    </Suspense>
   );
 }

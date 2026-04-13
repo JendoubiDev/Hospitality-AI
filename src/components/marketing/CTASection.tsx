@@ -45,8 +45,8 @@ export function CTASection({ title, subtitle, cta, secondaryCta }: CTASectionPro
                 <Link href={cta.href}>{cta.label}</Link>
               </Button>
               {secondaryCta && (
-                <Button size="lg" variant="ghost" asChild>
-                  <Link href={secondaryCta.href} className="text-background hover:text-background">
+                <Button size="lg" variant="secondary" asChild>
+                  <Link href={secondaryCta.href}>
                     {secondaryCta.label} <ArrowRight size={16} />
                   </Link>
                 </Button>

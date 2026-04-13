@@ -322,9 +322,15 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-md">
                 {t.mobile.subtitle}
               </p>
-              <div className="mt-10">
+              <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 <Button size="lg" asChild>
                   <a href="/signup">{t.mobile.cta}</a>
+                </Button>
+                <Button variant="outline" size="lg" asChild>
+                  <a href="/api/demo/create">
+                    <Sparkles size={16} />
+                    {t.mobile.demo}
+                  </a>
                 </Button>
               </div>
             </FadeIn>
@@ -360,12 +366,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           role: t.founder.role,
         }}
         image="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80&auto=format&fit=crop"
-        stats={[
-          { label: "Founded", value: "2026" },
-          { label: "Markets", value: "4" },
-          { label: "Languages", value: "4" },
-          { label: "Setup time", value: "15min" },
-        ]}
+        background="muted"
       />
 
       {/* ─── TESTIMONIALS ─── */}

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -20,7 +22,15 @@ function addDays(d: Date, n: number) {
 
 function fmt(d: Date) { return d.toISOString().split("T")[0]; }
 
+export async function GET(request: NextRequest) {
+  return handleDemoCreate(request);
+}
+
 export async function POST(request: NextRequest) {
+  return handleDemoCreate(request);
+}
+
+async function handleDemoCreate(request: NextRequest) {
   try {
     const ip = request.headers.get("x-forwarded-for") || "unknown";
     const { success } = rateLimit(`demo:${ip}`, 5, 60 * 60 * 1000);
@@ -130,6 +140,29 @@ export async function POST(request: NextRequest) {
       { property_id: propertyId, description: "Fix A/C in Lavender Room", type: "maintenance", assignee: "Marco", due_date: fmt(addDays(now, 1)), priority: "medium", status: "in-progress" },
       { property_id: propertyId, description: "Order new bed linens", type: "supplies", due_date: fmt(addDays(now, 3)), priority: "medium", status: "pending" },
     ]);
+
+    // For GET requests (link clicks), auto-login and redirect to dashboard
+    if (request.method === "GET") {
+      const cookieStore = await cookies();
+      const supabaseAuth = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            getAll() { return cookieStore.getAll(); },
+            setAll(cookiesToSet) {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                cookieStore.set(name, value, options)
+              );
+            },
+          },
+        }
+      );
+
+      await supabaseAuth.auth.signInWithPassword({ email, password });
+
+      return NextResponse.redirect(new URL("/manager/home", request.nextUrl.origin));
+    }
 
     return NextResponse.json({
       email,

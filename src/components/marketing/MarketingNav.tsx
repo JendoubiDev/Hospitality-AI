@@ -3,29 +3,20 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LogoFull } from "@/components/Logo";
-import { type MarketingLocale } from "@/lib/i18n/marketing-translations";
-
-interface NavLink {
-  label: string;
-  href: string;
-}
+import { mt, type MarketingLocale } from "@/lib/i18n/marketing-translations";
 
 interface MarketingNavProps {
-  links?: NavLink[];
   locale?: MarketingLocale;
-  signIn?: string;
-  getStarted?: string;
 }
 
-export function MarketingNav({ links, locale = "en", signIn = "Sign In", getStarted = "Get started" }: MarketingNavProps) {
+export function MarketingNav({ locale = "en" }: MarketingNavProps) {
+  const t = mt[locale].nav;
   const prefix = locale === "en" ? "" : `/${locale}`;
 
-  const defaultLinks: NavLink[] = [
-    { label: links?.[0]?.label || "How it works", href: `${prefix}/bedly#how` },
-    { label: links?.[1]?.label || "Pricing", href: `${prefix}/bedly#pricing` },
+  const navLinks = [
+    { label: t.howItWorks, href: `${prefix}/bedly#how` },
+    { label: t.pricing, href: `${prefix}/bedly#pricing` },
   ];
-
-  const navLinks = links || defaultLinks;
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
@@ -44,10 +35,10 @@ export function MarketingNav({ links, locale = "en", signIn = "Sign In", getStar
 
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/manager/login">{signIn}</Link>
+            <Link href="/manager/login">{t.signIn}</Link>
           </Button>
           <Button size="sm" asChild>
-            <Link href="/signup">{getStarted}</Link>
+            <Link href="/signup">{t.getStarted}</Link>
           </Button>
         </div>
       </div>

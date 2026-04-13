@@ -79,6 +79,22 @@ export default function HelpPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: CATEGORIES.flatMap((cat) =>
+              cat.items.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              }))
+            ),
+          }),
+        }}
+      />
       <MarketingNav />
 
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-8 lg:pt-28">

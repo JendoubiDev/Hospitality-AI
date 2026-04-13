@@ -26,6 +26,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DemoBanner } from "@/components/manager/DemoBanner";
 
 type Booking = {
   id: string;
@@ -154,6 +155,8 @@ export default function HomePage() {
 
   return (
     <div className="p-4 lg:p-0 space-y-6">
+      <DemoBanner />
+
       {/* Greeting */}
       <div>
         <h1 className="text-xl font-bold text-foreground">{getGreeting()} 👋</h1>
