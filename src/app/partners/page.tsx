@@ -11,6 +11,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import { HeroSplit } from "@/components/marketing/HeroSplit";
 import { ArrowRight, Check, Copy, Share2, DollarSign, Users, Globe, MessageCircle } from "lucide-react";
 
 const PARTNER_FAQ = [
@@ -69,25 +70,16 @@ export default function PartnersPage() {
     <div className="min-h-screen bg-background">
       <MarketingNav />
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <FadeIn className="max-w-2xl">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-            Help B&B owners thrive — and earn while you do
-          </h1>
-          <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-            Know someone who runs a B&B? Refer them to Bedly and earn <strong className="text-foreground">20% recurring commission</strong> for 12 months. That&apos;s up to €1,044/year with just 10 referrals.
-          </p>
-          <div className="mt-10 flex items-center gap-4">
-            <Button size="lg" asChild>
-              <a href="#join">Get your referral link</a>
-            </Button>
-            <Button variant="ghost" size="lg" asChild>
-              <a href="#calculator">See how much you can earn <ArrowRight size={16} /></a>
-            </Button>
-          </div>
-        </FadeIn>
-      </section>
+      <HeroSplit
+        title="Help B&B owners thrive — and earn while you do"
+        subtitle="Know someone who runs a B&B? Refer them to Bedly and earn <strong class='text-foreground'>20% recurring commission</strong> for 12 months. That's up to €1,044/year with just 10 referrals."
+        cta={{ label: "Get your referral link", href: "#join" }}
+        secondaryCta={{ label: "See how much you can earn", href: "#calculator" }}
+        image={{
+          src: "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80&auto=format&fit=crop",
+          alt: "Two people collaborating on a partnership opportunity",
+        }}
+      />
 
       {/* Earnings calculator — moved up for conversion */}
       <section id="calculator" className="bg-muted/50 scroll-mt-20">
@@ -202,13 +194,15 @@ export default function PartnersPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             {[
-              { step: "01", icon: Share2, title: "Sign up & get your link", desc: "Fill out a quick form. You'll receive your unique referral link by email — no account needed." },
-              { step: "02", icon: Users, title: "Share with B&B owners", desc: "Recommend Bedly via your blog, social media, email, WhatsApp, or in person." },
-              { step: "03", icon: DollarSign, title: "Earn 20% every month", desc: "When a referral subscribes to Pro or Business, you earn 20% of their plan — every month for 12 months." },
+              { icon: Share2, title: "Sign up & get your link", desc: "Fill out a quick form. You'll receive your unique referral link by email — no account needed." },
+              { icon: Users, title: "Share with B&B owners", desc: "Recommend Bedly via your blog, social media, email, WhatsApp, or in person." },
+              { icon: DollarSign, title: "Earn 20% every month", desc: "When a referral subscribes to Pro or Business, you earn 20% of their plan — every month for 12 months." },
             ].map((s, i) => (
-              <FadeIn key={s.step} delay={i * 150}>
-                <span className="text-3xl font-extrabold text-primary">{s.step}</span>
-                <h3 className="text-xl font-bold text-foreground mt-3 mb-2">{s.title}</h3>
+              <FadeIn key={s.title} delay={i * 150}>
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                  <s.icon size={24} className="text-primary" />
+                </div>
+                <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
               </FadeIn>
             ))}

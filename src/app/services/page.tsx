@@ -12,6 +12,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import { HeroSplit } from "@/components/marketing/HeroSplit";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Globe, Paintbrush, Rocket, Zap } from "lucide-react";
 
@@ -113,35 +114,15 @@ export default function ServicesPage() {
     <div className="min-h-screen bg-background">
       <MarketingNav />
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <FadeIn className="max-w-2xl">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-            Let your property shine online
-          </h1>
-          <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-            Our design team builds a stunning, mobile-first website for your B&B — delivered in 5 days. Your Bedly booking widget is embedded automatically, so guests can book directly from your site.
-          </p>
-          <div className="mt-10 flex items-center gap-4">
-            <Button size="lg" asChild>
-              <a href="#order">Get your website — from €299 <ArrowRight size={16} /></a>
-            </Button>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* Hero image */}
-      <section className="mx-auto max-w-6xl px-6 pb-8">
-        <FadeIn>
-          <div className="rounded-2xl overflow-hidden h-[250px] md:h-[360px]">
-            <img
-              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80&auto=format&fit=crop"
-              alt="Design team working on a website for a boutique hotel"
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </FadeIn>
-      </section>
+      <HeroSplit
+        title="Let your property shine online"
+        subtitle="Our design team builds a stunning, mobile-first website for your B&B — delivered in 5 days. Your Bedly booking widget is embedded automatically."
+        cta={{ label: "Get your website — from €299", href: "#order" }}
+        image={{
+          src: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80&auto=format&fit=crop",
+          alt: "Designer crafting a website for a boutique hotel",
+        }}
+      />
 
       {/* Problem */}
       <section className="bg-muted/50">
