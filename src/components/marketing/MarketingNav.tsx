@@ -17,6 +17,13 @@ const LOCALE_LABELS: Record<MarketingLocale, string> = {
   fr: "FR",
 };
 
+const LOCALE_LABELS_FULL: Record<MarketingLocale, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+};
+
 interface MarketingNavProps {
   locale?: MarketingLocale;
 }
@@ -24,6 +31,7 @@ interface MarketingNavProps {
 export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const [open, setOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const pathname = usePathname();
   const t = mt[locale].nav;
   const ft = mt[locale].footer;
@@ -101,22 +109,40 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
         {/* Desktop right: language + auth */}
         <div className="hidden md:flex items-center gap-2">
-          {/* Language switcher */}
-          <div className="flex items-center gap-0.5 mr-2">
-            <Globe size={14} className="text-muted-foreground" />
-            {MARKETING_LOCALES.map((l) => (
-              <Link
-                key={l}
-                href={localizedHref(l)}
-                className={`px-1.5 py-0.5 rounded text-xs transition-colors ${
-                  l === locale
-                    ? "font-bold text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {LOCALE_LABELS[l]}
-              </Link>
-            ))}
+          {/* Language switcher dropdown */}
+          <div
+            className="relative mr-2"
+            onMouseEnter={() => setLangOpen(true)}
+            onMouseLeave={() => setLangOpen(false)}
+          >
+            <button
+              type="button"
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              onClick={() => setLangOpen(!langOpen)}
+              aria-label="Change language"
+            >
+              <Globe size={16} />
+            </button>
+            {langOpen && (
+              <div className="absolute top-full right-0 pt-2">
+                <div className="bg-card border border-border rounded-xl shadow-lg py-2 min-w-[140px]">
+                  {MARKETING_LOCALES.map((l) => (
+                    <Link
+                      key={l}
+                      href={localizedHref(l)}
+                      onClick={() => setLangOpen(false)}
+                      className={`block px-4 py-2 text-sm transition-colors ${
+                        l === locale
+                          ? "font-bold text-foreground bg-muted/50"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                      }`}
+                    >
+                      {LOCALE_LABELS_FULL[l]}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <Button variant="ghost" size="sm" asChild>
