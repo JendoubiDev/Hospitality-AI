@@ -123,17 +123,19 @@ export default function BookingWidgetPage() {
               <div className="lg:max-w-lg">
                 <p className="text-sm font-semibold text-primary mb-3">Guest experience</p>
                 <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                  Book in 3 taps, no account needed
+                  5 steps, 90 seconds, no account needed
                 </h2>
                 <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                  Your guests go from selecting dates to confirmed booking in under 90 seconds. No account creation, no friction — just a smooth experience on any device.
+                  Your guests go from selecting dates to confirmed booking in under 90 seconds. Every step is designed to be fast and frictionless.
                 </p>
 
-                <div className="mt-10 space-y-8">
+                <div className="mt-10 space-y-6">
                   {[
-                    { icon: Clock, title: "Select dates.", desc: "Guests pick check-in and check-out on a clean calendar. Available rooms update instantly." },
-                    { icon: Smartphone, title: "Choose a room.", desc: "Browse with real photos, prices, amenities, and size. Best value badge highlights the top pick." },
-                    { icon: CreditCard, title: "Add extras & pay.", desc: "Optional breakfast, parking, or transfer. Then pay with card, Apple Pay, or Google Pay via Stripe." },
+                    { icon: Clock, title: "Select dates.", desc: "Pick check-in and check-out on a clean calendar." },
+                    { icon: Smartphone, title: "Choose a room.", desc: "Browse with photos, prices, and amenities." },
+                    { icon: Zap, title: "Add extras.", desc: "Breakfast, parking, transfer — one tap to add." },
+                    { icon: Globe, title: "Enter details.", desc: "Name, email, phone. No account needed." },
+                    { icon: CreditCard, title: "Pay & confirm.", desc: "Card, Apple Pay, or Google Pay via Stripe." },
                   ].map((f) => (
                     <div key={f.title} className="relative pl-9">
                       <f.icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
