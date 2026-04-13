@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
 import { LogoFull } from "@/components/Logo";
 import { Globe } from "lucide-react";
-import { type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
+import { mt, type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
 
 const LOCALE_LABELS: Record<MarketingLocale, string> = {
   en: "English",
@@ -17,6 +17,7 @@ const LOCALE_LABELS: Record<MarketingLocale, string> = {
 export function MarketingFooter({ locale = "en" as MarketingLocale }) {
   const pathname = usePathname();
   const prefix = locale === "en" ? "" : `/${locale}`;
+  const t = mt[locale].footer;
 
   // Strip locale prefix from current path to get the base path
   const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/bedly";
@@ -36,7 +37,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
               <LogoFull />
             </Link>
             <p className="text-sm text-muted-foreground">
-              Direct booking system for B&Bs and small hotels.
+              {t.tagline}
             </p>
           </div>
 
@@ -44,41 +45,41 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Bedly</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href={`${prefix}/bedly#pricing`} className="block hover:text-foreground">Pricing</Link>
-              <Link href={`${prefix}/bedly#how`} className="block hover:text-foreground">How it works</Link>
-              <Link href="/signup" className="block hover:text-foreground">Sign up free</Link>
+              <Link href={`${prefix}/bedly#pricing`} className="block hover:text-foreground">{mt[locale].nav.pricing}</Link>
+              <Link href={`${prefix}/bedly#how`} className="block hover:text-foreground">{mt[locale].nav.howItWorks}</Link>
+              <Link href="/signup" className="block hover:text-foreground">{t.getStarted}</Link>
             </div>
           </div>
 
           {/* Features */}
           <div>
-            <h4 className="font-semibold text-foreground text-sm mb-3">Features</h4>
+            <h4 className="font-semibold text-foreground text-sm mb-3">{t.features}</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href={`${prefix}/features/booking-widget`} className="block hover:text-foreground">Booking widget</Link>
-              <Link href={`${prefix}/features/smart-dashboard`} className="block hover:text-foreground">Smart dashboard</Link>
-              <Link href={`${prefix}/features/ai-concierge`} className="block hover:text-foreground">AI concierge</Link>
-              <span className="block text-muted-foreground/50">Guest CRM <span className="text-xs">(coming soon)</span></span>
-              <span className="block text-muted-foreground/50">Smart lock <span className="text-xs">(coming soon)</span></span>
-              <span className="block text-muted-foreground/50">Mobile app <span className="text-xs">(coming soon)</span></span>
+              <Link href={`${prefix}/features/booking-widget`} className="block hover:text-foreground">{t.bookingWidget}</Link>
+              <Link href={`${prefix}/features/smart-dashboard`} className="block hover:text-foreground">{t.smartDashboard}</Link>
+              <Link href={`${prefix}/features/ai-concierge`} className="block hover:text-foreground">{t.aiConcierge}</Link>
+              <span className="block text-muted-foreground/50">{t.guestCrm} <span className="text-xs">({t.comingSoon})</span></span>
+              <span className="block text-muted-foreground/50">{t.smartLock} <span className="text-xs">({t.comingSoon})</span></span>
+              <span className="block text-muted-foreground/50">{t.mobileApp} <span className="text-xs">({t.comingSoon})</span></span>
             </div>
           </div>
 
           {/* Resources */}
           <div>
-            <h4 className="font-semibold text-foreground text-sm mb-3">Resources</h4>
+            <h4 className="font-semibold text-foreground text-sm mb-3">{t.resources}</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href={`${prefix}/partners`} className="block hover:text-foreground">Partner program</Link>
-              <Link href={`${prefix}/services`} className="block hover:text-foreground">Website service</Link>
-              <Link href="/book/00000000-0000-0000-0000-000000000001" className="block hover:text-foreground">Live demo</Link>
+              <Link href={`${prefix}/partners`} className="block hover:text-foreground">{t.partnerProgram}</Link>
+              <Link href={`${prefix}/services`} className="block hover:text-foreground">{t.websiteService}</Link>
+              <Link href="/book/00000000-0000-0000-0000-000000000001" className="block hover:text-foreground">{t.liveDemo}</Link>
             </div>
           </div>
 
           {/* Support */}
           <div>
-            <h4 className="font-semibold text-foreground text-sm mb-3">Support</h4>
+            <h4 className="font-semibold text-foreground text-sm mb-3">{t.support}</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <a href="mailto:hello@bedly.io" className="block hover:text-foreground">Contact us</a>
-              <Link href="/help" className="block hover:text-foreground">Help center</Link>
+              <a href="mailto:hello@bedly.io" className="block hover:text-foreground">{t.contactUs}</a>
+              <Link href="/help" className="block hover:text-foreground">{t.helpCenter}</Link>
             </div>
           </div>
         </div>
@@ -87,7 +88,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Bedly. All rights reserved.
+            &copy; {new Date().getFullYear()} Bedly. {t.allRightsReserved}
           </p>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             {/* Language switcher */}
