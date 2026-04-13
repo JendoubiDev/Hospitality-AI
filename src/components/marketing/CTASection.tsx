@@ -16,7 +16,7 @@ export function CTASection({ title, subtitle, cta, secondaryCta }: CTASectionPro
   return (
     <section>
       <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <div className="relative isolate overflow-hidden bg-foreground rounded-3xl px-8 py-16 lg:px-16 lg:py-24 text-center">
+        <div className="relative isolate overflow-hidden bg-foreground rounded-3xl px-5 py-14 sm:px-8 sm:py-16 lg:px-16 lg:py-24 text-center">
           {/* Gradient blob */}
           <svg
             viewBox="0 0 1024 1024"
@@ -40,12 +40,12 @@ export function CTASection({ title, subtitle, cta, secondaryCta }: CTASectionPro
             <p className="mt-4 text-base text-background/60 leading-relaxed max-w-md mx-auto">
               {subtitle}
             </p>
-            <div className="mt-8 flex items-center justify-center gap-4">
-              <Button size="lg" asChild>
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
+              <Button size="lg" className="w-full sm:w-auto" asChild>
                 <Link href={cta.href}>{cta.label}</Link>
               </Button>
               {secondaryCta && (
-                <Button size="lg" variant="secondary" asChild>
+                <Button size="lg" variant="secondary" className="w-full sm:w-auto" asChild>
                   <Link href={secondaryCta.href}>
                     {secondaryCta.label} <ArrowRight size={16} />
                   </Link>

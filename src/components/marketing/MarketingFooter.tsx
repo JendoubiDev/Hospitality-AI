@@ -31,9 +31,9 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto max-w-6xl px-6 py-12">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Logo + tagline */}
-          <div className="col-span-2 md:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-1">
             <Link href={home} className="mb-4 inline-block" aria-label="Bedly home">
               <LogoFull />
             </Link>

@@ -41,7 +41,7 @@ export function MarketingFaq({
             <div key={i} className="py-6">
               <button
                 type="button"
-                className="w-full flex items-center justify-between gap-6 text-left cursor-pointer"
+                className="w-full flex items-center justify-between gap-6 text-left cursor-pointer min-h-[44px]"
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
               >

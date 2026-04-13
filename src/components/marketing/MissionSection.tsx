@@ -21,7 +21,7 @@ export function MissionSection({ eyebrow, title, paragraphs, quote, image, stats
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
           {/* Left — image with quote overlay */}
           <FadeIn>
-            <div className="relative rounded-2xl overflow-hidden h-[480px] lg:h-full min-h-[480px]">
+            <div className="relative rounded-2xl overflow-hidden h-[320px] sm:h-[400px] lg:h-full lg:min-h-[480px]">
               <img
                 src={image}
                 alt=""

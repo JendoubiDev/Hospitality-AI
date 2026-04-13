@@ -191,11 +191,11 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
               {t.hero.subtitle}
             </p>
-            <div className="mt-10 flex items-center gap-4">
-              <Button size="lg" asChild>
+            <div className="mt-10 flex flex-col sm:flex-row gap-4">
+              <Button size="lg" className="w-full sm:w-auto" asChild>
                 <a href="/signup">{t.hero.cta}</a>
               </Button>
-              <Button variant="ghost" size="lg" asChild>
+              <Button variant="ghost" size="lg" className="w-full sm:w-auto" asChild>
                 <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank" rel="noopener noreferrer">
                   {t.hero.demo} <ArrowRight size={16} />
                 </a>
@@ -303,7 +303,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
           <FadeIn delay={500}>
             <div className="mt-12 text-center">
-              <Button variant="outline" size="lg" asChild>
+              <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
                 <a href="/features/booking-widget">
                   {t.common.tryBookingWidget} <ArrowRight size={16} />
                 </a>
@@ -325,11 +325,11 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-md">
                 {t.mobile.subtitle}
               </p>
-              <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <Button size="lg" asChild>
+              <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full">
+                <Button size="lg" className="w-full sm:w-auto" asChild>
                   <a href="/signup">{t.mobile.cta}</a>
                 </Button>
-                <Button variant="outline" size="lg" asChild>
+                <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
                   <a href="/api/demo/create">
                     <Sparkles size={16} />
                     {t.mobile.demo}
@@ -340,7 +340,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
             {/* iPhone — frame, cropped at bottom */}
             <div className="flex justify-center lg:justify-end">
-              <div className="relative w-[300px] lg:w-[320px] rounded-t-[2.8rem] border-[7px] border-b-0 border-foreground bg-foreground shadow-2xl">
+              <div className="relative w-[260px] sm:w-[300px] lg:w-[320px] rounded-t-[2.8rem] border-[7px] border-b-0 border-foreground bg-foreground shadow-2xl">
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[85px] h-[22px] bg-foreground rounded-full z-10" />
                 <div className="w-full rounded-t-[2rem] overflow-hidden">
                   <img
