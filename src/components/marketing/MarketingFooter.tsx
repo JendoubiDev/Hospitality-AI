@@ -79,7 +79,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
             <h4 className="font-semibold text-foreground text-sm mb-3">{t.support}</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
               <a href="mailto:hello@bedly.io" className="block hover:text-foreground">{t.contactUs}</a>
-              <Link href="/help" className="block hover:text-foreground">{t.helpCenter}</Link>
+              <Link href={`${prefix}/help`} className="block hover:text-foreground">{t.helpCenter}</Link>
             </div>
           </div>
         </div>
