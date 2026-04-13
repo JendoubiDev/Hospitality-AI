@@ -50,6 +50,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     { label: ft.bookingWidget, href: `${prefix}/features/booking-widget` },
     { label: ft.smartDashboard, href: `${prefix}/features/smart-dashboard` },
     { label: ft.aiConcierge, href: `${prefix}/features/ai-concierge` },
+    { label: ft.guestCrm, href: `${prefix}/features/guest-crm` },
   ];
 
   const navLinks = [

@@ -59,7 +59,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
               <Link href={`${prefix}/features/booking-widget`} className="block hover:text-foreground">{t.bookingWidget}</Link>
               <Link href={`${prefix}/features/smart-dashboard`} className="block hover:text-foreground">{t.smartDashboard}</Link>
               <Link href={`${prefix}/features/ai-concierge`} className="block hover:text-foreground">{t.aiConcierge}</Link>
-              <span className="block text-muted-foreground/50">{t.guestCrm} <span className="text-xs">({t.comingSoon})</span></span>
+              <Link href={`${prefix}/features/guest-crm`} className="block hover:text-foreground">{t.guestCrm}</Link>
               <span className="block text-muted-foreground/50">{t.smartLock} <span className="text-xs">({t.comingSoon})</span></span>
               <span className="block text-muted-foreground/50">{t.mobileApp} <span className="text-xs">({t.comingSoon})</span></span>
             </div>
