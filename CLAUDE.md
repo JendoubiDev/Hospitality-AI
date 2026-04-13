@@ -240,7 +240,7 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] ~~**Domain bedly.io**~~ — Configured with Vercel, staging.bedly.io for testing
 - [x] ~~**Cookie consent banner**~~ — CookieBanner component implemented in layout
 - [ ] **Legal review by lawyer** — CH + EU tech/privacy
-- [ ] **Supabase production project** — separate from dev with backups
+- [x] ~~**Supabase production project**~~ — bedly-production (eu-central-1) separate from dev (eu-west-1)
 
 ### Remaining — High Priority (post-launch)
 - [ ] Rate limiter persistence (Upstash/Vercel KV)
