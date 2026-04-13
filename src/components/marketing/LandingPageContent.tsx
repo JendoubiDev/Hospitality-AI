@@ -491,7 +491,6 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         title={t.cta.title}
         subtitle={t.cta.subtitle}
         cta={{ label: t.cta.button, href: "/signup" }}
-        secondaryCta={{ label: t.cta.secondary, href: "#pricing" }}
       />
 
       <MarketingFooter locale={locale} />
