@@ -226,43 +226,61 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **Security** — RLS, auth guards, Zod validation, rate limiting, session client
 - [x] **Color system** — Distinct destructive, warmer backgrounds, better status badges
 
-### Additional features (session 4)
-- [x] **Stripe webhook hardening** — Event logging table, idempotency by event ID, retry with backoff, error logging
-- [x] **Dynamic property names** — getProperty() helper, PlanContext exposes propertyName/initials/tagline, no more hardcoded "Casa Galati" in code
-- [x] **Marketing i18n 100%** — All pages fully translated (nav, footer, testimonials, pricing features, AI co-host, FAQ, help center)
-- [x] **Help center i18n** — HelpContent component with 6 FAQ categories × 4 languages, /it/help, /de/help, /fr/help pages
-- [x] **Staging/Production environments** — main → staging.bedly.io (preview), production → bedly.io (live)
-- [x] **GitHub ↔ Vercel integration** — Auto-deploy on push, production branch protection
+### Session 4 — completed (12-13 April 2026)
+- [x] **Supabase production project** — bedly-production (Frankfurt, eu-central-1), env vars on Vercel
+- [x] **Stripe Billing** — Subscription Pro/Business, billing portal, webhook lifecycle
+- [x] **Password reset flow** — /forgot-password + /reset-password
+- [x] **Demo cleanup cron** — Vercel Cron, 3:00 AM UTC
+- [x] **Sentry error monitoring** — Client + server + edge
+- [x] **88 tests + 92% coverage** — CI/CD pipeline (GitHub Actions)
+- [x] **RLS policies complete** — All 12 tables
+- [x] **Secret keys regenerated** — Stripe, Resend, Anthropic
+- [x] **Geo-based pricing** — CHF for Switzerland, EUR for EU
+- [x] **Landing page /partners** — Referral 20%, earnings calculator, form
+- [x] **Landing page /services** — Website service, 3 tiers, Stripe payment
+- [x] **Marketing components** — Reusable Nav, Footer, FAQ, FadeIn
+- [x] **Coming soon page** — Waitlist + email capture
+- [x] **Domain bedly.io** — Connected to Vercel (DNS A record)
+- [x] **Email domain @bedly.io** — Verified on Resend, all transactional emails migrated
+- [x] **Terms acceptance** — Checkbox on signup with timestamp
+- [x] **Slack notifications** — Booking, signup, partner, payment, waitlist
+- [x] **Cookie consent banner** — CookieBanner component in layout
+- [x] **Security: 88/100** — CSP headers, auth middleware, MFA/2FA, audit logging, HTML escaping emails, rate limiting
+
+### Session 5 — completed (13 April 2026)
+- [x] **Stripe webhook hardening** — Event logging table, idempotency by event ID, retry with backoff
+- [x] **Dynamic property names** — getProperty() helper, no more hardcoded "Casa Galati"
+- [x] **Marketing i18n 100%** — All pages fully translated (nav, footer, testimonials, pricing, AI co-host, FAQ, help center)
+- [x] **Staging/Production environments** — main → staging.bedly.io, production → bedly.io
+- [x] **GitHub ↔ Vercel integration** — Auto-deploy on push
 - [x] **Collaboration workflow** — Documented on Notion, branch naming conventions, PR-based workflow
 
-### Remaining — Blockers (before launch)
-- [x] ~~**Stripe payment integration**~~ — Guest checkout, webhook, subscription, billing portal all working end-to-end
-- [x] ~~**Domain bedly.io**~~ — Configured with Vercel, staging.bedly.io for testing
-- [x] ~~**Cookie consent banner**~~ — CookieBanner component implemented in layout
+### Remaining — Pre-Launch (target: 19 Aprile 2026)
+- [ ] **DNS: rimuovere record AAAA** su Hostpoint (IPv6 vecchio blocca SSL)
+- [ ] **Screenshot reali** per "How it works" (setup, widget, payment) — da telefono
+- [ ] **Foto fondatore** — sostituire placeholder Unsplash con foto reale di Giuseppe
+- [ ] **Test end-to-end su production** — signup, setup, booking, payment con dati reali
+- [ ] **Rimuovere redirect coming-soon** — il / mostra la landing page
+- [ ] **Rigenerare Slack webhook** — URL esposto in conversazione
 - [ ] **Legal review by lawyer** — CH + EU tech/privacy
-- [x] ~~**Supabase production project**~~ — bedly-production (eu-central-1) separate from dev (eu-west-1)
 
-### Remaining — High Priority (post-launch)
-- [ ] Rate limiter persistence (Upstash/Vercel KV)
-- [ ] Error monitoring (Sentry)
-- [ ] Email domain verification (send from @bedly.io)
-- [ ] Alloggiati Web integration (Italy guest reporting)
-- [ ] Demo cleanup cron (auto-delete after 24h)
-- [ ] Password reset flow (/forgot-password)
-
-### Remaining — Medium Priority
+### Remaining — Post-Launch
+- [ ] Tradurre /partners e /services in IT, DE, FR
+- [ ] Tradurre Privacy e Terms in IT e DE
+- [ ] Upstash rate limiting (distribuito multi-server)
+- [ ] Penetration test (sicurezza esterno)
+- [ ] Playwright E2E test (booking flow)
+- [ ] Canali Slack separati (bookings, signups, errors, partners)
+- [ ] ImprovMX forwarding (hello@, support@, privacy@, legal@ → gmail)
 - [ ] Dark mode toggle
-- [ ] Room detail pages on landing
 - [ ] WhatsApp Business API
-- [ ] Stripe billing portal
-- [ ] Multi-property architecture
-
-### Remaining — Low Priority
+- [ ] Alloggiati Web (reporting ospiti Italia)
 - [ ] OTA channel sync (Booking.com, Airbnb)
+- [ ] Native mobile app (React Native/Expo)
 - [ ] Dynamic pricing (AI)
 - [ ] P&L analytics with expenses
-- [ ] Native mobile app (React Native/Expo)
 - [ ] Smart lock integration
+- [ ] Multi-property architecture
 
 ---
 
