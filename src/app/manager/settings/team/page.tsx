@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ export default function TeamSettingsPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         toast.success("Member created — invite sent via email");
+        analytics.teamMemberInvited();
         setDialogOpen(false);
       }
       fetchTeam();

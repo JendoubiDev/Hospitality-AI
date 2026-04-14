@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
 import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
+import { analytics } from "@/lib/analytics/events";
 
 const ROOM_IMAGES: Record<string, string> = {
   "Olive Suite": "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop",
@@ -396,7 +397,7 @@ export default function RoomStep() {
         <div className="border-t border-border px-6 py-4 bg-card">
           <Button
             disabled={selectedRooms.length === 0}
-            onClick={next}
+            onClick={() => { if (selectedRooms[0]) analytics.bookingRoomSelected(selectedRooms[0].name, selectedRooms[0].pricePerNight); next(); }}
             className="w-full rounded-xl py-3.5 h-auto"
           >
             {selectedRooms.length === 0

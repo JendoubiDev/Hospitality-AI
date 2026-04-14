@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { analytics } from "@/lib/analytics/events";
 import {
   Select,
   SelectContent,
@@ -132,7 +133,7 @@ export default function GuestInfoStep() {
       <div className="border-t border-border px-6 py-4 bg-card">
         <Button
           disabled={!isValid}
-          onClick={next}
+          onClick={() => { analytics.bookingGuestInfoCompleted(); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
           Review Booking

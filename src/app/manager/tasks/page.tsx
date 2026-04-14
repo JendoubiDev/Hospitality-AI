@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,7 @@ export default function TasksPage() {
         });
         if (!res.ok) throw new Error();
         toast.success("Task created");
+        analytics.taskCreated(form.priority || "medium");
       }
       setDialogOpen(false);
       fetchTasks();
@@ -167,6 +169,7 @@ export default function TasksPage() {
         body: JSON.stringify({ id: task.id, status: newStatus }),
       });
       if (!res.ok) throw new Error();
+      if (newStatus === "done") analytics.taskCompleted();
     } catch {
       setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: task.status } : t));
       toast.error("Failed to update task");

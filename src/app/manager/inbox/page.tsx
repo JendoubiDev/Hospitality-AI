@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -130,6 +131,7 @@ export default function InboxPage() {
       const data = await res.json();
       if (data.suggestion) {
         setAiSuggestion(data.suggestion);
+        analytics.aiReplyGenerated();
       } else {
         toast.error("Could not generate a suggestion. Try again.");
       }
@@ -161,6 +163,7 @@ export default function InboxPage() {
         }),
       });
       if (!res.ok) throw new Error("Send failed");
+      analytics.messageSent(!!aiSuggestion);
     } catch {
       toast.error("Message failed to send");
     }

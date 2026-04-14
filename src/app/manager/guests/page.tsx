@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -115,6 +116,7 @@ export default function GuestsPage() {
             a.download = `guests-${new Date().toISOString().split("T")[0]}.csv`;
             a.click();
             URL.revokeObjectURL(url);
+            analytics.csvExported("guests");
           }}
           disabled={guests.length === 0}
         >

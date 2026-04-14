@@ -11,6 +11,7 @@ import ExtrasStep from "./steps/ExtrasStep";
 import GuestInfoStep from "./steps/GuestInfoStep";
 import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
+import { analytics } from "@/lib/analytics/events";
 import {
   Sheet,
   SheetContent,
@@ -48,7 +49,7 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
 
   return (
     <WidgetDataProvider propertyId={propertyId} demoMode={demoMode}>
-    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) close(); }}>
+    <Sheet open={isOpen} onOpenChange={(open) => { if (open) analytics.bookingWidgetOpened(propertyId || ""); if (!open) close(); }}>
       <SheetContent
         side="bottom"
         className="inset-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[420px] sm:h-[680px] sm:rounded-2xl h-full w-full flex flex-col overflow-hidden p-0 border-0 [&>button:last-of-type]:hidden"

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { analytics } from "@/lib/analytics/events";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +48,7 @@ export default function StatsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    analytics.statsViewed();
     fetch("/api/stats")
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
       .then((json) => { if (json.error) throw new Error(json.error); setData(json); })

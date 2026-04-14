@@ -41,6 +41,7 @@ import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
 import { getAmenityIcon } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
+import { analytics } from "@/lib/analytics/events";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -397,7 +398,7 @@ export default function RoomsPage() {
           <DialogHeader>
             <DialogTitle>Add New Room</DialogTitle>
           </DialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); analytics.roomAdded(); fetchRooms(); }} />
         </DialogContent>
       </Dialog>
     </div>

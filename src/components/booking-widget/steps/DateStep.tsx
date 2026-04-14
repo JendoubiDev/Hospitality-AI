@@ -7,6 +7,7 @@ import { useWidgetData } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { analytics } from "@/lib/analytics/events";
 
 function formatDate(d: Date | null): string {
   if (!d) return "Select date";
@@ -106,7 +107,7 @@ export default function DateStep() {
         </div>
         <Button
           disabled={!canContinue}
-          onClick={next}
+          onClick={() => { analytics.bookingDatesSelected(checkIn?.toISOString().split("T")[0] || "", checkOut?.toISOString().split("T")[0] || "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
           {canContinue ? `Continue · From €${lowestPrice}/night` : "Continue"}

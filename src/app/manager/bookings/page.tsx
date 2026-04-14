@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -113,6 +114,7 @@ export default function BookingsPage() {
       });
       if (!res.ok) throw new Error();
       toast.success(`${label} successful`);
+      analytics.bookingStatusChanged(label, newStatus);
     } catch {
       setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: b.status } : b));
       toast.error(`${label} failed`);

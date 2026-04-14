@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { analytics } from "@/lib/analytics/events";
 
 export function RoomToggle({
   id,
@@ -26,6 +27,7 @@ export function RoomToggle({
         body: JSON.stringify({ id, active: checked }),
       });
       toast.success("Room updated");
+      analytics.roomToggled(checked);
       onToggle?.(checked);
     } catch {
       setActive(!checked); // Revert on error

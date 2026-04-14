@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,7 @@ export default function ExtrasPage() {
     setSaving(false);
     setDialogOpen(false);
     toast.success(editingId ? "Extra updated" : "Extra created");
+    if (!editingId) analytics.extraAdded();
     fetchExtras();
   };
 
