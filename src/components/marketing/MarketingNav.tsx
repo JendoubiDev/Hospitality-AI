@@ -52,6 +52,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     { label: ft.aiConcierge, href: `${prefix}/features/ai-concierge` },
     { label: ft.guestCrm, href: `${prefix}/features/guest-crm` },
     { label: ft.channelSync, href: `${prefix}/features/channel-sync` },
+    { label: "Team", href: `${prefix}/features/team` },
   ];
 
   const navLinks = [
