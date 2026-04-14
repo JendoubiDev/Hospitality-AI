@@ -6,6 +6,7 @@ import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { AgreementCard } from "@/components/manager/AgreementCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -287,6 +288,10 @@ export default function BookingDetailPage() {
               </div>
             </DialogContent>
           </Dialog>
+
+          {/* Rental Agreement */}
+          <Separator className="my-4" />
+          <AgreementCard bookingId={params.id as string} />
 
           {/* Actions */}
           <Separator className="my-4" />
