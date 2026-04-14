@@ -39,6 +39,7 @@ interface WidgetDataContextType {
   propertyId: string | undefined;
   propertyName: string;
   cancellationPolicy: CancellationPolicy | null;
+  unavailableDates: Set<string>;
   demoMode: boolean;
 }
 
@@ -49,6 +50,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   propertyId: undefined,
   propertyName: "",
   cancellationPolicy: null,
+  unavailableDates: new Set(),
   demoMode: false,
 });
 
@@ -57,6 +59,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [lowestPrice, setLowestPrice] = useState(0);
   const [propertyName, setPropertyName] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy | null>(null);
+  const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -66,7 +69,8 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       fetch(`/api/rooms${pid}`).then((r) => r.json()),
       fetch(`/api/property/public${pid}`).then((r) => r.json()).catch(() => ({})),
       fetch(`/api/property/cancellation-policy${pid}`).then((r) => r.json()).catch(() => null),
-    ]).then(([extrasData, roomsData, propData, policyData]) => {
+      fetch(`/api/availability${pid}`).then((r) => r.json()).catch(() => ({ unavailable: [] })),
+    ]).then(([extrasData, roomsData, propData, policyData, availData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
       }
@@ -75,12 +79,13 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       }
       if (propData?.name) setPropertyName(propData.name);
       if (policyData?.label) setCancellationPolicy(policyData);
+      if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch(() => {})
       .finally(() => setLoading(false));
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, unavailableDates, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

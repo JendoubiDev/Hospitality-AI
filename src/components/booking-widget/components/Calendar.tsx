@@ -8,9 +8,10 @@ interface CalendarProps {
   checkIn: Date | null;
   checkOut: Date | null;
   onSelectDate: (date: Date) => void;
+  disabledDates?: Set<string>;
 }
 
-export default function Calendar({ checkIn, checkOut, onSelectDate }: CalendarProps) {
+export default function Calendar({ checkIn, checkOut, onSelectDate, disabledDates }: CalendarProps) {
   const today = useMemo(() => new Date(), []);
 
   const selected: DateRange | undefined =
@@ -18,19 +19,32 @@ export default function Calendar({ checkIn, checkOut, onSelectDate }: CalendarPr
       ? { from: checkIn, to: checkOut ?? undefined }
       : undefined;
 
+  // Build disabled matcher: past dates + fully booked dates
+  const disabledMatcher = useMemo(() => {
+    const matchers: Array<{ before: Date } | ((date: Date) => boolean)> = [
+      { before: today },
+    ];
+
+    if (disabledDates && disabledDates.size > 0) {
+      matchers.push((date: Date) => {
+        const dateStr = date.toISOString().split("T")[0];
+        return disabledDates.has(dateStr);
+      });
+    }
+
+    return matchers;
+  }, [today, disabledDates]);
+
   return (
     <DSCalendar
       mode="range"
       selected={selected}
       onSelect={(range) => {
         if (!range) return;
-        // When user picks a new "from" date (range resets)
         if (range.from && !range.to) {
           onSelectDate(range.from);
         }
-        // When user picks the "to" date
         if (range.from && range.to) {
-          // If "from" changed, treat as new start
           if (checkIn && range.from.getTime() !== checkIn.getTime()) {
             onSelectDate(range.from);
           } else {
@@ -38,7 +52,7 @@ export default function Calendar({ checkIn, checkOut, onSelectDate }: CalendarPr
           }
         }
       }}
-      disabled={{ before: today }}
+      disabled={disabledMatcher}
       className="w-full"
       classNames={{
         month_grid: "w-full",

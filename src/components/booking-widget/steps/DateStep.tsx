@@ -39,7 +39,7 @@ export default function DateStep() {
     [checkIn, checkOut, setCheckIn, setCheckOut]
   );
 
-  const { lowestPrice } = useWidgetData();
+  const { lowestPrice, unavailableDates } = useWidgetData();
   const canContinue = checkIn && checkOut && nights > 0;
 
   return (
@@ -80,6 +80,7 @@ export default function DateStep() {
           checkIn={checkIn}
           checkOut={checkOut}
           onSelectDate={handleSelect}
+          disabledDates={unavailableDates}
         />
       </div>
 
