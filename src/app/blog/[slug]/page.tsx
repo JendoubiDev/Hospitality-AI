@@ -83,7 +83,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <MarketingNav />
 
       {/* Back to blog */}
-      <div className="mx-auto max-w-4xl px-6 pt-20 lg:pt-28 pb-4">
+      <div className="mx-auto max-w-4xl px-6 pt-20 lg:pt-28 pb-0">
         <Link
           href="/blog"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -101,7 +101,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         date={post.date}
         readTime={post.readTime}
         author={post.author}
-        className="pt-4"
+        className="pt-6 lg:pt-6"
       />
 
       {/* Article body + ToC sidebar */}
