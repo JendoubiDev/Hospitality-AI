@@ -56,7 +56,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
   const navLinks = [
     { label: t.howItWorks, href: `${home}#how` },
-    { label: t.pricing, href: `${home}#pricing` },
+    { label: t.pricing, href: `${prefix}/pricing` },
     { label: t.partners, href: `${prefix}/partners` },
     { label: t.services, href: `${prefix}/services` },
     { label: "Blog", href: "/blog" },

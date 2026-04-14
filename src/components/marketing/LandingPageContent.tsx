@@ -501,6 +501,12 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               );
             })}
           </div>
+
+          <div className="mt-10 text-center">
+            <a href="/pricing" className="text-sm font-medium text-primary hover:underline">
+              See full feature comparison →
+            </a>
+          </div>
         </div>
       </section>
 

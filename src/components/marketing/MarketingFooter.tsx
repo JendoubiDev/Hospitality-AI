@@ -46,7 +46,7 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           <div>
             <h4 className="font-semibold text-foreground text-sm mb-3">Bedly</h4>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <Link href={`${home}#pricing`} className="block hover:text-foreground">{mt[locale].nav.pricing}</Link>
+              <Link href={`${prefix}/pricing`} className="block hover:text-foreground">{mt[locale].nav.pricing}</Link>
               <Link href={`${home}#how`} className="block hover:text-foreground">{mt[locale].nav.howItWorks}</Link>
               <Link href="/signup" className="block hover:text-foreground">{t.getStarted}</Link>
             </div>
