@@ -28,6 +28,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
@@ -55,6 +63,8 @@ type Room = {
 type SortKey = "name" | "price" | "type";
 type SortDir = "asc" | "desc";
 
+const ITEMS_PER_PAGE = 9;
+
 export default function RoomsPage() {
   const { t } = useI18n();
   const { canAdd } = usePlan();
@@ -70,6 +80,7 @@ export default function RoomsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fetchRooms = () => {
     fetch("/api/rooms?all=true")
@@ -117,6 +128,17 @@ export default function RoomsPage() {
 
     return result;
   }, [rooms, search, typeFilter, statusFilter, sortKey, sortDir]);
+
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const paginated = filtered.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, typeFilter, statusFilter]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -206,7 +228,7 @@ export default function RoomsPage() {
       ) : view === "grid" ? (
         /* ─── GRID VIEW ─── */
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((room) => (
+          {paginated.map((room) => (
             <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
               <div className="h-36 overflow-hidden bg-muted">
                 {room.photos?.length > 0 ? (
@@ -284,7 +306,7 @@ export default function RoomsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((room) => (
+                {paginated.map((room) => (
                   <TableRow
                     key={room.id}
                     className={cn("cursor-pointer hover:bg-primary/5", !room.active && "opacity-60")}
@@ -329,6 +351,44 @@ export default function RoomsPage() {
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
+            {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{" "}
+            {filtered.length}
+          </p>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className={cn("cursor-pointer", currentPage === 1 && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    isActive={page === currentPage}
+                    onClick={() => setCurrentPage(page)}
+                    className="cursor-pointer"
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className={cn("cursor-pointer", currentPage === totalPages && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
       )}
 
       {/* Add Room Dialog */}
