@@ -651,7 +651,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* ─── TRUST ─── */}
       <section className="bg-background">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <FadeIn>
             <h2 className="text-center text-lg font-semibold text-foreground mb-8">{t.trust.title}</h2>
             <div className="flex flex-wrap items-center justify-center gap-8">

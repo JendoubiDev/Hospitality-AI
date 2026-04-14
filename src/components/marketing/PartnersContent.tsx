@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { CTASection } from "@/components/marketing/CTASection";
 import { FadeIn } from "@/components/marketing/FadeIn";
 import { HeroSplit } from "@/components/marketing/HeroSplit";
 import { ArrowRight, Check, Copy, Share2, DollarSign, Users, Globe, MessageCircle } from "lucide-react";
@@ -389,7 +390,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* Who is this for */}
       <section>
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <FadeIn>
             <p className="text-sm font-semibold text-primary mb-3">{l.whoLabel}</p>
             <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-8">
@@ -532,6 +533,12 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* FAQ */}
       <MarketingFaq items={l.faq} dark />
+
+      <CTASection
+        title={locale === "it" ? "Inizia a guadagnare come partner." : locale === "de" ? "Starten Sie als Partner." : locale === "fr" ? "Commencez \u00e0 gagner en tant que partenaire." : "Start earning as a partner."}
+        subtitle={locale === "it" ? "20% ricorrente per 12 mesi. Nessun costo di iscrizione." : locale === "de" ? "20% wiederkehrend f\u00fcr 12 Monate. Keine Anmeldegeb\u00fchr." : locale === "fr" ? "20% r\u00e9current pendant 12 mois. Aucun frais d\u2019inscription." : "20% recurring for 12 months. No signup fee."}
+        cta={{ label: locale === "it" ? "Diventa partner" : locale === "de" ? "Partner werden" : locale === "fr" ? "Devenir partenaire" : "Become a partner", href: "/partners#join" }}
+      />
 
       <MarketingFooter locale={locale} />
     </div>

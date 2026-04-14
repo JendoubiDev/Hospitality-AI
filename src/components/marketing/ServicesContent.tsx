@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
+import { CTASection } from "@/components/marketing/CTASection";
 import { FadeIn } from "@/components/marketing/FadeIn";
 import { HeroSplit } from "@/components/marketing/HeroSplit";
 import { cn } from "@/lib/utils";
@@ -488,7 +489,7 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* Problem */}
       <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {l.problem.map((item, i) => {
               const Icon = PROBLEM_ICONS[i];
@@ -661,6 +662,12 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* FAQ */}
       <MarketingFaq items={l.faq} dark />
+
+      <CTASection
+        title={locale === "it" ? "Il tuo sito web professionale ti aspetta." : locale === "de" ? "Ihre professionelle Website wartet." : locale === "fr" ? "Votre site professionnel vous attend." : "Your professional website is waiting."}
+        subtitle={locale === "it" ? "Design personalizzato, ottimizzato per mobile, pronto in 2 settimane." : locale === "de" ? "Individuelles Design, mobiloptimiert, in 2 Wochen fertig." : locale === "fr" ? "Design personnalis\u00e9, optimis\u00e9 mobile, pr\u00eat en 2 semaines." : "Custom design, mobile-optimized, ready in 2 weeks."}
+        cta={{ label: locale === "it" ? "Ordina ora" : locale === "de" ? "Jetzt bestellen" : locale === "fr" ? "Commander" : "Order now", href: "/services#order" }}
+      />
 
       <MarketingFooter locale={locale} />
     </div>
