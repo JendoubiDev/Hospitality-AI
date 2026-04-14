@@ -489,7 +489,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20 text-center">
           <FadeIn>
-            <Badge variant="secondary" className="mb-4">{t.badge}</Badge>
+            <p className="text-sm font-semibold text-primary mb-3">{t.badge}</p>
             <h1 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight max-w-2xl mx-auto mb-4">
               {t.title}
             </h1>
