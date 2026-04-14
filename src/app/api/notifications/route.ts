@@ -113,7 +113,7 @@ export async function GET() {
           type: "task",
           title: task.due_date === todayStr ? "Task due today" : "Overdue task",
           description: task.description,
-          time: task.due_date === todayStr ? "Today" : task.due_date || "",
+          time: task.due_date === todayStr ? "Today" : relativeTime(task.due_date || ""),
           read: false,
         });
       }

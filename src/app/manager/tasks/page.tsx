@@ -194,7 +194,7 @@ export default function TasksPage() {
             <span className="text-xs text-muted-foreground">{task.assignee}</span>
           )}
           {task.due_date && (
-            <span className="text-xs text-muted-foreground">{task.due_date}</span>
+            <span className="text-xs text-muted-foreground">{new Date(task.due_date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
           )}
         </div>
       </div>
