@@ -610,38 +610,70 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
             </h2>
           </FadeIn>
 
-          <div className="overflow-x-auto -mx-6 px-6">
-            <div className="rounded-2xl border border-border bg-card">
-              <table className="w-full border-collapse min-w-[480px]">
-                <thead className="sticky top-16 z-10">
-                  <tr>
-                    <th className="text-left py-3 px-3 sm:px-5 text-xs sm:text-sm font-semibold text-foreground w-[40%] bg-muted border-b border-border" />
-                    <th className="py-3 px-2 sm:px-4 text-center text-xs sm:text-sm font-semibold text-foreground w-[20%] bg-muted border-b border-border">Free</th>
-                    <th className="py-3 px-2 sm:px-4 text-center text-xs sm:text-sm font-bold text-primary w-[20%] bg-primary/10 border-b border-primary/20 border-x border-primary/10">Pro</th>
-                    <th className="py-3 px-2 sm:px-4 text-center text-xs sm:text-sm font-semibold text-foreground w-[20%] bg-muted border-b border-border">Business</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.comparison.categories.map((cat) => (
-                    <React.Fragment key={cat.name}>
-                      <tr>
-                        <td colSpan={4} className="pt-5 pb-2 px-3 sm:px-5 text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
-                          {cat.name}
-                        </td>
+          {/* Desktop: no overflow wrapper so sticky works */}
+          <div className="hidden md:block">
+            <table className="w-full border-collapse">
+              <thead className="sticky top-16 z-10">
+                <tr>
+                  <th className="text-left py-3 px-5 text-sm font-semibold text-foreground w-[40%] bg-muted/80 backdrop-blur border-b border-border" />
+                  <th className="py-3 px-4 text-center text-sm font-semibold text-foreground w-[20%] bg-muted/80 backdrop-blur border-b border-border">Free</th>
+                  <th className="py-3 px-4 text-center text-sm font-bold text-primary w-[20%] bg-primary/10 backdrop-blur border-b border-primary/20 border-x border-primary/10">Pro</th>
+                  <th className="py-3 px-4 text-center text-sm font-semibold text-foreground w-[20%] bg-muted/80 backdrop-blur border-b border-border">Business</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.comparison.categories.map((cat) => (
+                  <React.Fragment key={cat.name}>
+                    <tr>
+                      <td colSpan={4} className="pt-6 pb-2 px-5 text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
+                        {cat.name}
+                      </td>
+                    </tr>
+                    {cat.features.map((feat, idx) => (
+                      <tr key={feat.name} className={cn(idx % 2 === 0 ? "bg-card" : "bg-muted/20")}>
+                        <td className="py-3.5 px-5 text-sm text-foreground">{feat.name}</td>
+                        <td className="py-3.5 px-4 text-center"><ComparisonCell value={feat.free} /></td>
+                        <td className="py-3.5 px-4 text-center border-x border-primary/10 bg-primary/[0.02]"><ComparisonCell value={feat.pro} highlight /></td>
+                        <td className="py-3.5 px-4 text-center"><ComparisonCell value={feat.business} /></td>
                       </tr>
-                      {cat.features.map((feat, idx) => (
-                        <tr key={feat.name} className={cn(idx % 2 === 0 ? "bg-card" : "bg-muted/20")}>
-                          <td className="py-3 px-3 sm:px-5 text-xs sm:text-sm text-foreground">{feat.name}</td>
-                          <td className="py-3 px-2 sm:px-4 text-center"><ComparisonCell value={feat.free} /></td>
-                          <td className="py-3 px-2 sm:px-4 text-center border-x border-primary/10 bg-primary/[0.02]"><ComparisonCell value={feat.pro} highlight /></td>
-                          <td className="py-3 px-2 sm:px-4 text-center"><ComparisonCell value={feat.business} /></td>
-                        </tr>
-                      ))}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile: horizontal scroll, no sticky (incompatible with overflow) */}
+          <div className="md:hidden overflow-x-auto -mx-6 px-6">
+            <table className="w-full border-collapse min-w-[480px]">
+              <thead>
+                <tr className="bg-muted">
+                  <th className="text-left py-3 px-3 text-xs font-semibold text-foreground w-[40%] border-b border-border" />
+                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[20%] border-b border-border">Free</th>
+                  <th className="py-3 px-2 text-center text-xs font-bold text-primary w-[20%] bg-primary/10 border-b border-primary/20 border-x border-primary/10">Pro</th>
+                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[20%] border-b border-border">Business</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.comparison.categories.map((cat) => (
+                  <React.Fragment key={`m-${cat.name}`}>
+                    <tr>
+                      <td colSpan={4} className="pt-5 pb-2 px-3 text-[10px] font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
+                        {cat.name}
+                      </td>
+                    </tr>
+                    {cat.features.map((feat, idx) => (
+                      <tr key={feat.name} className={cn(idx % 2 === 0 ? "bg-card" : "bg-muted/20")}>
+                        <td className="py-3 px-3 text-xs text-foreground">{feat.name}</td>
+                        <td className="py-3 px-2 text-center"><ComparisonCell value={feat.free} /></td>
+                        <td className="py-3 px-2 text-center border-x border-primary/10 bg-primary/[0.02]"><ComparisonCell value={feat.pro} highlight /></td>
+                        <td className="py-3 px-2 text-center"><ComparisonCell value={feat.business} /></td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
