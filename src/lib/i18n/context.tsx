@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { t as translate, type Locale, type TranslationKey } from "./translations";
 
 type I18nContextType = {
@@ -16,14 +16,15 @@ const I18nContext = createContext<I18nContextType>({
 });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("locale") as Locale | null;
-    if (saved && ["en", "it", "de", "fr"].includes(saved)) {
-      setLocaleState(saved);
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("locale") as Locale | null;
+      if (saved && ["en", "it", "de", "fr"].includes(saved)) {
+        return saved;
+      }
     }
-  }, []);
+    return "en";
+  });
 
   const setLocale = (newLocale: Locale) => {
     setLocaleState(newLocale);

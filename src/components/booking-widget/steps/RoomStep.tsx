@@ -166,31 +166,6 @@ export default function RoomStep() {
   const [waitlisted, setWaitlisted] = useState(false);
   const [multiMode, setMultiMode] = useState(false);
 
-  useEffect(() => {
-    if (!checkIn || !checkOut) return;
-    setLoading(true);
-    setAlternatives([]);
-    setWaitlisted(false);
-    const ci = checkIn.toISOString().split("T")[0];
-    const co = checkOut.toISOString().split("T")[0];
-    const pid = propertyId ? `&propertyId=${propertyId}` : "";
-    fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setRooms(data.map(mapRoom));
-          if (data.length === 0) findAlternatives();
-        }
-      })
-      .catch(() => setRooms([]))
-      .finally(() => setLoading(false));
-  }, [checkIn, checkOut]);
-
-  // Sync multiMode with selectedRooms
-  useEffect(() => {
-    if (selectedRooms.length > 1) setMultiMode(true);
-  }, [selectedRooms]);
-
   async function findAlternatives() {
     if (!checkIn || !checkOut) return;
     setLoadingAlts(true);
@@ -214,6 +189,33 @@ export default function RoomStep() {
     setAlternatives(alts);
     setLoadingAlts(false);
   }
+
+  useEffect(() => {
+    if (!checkIn || !checkOut) return;
+    requestAnimationFrame(() => {
+      setLoading(true);
+      setAlternatives([]);
+      setWaitlisted(false);
+    });
+    const ci = checkIn.toISOString().split("T")[0];
+    const co = checkOut.toISOString().split("T")[0];
+    const pid = propertyId ? `&propertyId=${propertyId}` : "";
+    fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setRooms(data.map(mapRoom));
+          if (data.length === 0) findAlternatives();
+        }
+      })
+      .catch(() => setRooms([]))
+      .finally(() => setLoading(false));
+  }, [checkIn, checkOut]);
+
+  // Sync multiMode with selectedRooms
+  useEffect(() => {
+    if (selectedRooms.length > 1) requestAnimationFrame(() => setMultiMode(true));
+  }, [selectedRooms]);
 
   function handleRoomClick(room: Room) {
     if (multiMode) {

@@ -69,7 +69,7 @@ export default function ExtrasPage() {
   };
 
   useEffect(() => {
-    fetchExtras();
+    requestAnimationFrame(() => fetchExtras());
   }, []);
 
   const openAdd = () => {

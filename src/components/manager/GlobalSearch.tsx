@@ -43,9 +43,13 @@ export default function GlobalSearch() {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load recent searches
+  // Load recent searches when focused changes
   useEffect(() => {
-    setRecentSearches(getRecentSearches());
+    if (!focused) return;
+    const id = requestAnimationFrame(() => {
+      setRecentSearches(getRecentSearches());
+    });
+    return () => cancelAnimationFrame(id);
   }, [focused]);
 
   // Cmd+K shortcut

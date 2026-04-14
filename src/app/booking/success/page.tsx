@@ -40,7 +40,7 @@ function SuccessContent() {
 
   useEffect(() => {
     if (!ref || ref === "pending") {
-      setLoading(false);
+      requestAnimationFrame(() => setLoading(false));
       return;
     }
     fetch(`/api/bookings/status?ref=${ref}`)

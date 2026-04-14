@@ -10,18 +10,21 @@ const CONSENT_KEY = "bedly-cookie-consent";
 type Consent = "accepted" | "rejected" | null;
 
 export default function CookieBanner() {
-  const [consent, setConsent] = useState<Consent>(null);
+  const [consent, setConsent] = useState<Consent>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem(CONSENT_KEY);
+      if (stored) return stored as Consent;
+    }
+    return null;
+  });
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(CONSENT_KEY);
-    if (!stored) {
-      // Show banner after a short delay
-      const timer = setTimeout(() => setVisible(true), 1000);
-      return () => clearTimeout(timer);
-    }
-    setConsent(stored as Consent);
-  }, []);
+    if (consent) return;
+    // Show banner after a short delay
+    const timer = setTimeout(() => setVisible(true), 1000);
+    return () => clearTimeout(timer);
+  }, [consent]);
 
   function accept() {
     localStorage.setItem(CONSENT_KEY, "accepted");

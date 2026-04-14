@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Lock, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 interface FeatureGateProps {
   feature: Feature;
@@ -42,9 +43,9 @@ export function FeatureGate({ feature, children, title }: FeatureGateProps) {
           </p>
         </div>
         <Button asChild>
-          <a href="/#pricing">
+          <Link href="/#pricing">
             Upgrade to {PLAN_LABELS[needed]} <ArrowRight size={16} />
-          </a>
+          </Link>
         </Button>
       </CardContent>
     </Card>

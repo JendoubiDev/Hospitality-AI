@@ -32,7 +32,7 @@ export default function BookingFlow() {
   const [anim, setAnim] = useState(true);
   const [showRoomDetail, setShowRoomDetail] = useState(null);
 
-  useEffect(() => { setAnim(true); }, [step]);
+  useEffect(() => { requestAnimationFrame(() => setAnim(true)); }, [step]);
 
   const nights = checkIn && checkOut ? Math.round((checkOut - checkIn) / 86400000) : 0;
   const roomTotal = selectedRoom ? selectedRoom.price * nights : 0;
@@ -336,7 +336,7 @@ export default function BookingFlow() {
               <div style={{ marginTop: 12, padding: "14px 16px", background: "#F5F0E8", borderRadius: 14, display: "flex", alignItems: "flex-start", gap: 10 }}>
                 <span style={{ fontSize: 16 }}>🔒</span>
                 <div style={{ fontSize: 12, color: "#6B6156", lineHeight: 1.5 }}>
-                  Your data is secure and only used for this booking. We'll send your confirmation and check-in details via WhatsApp.
+                  Your data is secure and only used for this booking. We&apos;ll send your confirmation and check-in details via WhatsApp.
                 </div>
               </div>
             </div>

@@ -120,8 +120,8 @@ export default function ManagerDashboard() {
                 ))}
               </div>
 
-              {/* Today's Activity */}
-              <div style={{ fontSize: 16, fontWeight: 700, color: "#1a1a1a", marginBottom: 12 }}>Today's Activity</div>
+              {/* Today&apos;s Activity */}
+              <div style={{ fontSize: 16, fontWeight: 700, color: "#1a1a1a", marginBottom: 12 }}>Today&apos;s Activity</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 24 }}>
                 {BOOKINGS.filter(b => ["arriving", "checkout", "in-house"].includes(b.status)).map(b => (
                   <div key={b.id} style={{
@@ -345,7 +345,7 @@ export default function ManagerDashboard() {
 
               {/* Occupancy Bar */}
               <div style={{ marginTop: 20, background: "#fff", borderRadius: 16, padding: 18, border: "1px solid #EDE8DE" }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#1a1a1a", marginBottom: 12 }}>This Week's Occupancy</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#1a1a1a", marginBottom: 12 }}>This Week&apos;s Occupancy</div>
                 <div style={{ display: "flex", gap: 4 }}>
                   {WEEK_CALENDAR.map(d => {
                     const occ = [d.olive, d.lavender, d.rosemary].filter(s => s !== "free").length;
@@ -494,7 +494,7 @@ export default function ManagerDashboard() {
               <div style={{ background: "linear-gradient(135deg, #F3E5F5, #E8F0E8)", borderRadius: 18, padding: 20, border: "1px solid #E0D8F0" }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#6A1B9A", marginBottom: 8 }}>🤖 AI Insight</div>
                 <div style={{ fontSize: 13, color: "#4A148C", lineHeight: 1.6 }}>
-                  Rosemary Loft is underperforming at 43% occupancy. Consider lowering the price by €10 on weekdays or offering a "3 nights for 2" deal for April. Your direct bookings are growing — 60% this month vs 40% last month!
+                  Rosemary Loft is underperforming at 43% occupancy. Consider lowering the price by &euro;10 on weekdays or offering a &quot;3 nights for 2&quot; deal for April. Your direct bookings are growing — 60% this month vs 40% last month!
                 </div>
               </div>
             </div>

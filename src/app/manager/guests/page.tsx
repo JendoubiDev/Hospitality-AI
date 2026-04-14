@@ -69,7 +69,7 @@ export default function GuestsPage() {
   };
 
   useEffect(() => {
-    fetchGuests();
+    requestAnimationFrame(() => fetchGuests());
   }, []);
 
   const filtered = useMemo(() => {
@@ -90,7 +90,7 @@ export default function GuestsPage() {
 
   // Reset page when search changes
   useEffect(() => {
-    setCurrentPage(1);
+    requestAnimationFrame(() => setCurrentPage(1));
   }, [search]);
 
   return (

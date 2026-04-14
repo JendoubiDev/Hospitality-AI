@@ -22,7 +22,7 @@ interface PaymentReceiptData {
 export async function sendPaymentReceipt(data: PaymentReceiptData) {
   if (!resend) return;
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
+  // const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
   const roomTotal = data.total - data.extras.reduce((s, e) => s + e.price, 0);
   const vatAmount = data.vatRate > 0 ? (data.total - data.total / (1 + data.vatRate / 100)) : 0;
   const subtotal = data.total - vatAmount;

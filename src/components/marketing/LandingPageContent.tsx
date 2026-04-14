@@ -124,12 +124,8 @@ const PLANS_DATA: Array<{
 
 export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
   const t = mt[locale];
-  const [currency, setCurrency] = useState<Currency>("EUR");
+  const [currency, setCurrency] = useState<Currency>(() => getCurrency());
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
-
-  useEffect(() => {
-    setCurrency(getCurrency());
-  }, []);
 
   return (
     <div className="min-h-screen bg-background">

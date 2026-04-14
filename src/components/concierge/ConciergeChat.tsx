@@ -36,7 +36,7 @@ export default function ConciergeChat({ bookingId, propertyName }: { bookingId?:
   const sendMessage = async (text: string) => {
     if (!text.trim() || loading) return;
 
-    const userMsg: Message = { id: `u-${Date.now()}`, role: "user", text };
+    const userMsg: Message = { id: `u-${crypto.randomUUID()}`, role: "user", text };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setLoading(true);
@@ -48,11 +48,11 @@ export default function ConciergeChat({ bookingId, propertyName }: { bookingId?:
         body: JSON.stringify({ message: text, bookingId }),
       });
       const data = await res.json();
-      const botMsg: Message = { id: `a-${Date.now()}`, role: "assistant", text: data.reply };
+      const botMsg: Message = { id: `a-${crypto.randomUUID()}`, role: "assistant", text: data.reply };
       setMessages((prev) => [...prev, botMsg]);
     } catch {
       setMessages((prev) => [...prev, {
-        id: `a-${Date.now()}`,
+        id: `a-${crypto.randomUUID()}`,
         role: "assistant",
         text: "Sorry, I couldn't process your request. Please try again.",
       }]);

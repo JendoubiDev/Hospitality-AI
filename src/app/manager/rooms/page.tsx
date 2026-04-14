@@ -138,7 +138,7 @@ export default function RoomsPage() {
 
   // Reset page when filters change
   useEffect(() => {
-    setCurrentPage(1);
+    requestAnimationFrame(() => setCurrentPage(1));
   }, [search, typeFilter, statusFilter]);
 
   const toggleSort = (key: SortKey) => {
