@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useWidgetData } from "../WidgetDataProvider";
 import { analytics } from "@/lib/analytics/events";
 import {
   Select,
@@ -16,7 +17,8 @@ import {
 } from "@/components/ui/select";
 
 export default function GuestInfoStep() {
-  const { guestInfo, setGuestInfo, next } = useBookingStore();
+  const { guestInfo, setGuestInfo, marketingConsent, setMarketingConsent, next } = useBookingStore();
+  const { propertyName, marketingConsentEnabled } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
 
@@ -128,6 +130,23 @@ export default function GuestInfoStep() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Marketing consent */}
+      {marketingConsentEnabled && (
+        <div className="px-6 py-3 border-t border-border">
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={marketingConsent}
+              onChange={(e) => setMarketingConsent(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-border accent-primary shrink-0"
+            />
+            <span className="text-xs text-muted-foreground leading-relaxed">
+              I&apos;d like to receive special offers and news from {propertyName || "this property"}. You can unsubscribe anytime.
+            </span>
+          </label>
+        </div>
+      )}
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card">

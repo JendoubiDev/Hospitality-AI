@@ -40,6 +40,7 @@ interface WidgetDataContextType {
   propertyName: string;
   cancellationPolicy: CancellationPolicy | null;
   unavailableDates: Set<string>;
+  marketingConsentEnabled: boolean;
   demoMode: boolean;
 }
 
@@ -51,6 +52,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   propertyName: "",
   cancellationPolicy: null,
   unavailableDates: new Set(),
+  marketingConsentEnabled: false,
   demoMode: false,
 });
 
@@ -60,6 +62,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [propertyName, setPropertyName] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy | null>(null);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
+  const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
       if (propData?.name) setPropertyName(propData.name);
+      if (propData?.marketingConsentEnabled) setMarketingConsentEnabled(true);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch(() => {})
@@ -85,7 +89,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, unavailableDates, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, unavailableDates, marketingConsentEnabled, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

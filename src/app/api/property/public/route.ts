@@ -9,13 +9,19 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("properties")
-    .select("name, address")
+    .select("name, address, settings")
     .eq("id", propertyId)
     .single();
 
   if (error || !data) {
-    return NextResponse.json({ name: "", address: "" });
+    return NextResponse.json({ name: "", address: "", marketingConsentEnabled: false });
   }
 
-  return NextResponse.json({ name: data.name, address: data.address });
+  const settings = (data.settings || {}) as Record<string, unknown>;
+
+  return NextResponse.json({
+    name: data.name,
+    address: data.address,
+    marketingConsentEnabled: settings.marketing_consent_enabled === true,
+  });
 }

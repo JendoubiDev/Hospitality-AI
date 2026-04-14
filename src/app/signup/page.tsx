@@ -34,6 +34,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +62,8 @@ export default function SignupPage() {
           data: {
             full_name: name,
             terms_accepted_at: new Date().toISOString(),
+            marketing_consent: marketingConsent,
+            marketing_consent_at: marketingConsent ? new Date().toISOString() : null,
           },
         },
       });
@@ -154,6 +157,18 @@ export default function SignupPage() {
                 <a href="/terms" target="_blank" className="text-primary hover:underline">Terms of Service</a>
                 {" "}and{" "}
                 <a href="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</a>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={marketingConsent}
+                onChange={(e) => setMarketingConsent(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-border accent-primary"
+              />
+              <span className="text-xs text-muted-foreground leading-relaxed">
+                I&apos;d like to receive product updates, tips, and offers from Bedly. You can unsubscribe anytime.
               </span>
             </label>
 

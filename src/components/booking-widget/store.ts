@@ -70,6 +70,8 @@ export interface BookingState {
   /* guest info */
   guestInfo: GuestInfo;
   setGuestInfo: (info: Partial<GuestInfo>) => void;
+  marketingConsent: boolean;
+  setMarketingConsent: (v: boolean) => void;
 
   /* payment */
   paymentMethod: "apple-pay" | "google-pay" | "card" | null;
@@ -201,6 +203,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   guestInfo: { ...initialGuestInfo },
   setGuestInfo: (info) =>
     set({ guestInfo: { ...get().guestInfo, ...info } }),
+  marketingConsent: false,
+  setMarketingConsent: (v) => set({ marketingConsent: v }),
 
   paymentMethod: null,
   setPaymentMethod: (m) => set({ paymentMethod: m }),

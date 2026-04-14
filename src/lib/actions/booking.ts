@@ -12,7 +12,7 @@ export async function submitBooking(data: {
   room_id: string;
   check_in: string;
   check_out: string;
-  guest: { name: string; email: string; phone: string };
+  guest: { name: string; email: string; phone: string; marketingConsent?: boolean };
   extras: Array<{ id: string; name: string; price: number }>;
   total: number;
   payMethod: string;
