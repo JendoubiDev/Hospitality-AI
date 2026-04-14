@@ -117,7 +117,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
         <div className="flex gap-2">
           {agreement.pdf_url && (
             <Button size="sm" variant="outline" asChild>
-              <a href={agreement.pdf_url} target="_blank" rel="noopener noreferrer">
+              <a href={`/api/agreements/download?bookingId=${bookingId}`} target="_blank" rel="noopener noreferrer">
                 <Download size={14} />
                 Download PDF
               </a>

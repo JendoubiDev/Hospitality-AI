@@ -122,10 +122,7 @@ export async function POST(request: NextRequest) {
       upsert: true,
     });
 
-  const { data: urlData } = supabase.storage
-    .from("documents")
-    .getPublicUrl(fileName);
-
+  // Store file path (not public URL — bucket is private)
   // Create agreement record
   const { data: agreement, error: insertErr } = await supabase
     .from("rental_agreements")
@@ -133,7 +130,7 @@ export async function POST(request: NextRequest) {
       booking_id: bookingId,
       property_id: propertyId,
       template_snapshot: templateText,
-      pdf_url: urlData?.publicUrl || null,
+      pdf_url: fileName,
       status: "pending",
     })
     .select()
