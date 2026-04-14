@@ -207,15 +207,11 @@ export default function ExtrasPage() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={extra.active}
-                      onCheckedChange={() => handleToggle(extra)}
-                    />
-                    <span className={`text-xs font-medium ${extra.active ? "text-green-600" : "text-muted-foreground"}`}>
-                      {extra.active ? "Active" : "Inactive"}
-                    </span>
-                  </div>
+                  <Switch
+                    checked={extra.active}
+                    onCheckedChange={() => handleToggle(extra)}
+                    aria-label={extra.active ? "Deactivate" : "Activate"}
+                  />
                   <Button
                     variant="ghost"
                     size="icon"
