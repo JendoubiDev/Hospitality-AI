@@ -3,8 +3,18 @@ import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 
 const PLANS = {
-  pro: { name: "Bedly Pro", price: 2900, description: "5 rooms, unlimited bookings, AI features, 0% fees" },
-  business: { name: "Bedly Business", price: 5900, description: "10 rooms, multi-property, white-label, priority support" },
+  pro: {
+    name: "Bedly Pro",
+    monthlyPrice: 2900,
+    annualPrice: 27600, // €23/month × 12 = €276/year
+    description: "5 rooms, unlimited bookings, AI features, 0% fees",
+  },
+  business: {
+    name: "Bedly Business",
+    monthlyPrice: 5900,
+    annualPrice: 56400, // €47/month × 12 = €564/year
+    description: "10 rooms, multi-property, white-label, priority support",
+  },
 } as const;
 
 export async function POST(request: NextRequest) {
@@ -19,12 +29,16 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const plan = body.plan as keyof typeof PLANS;
+    const billing = body.billing === "annual" ? "annual" : "monthly";
 
     if (!plan || !PLANS[plan]) {
       return NextResponse.json({ error: "Invalid plan. Use 'pro' or 'business'." }, { status: 400 });
     }
 
     const planConfig = PLANS[plan];
+    const isAnnual = billing === "annual";
+    const interval = isAnnual ? "year" as const : "month" as const;
+    const amount = isAnnual ? planConfig.annualPrice : planConfig.monthlyPrice;
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
     // Find or create the Stripe product
@@ -39,18 +53,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Find or create the price
-    const prices = await stripe.prices.list({ product: product.id, active: true, limit: 5 });
+    // Find or create the price for the selected billing period
+    const prices = await stripe.prices.list({ product: product.id, active: true, limit: 10 });
     let price = prices.data.find(
-      (p) => p.unit_amount === planConfig.price && p.recurring?.interval === "month"
+      (p) => p.unit_amount === amount && p.recurring?.interval === interval
     );
 
     if (!price) {
       price = await stripe.prices.create({
         product: product.id,
-        unit_amount: planConfig.price,
+        unit_amount: amount,
         currency: "eur",
-        recurring: { interval: "month" },
+        recurring: { interval },
       });
     }
 

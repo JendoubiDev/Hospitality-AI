@@ -74,8 +74,8 @@ type PricingFeatureKey = keyof typeof mt.en.pricingFeatures;
 
 const PLANS_DATA: Array<{
   name: string;
-  price: string;
-  period: boolean;
+  monthlyPrice: number;
+  annualPrice: number;
   descKey: "free" | "pro" | "business";
   featureKeys: PricingFeatureKey[];
   limitationKey: PricingFeatureKey | null;
@@ -85,8 +85,8 @@ const PLANS_DATA: Array<{
 }> = [
   {
     name: "Free",
-    price: "0",
-    period: false,
+    monthlyPrice: 0,
+    annualPrice: 0,
     descKey: "free",
     featureKeys: ["rooms1", "bookings10", "extras2", "bookingWidget", "dashboardCalendar", "guestCrm", "emailConfirmations"],
     limitationKey: "fee5",
@@ -96,8 +96,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Pro",
-    price: "29",
-    period: true,
+    monthlyPrice: 29,
+    annualPrice: 23,
     descKey: "pro",
     featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement"],
     limitationKey: null,
@@ -107,8 +107,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Business",
-    price: "59",
-    period: true,
+    monthlyPrice: 59,
+    annualPrice: 47,
     descKey: "business",
     featureKeys: ["rooms10", "team5", "multiProperty", "whiteLabel", "prioritySupport", "everythingInPro"],
     limitationKey: null,
@@ -123,6 +123,7 @@ const PLANS_DATA: Array<{
 export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
   const t = mt[locale];
   const [currency, setCurrency] = useState<Currency>("EUR");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
 
   useEffect(() => {
     setCurrency(getCurrency());
@@ -410,15 +411,51 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       <section id="pricing" className="bg-muted/50 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <p className="text-sm font-semibold text-primary mb-3">{t.pricing.eyebrow}</p>
-          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
+          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-8">
             {t.pricing.title}
           </h2>
 
+          {/* Billing period toggle */}
+          <div className="flex items-center justify-center gap-3 mb-16">
+            <button
+              type="button"
+              onClick={() => setBillingPeriod("monthly")}
+              className={cn(
+                "px-4 py-2 rounded-full text-sm font-medium transition-colors",
+                billingPeriod === "monthly"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.common.monthly}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingPeriod("annual")}
+              className={cn(
+                "px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-2",
+                billingPeriod === "annual"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {t.common.annual}
+              <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-bold">
+                {t.common.savePercent}
+              </span>
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PLANS_DATA.map((plan) => (
+            {PLANS_DATA.map((plan) => {
+              const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
+              const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
+              const href = `${plan.href}${billingParam}`;
+
+              return (
               <a
                 key={plan.name}
-                href={plan.href}
+                href={href}
                 className={cn(
                   "block rounded-2xl bg-card border transition-all hover:shadow-lg flex flex-col",
                   plan.popular ? "border-2 border-primary relative" : "border-border"
@@ -433,13 +470,19 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
                   <p className="text-sm text-muted-foreground mb-6">{t.pricing[plan.descKey]}</p>
 
-                  <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-5xl font-extrabold text-foreground">{formatPrice(Number(plan.price), currency)}</span>
-                    {plan.period && <span className="text-muted-foreground">{t.common.perMonth}</span>}
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-5xl font-extrabold text-foreground">{formatPrice(price, currency)}</span>
+                    {plan.monthlyPrice > 0 && <span className="text-muted-foreground">{t.common.perMonth}</span>}
                   </div>
+                  {billingPeriod === "annual" && plan.monthlyPrice > 0 && (
+                    <p className="text-xs text-muted-foreground mb-5">
+                      {formatPrice(plan.annualPrice * 12, currency)}{t.common.perYear}
+                    </p>
+                  )}
+                  {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-5" />}
 
                   <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} asChild>
-                    <a href={plan.href}>{t.pricing.cta[plan.ctaKey]}</a>
+                    <a href={href}>{t.pricing.cta[plan.ctaKey]}</a>
                   </Button>
 
                   <ul className="space-y-3">
@@ -458,7 +501,8 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   </ul>
                 </div>
               </a>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

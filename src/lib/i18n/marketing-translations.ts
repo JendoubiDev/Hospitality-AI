@@ -44,7 +44,7 @@ export const mt: Record<MarketingLocale, {
   // Footer
   footer: { tagline: string; product: string; getStarted: string; createAccount: string; setupWizard: string; signIn: string; features: string; bookingWidget: string; smartDashboard: string; aiConcierge: string; guestCrm: string; smartLock: string; mobileApp: string; comingSoon: string; resources: string; partnerProgram: string; websiteService: string; liveDemo: string; support: string; contactUs: string; helpCenter: string; allRightsReserved: string };
   // Common
-  common: { learnMore: string; perMonth: string; oneTime: string; mostPopular: string; freeForever: string; tryBookingWidget: string };
+  common: { learnMore: string; perMonth: string; perYear: string; monthly: string; annual: string; savePercent: string; oneTime: string; mostPopular: string; freeForever: string; tryBookingWidget: string };
 }> = {
   en: {
     nav: { howItWorks: "How it works", pricing: "Pricing", partners: "Partners", services: "Services", signIn: "Sign In", getStarted: "Get started" },
@@ -78,7 +78,7 @@ export const mt: Record<MarketingLocale, {
       { q: "Can I use Bedly alongside Booking.com or Airbnb?", a: "Yes. Many hosts use Bedly for direct bookings while keeping their OTA listings active. This hybrid approach lets you reduce OTA dependency gradually. Direct bookings through Bedly have zero commissions, compared to 15-20% on OTAs. Over time, as you build direct traffic through your Bedly booking page, you can shift more bookings away from OTAs and increase your profit margin." },
     ]},
     footer: { tagline: "Direct booking system for B&Bs and small hotels.", product: "Product", getStarted: "Get started", createAccount: "Create account", setupWizard: "Setup wizard", signIn: "Sign in", features: "Features", bookingWidget: "Booking widget", smartDashboard: "Smart dashboard", aiConcierge: "AI concierge", guestCrm: "Guest CRM", smartLock: "Smart lock", mobileApp: "Mobile app", comingSoon: "coming soon", resources: "Resources", partnerProgram: "Partner program", websiteService: "Website service", liveDemo: "Live demo", support: "Support", contactUs: "Contact us", helpCenter: "Help center", allRightsReserved: "All rights reserved." },
-    common: { learnMore: "Learn more", perMonth: "/month", oneTime: "one-time", mostPopular: "Most popular", freeForever: "Free forever for 1 room. No credit card required.", tryBookingWidget: "Try our booking widget" },
+    common: { learnMore: "Learn more", perMonth: "/month", perYear: "/year", monthly: "Monthly", annual: "Annual", savePercent: "Save 20%", oneTime: "one-time", mostPopular: "Most popular", freeForever: "Free forever for 1 room. No credit card required.", tryBookingWidget: "Try our booking widget" },
   },
   it: {
     nav: { howItWorks: "Come funziona", pricing: "Prezzi", partners: "Partner", services: "Servizi", signIn: "Accedi", getStarted: "Inizia gratis" },
@@ -112,7 +112,7 @@ export const mt: Record<MarketingLocale, {
       { q: "Posso usare Bedly insieme a Booking.com o Airbnb?", a: "Sì. Molti host usano Bedly per le prenotazioni dirette mantenendo attivi i loro annunci sulle OTA. Questo approccio ibrido ti permette di ridurre gradualmente la dipendenza dalle OTA. Le prenotazioni dirette tramite Bedly hanno zero commissioni, rispetto al 15-20% delle OTA. Col tempo, man mano che costruisci traffico diretto, puoi spostare più prenotazioni dalle OTA e aumentare il tuo margine di profitto." },
     ]},
     footer: { tagline: "Sistema di prenotazione diretta per B&B e piccoli hotel.", product: "Prodotto", getStarted: "Inizia", createAccount: "Crea account", setupWizard: "Setup guidato", signIn: "Accedi", features: "Funzionalità", bookingWidget: "Widget prenotazione", smartDashboard: "Dashboard intelligente", aiConcierge: "Concierge AI", guestCrm: "CRM ospiti", smartLock: "Serratura smart", mobileApp: "App mobile", comingSoon: "in arrivo", resources: "Risorse", partnerProgram: "Programma partner", websiteService: "Servizio sito web", liveDemo: "Demo live", support: "Supporto", contactUs: "Contattaci", helpCenter: "Centro assistenza", allRightsReserved: "Tutti i diritti riservati." },
-    common: { learnMore: "Scopri di più", perMonth: "/mese", oneTime: "una tantum", mostPopular: "Più popolare", freeForever: "Gratis per sempre per 1 camera. Nessuna carta di credito.", tryBookingWidget: "Prova il widget di prenotazione" },
+    common: { learnMore: "Scopri di più", perMonth: "/mese", perYear: "/anno", monthly: "Mensile", annual: "Annuale", savePercent: "Risparmia 20%", oneTime: "una tantum", mostPopular: "Più popolare", freeForever: "Gratis per sempre per 1 camera. Nessuna carta di credito.", tryBookingWidget: "Prova il widget di prenotazione" },
   },
   de: {
     nav: { howItWorks: "So funktioniert's", pricing: "Preise", partners: "Partner", services: "Services", signIn: "Anmelden", getStarted: "Jetzt starten" },
@@ -146,7 +146,7 @@ export const mt: Record<MarketingLocale, {
       { q: "Kann ich Bedly neben Booking.com oder Airbnb nutzen?", a: "Ja. Viele Gastgeber nutzen Bedly für Direktbuchungen und behalten ihre OTA-Inserate bei. Dieser hybride Ansatz reduziert die OTA-Abhängigkeit schrittweise. Direktbuchungen über Bedly haben null Provisionen, verglichen mit 15-20% bei OTAs." },
     ]},
     footer: { tagline: "Direktbuchungssystem für Pensionen und kleine Hotels.", product: "Produkt", getStarted: "Loslegen", createAccount: "Konto erstellen", setupWizard: "Einrichtung", signIn: "Anmelden", features: "Funktionen", bookingWidget: "Buchungs-Widget", smartDashboard: "Smart Dashboard", aiConcierge: "KI-Concierge", guestCrm: "Gäste-CRM", smartLock: "Smart Lock", mobileApp: "Mobile App", comingSoon: "demnächst", resources: "Ressourcen", partnerProgram: "Partnerprogramm", websiteService: "Website-Service", liveDemo: "Live-Demo", support: "Support", contactUs: "Kontakt", helpCenter: "Hilfecenter", allRightsReserved: "Alle Rechte vorbehalten." },
-    common: { learnMore: "Mehr erfahren", perMonth: "/Monat", oneTime: "einmalig", mostPopular: "Beliebteste", freeForever: "Für immer kostenlos für 1 Zimmer. Keine Kreditkarte.", tryBookingWidget: "Buchungs-Widget testen" },
+    common: { learnMore: "Mehr erfahren", perMonth: "/Monat", perYear: "/Jahr", monthly: "Monatlich", annual: "Jährlich", savePercent: "20% sparen", oneTime: "einmalig", mostPopular: "Beliebteste", freeForever: "Für immer kostenlos für 1 Zimmer. Keine Kreditkarte.", tryBookingWidget: "Buchungs-Widget testen" },
   },
   fr: {
     nav: { howItWorks: "Comment ça marche", pricing: "Tarifs", partners: "Partenaires", services: "Services", signIn: "Connexion", getStarted: "Commencer" },
@@ -180,6 +180,6 @@ export const mt: Record<MarketingLocale, {
       { q: "Puis-je utiliser Bedly en parallèle de Booking.com ou Airbnb ?", a: "Oui. Beaucoup d'hôtes utilisent Bedly pour les réservations directes tout en gardant leurs annonces OTA actives. Cette approche hybride permet de réduire progressivement la dépendance aux OTA. Les réservations directes via Bedly ont zéro commission, contre 15-20% sur les OTA." },
     ]},
     footer: { tagline: "Système de réservation directe pour B&B et petits hôtels.", product: "Produit", getStarted: "Commencer", createAccount: "Créer un compte", setupWizard: "Assistant de configuration", signIn: "Connexion", features: "Fonctionnalités", bookingWidget: "Widget de réservation", smartDashboard: "Tableau de bord intelligent", aiConcierge: "Concierge IA", guestCrm: "CRM clients", smartLock: "Serrure connectée", mobileApp: "Application mobile", comingSoon: "bientôt", resources: "Ressources", partnerProgram: "Programme partenaire", websiteService: "Service site web", liveDemo: "Démo live", support: "Support", contactUs: "Nous contacter", helpCenter: "Centre d'aide", allRightsReserved: "Tous droits réservés." },
-    common: { learnMore: "En savoir plus", perMonth: "/mois", oneTime: "unique", mostPopular: "Le plus populaire", freeForever: "Gratuit pour toujours pour 1 chambre. Aucune carte de crédit.", tryBookingWidget: "Essayer le widget de réservation" },
+    common: { learnMore: "En savoir plus", perMonth: "/mois", perYear: "/an", monthly: "Mensuel", annual: "Annuel", savePercent: "Économisez 20%", oneTime: "unique", mostPopular: "Le plus populaire", freeForever: "Gratuit pour toujours pour 1 chambre. Aucune carte de crédit.", tryBookingWidget: "Essayer le widget de réservation" },
   },
 };
