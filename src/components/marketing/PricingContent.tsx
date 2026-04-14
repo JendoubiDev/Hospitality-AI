@@ -611,7 +611,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
           </FadeIn>
 
           <div className="overflow-x-auto -mx-6 px-6">
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="rounded-2xl border border-border bg-card">
               <table className="w-full border-collapse min-w-[480px]">
                 <thead className="sticky top-16 z-10">
                   <tr>
