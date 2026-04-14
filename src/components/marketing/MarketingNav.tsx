@@ -209,7 +209,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
                   {/* Language switcher */}
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2 pb-1">
-                    Language
+                    {ft.language}
                   </p>
                   <div className="flex items-center gap-1 py-2">
                     <Globe size={14} className="text-muted-foreground" />

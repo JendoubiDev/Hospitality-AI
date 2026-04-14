@@ -327,9 +327,9 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
 
           <FadeIn delay={200}>
             <div className="flex justify-center">
-              <div className="relative w-[300px] lg:w-[320px] rounded-[2.8rem] border-[7px] border-foreground bg-foreground shadow-2xl">
+              <div className="relative w-[260px] sm:w-[300px] lg:w-[320px] rounded-[2.8rem] border-[7px] border-foreground bg-foreground shadow-2xl">
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[85px] h-[22px] bg-foreground rounded-full z-10" />
-                <div className="w-full rounded-[2.2rem] overflow-hidden">
+                <div className="w-full rounded-[2rem] overflow-hidden">
                   <img
                     src="/app-screenshot-mobile.png"
                     alt={t.hero.imgAlt}

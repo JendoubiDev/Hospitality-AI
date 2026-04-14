@@ -105,8 +105,8 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
                 </Link>
               ))}
             </div>
-            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link href="/terms" className="hover:text-foreground">Terms</Link>
+            <Link href="/privacy" className="hover:text-foreground">{t.privacy}</Link>
+            <Link href="/terms" className="hover:text-foreground">{t.terms}</Link>
           </div>
         </div>
       </div>
