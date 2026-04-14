@@ -1,4 +1,8 @@
-export const metadata = { title: "Terms of Service — Bedly" };
+export const metadata = {
+  title: "Terms of Service — Bedly",
+  description: "Terms of Service for the Bedly booking management platform. Plans, pricing, acceptable use, and data ownership.",
+  alternates: { canonical: "https://bedly.io/terms" },
+};
 
 export default function TermsPage() {
   return (

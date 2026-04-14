@@ -13,6 +13,12 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: "https://bedly.io/it",
+    languages: {
+      en: "https://bedly.io",
+      de: "https://bedly.io/de",
+      it: "https://bedly.io/it",
+      fr: "https://bedly.io/fr",
+    },
   },
 };
 

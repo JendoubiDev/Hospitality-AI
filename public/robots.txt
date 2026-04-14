@@ -4,5 +4,15 @@ Disallow: /manager/
 Disallow: /api/
 Disallow: /setup
 Disallow: /onboarding
+Disallow: /signup
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /book/
+Disallow: /chat/
+Disallow: /guide/
+Disallow: /verify/
+Disallow: /coming-soon
+Disallow: /demo-property
 
 Sitemap: https://bedly.io/sitemap.xml

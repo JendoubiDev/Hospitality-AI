@@ -48,15 +48,32 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     alternateLocale: ["de_CH", "it_IT", "fr_FR"],
+    images: [
+      {
+        url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&h=630&q=80&auto=format&fit=crop",
+        width: 1200,
+        height: 630,
+        alt: "Bedly — Direct Booking System for B&Bs & Small Hotels",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Bedly — Direct Booking System for B&Bs",
     description:
       "Stop paying OTA commissions. Setup in 15 minutes. Free plan available.",
+    images: [
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&h=630&q=80&auto=format&fit=crop",
+    ],
   },
   alternates: {
     canonical: "https://bedly.io",
+    languages: {
+      en: "https://bedly.io",
+      de: "https://bedly.io/de",
+      it: "https://bedly.io/it",
+      fr: "https://bedly.io/fr",
+    },
   },
   robots: {
     index: true,

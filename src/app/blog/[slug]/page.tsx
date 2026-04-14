@@ -22,13 +22,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${post.title} — Bedly Blog`,
     description: post.excerpt,
+    alternates: {
+      canonical: `https://bedly.io/blog/${slug}`,
+    },
     openGraph: {
       title: post.title,
       description: post.excerpt,
+      url: `https://bedly.io/blog/${slug}`,
       type: "article",
       publishedTime: post.date,
       authors: [post.author.name],
-      images: [post.image],
+      images: [
+        {
+          url: post.image,
+          width: 1200,
+          height: 630,
+        },
+      ],
     },
   };
 }

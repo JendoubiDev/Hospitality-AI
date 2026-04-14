@@ -1,4 +1,8 @@
-export const metadata = { title: "Cookie Policy — Bedly" };
+export const metadata = {
+  title: "Cookie Policy — Bedly",
+  description: "How Bedly uses cookies. Essential, functional, and optional analytics cookies explained. No advertising trackers.",
+  alternates: { canonical: "https://bedly.io/cookies" },
+};
 
 export default function CookiePolicyPage() {
   return (

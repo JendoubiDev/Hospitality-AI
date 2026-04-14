@@ -1,4 +1,8 @@
-export const metadata = { title: "Privacy Policy — Bedly" };
+export const metadata = {
+  title: "Privacy Policy — Bedly",
+  description: "Learn how Bedly collects, uses, and protects your personal data. GDPR and Swiss nFADP compliant.",
+  alternates: { canonical: "https://bedly.io/privacy" },
+};
 
 export default function PrivacyPage() {
   return (
