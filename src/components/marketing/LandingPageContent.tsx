@@ -416,7 +416,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           </h2>
 
           {/* Billing period toggle */}
-          <div className="flex flex-col items-center gap-3 mb-16">
+          <div className="flex items-center justify-center mb-16">
             <div className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1">
               <button
                 type="button"
@@ -434,20 +434,16 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                 type="button"
                 onClick={() => setBillingPeriod("annual")}
                 className={cn(
-                  "px-5 py-2 rounded-full text-sm font-medium transition-all",
+                  "px-5 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-2",
                   billingPeriod === "annual"
-                    ? "bg-foreground text-background shadow-sm"
+                    ? "bg-primary/15 text-primary shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {t.common.annual}
+                <span className="text-xs font-bold">{t.common.savePercent}</span>
               </button>
             </div>
-            {billingPeriod === "annual" && (
-              <span className="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full font-semibold">
-                {t.common.savePercent}
-              </span>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
