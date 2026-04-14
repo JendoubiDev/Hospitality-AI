@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, DM_Mono } from "next/font/google";
+import { Suspense } from "react";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { PostHogProvider } from "@/components/PostHogProvider";
 import CookieBanner from "@/components/CookieBanner";
 import "./globals.css";
 
@@ -88,9 +90,13 @@ export default function RootLayout({
       className={`${dmSans.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <ServiceWorkerRegistration />
-        {children}
-        <CookieBanner />
+        <Suspense fallback={null}>
+          <PostHogProvider>
+            <ServiceWorkerRegistration />
+            {children}
+            <CookieBanner />
+          </PostHogProvider>
+        </Suspense>
       </body>
     </html>
   );

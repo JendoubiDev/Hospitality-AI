@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { analytics } from "@/lib/analytics/events";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,8 @@ export default function SignupPage() {
       if (signUpError) throw new Error(signUpError.message);
 
       if (data.user) {
-        // Redirect to setup wizard
+        analytics.signupCompleted(new URLSearchParams(window.location.search).get("plan") || undefined);
+        analytics.identify(data.user.id, { email, name });
         router.push("/setup");
       }
     } catch (err) {

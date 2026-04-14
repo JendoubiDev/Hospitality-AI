@@ -26,6 +26,7 @@ import {
 import { useState, useEffect, useRef } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 import { mt, type MarketingLocale } from "@/lib/i18n/marketing-translations";
+import { analytics } from "@/lib/analytics/events";
 
 /* ─── ANIMATION HELPERS ─── */
 
@@ -421,7 +422,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             <ToggleGroup
               type="single"
               value={billingPeriod}
-              onValueChange={(v) => { if (v) setBillingPeriod(v as "monthly" | "annual"); }}
+              onValueChange={(v) => { if (v) { setBillingPeriod(v as "monthly" | "annual"); analytics.pricingToggle(v as "monthly" | "annual"); } }}
               className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1.5"
             >
               <ToggleGroupItem

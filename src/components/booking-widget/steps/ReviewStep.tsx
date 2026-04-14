@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle, Lock, ShieldCheck, Zap, Ban } from "lucide-react";
+import { analytics } from "@/lib/analytics/events";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -65,6 +66,7 @@ export default function ReviewStep() {
     setIsProcessing(true);
     setError(null);
     setRoomUnavailable(false);
+    analytics.bookingPaymentStarted(selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0));
 
     try {
       const ci = checkIn.toISOString().split("T")[0];
