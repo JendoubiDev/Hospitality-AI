@@ -1,0 +1,99 @@
+---
+title: "iCal sync: how to prevent double bookings across Booking.com and Airbnb"
+excerpt: "List your property on multiple platforms without the fear of overbookings. Learn how iCal calendar sync works and how to set it up in 2 minutes."
+category: "Product"
+date: "2026-04-10"
+author: "Giuseppe Galati"
+image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80&auto=format&fit=crop"
+---
+
+If you list your property on Booking.com, Airbnb, and your own booking page, you've probably had this nightmare: a guest books on Airbnb, and 10 minutes later, another guest books the same room on Booking.com. Same dates. Same room. Overbooking.
+
+The result? An embarrassing phone call, a bad review, and a refund. It's the #1 fear for hosts managing multiple channels.
+
+The solution is calendar synchronization — and it's simpler than you think.
+
+## What is iCal sync?
+
+iCal is a standard calendar format (`.ics`) that every major booking platform supports. It's the same technology that powers Google Calendar, Apple Calendar, and Outlook.
+
+When you set up iCal sync:
+
+- **Export**: Bedly shares your booked dates with other platforms
+- **Import**: Other platforms share their booked dates with Bedly
+- **Result**: All calendars stay in sync. A booking on any platform blocks the dates on all others.
+
+## How it works (technically)
+
+Each platform generates a calendar URL — a web address that returns a list of booked dates. Other platforms fetch this URL periodically (every 15-30 minutes) and block the matching dates.
+
+It's like a shared Google Calendar, but for bookings.
+
+## Setting it up in Bedly
+
+### Step 1: Generate your Bedly calendar URL
+
+1. Go to **Rooms** in your Bedly dashboard
+2. Click on a room
+3. Scroll to **Channel Sync**
+4. Click **"Generate iCal URL"**
+5. Copy the URL
+
+### Step 2: Import into Booking.com
+
+1. Go to Booking.com Extranet
+2. Navigate to **Rates & Availability** → **Calendar** → **Sync Calendars**
+3. Click **"Add Connection"**
+4. Paste your Bedly iCal URL
+5. Give it a name (e.g., "Bedly Direct")
+6. Save
+
+Booking.com will now check your Bedly calendar every 15-30 minutes.
+
+### Step 3: Import into Airbnb
+
+1. Go to your Airbnb listing
+2. Navigate to **Pricing and availability** → **Connect calendars**
+3. Click **"Import calendar"**
+4. Paste your Bedly iCal URL
+5. Name it "Bedly"
+6. Save
+
+### Step 4: Import OTA calendars into Bedly
+
+Now do the reverse — bring OTA bookings into Bedly:
+
+1. In Booking.com, find your **"Export Calendar"** URL
+2. In Bedly → Room → Channel Sync → **"Import from OTAs"**
+3. Select **Booking.com**, paste the URL, click **Add**
+4. Repeat with your Airbnb export URL
+
+Done. All three calendars are now connected.
+
+## How fast does it sync?
+
+- **Bedly → OTAs**: Updates within 15-30 minutes (depends on how often the OTA polls)
+- **OTAs → Bedly**: Every 15 minutes (Bedly's cron job)
+
+In practice, availability updates within 30 minutes across all channels.
+
+## Can overbookings still happen?
+
+Technically, yes — there's a small window (up to 30 minutes) where a room could be double-booked. But for most small properties with moderate booking volume, this risk is very low.
+
+If you need real-time sync, Bedly's upcoming Channel Manager integration (Phase 2) will sync in seconds via direct API connections.
+
+## Tips for reliable sync
+
+- **Keep it simple**: Only sync rooms that exist on multiple platforms
+- **Use consistent names**: Same room on Bedly and Booking.com should have the same name
+- **Check sync status**: Bedly shows "Synced" or "Error" badges for each feed
+- **Test first**: Use Bedly's test feed to verify everything works before going live
+
+## The peace of mind factor
+
+iCal sync isn't just about preventing overbookings. It's about sleeping well at night knowing that your availability is consistent across every platform.
+
+No more logging into three dashboards. No more manually blocking dates. No more spreadsheet calendars.
+
+One calendar to rule them all.

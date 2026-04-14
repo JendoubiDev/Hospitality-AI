@@ -1,0 +1,100 @@
+import { notFound } from "next/navigation";
+import { getAllPosts, getPostBySlug } from "@/lib/blog/posts";
+import { MarketingNav } from "@/components/marketing/MarketingNav";
+import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { CTASection } from "@/components/marketing/CTASection";
+import { BlogHero } from "@/components/ui/blog-hero";
+import { BlogToc } from "@/components/ui/blog-toc";
+import { BlogArticleContent } from "./article-content";
+
+export async function generateStaticParams() {
+  const posts = getAllPosts();
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+  if (!post) return {};
+
+  return {
+    title: `${post.title} — Bedly Blog`,
+    description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      type: "article",
+      publishedTime: post.date,
+      authors: [post.author.name],
+      images: [post.image],
+    },
+  };
+}
+
+function extractHeadings(content: string): Array<{ id: string; title: string; level: number }> {
+  const headingRegex = /^(#{2,3})\s+(.+)$/gm;
+  const headings: Array<{ id: string; title: string; level: number }> = [];
+  let match;
+  while ((match = headingRegex.exec(content)) !== null) {
+    const level = match[1].length;
+    const title = match[2].trim();
+    const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    headings.push({ id, title, level });
+  }
+  return headings;
+}
+
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+  if (!post) notFound();
+
+  const headings = extractHeadings(post.content);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.title,
+            description: post.excerpt,
+            image: post.image,
+            datePublished: post.date,
+            author: { "@type": "Person", name: post.author.name },
+            publisher: { "@type": "Organization", name: "Bedly" },
+          }),
+        }}
+      />
+      <MarketingNav />
+
+      <BlogHero
+        title={post.title}
+        excerpt={post.excerpt}
+        image={post.image}
+        category={post.category}
+        date={post.date}
+        readTime={post.readTime}
+        author={post.author}
+      />
+
+      {/* Article body + ToC sidebar */}
+      <div className="mx-auto max-w-6xl px-6 pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-12">
+          <BlogArticleContent content={post.content} />
+          <BlogToc items={headings} />
+        </div>
+      </div>
+
+      <CTASection
+        title="Ready to try Bedly?"
+        subtitle="Set up your booking page in 15 minutes. Free forever for 1 room."
+        cta={{ label: "Start free", href: "/signup" }}
+      />
+
+      <MarketingFooter />
+    </div>
+  );
+}
