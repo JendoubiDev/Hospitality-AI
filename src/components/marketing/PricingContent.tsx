@@ -647,10 +647,10 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       </section>
 
       {/* ─── FAQ ─── */}
-      <MarketingFaq title={t.faqTitle} items={t.faq} />
+      <MarketingFaq title={t.faqTitle} items={t.faq} dark />
 
       {/* ─── TRUST ─── */}
-      <section className="bg-muted/50">
+      <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
           <FadeIn>
             <h2 className="text-center text-lg font-semibold text-foreground mb-8">{t.trust.title}</h2>
