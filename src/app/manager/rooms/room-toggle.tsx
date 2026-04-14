@@ -34,10 +34,15 @@ export function RoomToggle({
   };
 
   return (
-    <Switch
-      checked={active}
-      onCheckedChange={handleToggle}
-      disabled={loading}
-    />
+    <div className="flex items-center gap-2">
+      <Switch
+        checked={active}
+        onCheckedChange={handleToggle}
+        disabled={loading}
+      />
+      <span className={`text-xs font-medium ${active ? "text-green-600" : "text-muted-foreground"}`}>
+        {active ? "Active" : "Inactive"}
+      </span>
+    </div>
   );
 }
