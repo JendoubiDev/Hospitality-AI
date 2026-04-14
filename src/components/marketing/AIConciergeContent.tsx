@@ -1,12 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
-import { FadeIn } from "@/components/marketing/FadeIn";
+import { FeatureHero } from "@/components/ui/feature-hero";
+import { FeatureGrid } from "@/components/ui/feature-grid";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import {
   Zap,
   Globe,
@@ -276,9 +278,27 @@ const translations: Record<Locale, {
   },
 };
 
-const featureIcons = [Zap, Globe, BedDouble, Clock, Sparkles, MessageCircle];
-const stepIcons = [ClipboardList, Share2, Bot];
-const builtForIcons = [ClipboardList, CreditCard, ShieldCheck, Smartphone];
+const featureIcons = [
+  <Zap key="zap" size={20} className="text-primary" />,
+  <Globe key="globe" size={20} className="text-primary" />,
+  <BedDouble key="bed" size={20} className="text-primary" />,
+  <Clock key="clock" size={20} className="text-primary" />,
+  <Sparkles key="sparkles" size={20} className="text-primary" />,
+  <MessageCircle key="msg" size={20} className="text-primary" />,
+];
+
+const stepIcons = [
+  <ClipboardList key="clipboard" size={24} className="text-primary" />,
+  <Share2 key="share" size={24} className="text-primary" />,
+  <Bot key="bot" size={24} className="text-primary" />,
+];
+
+const builtForIcons = [
+  <ClipboardList key="clipboard" size={18} />,
+  <CreditCard key="credit" size={18} />,
+  <ShieldCheck key="shield" size={18} />,
+  <Smartphone key="phone" size={18} />,
+];
 
 export function AIConciergeContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
@@ -301,125 +321,50 @@ export function AIConciergeContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <FadeIn>
-            <p className="text-sm font-semibold text-primary mb-3">{t.hero.badge}</p>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-              {t.hero.title}
-            </h1>
-            <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-              {t.hero.subtitle}
-            </p>
-            <div className="mt-10">
-              <Button size="lg" asChild>
-                <a href="/signup">{t.hero.cta}</a>
-              </Button>
-            </div>
-          </FadeIn>
+      <FeatureHero
+        badge={t.hero.badge}
+        title={t.hero.title}
+        subtitle={t.hero.subtitle}
+        image="/images/ai-concierge-hero.jpg"
+        imageAlt={t.hero.imgAlt}
+      >
+        <Button size="lg" asChild>
+          <a href="/signup">{t.hero.cta}</a>
+        </Button>
+      </FeatureHero>
 
-          <FadeIn delay={200}>
-            <img
-              src="/images/ai-concierge-hero.jpg"
-              alt={t.hero.imgAlt}
-              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[500px]"
-            />
-          </FadeIn>
-        </div>
-      </section>
+      <FeatureGrid
+        badge={t.features.badge}
+        title={t.features.title}
+        items={t.features.items.map((item, i) => ({
+          icon: featureIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
-      {/* Features grid */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.features.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.features.title}
-          </h2>
+      <FeatureSteps
+        badge={t.howItWorks.badge}
+        title={t.howItWorks.title}
+        steps={t.howItWorks.steps.map((step, i) => ({
+          icon: stepIcons[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+      />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {t.features.items.map((f, i) => {
-              const Icon = featureIcons[i];
-              return (
-                <FadeIn key={f.title} delay={i * 100} className="h-full">
-                  <Card className="h-full">
-                    <CardContent className="p-6 space-y-3 h-full">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Icon size={20} className="text-primary" />
-                      </div>
-                      <h3 className="font-bold text-foreground">{f.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.howItWorks.title}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {t.howItWorks.steps.map((s, i) => {
-              const Icon = stepIcons[i];
-              return (
-                <FadeIn key={s.title} delay={i * 150}>
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                    <Icon size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Built for hosts */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <FadeIn>
-              <p className="text-sm font-semibold text-primary mb-3">{t.builtFor.badge}</p>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                {t.builtFor.title}
-              </h2>
-              <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                {t.builtFor.subtitle}
-              </p>
-
-              <div className="mt-10 space-y-6">
-                {t.builtFor.items.map((f, i) => {
-                  const Icon = builtForIcons[i];
-                  return (
-                    <div key={f.title} className="relative pl-9">
-                      <Icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                      <span className="font-semibold text-foreground">{f.title}</span>{" "}
-                      <span className="text-muted-foreground">{f.desc}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </FadeIn>
-
-            <FadeIn delay={200}>
-              <img
-                src="/images/guest-experience.jpg"
-                alt={t.builtFor.imgAlt}
-                className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[500px]"
-              />
-            </FadeIn>
-          </div>
-        </div>
-      </section>
+      <FeatureBuiltFor
+        badge={t.builtFor.badge}
+        title={t.builtFor.title}
+        subtitle={t.builtFor.subtitle}
+        image="/images/guest-experience.jpg"
+        imageAlt={t.builtFor.imgAlt}
+        items={t.builtFor.items.map((item, i) => ({
+          icon: builtForIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
       <CTASection
         title={t.cta.title}

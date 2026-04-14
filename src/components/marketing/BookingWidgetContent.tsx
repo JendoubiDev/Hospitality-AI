@@ -1,11 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { FeatureGrid } from "@/components/ui/feature-grid";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import { FadeIn } from "@/components/marketing/FadeIn";
 import { Smartphone, Zap, CreditCard, Globe, Clock, Palette } from "lucide-react";
 import type { MarketingLocale } from "@/lib/i18n/marketing-translations";
@@ -86,14 +88,14 @@ const t: Record<MarketingLocale, {
     heroSubtitle: "Una pagina di prenotazione bella e mobile-first che i tuoi ospiti ameranno. Nessun account necessario, zero frizioni — basta selezionare le date, scegliere una camera e pagare. Provalo tu stesso.",
     heroCta: "Ottieni la tua pagina di prenotazione",
     iframeTitle: "Prova il widget di prenotazione Bedly",
-    featuresEyebrow: "Perché gli ospiti lo adorano",
+    featuresEyebrow: "Perch\u00e9 gli ospiti lo adorano",
     featuresTitle: "Progettato per convertire, non per complicare",
     features: [
       { title: "Prenotazione in 90 secondi", desc: "Dall'arrivo alla prenotazione confermata in meno di 90 secondi. Nessuna registrazione, zero frizioni." },
       { title: "Mobile-first", desc: "Progettato prima per smartphone. Responsive su tutti i dispositivi. Interazioni ottimizzate per il touch." },
       { title: "Apple Pay e Google Pay", desc: "Gli ospiti pagano con il metodo preferito. Carte, Apple Pay, Google Pay — tutto tramite Stripe." },
       { title: "Condividi ovunque", desc: "Un unico link. Condividilo su Instagram, WhatsApp, il tuo sito web, email o un codice QR." },
-      { title: "Disponibilità in tempo reale", desc: "Le camere si aggiornano istantaneamente. Nessuna doppia prenotazione. Gli ospiti vedono solo ciò che è realmente disponibile." },
+      { title: "Disponibilit\u00e0 in tempo reale", desc: "Le camere si aggiornano istantaneamente. Nessuna doppia prenotazione. Gli ospiti vedono solo ci\u00f2 che \u00e8 realmente disponibile." },
       { title: "Il tuo brand, il tuo stile", desc: "Logo, colori e tagline personalizzati. Il widget sembra parte del tuo sito web." },
     ],
     hostEyebrow: "Per te, l'host",
@@ -105,7 +107,7 @@ const t: Record<MarketingLocale, {
     ],
     guestEyebrow: "Esperienza dell'ospite",
     guestTitle: "5 passaggi, 90 secondi, nessun account necessario",
-    guestSubtitle: "I tuoi ospiti passano dalla selezione delle date alla prenotazione confermata in meno di 90 secondi. Ogni passaggio è pensato per essere veloce e senza frizioni.",
+    guestSubtitle: "I tuoi ospiti passano dalla selezione delle date alla prenotazione confermata in meno di 90 secondi. Ogni passaggio \u00e8 pensato per essere veloce e senza frizioni.",
     guestSteps: [
       { title: "Seleziona le date.", desc: "Scegli check-in e check-out su un calendario pulito." },
       { title: "Scegli una camera.", desc: "Sfoglia con foto, prezzi e servizi." },
@@ -121,111 +123,130 @@ const t: Record<MarketingLocale, {
     faq: [
       { q: "Quanto tempo serve a un ospite per prenotare?", a: "Circa 90 secondi. Seleziona le date, scegli una camera, aggiungi extra, inserisci le informazioni di base e paga — tutto in un unico flusso fluido. Nessun account richiesto." },
       { q: "Quali metodi di pagamento sono supportati?", a: "Carte di credito/debito (Visa, Mastercard, Amex), Apple Pay e Google Pay — tutto tramite Stripe. I fondi vanno direttamente sul tuo conto bancario." },
-      { q: "Posso integrare il widget nel mio sito web?", a: "Sì. Ricevi un link condivisibile e un codice iframe. Basta incollarlo nel tuo sito, nella bio di Instagram o nello stato di WhatsApp." },
-      { q: "Funziona su mobile?", a: "Sì. Il widget è mobile-first — progettato prima per smartphone, poi si adatta a tablet e desktop. I tuoi ospiti possono prenotare ovunque." },
+      { q: "Posso integrare il widget nel mio sito web?", a: "S\u00ec. Ricevi un link condivisibile e un codice iframe. Basta incollarlo nel tuo sito, nella bio di Instagram o nello stato di WhatsApp." },
+      { q: "Funziona su mobile?", a: "S\u00ec. Il widget \u00e8 mobile-first — progettato prima per smartphone, poi si adatta a tablet e desktop. I tuoi ospiti possono prenotare ovunque." },
       { q: "Posso personalizzare l'aspetto?", a: "Con i piani Pro e Business puoi aggiungere il tuo logo, i colori del brand e la tagline. Il widget si adatta automaticamente al tuo brand." },
       { q: "Cosa succede quando un ospite prenota?", a: "Ricevi una notifica istantanea (email + Slack). La prenotazione appare nella tua dashboard. L'ospite riceve un'email di conferma con tutti i dettagli." },
     ],
   },
   de: {
     eyebrow: "Buchungs-Widget",
-    heroTitle: "Ihre Gäste buchen in 90 Sekunden",
-    heroSubtitle: "Eine schöne, mobile-first Buchungsseite, die Ihre Gäste lieben werden. Kein Konto nötig, keine Hürden — einfach Daten wählen, Zimmer aussuchen und bezahlen. Probieren Sie es selbst aus.",
+    heroTitle: "Ihre G\u00e4ste buchen in 90 Sekunden",
+    heroSubtitle: "Eine sch\u00f6ne, mobile-first Buchungsseite, die Ihre G\u00e4ste lieben werden. Kein Konto n\u00f6tig, keine H\u00fcrden — einfach Daten w\u00e4hlen, Zimmer aussuchen und bezahlen. Probieren Sie es selbst aus.",
     heroCta: "Ihre Buchungsseite erstellen",
     iframeTitle: "Testen Sie das Bedly Buchungs-Widget",
-    featuresEyebrow: "Warum Gäste es lieben",
-    featuresTitle: "Gebaut für Konversion, nicht Komplexität",
+    featuresEyebrow: "Warum G\u00e4ste es lieben",
+    featuresTitle: "Gebaut f\u00fcr Konversion, nicht Komplexit\u00e4t",
     features: [
-      { title: "Buchung in 90 Sekunden", desc: "Vom Seitenaufruf zur bestätigten Buchung in unter 90 Sekunden. Keine Registrierung, keine Hürden." },
-      { title: "Mobile-first", desc: "Zuerst für Smartphones entwickelt. Responsive auf allen Geräten. Touch-optimierte Interaktionen." },
-      { title: "Apple Pay & Google Pay", desc: "Gäste bezahlen mit ihrer bevorzugten Methode. Karten, Apple Pay, Google Pay — alles über Stripe." },
-      { title: "Überall teilen", desc: "Ein einziger schöner Link. Teilen Sie ihn auf Instagram, WhatsApp, Ihrer Website, per E-Mail oder als QR-Code." },
-      { title: "Echtzeit-Verfügbarkeit", desc: "Zimmer werden sofort aktualisiert. Keine Doppelbuchungen. Gäste sehen nur, was tatsächlich verfügbar ist." },
-      { title: "Ihre Marke, Ihr Look", desc: "Eigenes Logo, Farben und Tagline. Das Widget fügt sich nahtlos in Ihre eigene Website ein." },
+      { title: "Buchung in 90 Sekunden", desc: "Vom Seitenaufruf zur best\u00e4tigten Buchung in unter 90 Sekunden. Keine Registrierung, keine H\u00fcrden." },
+      { title: "Mobile-first", desc: "Zuerst f\u00fcr Smartphones entwickelt. Responsive auf allen Ger\u00e4ten. Touch-optimierte Interaktionen." },
+      { title: "Apple Pay & Google Pay", desc: "G\u00e4ste bezahlen mit ihrer bevorzugten Methode. Karten, Apple Pay, Google Pay — alles \u00fcber Stripe." },
+      { title: "\u00dcberall teilen", desc: "Ein einziger sch\u00f6ner Link. Teilen Sie ihn auf Instagram, WhatsApp, Ihrer Website, per E-Mail oder als QR-Code." },
+      { title: "Echtzeit-Verf\u00fcgbarkeit", desc: "Zimmer werden sofort aktualisiert. Keine Doppelbuchungen. G\u00e4ste sehen nur, was tats\u00e4chlich verf\u00fcgbar ist." },
+      { title: "Ihre Marke, Ihr Look", desc: "Eigenes Logo, Farben und Tagline. Das Widget f\u00fcgt sich nahtlos in Ihre eigene Website ein." },
     ],
-    hostEyebrow: "Für Sie als Gastgeber",
-    hostTitle: "Einmal einrichten, für immer Buchungen erhalten",
+    hostEyebrow: "F\u00fcr Sie als Gastgeber",
+    hostTitle: "Einmal einrichten, f\u00fcr immer Buchungen erhalten",
     hostSteps: [
-      { title: "Zimmer hinzufügen", desc: "Name, Fotos, Preis, Ausstattung. Dauert 5 Minuten. KI schreibt Beschreibungen auf Wunsch." },
-      { title: "Link teilen", desc: "Kopieren Sie Ihre einzigartige Buchungs-URL. Fügen Sie sie überall ein — Instagram, WhatsApp, Ihre Website." },
+      { title: "Zimmer hinzuf\u00fcgen", desc: "Name, Fotos, Preis, Ausstattung. Dauert 5 Minuten. KI schreibt Beschreibungen auf Wunsch." },
+      { title: "Link teilen", desc: "Kopieren Sie Ihre einzigartige Buchungs-URL. F\u00fcgen Sie sie \u00fcberall ein — Instagram, WhatsApp, Ihre Website." },
       { title: "Direkt bezahlt werden", desc: "Stripe wickelt Zahlungen ab. Geld geht auf Ihr Konto. Null Provisionen bei Pro und Business." },
     ],
-    guestEyebrow: "Gästeerlebnis",
-    guestTitle: "5 Schritte, 90 Sekunden, kein Konto nötig",
-    guestSubtitle: "Ihre Gäste gelangen von der Datumsauswahl zur bestätigten Buchung in unter 90 Sekunden. Jeder Schritt ist auf Schnelligkeit und Einfachheit ausgelegt.",
+    guestEyebrow: "G\u00e4steerlebnis",
+    guestTitle: "5 Schritte, 90 Sekunden, kein Konto n\u00f6tig",
+    guestSubtitle: "Ihre G\u00e4ste gelangen von der Datumsauswahl zur best\u00e4tigten Buchung in unter 90 Sekunden. Jeder Schritt ist auf Schnelligkeit und Einfachheit ausgelegt.",
     guestSteps: [
-      { title: "Daten wählen.", desc: "Check-in und Check-out auf einem übersichtlichen Kalender auswählen." },
-      { title: "Zimmer wählen.", desc: "Mit Fotos, Preisen und Ausstattung durchsuchen." },
-      { title: "Extras hinzufügen.", desc: "Frühstück, Parkplatz, Transfer — ein Tipp zum Hinzufügen." },
-      { title: "Daten eingeben.", desc: "Name, E-Mail, Telefon. Kein Konto nötig." },
-      { title: "Bezahlen & bestätigen.", desc: "Karte, Apple Pay oder Google Pay über Stripe." },
+      { title: "Daten w\u00e4hlen.", desc: "Check-in und Check-out auf einem \u00fcbersichtlichen Kalender ausw\u00e4hlen." },
+      { title: "Zimmer w\u00e4hlen.", desc: "Mit Fotos, Preisen und Ausstattung durchsuchen." },
+      { title: "Extras hinzuf\u00fcgen.", desc: "Fr\u00fchst\u00fcck, Parkplatz, Transfer — ein Tipp zum Hinzuf\u00fcgen." },
+      { title: "Daten eingeben.", desc: "Name, E-Mail, Telefon. Kein Konto n\u00f6tig." },
+      { title: "Bezahlen & best\u00e4tigen.", desc: "Karte, Apple Pay oder Google Pay \u00fcber Stripe." },
     ],
     guestImageAlt: "Gast, der auf dem Smartphone einen Aufenthalt bucht",
     ctaTitle: "Bereit, Direktbuchungen zu erhalten?",
-    ctaSubtitle: "Richten Sie Ihre Buchungsseite in 15 Minuten ein. Für immer kostenlos für 1 Zimmer. Keine Kreditkarte erforderlich.",
+    ctaSubtitle: "Richten Sie Ihre Buchungsseite in 15 Minuten ein. F\u00fcr immer kostenlos f\u00fcr 1 Zimmer. Keine Kreditkarte erforderlich.",
     ctaLabel: "Buchungsseite erstellen",
     ctaSecondaryLabel: "Preise ansehen",
     faq: [
-      { q: "Wie lange braucht ein Gast zum Buchen?", a: "Etwa 90 Sekunden. Daten wählen, Zimmer aussuchen, Extras hinzufügen, Grunddaten eingeben und bezahlen — alles in einem flüssigen Ablauf. Kein Konto erforderlich." },
-      { q: "Welche Zahlungsmethoden werden unterstützt?", a: "Kredit-/Debitkarten (Visa, Mastercard, Amex), Apple Pay und Google Pay — alles über Stripe. Die Gelder gehen direkt auf Ihr Bankkonto." },
-      { q: "Kann ich das Widget auf meiner Website einbetten?", a: "Ja. Sie erhalten einen teilbaren Link und einen Iframe-Einbettungscode. Einfach auf Ihrer Website, in der Instagram-Bio oder im WhatsApp-Status einfügen." },
-      { q: "Funktioniert es auf dem Handy?", a: "Ja. Das Widget ist mobile-first — zuerst für Smartphones konzipiert, dann für Tablets und Desktop skaliert. Ihre Gäste können von überall buchen." },
-      { q: "Kann ich das Aussehen anpassen?", a: "Mit den Plänen Pro und Business können Sie Ihr Logo, Ihre Markenfarben und Ihre Tagline hinzufügen. Das Widget passt sich automatisch an Ihre Marke an." },
-      { q: "Was passiert, wenn ein Gast bucht?", a: "Sie erhalten eine sofortige Benachrichtigung (E-Mail + Slack). Die Buchung erscheint in Ihrem Dashboard. Der Gast erhält eine Bestätigungs-E-Mail mit allen Details." },
+      { q: "Wie lange braucht ein Gast zum Buchen?", a: "Etwa 90 Sekunden. Daten w\u00e4hlen, Zimmer aussuchen, Extras hinzuf\u00fcgen, Grunddaten eingeben und bezahlen — alles in einem fl\u00fcssigen Ablauf. Kein Konto erforderlich." },
+      { q: "Welche Zahlungsmethoden werden unterst\u00fctzt?", a: "Kredit-/Debitkarten (Visa, Mastercard, Amex), Apple Pay und Google Pay — alles \u00fcber Stripe. Die Gelder gehen direkt auf Ihr Bankkonto." },
+      { q: "Kann ich das Widget auf meiner Website einbetten?", a: "Ja. Sie erhalten einen teilbaren Link und einen Iframe-Einbettungscode. Einfach auf Ihrer Website, in der Instagram-Bio oder im WhatsApp-Status einf\u00fcgen." },
+      { q: "Funktioniert es auf dem Handy?", a: "Ja. Das Widget ist mobile-first — zuerst f\u00fcr Smartphones konzipiert, dann f\u00fcr Tablets und Desktop skaliert. Ihre G\u00e4ste k\u00f6nnen von \u00fcberall buchen." },
+      { q: "Kann ich das Aussehen anpassen?", a: "Mit den Pl\u00e4nen Pro und Business k\u00f6nnen Sie Ihr Logo, Ihre Markenfarben und Ihre Tagline hinzuf\u00fcgen. Das Widget passt sich automatisch an Ihre Marke an." },
+      { q: "Was passiert, wenn ein Gast bucht?", a: "Sie erhalten eine sofortige Benachrichtigung (E-Mail + Slack). Die Buchung erscheint in Ihrem Dashboard. Der Gast erh\u00e4lt eine Best\u00e4tigungs-E-Mail mit allen Details." },
     ],
   },
   fr: {
-    eyebrow: "Widget de réservation",
-    heroTitle: "Vos clients réservent en 90 secondes",
-    heroSubtitle: "Une belle page de réservation mobile-first que vos clients adoreront. Aucun compte nécessaire, zéro friction — il suffit de choisir les dates, sélectionner une chambre et payer. Essayez par vous-même.",
-    heroCta: "Obtenir votre page de réservation",
-    iframeTitle: "Essayez le widget de réservation Bedly",
+    eyebrow: "Widget de r\u00e9servation",
+    heroTitle: "Vos clients r\u00e9servent en 90 secondes",
+    heroSubtitle: "Une belle page de r\u00e9servation mobile-first que vos clients adoreront. Aucun compte n\u00e9cessaire, z\u00e9ro friction — il suffit de choisir les dates, s\u00e9lectionner une chambre et payer. Essayez par vous-m\u00eame.",
+    heroCta: "Obtenir votre page de r\u00e9servation",
+    iframeTitle: "Essayez le widget de r\u00e9servation Bedly",
     featuresEyebrow: "Pourquoi les clients l'adorent",
-    featuresTitle: "Conçu pour convertir, pas pour compliquer",
+    featuresTitle: "Con\u00e7u pour convertir, pas pour compliquer",
     features: [
-      { title: "Réservation en 90 secondes", desc: "De l'arrivée sur la page à la réservation confirmée en moins de 90 secondes. Aucune inscription, zéro friction." },
-      { title: "Mobile-first", desc: "Conçu d'abord pour les smartphones. Responsive sur tous les appareils. Interactions optimisées pour le tactile." },
-      { title: "Apple Pay et Google Pay", desc: "Les clients paient avec leur méthode préférée. Cartes, Apple Pay, Google Pay — le tout via Stripe." },
+      { title: "R\u00e9servation en 90 secondes", desc: "De l'arriv\u00e9e sur la page \u00e0 la r\u00e9servation confirm\u00e9e en moins de 90 secondes. Aucune inscription, z\u00e9ro friction." },
+      { title: "Mobile-first", desc: "Con\u00e7u d'abord pour les smartphones. Responsive sur tous les appareils. Interactions optimis\u00e9es pour le tactile." },
+      { title: "Apple Pay et Google Pay", desc: "Les clients paient avec leur m\u00e9thode pr\u00e9f\u00e9r\u00e9e. Cartes, Apple Pay, Google Pay — le tout via Stripe." },
       { title: "Partagez partout", desc: "Un seul beau lien. Partagez-le sur Instagram, WhatsApp, votre site web, par email ou en QR code." },
-      { title: "Disponibilité en temps réel", desc: "Les chambres se mettent à jour instantanément. Aucune double réservation. Les clients ne voient que ce qui est réellement disponible." },
-      { title: "Votre marque, votre style", desc: "Logo, couleurs et slogan personnalisés. Le widget s'intègre naturellement à votre propre site web." },
+      { title: "Disponibilit\u00e9 en temps r\u00e9el", desc: "Les chambres se mettent \u00e0 jour instantan\u00e9ment. Aucune double r\u00e9servation. Les clients ne voient que ce qui est r\u00e9ellement disponible." },
+      { title: "Votre marque, votre style", desc: "Logo, couleurs et slogan personnalis\u00e9s. Le widget s'int\u00e8gre naturellement \u00e0 votre propre site web." },
     ],
-    hostEyebrow: "Pour vous, l'hôte",
-    hostTitle: "Configurez une fois, recevez des réservations pour toujours",
+    hostEyebrow: "Pour vous, l'h\u00f4te",
+    hostTitle: "Configurez une fois, recevez des r\u00e9servations pour toujours",
     hostSteps: [
-      { title: "Ajoutez vos chambres", desc: "Nom, photos, prix, équipements. 5 minutes suffisent. L'IA rédige les descriptions si vous le souhaitez." },
-      { title: "Partagez votre lien", desc: "Copiez votre URL de réservation unique. Collez-la partout — Instagram, WhatsApp, votre site web." },
-      { title: "Soyez payé directement", desc: "Stripe gère les paiements. L'argent va sur votre compte. Zéro commission sur Pro et Business." },
+      { title: "Ajoutez vos chambres", desc: "Nom, photos, prix, \u00e9quipements. 5 minutes suffisent. L'IA r\u00e9dige les descriptions si vous le souhaitez." },
+      { title: "Partagez votre lien", desc: "Copiez votre URL de r\u00e9servation unique. Collez-la partout — Instagram, WhatsApp, votre site web." },
+      { title: "Soyez pay\u00e9 directement", desc: "Stripe g\u00e8re les paiements. L'argent va sur votre compte. Z\u00e9ro commission sur Pro et Business." },
     ],
-    guestEyebrow: "Expérience client",
-    guestTitle: "5 étapes, 90 secondes, aucun compte nécessaire",
-    guestSubtitle: "Vos clients passent de la sélection des dates à la réservation confirmée en moins de 90 secondes. Chaque étape est conçue pour être rapide et sans friction.",
+    guestEyebrow: "Exp\u00e9rience client",
+    guestTitle: "5 \u00e9tapes, 90 secondes, aucun compte n\u00e9cessaire",
+    guestSubtitle: "Vos clients passent de la s\u00e9lection des dates \u00e0 la r\u00e9servation confirm\u00e9e en moins de 90 secondes. Chaque \u00e9tape est con\u00e7ue pour \u00eatre rapide et sans friction.",
     guestSteps: [
-      { title: "Choisir les dates.", desc: "Sélectionnez l'arrivée et le départ sur un calendrier épuré." },
-      { title: "Choisir une chambre.", desc: "Parcourez avec photos, prix et équipements." },
-      { title: "Ajouter des extras.", desc: "Petit-déjeuner, parking, transfert — un geste pour ajouter." },
-      { title: "Saisir vos coordonnées.", desc: "Nom, email, téléphone. Aucun compte nécessaire." },
+      { title: "Choisir les dates.", desc: "S\u00e9lectionnez l'arriv\u00e9e et le d\u00e9part sur un calendrier \u00e9pur\u00e9." },
+      { title: "Choisir une chambre.", desc: "Parcourez avec photos, prix et \u00e9quipements." },
+      { title: "Ajouter des extras.", desc: "Petit-d\u00e9jeuner, parking, transfert — un geste pour ajouter." },
+      { title: "Saisir vos coordonn\u00e9es.", desc: "Nom, email, t\u00e9l\u00e9phone. Aucun compte n\u00e9cessaire." },
       { title: "Payer et confirmer.", desc: "Carte, Apple Pay ou Google Pay via Stripe." },
     ],
-    guestImageAlt: "Client parcourant son téléphone pour réserver un séjour",
-    ctaTitle: "Prêt à recevoir des réservations directes ?",
-    ctaSubtitle: "Configurez votre page de réservation en 15 minutes. Gratuit pour toujours pour 1 chambre. Aucune carte de crédit requise.",
-    ctaLabel: "Créer votre page de réservation",
+    guestImageAlt: "Client parcourant son t\u00e9l\u00e9phone pour r\u00e9server un s\u00e9jour",
+    ctaTitle: "Pr\u00eat \u00e0 recevoir des r\u00e9servations directes ?",
+    ctaSubtitle: "Configurez votre page de r\u00e9servation en 15 minutes. Gratuit pour toujours pour 1 chambre. Aucune carte de cr\u00e9dit requise.",
+    ctaLabel: "Cr\u00e9er votre page de r\u00e9servation",
     ctaSecondaryLabel: "Voir les tarifs",
     faq: [
-      { q: "Combien de temps faut-il à un client pour réserver ?", a: "Environ 90 secondes. Choisir les dates, sélectionner une chambre, ajouter des extras, saisir les informations de base et payer — le tout en un seul flux fluide. Aucun compte requis." },
-      { q: "Quels moyens de paiement sont acceptés ?", a: "Cartes de crédit/débit (Visa, Mastercard, Amex), Apple Pay et Google Pay — le tout via Stripe. Les fonds sont versés directement sur votre compte bancaire." },
-      { q: "Puis-je intégrer le widget sur mon site web ?", a: "Oui. Vous recevez un lien partageable et un code iframe. Il suffit de le coller sur votre site, dans votre bio Instagram ou votre statut WhatsApp." },
-      { q: "Fonctionne-t-il sur mobile ?", a: "Oui. Le widget est mobile-first — conçu d'abord pour les smartphones, puis adapté aux tablettes et au bureau. Vos clients peuvent réserver de n'importe où." },
-      { q: "Puis-je personnaliser l'apparence ?", a: "Avec les plans Pro et Business, vous pouvez ajouter votre logo, vos couleurs de marque et votre slogan. Le widget s'adapte automatiquement à votre marque." },
-      { q: "Que se passe-t-il quand un client réserve ?", a: "Vous recevez une notification instantanée (email + Slack). La réservation apparaît dans votre tableau de bord. Le client reçoit un email de confirmation avec tous les détails." },
+      { q: "Combien de temps faut-il \u00e0 un client pour r\u00e9server ?", a: "Environ 90 secondes. Choisir les dates, s\u00e9lectionner une chambre, ajouter des extras, saisir les informations de base et payer — le tout en un seul flux fluide. Aucun compte requis." },
+      { q: "Quels moyens de paiement sont accept\u00e9s ?", a: "Cartes de cr\u00e9dit/d\u00e9bit (Visa, Mastercard, Amex), Apple Pay et Google Pay — le tout via Stripe. Les fonds sont vers\u00e9s directement sur votre compte bancaire." },
+      { q: "Puis-je int\u00e9grer le widget sur mon site web ?", a: "Oui. Vous recevez un lien partageable et un code iframe. Il suffit de le coller sur votre site, dans votre bio Instagram ou votre statut WhatsApp." },
+      { q: "Fonctionne-t-il sur mobile ?", a: "Oui. Le widget est mobile-first — con\u00e7u d'abord pour les smartphones, puis adapt\u00e9 aux tablettes et au bureau. Vos clients peuvent r\u00e9server de n'importe o\u00f9." },
+      { q: "Puis-je personnaliser l'apparence ?", a: "Avec les plans Pro et Business, vous pouvez ajouter votre logo, vos couleurs de marque et votre slogan. Le widget s'adapte automatiquement \u00e0 votre marque." },
+      { q: "Que se passe-t-il quand un client r\u00e9serve ?", a: "Vous recevez une notification instantan\u00e9e (email + Slack). La r\u00e9servation appara\u00eet dans votre tableau de bord. Le client re\u00e7oit un email de confirmation avec tous les d\u00e9tails." },
     ],
   },
 };
 
-const ICONS = [Clock, Smartphone, CreditCard, Globe, Zap, Palette] as const;
-const HOST_ICONS = [Zap, Globe, CreditCard] as const;
-const STEP_ICONS = [Clock, Smartphone, Zap, Globe, CreditCard] as const;
+const featureIcons = [
+  <Clock key="clock" size={20} className="text-primary" />,
+  <Smartphone key="phone" size={20} className="text-primary" />,
+  <CreditCard key="card" size={20} className="text-primary" />,
+  <Globe key="globe" size={20} className="text-primary" />,
+  <Zap key="zap" size={20} className="text-primary" />,
+  <Palette key="palette" size={20} className="text-primary" />,
+];
+
+const hostStepIcons = [
+  <Zap key="zap" size={24} className="text-primary" />,
+  <Globe key="globe" size={24} className="text-primary" />,
+  <CreditCard key="card" size={24} className="text-primary" />,
+];
+
+const guestStepIcons = [
+  <Clock key="clock" size={18} />,
+  <Smartphone key="phone" size={18} />,
+  <Zap key="zap" size={18} />,
+  <Globe key="globe" size={18} />,
+  <CreditCard key="card" size={18} />,
+];
 
 export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLocale }) {
   const s = t[locale];
@@ -248,7 +269,7 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero — split with interactive widget */}
+      {/* Hero — custom iframe widget embed, kept as-is */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <FadeIn>
@@ -266,7 +287,6 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
             </div>
           </FadeIn>
 
-          {/* Interactive widget embed */}
           <FadeIn delay={200}>
             <div className="rounded-2xl border border-border shadow-2xl overflow-hidden bg-card">
               <div className="h-[560px] overflow-hidden">
@@ -281,97 +301,38 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
         </div>
       </section>
 
-      {/* Features grid */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{s.featuresEyebrow}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {s.featuresTitle}
-          </h2>
+      <FeatureGrid
+        badge={s.featuresEyebrow}
+        title={s.featuresTitle}
+        items={s.features.map((item, i) => ({
+          icon: featureIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {s.features.map((f, i) => {
-              const Icon = ICONS[i];
-              return (
-                <FadeIn key={f.title} delay={i * 100} className="h-full">
-                  <Card className="h-full">
-                    <CardContent className="p-6 space-y-3 h-full">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Icon size={20} className="text-primary" />
-                      </div>
-                      <h3 className="font-bold text-foreground">{f.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FeatureSteps
+        badge={s.hostEyebrow}
+        title={s.hostTitle}
+        steps={s.hostSteps.map((step, i) => ({
+          icon: hostStepIcons[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+      />
 
-      {/* How it works for the host */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{s.hostEyebrow}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {s.hostTitle}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {s.hostSteps.map((step, i) => {
-              const Icon = HOST_ICONS[i];
-              return (
-                <FadeIn key={step.title} delay={i * 150}>
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                    <Icon size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Guest booking flow */}
-      <section className="overflow-hidden bg-muted/50 py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-16 lg:grid-cols-2 lg:gap-y-20">
-            <div className="lg:pt-4 lg:pr-8">
-              <div className="lg:max-w-lg">
-                <p className="text-sm font-semibold text-primary mb-3">{s.guestEyebrow}</p>
-                <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                  {s.guestTitle}
-                </h2>
-                <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                  {s.guestSubtitle}
-                </p>
-
-                <div className="mt-10 space-y-6">
-                  {s.guestSteps.map((f, i) => {
-                    const Icon = STEP_ICONS[i];
-                    return (
-                      <div key={f.title} className="relative pl-9">
-                        <Icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                        <span className="font-semibold text-foreground">{f.title}</span>{" "}
-                        <span className="text-muted-foreground">{f.desc}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <img
-              src="/images/guest-experience.jpg"
-              alt={s.guestImageAlt}
-              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border lg:-ml-0 object-cover h-[500px]"
-            />
-          </div>
-        </div>
-      </section>
+      <FeatureBuiltFor
+        badge={s.guestEyebrow}
+        title={s.guestTitle}
+        subtitle={s.guestSubtitle}
+        image="/images/guest-experience.jpg"
+        imageAlt={s.guestImageAlt}
+        items={s.guestSteps.map((item, i) => ({
+          icon: guestStepIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
       <CTASection
         title={s.ctaTitle}

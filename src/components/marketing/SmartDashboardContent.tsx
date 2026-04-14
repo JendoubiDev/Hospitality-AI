@@ -1,11 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { FeatureGrid } from "@/components/ui/feature-grid";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import { FadeIn } from "@/components/marketing/FadeIn";
 import {
   LayoutDashboard,
@@ -276,9 +278,27 @@ const translations: Record<Locale, {
   },
 };
 
-const featureIcons = [CalendarDays, BedDouble, Users, ClipboardList, MessageCircle, BarChart3];
-const mobileIcons = [Smartphone, Search, Bell, Globe];
-const stepIcons = [LayoutDashboard, BedDouble, Sparkles];
+const featureIcons = [
+  <CalendarDays key="cal" size={20} className="text-primary" />,
+  <BedDouble key="bed" size={20} className="text-primary" />,
+  <Users key="users" size={20} className="text-primary" />,
+  <ClipboardList key="clip" size={20} className="text-primary" />,
+  <MessageCircle key="msg" size={20} className="text-primary" />,
+  <BarChart3 key="chart" size={20} className="text-primary" />,
+];
+
+const mobileIcons = [
+  <Smartphone key="phone" size={18} />,
+  <Search key="search" size={18} />,
+  <Bell key="bell" size={18} />,
+  <Globe key="globe" size={18} />,
+];
+
+const stepIcons = [
+  <LayoutDashboard key="layout" size={24} className="text-primary" />,
+  <BedDouble key="bed" size={24} className="text-primary" />,
+  <Sparkles key="sparkles" size={24} className="text-primary" />,
+];
 
 export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
@@ -301,7 +321,7 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero */}
+      {/* Hero — custom phone frame, kept as-is */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <FadeIn>
@@ -342,97 +362,40 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* Features grid */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.features.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.features.title}
-          </h2>
+      <FeatureGrid
+        badge={t.features.badge}
+        title={t.features.title}
+        items={t.features.items.map((item, i) => ({
+          icon: featureIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {t.features.items.map((f, i) => {
-              const Icon = featureIcons[i];
-              return (
-                <FadeIn key={f.title} delay={i * 100} className="h-full">
-                  <Card className="h-full">
-                    <CardContent className="p-6 space-y-3 h-full">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Icon size={20} className="text-primary" />
-                      </div>
-                      <h3 className="font-bold text-foreground">{f.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FeatureBuiltFor
+        badge={t.mobile.badge}
+        title={t.mobile.title}
+        subtitle={t.mobile.subtitle}
+        image="/images/mobile-first.jpg"
+        imageAlt={t.mobile.imgAlt}
+        items={t.mobile.items.map((item, i) => ({
+          icon: mobileIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+        className="bg-transparent"
+      />
 
-      {/* Built for mobile */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <FadeIn>
-              <p className="text-sm font-semibold text-primary mb-3">{t.mobile.badge}</p>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                {t.mobile.title}
-              </h2>
-              <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                {t.mobile.subtitle}
-              </p>
-
-              <div className="mt-10 space-y-6">
-                {t.mobile.items.map((f, i) => {
-                  const Icon = mobileIcons[i];
-                  return (
-                    <div key={f.title} className="relative pl-9">
-                      <Icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                      <span className="font-semibold text-foreground">{f.title}</span>{" "}
-                      <span className="text-muted-foreground">{f.desc}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </FadeIn>
-
-            <FadeIn delay={200}>
-              <img
-                src="/images/mobile-first.jpg"
-                alt={t.mobile.imgAlt}
-                className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[500px]"
-              />
-            </FadeIn>
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.howItWorks.title}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {t.howItWorks.steps.map((s, i) => {
-              const Icon = stepIcons[i];
-              return (
-                <FadeIn key={s.title} delay={i * 150}>
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                    <Icon size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FeatureSteps
+        badge={t.howItWorks.badge}
+        title={t.howItWorks.title}
+        steps={t.howItWorks.steps.map((step, i) => ({
+          icon: stepIcons[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+        className="bg-muted/50"
+      />
 
       <CTASection
         title={t.cta.title}

@@ -1,12 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
-import { FadeIn } from "@/components/marketing/FadeIn";
+import { FeatureHero } from "@/components/ui/feature-hero";
+import { FeatureGrid } from "@/components/ui/feature-grid";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import {
   Link2,
   RefreshCw,
@@ -86,12 +88,12 @@ const translations: Record<Locale, {
     hero: {
       badge: "Sincronizzazione Canali",
       title: "Un calendario. Tutti i canali.",
-      subtitle: "Sincronizza il calendario Bedly con Booking.com, Airbnb e Vrbo. Niente più overbooking, niente più aggiornamenti manuali. Copia un link, incollalo — fatto.",
+      subtitle: "Sincronizza il calendario Bedly con Booking.com, Airbnb e Vrbo. Niente pi\u00f9 overbooking, niente pi\u00f9 aggiornamenti manuali. Copia un link, incollalo — fatto.",
       cta: "Inizia gratis",
-      imgAlt: "Dashboard con sincronizzazione calendario su più canali di prenotazione",
+      imgAlt: "Dashboard con sincronizzazione calendario su pi\u00f9 canali di prenotazione",
     },
     features: {
-      badge: "Cosa può fare",
+      badge: "Cosa pu\u00f2 fare",
       title: "Mantieni ogni canale sincronizzato, senza sforzo",
       items: [
         { title: "Esportazione iCal", desc: "Genera un URL unico per camera, incollalo in qualsiasi OTA." },
@@ -99,16 +101,16 @@ const translations: Record<Locale, {
         { title: "Niente overbooking", desc: "Tutti i canali restano sincronizzati automaticamente." },
         { title: "Funziona ovunque", desc: "Booking.com, Airbnb, Vrbo e qualsiasi piattaforma compatibile con iCal." },
         { title: "Costo zero", desc: "Incluso nel piano Pro, nessun costo aggiuntivo." },
-        { title: "Nessuna complessità", desc: "Niente OAuth, niente chiavi API. Basta copiare e incollare URL." },
+        { title: "Nessuna complessit\u00e0", desc: "Niente OAuth, niente chiavi API. Basta copiare e incollare URL." },
       ],
     },
     howItWorks: {
       badge: "Inizia in pochi minuti",
-      title: "Tre passaggi. Zero complessità.",
+      title: "Tre passaggi. Zero complessit\u00e0.",
       steps: [
         { title: "Genera il tuo URL iCal", desc: "Nelle impostazioni della camera, clicca \"Genera\". Copia l'URL." },
         { title: "Collega i tuoi canali", desc: "Incolla l'URL in Booking.com, Airbnb o qualsiasi piattaforma. Incolla i loro URL in Bedly." },
-        { title: "Resta sincronizzato", desc: "Bedly controlla ogni 15 minuti. La disponibilità si aggiorna automaticamente su tutti i canali." },
+        { title: "Resta sincronizzato", desc: "Bedly controlla ogni 15 minuti. La disponibilit\u00e0 si aggiorna automaticamente su tutti i canali." },
       ],
     },
     builtFor: {
@@ -116,127 +118,145 @@ const translations: Record<Locale, {
       title: "Smetti di destreggiarti tra i calendari",
       subtitle: "Che tu sia presente su una piattaforma o cinque, la sincronizzazione iCal tiene tutto allineato. Nessun addestramento, nessuna competenza tecnica richiesta.",
       items: [
-        { title: "Host su più piattaforme.", desc: "Pubblica su Bedly + Booking.com + Airbnb senza rischio di overbooking." },
+        { title: "Host su pi\u00f9 piattaforme.", desc: "Pubblica su Bedly + Booking.com + Airbnb senza rischio di overbooking." },
         { title: "Host impegnati.", desc: "Smetti di perdere 10 minuti per prenotazione ad aggiornare i calendari manualmente." },
         { title: "Piccole strutture.", desc: "Anche i B&B con 1 sola camera beneficiano dall'evitare doppie prenotazioni." },
         { title: "Migrazione graduale dagli OTA.", desc: "Mantieni le tue inserzioni OTA mentre costruisci traffico di prenotazioni dirette." },
       ],
-      imgAlt: "Host che gestisce più canali di prenotazione da un'unica dashboard",
+      imgAlt: "Host che gestisce pi\u00f9 canali di prenotazione da un'unica dashboard",
     },
     cta: { title: "Smetti di gestire 3 calendari. Gestiscine uno.", subtitle: "Collega i tuoi canali in 2 minuti. Esportazione iCal gratuita su tutti i piani.", cta: "Crea la tua pagina di prenotazione" },
     faq: [
       { q: "Come funziona la sincronizzazione iCal?", a: "Bedly genera un URL calendario per ogni camera. Gli OTA recuperano questo URL ogni 15-30 minuti per vedere quali date sono prenotate. Bedly recupera anche i calendari OTA per bloccare le date delle prenotazioni esterne." },
-      { q: "La sincronizzazione è in tempo reale?", a: "Non esattamente. Gli OTA controllano ogni 15-30 minuti. Bedly importa ogni 15 minuti. In pratica, la disponibilità si aggiorna entro 30 minuti." },
+      { q: "La sincronizzazione \u00e8 in tempo reale?", a: "Non esattamente. Gli OTA controllano ogni 15-30 minuti. Bedly importa ogni 15 minuti. In pratica, la disponibilit\u00e0 si aggiorna entro 30 minuti." },
       { q: "Quali piattaforme sono supportate?", a: "Qualsiasi piattaforma che supporta importazione/esportazione iCal: Booking.com, Airbnb, Vrbo, Expedia, Google Calendar e molte altre." },
-      { q: "La sincronizzazione è inclusa nel piano gratuito?", a: "L'esportazione iCal è disponibile su tutti i piani. L'importazione iCal (dagli OTA a Bedly) è disponibile nei piani Pro e Business." },
-      { q: "L'overbooking può ancora verificarsi?", a: "C'è una piccola finestra (fino a 30 minuti) in cui una camera potrebbe essere prenotata due volte. Per la maggior parte delle piccole strutture, questo rischio è minimo. La Fase 2 aggiungerà la sincronizzazione in tempo reale." },
+      { q: "La sincronizzazione \u00e8 inclusa nel piano gratuito?", a: "L'esportazione iCal \u00e8 disponibile su tutti i piani. L'importazione iCal (dagli OTA a Bedly) \u00e8 disponibile nei piani Pro e Business." },
+      { q: "L'overbooking pu\u00f2 ancora verificarsi?", a: "C'\u00e8 una piccola finestra (fino a 30 minuti) in cui una camera potrebbe essere prenotata due volte. Per la maggior parte delle piccole strutture, questo rischio \u00e8 minimo. La Fase 2 aggiunger\u00e0 la sincronizzazione in tempo reale." },
     ],
   },
   de: {
     hero: {
       badge: "Kanal-Synchronisierung",
-      title: "Ein Kalender. Alle Kanäle.",
-      subtitle: "Synchronisieren Sie Ihren Bedly-Kalender mit Booking.com, Airbnb und Vrbo. Keine Überbuchungen mehr, keine manuellen Updates. Link kopieren, einfügen — fertig.",
+      title: "Ein Kalender. Alle Kan\u00e4le.",
+      subtitle: "Synchronisieren Sie Ihren Bedly-Kalender mit Booking.com, Airbnb und Vrbo. Keine \u00dcberbuchungen mehr, keine manuellen Updates. Link kopieren, einf\u00fcgen — fertig.",
       cta: "Kostenlos starten",
-      imgAlt: "Dashboard mit Kalendersynchronisierung über mehrere Buchungskanäle",
+      imgAlt: "Dashboard mit Kalendersynchronisierung \u00fcber mehrere Buchungskan\u00e4le",
     },
     features: {
       badge: "Was es kann",
-      title: "Jeden Kanal mühelos synchron halten",
+      title: "Jeden Kanal m\u00fchelos synchron halten",
       items: [
-        { title: "iCal-Export", desc: "Generieren Sie eine eindeutige URL pro Zimmer und fügen Sie sie in jedes OTA ein." },
-        { title: "iCal-Import", desc: "Fügen Sie OTA-Kalender-URLs hinzu, Bedly synchronisiert alle 15 Minuten." },
-        { title: "Keine Überbuchungen", desc: "Alle Kanäle bleiben automatisch synchron." },
-        { title: "Funktioniert überall", desc: "Booking.com, Airbnb, Vrbo und jede iCal-kompatible Plattform." },
-        { title: "Keine Kosten", desc: "Im Pro-Plan enthalten, keine Zusatzgebühren." },
-        { title: "Keine Setup-Komplexität", desc: "Kein OAuth, keine API-Schlüssel. Einfach URLs kopieren und einfügen." },
+        { title: "iCal-Export", desc: "Generieren Sie eine eindeutige URL pro Zimmer und f\u00fcgen Sie sie in jedes OTA ein." },
+        { title: "iCal-Import", desc: "F\u00fcgen Sie OTA-Kalender-URLs hinzu, Bedly synchronisiert alle 15 Minuten." },
+        { title: "Keine \u00dcberbuchungen", desc: "Alle Kan\u00e4le bleiben automatisch synchron." },
+        { title: "Funktioniert \u00fcberall", desc: "Booking.com, Airbnb, Vrbo und jede iCal-kompatible Plattform." },
+        { title: "Keine Kosten", desc: "Im Pro-Plan enthalten, keine Zusatzgeb\u00fchren." },
+        { title: "Keine Setup-Komplexit\u00e4t", desc: "Kein OAuth, keine API-Schl\u00fcssel. Einfach URLs kopieren und einf\u00fcgen." },
       ],
     },
     howItWorks: {
       badge: "In Minuten starten",
-      title: "Drei Schritte. Null Komplexität.",
+      title: "Drei Schritte. Null Komplexit\u00e4t.",
       steps: [
         { title: "iCal-URL generieren", desc: "In den Zimmereinstellungen auf \"Generieren\" klicken. URL kopieren." },
-        { title: "Kanäle verbinden", desc: "URL in Booking.com, Airbnb oder jede Plattform einfügen. Deren URLs zurück in Bedly einfügen." },
-        { title: "Synchron bleiben", desc: "Bedly prüft alle 15 Minuten. Die Verfügbarkeit wird automatisch über alle Kanäle aktualisiert." },
+        { title: "Kan\u00e4le verbinden", desc: "URL in Booking.com, Airbnb oder jede Plattform einf\u00fcgen. Deren URLs zur\u00fcck in Bedly einf\u00fcgen." },
+        { title: "Synchron bleiben", desc: "Bedly pr\u00fcft alle 15 Minuten. Die Verf\u00fcgbarkeit wird automatisch \u00fcber alle Kan\u00e4le aktualisiert." },
       ],
     },
     builtFor: {
-      badge: "Für Gastgeber gebaut",
-      title: "Hören Sie auf, mit Kalendern zu jonglieren",
-      subtitle: "Ob Sie auf einer Plattform oder fünf listen — die iCal-Synchronisierung hält alles im Einklang. Kein Training, keine technischen Kenntnisse erforderlich.",
+      badge: "F\u00fcr Gastgeber gebaut",
+      title: "H\u00f6ren Sie auf, mit Kalendern zu jonglieren",
+      subtitle: "Ob Sie auf einer Plattform oder f\u00fcnf listen — die iCal-Synchronisierung h\u00e4lt alles im Einklang. Kein Training, keine technischen Kenntnisse erforderlich.",
       items: [
-        { title: "Gastgeber auf mehreren Plattformen.", desc: "Listen Sie auf Bedly + Booking.com + Airbnb ohne Überbuchungsrisiko." },
-        { title: "Beschäftigte Gastgeber.", desc: "Verschwenden Sie nicht mehr 10 Minuten pro Buchung mit manuellen Kalenderupdates." },
-        { title: "Kleine Unterkünfte.", desc: "Selbst 1-Zimmer-Pensionen profitieren davon, Doppelbuchungen zu vermeiden." },
-        { title: "Schrittweise OTA-Migration.", desc: "Behalten Sie Ihre OTA-Inserate bei, während Sie Direktbuchungen aufbauen." },
+        { title: "Gastgeber auf mehreren Plattformen.", desc: "Listen Sie auf Bedly + Booking.com + Airbnb ohne \u00dcberbuchungsrisiko." },
+        { title: "Besch\u00e4ftigte Gastgeber.", desc: "Verschwenden Sie nicht mehr 10 Minuten pro Buchung mit manuellen Kalenderupdates." },
+        { title: "Kleine Unterk\u00fcnfte.", desc: "Selbst 1-Zimmer-Pensionen profitieren davon, Doppelbuchungen zu vermeiden." },
+        { title: "Schrittweise OTA-Migration.", desc: "Behalten Sie Ihre OTA-Inserate bei, w\u00e4hrend Sie Direktbuchungen aufbauen." },
       ],
-      imgAlt: "Gastgeber verwaltet mehrere Buchungskanäle von einem Dashboard aus",
+      imgAlt: "Gastgeber verwaltet mehrere Buchungskan\u00e4le von einem Dashboard aus",
     },
-    cta: { title: "Hören Sie auf, 3 Kalender zu verwalten. Verwalten Sie einen.", subtitle: "Verbinden Sie Ihre Kanäle in 2 Minuten. Kostenloser iCal-Export in allen Plänen.", cta: "Buchungsseite erstellen" },
+    cta: { title: "H\u00f6ren Sie auf, 3 Kalender zu verwalten. Verwalten Sie einen.", subtitle: "Verbinden Sie Ihre Kan\u00e4le in 2 Minuten. Kostenloser iCal-Export in allen Pl\u00e4nen.", cta: "Buchungsseite erstellen" },
     faq: [
-      { q: "Wie funktioniert die iCal-Synchronisierung?", a: "Bedly generiert eine Kalender-URL für jedes Zimmer. OTAs rufen diese URL alle 15-30 Minuten ab, um zu sehen, welche Daten gebucht sind. Bedly ruft auch OTA-Kalender ab, um Daten externer Buchungen zu blockieren." },
-      { q: "Ist die Synchronisierung in Echtzeit?", a: "Nicht ganz. OTAs prüfen alle 15-30 Minuten. Bedly importiert alle 15 Minuten. In der Praxis wird die Verfügbarkeit innerhalb von 30 Minuten aktualisiert." },
-      { q: "Welche Plattformen werden unterstützt?", a: "Jede Plattform, die iCal-Import/Export unterstützt: Booking.com, Airbnb, Vrbo, Expedia, Google Calendar und viele mehr." },
-      { q: "Ist die Kanal-Synchronisierung im kostenlosen Plan enthalten?", a: "iCal-Export ist in allen Plänen verfügbar. iCal-Import (von OTAs zu Bedly) ist in den Pro- und Business-Plänen verfügbar." },
-      { q: "Kann Überbuchung trotzdem passieren?", a: "Es gibt ein kleines Zeitfenster (bis zu 30 Minuten), in dem ein Zimmer doppelt gebucht werden könnte. Für die meisten kleinen Unterkünfte ist dieses Risiko minimal. Phase 2 wird Echtzeit-Synchronisierung hinzufügen." },
+      { q: "Wie funktioniert die iCal-Synchronisierung?", a: "Bedly generiert eine Kalender-URL f\u00fcr jedes Zimmer. OTAs rufen diese URL alle 15-30 Minuten ab, um zu sehen, welche Daten gebucht sind. Bedly ruft auch OTA-Kalender ab, um Daten externer Buchungen zu blockieren." },
+      { q: "Ist die Synchronisierung in Echtzeit?", a: "Nicht ganz. OTAs pr\u00fcfen alle 15-30 Minuten. Bedly importiert alle 15 Minuten. In der Praxis wird die Verf\u00fcgbarkeit innerhalb von 30 Minuten aktualisiert." },
+      { q: "Welche Plattformen werden unterst\u00fctzt?", a: "Jede Plattform, die iCal-Import/Export unterst\u00fctzt: Booking.com, Airbnb, Vrbo, Expedia, Google Calendar und viele mehr." },
+      { q: "Ist die Kanal-Synchronisierung im kostenlosen Plan enthalten?", a: "iCal-Export ist in allen Pl\u00e4nen verf\u00fcgbar. iCal-Import (von OTAs zu Bedly) ist in den Pro- und Business-Pl\u00e4nen verf\u00fcgbar." },
+      { q: "Kann \u00dcberbuchung trotzdem passieren?", a: "Es gibt ein kleines Zeitfenster (bis zu 30 Minuten), in dem ein Zimmer doppelt gebucht werden k\u00f6nnte. F\u00fcr die meisten kleinen Unterk\u00fcnfte ist dieses Risiko minimal. Phase 2 wird Echtzeit-Synchronisierung hinzuf\u00fcgen." },
     ],
   },
   fr: {
     hero: {
       badge: "Synchronisation des canaux",
       title: "Un calendrier. Tous les canaux.",
-      subtitle: "Synchronisez votre calendrier Bedly avec Booking.com, Airbnb et Vrbo. Plus de surréservations, plus de mises à jour manuelles. Copiez un lien, collez-le — terminé.",
+      subtitle: "Synchronisez votre calendrier Bedly avec Booking.com, Airbnb et Vrbo. Plus de surr\u00e9servations, plus de mises \u00e0 jour manuelles. Copiez un lien, collez-le — termin\u00e9.",
       cta: "Commencer gratuitement",
-      imgAlt: "Tableau de bord avec synchronisation du calendrier sur plusieurs canaux de réservation",
+      imgAlt: "Tableau de bord avec synchronisation du calendrier sur plusieurs canaux de r\u00e9servation",
     },
     features: {
       badge: "Ce qu'il peut faire",
-      title: "Gardez chaque canal synchronisé, sans effort",
+      title: "Gardez chaque canal synchronis\u00e9, sans effort",
       items: [
-        { title: "Export iCal", desc: "Générez une URL unique par chambre, collez-la dans n'importe quel OTA." },
+        { title: "Export iCal", desc: "G\u00e9n\u00e9rez une URL unique par chambre, collez-la dans n'importe quel OTA." },
         { title: "Import iCal", desc: "Ajoutez les URLs des calendriers OTA, Bedly synchronise toutes les 15 minutes." },
-        { title: "Pas de surréservation", desc: "Tous les canaux restent synchronisés automatiquement." },
+        { title: "Pas de surr\u00e9servation", desc: "Tous les canaux restent synchronis\u00e9s automatiquement." },
         { title: "Fonctionne partout", desc: "Booking.com, Airbnb, Vrbo et toute plateforme compatible iCal." },
-        { title: "Coût zéro", desc: "Inclus dans le plan Pro, aucun frais supplémentaire." },
-        { title: "Aucune complexité", desc: "Pas d'OAuth, pas de clés API. Il suffit de copier-coller des URLs." },
+        { title: "Co\u00fbt z\u00e9ro", desc: "Inclus dans le plan Pro, aucun frais suppl\u00e9mentaire." },
+        { title: "Aucune complexit\u00e9", desc: "Pas d'OAuth, pas de cl\u00e9s API. Il suffit de copier-coller des URLs." },
       ],
     },
     howItWorks: {
       badge: "Commencez en minutes",
-      title: "Trois étapes. Zéro complexité.",
+      title: "Trois \u00e9tapes. Z\u00e9ro complexit\u00e9.",
       steps: [
-        { title: "Générez votre URL iCal", desc: "Dans les paramètres de la chambre, cliquez sur \"Générer\". Copiez l'URL." },
+        { title: "G\u00e9n\u00e9rez votre URL iCal", desc: "Dans les param\u00e8tres de la chambre, cliquez sur \"G\u00e9n\u00e9rer\". Copiez l'URL." },
         { title: "Connectez vos canaux", desc: "Collez l'URL dans Booking.com, Airbnb ou toute plateforme. Collez leurs URLs dans Bedly." },
-        { title: "Restez synchronisé", desc: "Bedly vérifie toutes les 15 minutes. La disponibilité se met à jour automatiquement sur tous les canaux." },
+        { title: "Restez synchronis\u00e9", desc: "Bedly v\u00e9rifie toutes les 15 minutes. La disponibilit\u00e9 se met \u00e0 jour automatiquement sur tous les canaux." },
       ],
     },
     builtFor: {
-      badge: "Conçu pour les hôtes",
-      title: "Arrêtez de jongler entre les calendriers",
-      subtitle: "Que vous soyez sur une plateforme ou cinq, la synchronisation iCal garde tout aligné. Pas de formation, aucune compétence technique requise.",
+      badge: "Con\u00e7u pour les h\u00f4tes",
+      title: "Arr\u00eatez de jongler entre les calendriers",
+      subtitle: "Que vous soyez sur une plateforme ou cinq, la synchronisation iCal garde tout align\u00e9. Pas de formation, aucune comp\u00e9tence technique requise.",
       items: [
-        { title: "Hôtes sur plusieurs plateformes.", desc: "Publiez sur Bedly + Booking.com + Airbnb sans risque de surréservation." },
-        { title: "Hôtes occupés.", desc: "Arrêtez de passer 10 minutes par réservation à mettre à jour les calendriers manuellement." },
-        { title: "Petites propriétés.", desc: "Même les B&B avec 1 chambre bénéficient de l'absence de doubles réservations." },
-        { title: "Migration progressive des OTA.", desc: "Gardez vos annonces OTA tout en développant le trafic de réservations directes." },
+        { title: "H\u00f4tes sur plusieurs plateformes.", desc: "Publiez sur Bedly + Booking.com + Airbnb sans risque de surr\u00e9servation." },
+        { title: "H\u00f4tes occup\u00e9s.", desc: "Arr\u00eatez de passer 10 minutes par r\u00e9servation \u00e0 mettre \u00e0 jour les calendriers manuellement." },
+        { title: "Petites propri\u00e9t\u00e9s.", desc: "M\u00eame les B&B avec 1 chambre b\u00e9n\u00e9ficient de l'absence de doubles r\u00e9servations." },
+        { title: "Migration progressive des OTA.", desc: "Gardez vos annonces OTA tout en d\u00e9veloppant le trafic de r\u00e9servations directes." },
       ],
-      imgAlt: "Hôte gérant plusieurs canaux de réservation depuis un tableau de bord unique",
+      imgAlt: "H\u00f4te g\u00e9rant plusieurs canaux de r\u00e9servation depuis un tableau de bord unique",
     },
-    cta: { title: "Arrêtez de gérer 3 calendriers. Gérez-en un seul.", subtitle: "Connectez vos canaux en 2 minutes. Export iCal gratuit sur tous les plans.", cta: "Créer votre page de réservation" },
+    cta: { title: "Arr\u00eatez de g\u00e9rer 3 calendriers. G\u00e9rez-en un seul.", subtitle: "Connectez vos canaux en 2 minutes. Export iCal gratuit sur tous les plans.", cta: "Cr\u00e9er votre page de r\u00e9servation" },
     faq: [
-      { q: "Comment fonctionne la synchronisation iCal ?", a: "Bedly génère une URL de calendrier pour chaque chambre. Les OTA récupèrent cette URL toutes les 15-30 minutes pour voir quelles dates sont réservées. Bedly récupère aussi les calendriers OTA pour bloquer les dates des réservations externes." },
-      { q: "La synchronisation est-elle en temps réel ?", a: "Pas tout à fait. Les OTA vérifient toutes les 15-30 minutes. Bedly importe toutes les 15 minutes. En pratique, la disponibilité se met à jour en 30 minutes." },
-      { q: "Quelles plateformes sont supportées ?", a: "Toute plateforme supportant l'import/export iCal : Booking.com, Airbnb, Vrbo, Expedia, Google Calendar et bien d'autres." },
+      { q: "Comment fonctionne la synchronisation iCal ?", a: "Bedly g\u00e9n\u00e8re une URL de calendrier pour chaque chambre. Les OTA r\u00e9cup\u00e8rent cette URL toutes les 15-30 minutes pour voir quelles dates sont r\u00e9serv\u00e9es. Bedly r\u00e9cup\u00e8re aussi les calendriers OTA pour bloquer les dates des r\u00e9servations externes." },
+      { q: "La synchronisation est-elle en temps r\u00e9el ?", a: "Pas tout \u00e0 fait. Les OTA v\u00e9rifient toutes les 15-30 minutes. Bedly importe toutes les 15 minutes. En pratique, la disponibilit\u00e9 se met \u00e0 jour en 30 minutes." },
+      { q: "Quelles plateformes sont support\u00e9es ?", a: "Toute plateforme supportant l'import/export iCal : Booking.com, Airbnb, Vrbo, Expedia, Google Calendar et bien d'autres." },
       { q: "La synchronisation est-elle incluse dans le plan gratuit ?", a: "L'export iCal est disponible sur tous les plans. L'import iCal (des OTA vers Bedly) est disponible sur les plans Pro et Business." },
-      { q: "La surréservation peut-elle encore arriver ?", a: "Il existe une petite fenêtre (jusqu'à 30 minutes) où une chambre pourrait être réservée deux fois. Pour la plupart des petites propriétés, ce risque est minimal. La Phase 2 ajoutera la synchronisation en temps réel." },
+      { q: "La surr\u00e9servation peut-elle encore arriver ?", a: "Il existe une petite fen\u00eatre (jusqu'\u00e0 30 minutes) o\u00f9 une chambre pourrait \u00eatre r\u00e9serv\u00e9e deux fois. Pour la plupart des petites propri\u00e9t\u00e9s, ce risque est minimal. La Phase 2 ajoutera la synchronisation en temps r\u00e9el." },
     ],
   },
 };
 
-const featureIcons = [Link2, RefreshCw, ShieldCheck, Globe, CircleDollarSign, Zap];
-const stepIcons = [Copy, ArrowLeftRight, Clock];
-const builtForIcons = [BedDouble, Timer, TrendingUp, TrendingUp];
+const featureIcons = [
+  <Link2 key="link" size={20} className="text-primary" />,
+  <RefreshCw key="refresh" size={20} className="text-primary" />,
+  <ShieldCheck key="shield" size={20} className="text-primary" />,
+  <Globe key="globe" size={20} className="text-primary" />,
+  <CircleDollarSign key="dollar" size={20} className="text-primary" />,
+  <Zap key="zap" size={20} className="text-primary" />,
+];
+
+const stepIcons = [
+  <Copy key="copy" size={24} className="text-primary" />,
+  <ArrowLeftRight key="arrows" size={24} className="text-primary" />,
+  <Clock key="clock" size={24} className="text-primary" />,
+];
+
+const builtForIcons = [
+  <BedDouble key="bed" size={18} />,
+  <Timer key="timer" size={18} />,
+  <TrendingUp key="trend1" size={18} />,
+  <TrendingUp key="trend2" size={18} />,
+];
 
 export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
@@ -259,134 +279,57 @@ export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero — 2 columns like other feature pages */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <FadeIn>
-            <p className="text-sm font-semibold text-primary mb-3">{t.hero.badge}</p>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-              {t.hero.title}
-            </h1>
-            <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-              {t.hero.subtitle}
-            </p>
-            <div className="mt-10">
-              <Button size="lg" className="w-full sm:w-auto" asChild>
-                <a href="/signup">{t.hero.cta}</a>
-              </Button>
-            </div>
-          </FadeIn>
+      <FeatureHero
+        badge={t.hero.badge}
+        title={t.hero.title}
+        subtitle={t.hero.subtitle}
+        image="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&q=80&auto=format&fit=crop"
+        imageAlt={t.hero.imgAlt}
+      >
+        <Button size="lg" className="w-full sm:w-auto" asChild>
+          <a href="/signup">{t.hero.cta}</a>
+        </Button>
+      </FeatureHero>
 
-          <FadeIn delay={200}>
-            <img
-              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&q=80&auto=format&fit=crop"
-              alt={t.hero.imgAlt}
-              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
-            />
-          </FadeIn>
-        </div>
-      </section>
+      <FeatureGrid
+        badge={t.features.badge}
+        title={t.features.title}
+        items={t.features.items.map((item, i) => ({
+          icon: featureIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
-      {/* Features grid — muted background */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.features.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.features.title}
-          </h2>
+      <FeatureSteps
+        badge={t.howItWorks.badge}
+        title={t.howItWorks.title}
+        steps={t.howItWorks.steps.map((step, i) => ({
+          icon: stepIcons[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+      />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {t.features.items.map((f, i) => {
-              const Icon = featureIcons[i];
-              return (
-                <FadeIn key={f.title} delay={i * 100} className="h-full">
-                  <Card className="h-full">
-                    <CardContent className="p-6 space-y-3 h-full">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Icon size={20} className="text-primary" />
-                      </div>
-                      <h3 className="font-bold text-foreground">{f.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FeatureBuiltFor
+        badge={t.builtFor.badge}
+        title={t.builtFor.title}
+        subtitle={t.builtFor.subtitle}
+        image="https://images.unsplash.com/photo-1553877522-43269d4ea984?w=900&q=80&auto=format&fit=crop"
+        imageAlt={t.builtFor.imgAlt}
+        items={t.builtFor.items.map((item, i) => ({
+          icon: builtForIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
-      {/* How it works — white background */}
-      <section>
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.badge}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {t.howItWorks.title}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {t.howItWorks.steps.map((s, i) => {
-              const Icon = stepIcons[i];
-              return (
-                <FadeIn key={s.title} delay={i * 150}>
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                    <Icon size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">{s.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Built for hosts — muted background */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <FadeIn>
-              <p className="text-sm font-semibold text-primary mb-3">{t.builtFor.badge}</p>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                {t.builtFor.title}
-              </h2>
-              <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                {t.builtFor.subtitle}
-              </p>
-
-              <div className="mt-10 space-y-6">
-                {t.builtFor.items.map((f, i) => {
-                  const Icon = builtForIcons[i];
-                  return (
-                    <div key={f.title} className="relative pl-9">
-                      <Icon size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                      <span className="font-semibold text-foreground">{f.title}</span>{" "}
-                      <span className="text-muted-foreground">{f.desc}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </FadeIn>
-
-            <FadeIn delay={200}>
-              <img
-                src="https://images.unsplash.com/photo-1553877522-43269d4ea984?w=900&q=80&auto=format&fit=crop"
-                alt={t.builtFor.imgAlt}
-                className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
-              />
-            </FadeIn>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA — dark */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
         cta={{ label: t.cta.cta, href: "/signup" }}
       />
 
-      {/* FAQ — dark */}
       <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />
