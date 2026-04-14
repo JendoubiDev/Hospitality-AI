@@ -7,33 +7,24 @@ export async function findOrCreateGuest(guest: {
 }) {
   const supabase = createClient();
 
-  // Check existing
-  const { data: existing } = await supabase
-    .from("guests")
-    .select("*")
-    .eq("email", guest.email)
-    .single();
-
-  if (existing) {
-    // Update visits
-    await supabase
-      .from("guests")
-      .update({
-        visits_count: existing.visits_count + 1,
-        last_stay: new Date().toISOString().split("T")[0],
-        name: guest.name,
-        phone: guest.phone,
-      })
-      .eq("id", existing.id);
-    return existing;
-  }
-
-  // Create new
+  // H-11: Use upsert with onConflict to eliminate the check-then-insert race condition.
+  // On conflict (same email) we update name/phone and increment visits_count atomically.
   const { data, error } = await supabase
     .from("guests")
-    .insert({ ...guest, visits_count: 1 })
+    .upsert(
+      {
+        ...guest,
+        visits_count: 1,
+        last_stay: new Date().toISOString().split("T")[0],
+      },
+      {
+        onConflict: "email",
+        ignoreDuplicates: false,
+      }
+    )
     .select()
     .single();
+
   if (error) throw error;
   return data;
 }

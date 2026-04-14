@@ -4,5 +4,10 @@
       "path": "/api/cron/cleanup-demos",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/stripe/webhook/route.ts": {
+      "maxDuration": 120
+    }
+  }
 }

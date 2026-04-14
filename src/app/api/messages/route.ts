@@ -37,6 +37,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
+    // Determine sender from auth state — never trust client-provided sender field
+    let sender: "guest" | "manager" = "guest";
+    try {
+      const { requireAuth } = await import("@/lib/supabase/auth-guard");
+      const auth = await requireAuth();
+      if (!auth.error && auth.user) {
+        // Authenticated users sending messages are managers/staff
+        sender = "manager";
+      }
+    } catch {
+      // Not authenticated — sender stays "guest"
+    }
+
     const supabase = await createApiClient();
 
     const { data, error } = await supabase
@@ -45,7 +58,7 @@ export async function POST(request: NextRequest) {
         booking_id: parsed.data.bookingId || null,
         property_id: parsed.data.propertyId,
         guest_id: parsed.data.guestId || null,
-        sender: parsed.data.sender,
+        sender,
         content: parsed.data.content.trim(),
         channel: parsed.data.channel || "web",
       })

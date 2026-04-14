@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     const propertyId = await getPropertyId();
 
     // Create Supabase auth user
-    const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    const tempPassword = crypto.randomBytes(16).toString("base64url");
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
       email,
       password: tempPassword,

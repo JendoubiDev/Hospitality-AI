@@ -2,11 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { aiReplySchema } from "@/lib/validations";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { rateLimitByUserId } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
 
 export async function POST(request: NextRequest) {
   try {
+    // Auth check
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() { return cookieStore.getAll(); },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          },
+        },
+      }
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Per-user rate limit: 5 req/min
+    const rl = rateLimitByUserId(user.id, 5, 60000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = aiReplySchema.safeParse(body);
     if (!parsed.success) {

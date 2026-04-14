@@ -57,18 +57,27 @@ export async function getPropertyId(): Promise<string> {
 
     if (member?.property_id) return member.property_id;
 
-    // Check properties where this user is the owner
-    const { data: props } = await admin
+    // M-13: Replace O(n) JS loop over all properties with a targeted Supabase
+    // filter. Uses owner_user_id column (added in migration 013) when available,
+    // with a fallback to the JSONB settings path for backward compatibility.
+    const { data: ownedProp } = await admin
       .from("properties")
-      .select("id, settings")
-      .limit(20);
+      .select("id")
+      .eq("owner_user_id", user.id)
+      .limit(1)
+      .maybeSingle();
 
-    if (props) {
-      for (const p of props) {
-        const s = (p.settings || {}) as Record<string, unknown>;
-        if (s.owner_user_id === user.id) return p.id;
-      }
-    }
+    if (ownedProp?.id) return ownedProp.id;
+
+    // Fallback: query by JSONB settings for properties not yet migrated
+    const { data: legacyProp } = await admin
+      .from("properties")
+      .select("id")
+      .contains("settings", { owner_user_id: user.id })
+      .limit(1)
+      .maybeSingle();
+
+    if (legacyProp?.id) return legacyProp.id;
 
     return FALLBACK_PROPERTY_ID;
   } catch {

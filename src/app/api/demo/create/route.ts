@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,7 +41,7 @@ async function handleDemoCreate(request: NextRequest) {
 
     const supabase = createAdminClient();
     const now = new Date();
-    const demoId = Math.random().toString(36).slice(2, 8);
+    const demoId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const email = `demo-${demoId}@bedly.demo`;
     const password = `Demo${demoId}!`;
 
@@ -166,7 +167,6 @@ async function handleDemoCreate(request: NextRequest) {
 
     return NextResponse.json({
       email,
-      password,
       propertyId,
     });
   } catch (err) {
