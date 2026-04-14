@@ -59,6 +59,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     { label: t.pricing, href: `${home}#pricing` },
     { label: t.partners, href: `${prefix}/partners` },
     { label: t.services, href: `${prefix}/services` },
+    { label: "Blog", href: "/blog" },
   ];
 
   return (
