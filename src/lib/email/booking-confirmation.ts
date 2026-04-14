@@ -14,6 +14,7 @@ interface BookingEmailData {
   extras: Array<{ name: string; price: number }>;
   propertyName: string;
   propertyAddress: string;
+  agreementPdf?: Buffer;
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
@@ -136,11 +137,16 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
     return;
   }
 
+  const attachments = data.agreementPdf
+    ? [{ filename: `rental-agreement-${data.bookingRef}.pdf`, content: data.agreementPdf }]
+    : [];
+
   await resend.emails.send({
     from: `${data.propertyName} <booking@bedly.io>`,
     to: data.guestEmail,
     subject: `Booking Confirmed — #${data.bookingRef} | ${data.propertyName}`,
     html,
+    attachments,
   });
 }
 

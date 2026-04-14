@@ -5,6 +5,8 @@ import { createBooking } from "@/lib/data/bookings";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/supabase/get-property-id";
+import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
+import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -46,7 +48,28 @@ export async function submitBooking(data: {
     (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
   );
 
-  // Send confirmation email (awaited to ensure delivery)
+  // Generate rental agreement PDF
+  let agreementPdf: Buffer | undefined;
+  try {
+    const template = DEFAULT_TEMPLATES[("en" as string)] || DEFAULT_TEMPLATES.en;
+    agreementPdf = await generateAgreementPdf({
+      propertyName: property.name,
+      propertyAddress: property.address,
+      guestName: data.guest.name,
+      guestEmail: data.guest.email,
+      roomName: room?.name || "Room",
+      checkIn: data.check_in,
+      checkOut: data.check_out,
+      nights,
+      total: data.total,
+      bookingRef: booking.booking_ref,
+      agreementText: template,
+    });
+  } catch {
+    // PDF failure should not block booking
+  }
+
+  // Send confirmation email with agreement PDF attached
   try {
     await sendBookingConfirmation({
       guestName: data.guest.name,
@@ -62,6 +85,7 @@ export async function submitBooking(data: {
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,
+      agreementPdf,
     });
   } catch {
     // Email failure should not block booking
