@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
+import { ChannelSync } from "@/components/manager/ChannelSync";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -193,6 +194,11 @@ export default function EditRoomPage() {
           </div>
         </div>
       </div>
+
+      {/* Channel Sync */}
+      <Separator className="my-6" />
+      <h3 className="text-lg font-semibold text-foreground mb-4">Channel Sync</h3>
+      <ChannelSync roomId={params.id as string} />
 
       {/* Delete dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
