@@ -1,0 +1,91 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getStripe } from "@/lib/stripe";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifySlack } from "@/lib/slack";
+import { z } from "zod";
+
+const refundSchema = z.object({
+  bookingId: z.string().uuid(),
+  reason: z.string().optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+
+    const stripe = getStripe();
+    if (!stripe) {
+      return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
+    }
+
+    const body = await request.json();
+    const parsed = refundSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
+
+    const supabase = createAdminClient();
+
+    // Get the payment record for this booking
+    const { data: payment, error: paymentErr } = await supabase
+      .from("payments")
+      .select("id, stripe_id, amount, status")
+      .eq("booking_id", parsed.data.bookingId)
+      .eq("status", "completed")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (paymentErr || !payment?.stripe_id) {
+      return NextResponse.json({ error: "No completed payment found for this booking" }, { status: 404 });
+    }
+
+    // Create refund in Stripe
+    const refund = await stripe.refunds.create({
+      payment_intent: payment.stripe_id,
+      reason: "requested_by_customer",
+      metadata: {
+        booking_id: parsed.data.bookingId,
+        reason: parsed.data.reason || "Manager initiated refund",
+      },
+    });
+
+    // Update payment status
+    await supabase
+      .from("payments")
+      .update({ status: "refunded" })
+      .eq("id", payment.id);
+
+    // Update booking status
+    await supabase
+      .from("bookings")
+      .update({ status: "cancelled", paid: 0 })
+      .eq("id", parsed.data.bookingId);
+
+    // Get booking ref for notification
+    const { data: booking } = await supabase
+      .from("bookings")
+      .select("booking_ref")
+      .eq("id", parsed.data.bookingId)
+      .single();
+
+    notifySlack(
+      `Refund processed: €${(refund.amount / 100).toFixed(2)} for booking ${booking?.booking_ref || parsed.data.bookingId}`,
+      "payment"
+    );
+
+    return NextResponse.json({
+      success: true,
+      refundId: refund.id,
+      amount: refund.amount / 100,
+    });
+  } catch (err) {
+    console.error("[api/stripe/refund]", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Refund failed" },
+      { status: 500 }
+    );
+  }
+}

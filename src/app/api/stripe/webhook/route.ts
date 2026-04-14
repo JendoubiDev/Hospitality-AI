@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
+import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -110,6 +111,64 @@ export async function POST(request: NextRequest) {
           });
 
           notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
+
+          // Send payment receipt email with PDF
+          try {
+            const { data: fullBooking } = await supabase
+              .from("bookings")
+              .select("id, booking_ref, check_in, check_out, total, paid, extras, guests(name, email), rooms(name, property_id)")
+              .eq("booking_ref", bookingRef)
+              .single();
+
+            if (fullBooking) {
+              const guest = Array.isArray(fullBooking.guests) ? fullBooking.guests[0] : fullBooking.guests;
+              const room = Array.isArray(fullBooking.rooms) ? fullBooking.rooms[0] : fullBooking.rooms;
+
+              // Get property info + VAT rate
+              let propertyName = "Your Property";
+              let propertyAddress = "";
+              let vatRate = 0;
+              if (room?.property_id) {
+                const { data: prop } = await supabase
+                  .from("properties")
+                  .select("name, address, settings")
+                  .eq("id", room.property_id)
+                  .single();
+                if (prop) {
+                  propertyName = prop.name || propertyName;
+                  propertyAddress = prop.address || propertyAddress;
+                  vatRate = (prop.settings as { vatRate?: number })?.vatRate || 0;
+                }
+              }
+
+              const nights = Math.round(
+                (new Date(fullBooking.check_out).getTime() - new Date(fullBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
+              );
+
+              const extras = Array.isArray(fullBooking.extras) ? fullBooking.extras as Array<{ name: string; price: number }> : [];
+
+              await sendPaymentReceipt({
+                guestName: guest?.name || "Guest",
+                guestEmail: guest?.email || "",
+                bookingRef,
+                roomName: room?.name || "Room",
+                checkIn: fullBooking.check_in,
+                checkOut: fullBooking.check_out,
+                nights,
+                total: fullBooking.total || amountPaid,
+                paid: amountPaid,
+                extras,
+                paymentMethod: session.payment_method_types?.[0] || "card",
+                stripeId: (session.payment_intent as string) || "",
+                propertyName,
+                propertyAddress,
+                vatRate,
+              });
+            }
+          } catch (emailErr) {
+            console.error("[Stripe Webhook] Payment receipt email failed:", emailErr);
+            // Don't throw — email failure should not block webhook processing
+          }
         }
 
         // Subscription checkout — store customer ID and plan
@@ -239,6 +298,73 @@ export async function POST(request: NextRequest) {
               if (updateErr) throw updateErr;
             }
           });
+        }
+        break;
+      }
+
+      /* ─── PAYMENT FAILURES (subscription expiry warning) ─── */
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as { customer?: string; attempt_count?: number; subscription?: string };
+        const customerId = invoice.customer as string | undefined;
+
+        if (customerId && invoice.subscription) {
+          // Find the property owner
+          const { data: properties } = await supabase
+            .from("properties")
+            .select("id, name, settings")
+            .limit(50);
+
+          const prop = properties?.find((p) => {
+            const s = (p.settings || {}) as Record<string, unknown>;
+            return s.stripe_customer_id === customerId;
+          });
+
+          if (prop) {
+            const settings = (prop.settings || {}) as Record<string, unknown>;
+            const ownerUserId = settings.owner_user_id as string | undefined;
+
+            if (ownerUserId) {
+              // Get owner email from Supabase Auth
+              const { data: { users } } = await supabase.auth.admin.listUsers();
+              const owner = users?.find((u) => u.id === ownerUserId);
+
+              if (owner?.email) {
+                // Send warning email via Resend
+                try {
+                  const { resend } = await import("@/lib/email/resend");
+                  if (resend) {
+                    await resend.emails.send({
+                      from: "Bedly <billing@bedly.io>",
+                      to: owner.email,
+                      subject: `Payment failed — your Bedly subscription needs attention`,
+                      html: `
+                        <div style="font-family:-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:40px 20px">
+                          <h1 style="font-size:20px;color:#1a1a1a">Payment Failed</h1>
+                          <p style="color:#666;line-height:1.6">
+                            We were unable to process the payment for your <strong>${(settings.plan as string) || "Pro"}</strong> plan subscription for <strong>${prop.name}</strong>.
+                          </p>
+                          <p style="color:#666;line-height:1.6">
+                            ${invoice.attempt_count && invoice.attempt_count >= 3
+                              ? "This is the final attempt. Your plan will be downgraded to Free if the payment is not resolved."
+                              : "We'll try again in a few days. Please update your payment method to avoid service interruption."
+                            }
+                          </p>
+                          <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io"}/manager/settings/account" style="display:inline-block;background:#FF385C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:16px">
+                            Update Payment Method
+                          </a>
+                          <p style="font-size:12px;color:#999;margin-top:32px">If you have questions, contact billing@bedly.io</p>
+                        </div>
+                      `,
+                    });
+                  }
+                } catch (emailErr) {
+                  console.error("[Stripe Webhook] Subscription warning email failed:", emailErr);
+                }
+              }
+            }
+
+            notifySlack(`Payment failed for ${prop.name} (attempt ${invoice.attempt_count || 1})`, "payment");
+          }
         }
         break;
       }
