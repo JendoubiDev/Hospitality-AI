@@ -169,6 +169,88 @@ export async function POST(request: NextRequest) {
             console.error("[Stripe Webhook] Payment receipt email failed:", emailErr);
             // Don't throw — email failure should not block webhook processing
           }
+
+          // Auto-generate rental agreement PDF
+          try {
+            const { data: agrBooking } = await supabase
+              .from("bookings")
+              .select("id, booking_ref, check_in, check_out, total, guests(name, email), rooms(name, property_id)")
+              .eq("booking_ref", bookingRef)
+              .single();
+
+            if (agrBooking) {
+              // Check if agreement already exists
+              const { data: existingAgr } = await supabase
+                .from("rental_agreements")
+                .select("id")
+                .eq("booking_id", agrBooking.id)
+                .single();
+
+              if (!existingAgr) {
+                const agrGuest = Array.isArray(agrBooking.guests) ? agrBooking.guests[0] : agrBooking.guests;
+                const agrRoom = Array.isArray(agrBooking.rooms) ? agrBooking.rooms[0] : agrBooking.rooms;
+
+                let agrPropertyName = "Property";
+                let agrPropertyAddress = "";
+                let agrPropertyId = "00000000-0000-0000-0000-000000000001";
+                let agrLocale = "en";
+
+                if (agrRoom?.property_id) {
+                  agrPropertyId = agrRoom.property_id;
+                  const { data: agrProp } = await supabase
+                    .from("properties")
+                    .select("name, address, settings")
+                    .eq("id", agrRoom.property_id)
+                    .single();
+                  if (agrProp) {
+                    agrPropertyName = agrProp.name || agrPropertyName;
+                    agrPropertyAddress = agrProp.address || agrPropertyAddress;
+                    agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
+                  }
+                }
+
+                const { DEFAULT_TEMPLATES } = await import("@/lib/agreements/templates");
+                const { generateAgreementPdf } = await import("@/lib/agreements/generate-pdf");
+
+                const agrTemplate = DEFAULT_TEMPLATES[agrLocale] || DEFAULT_TEMPLATES.en;
+                const agrNights = Math.round(
+                  (new Date(agrBooking.check_out).getTime() - new Date(agrBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
+                );
+
+                const pdfBuffer = await generateAgreementPdf({
+                  propertyName: agrPropertyName,
+                  propertyAddress: agrPropertyAddress,
+                  guestName: agrGuest?.name || "Guest",
+                  guestEmail: agrGuest?.email || "",
+                  roomName: agrRoom?.name || "Room",
+                  checkIn: agrBooking.check_in,
+                  checkOut: agrBooking.check_out,
+                  nights: agrNights,
+                  total: agrBooking.total || 0,
+                  bookingRef: agrBooking.booking_ref || agrBooking.id,
+                  agreementText: agrTemplate,
+                });
+
+                const fileName = `agreements/${agrPropertyId}/${agrBooking.id}.pdf`;
+                await supabase.storage
+                  .from("documents")
+                  .upload(fileName, pdfBuffer, { contentType: "application/pdf", upsert: true });
+
+                await supabase
+                  .from("rental_agreements")
+                  .insert({
+                    booking_id: agrBooking.id,
+                    property_id: agrPropertyId,
+                    template_snapshot: agrTemplate,
+                    pdf_url: fileName,
+                    status: "pending",
+                  });
+              }
+            }
+          } catch (agrErr) {
+            console.error("[Stripe Webhook] Agreement generation failed:", agrErr);
+            // Don't throw — agreement failure should not block webhook processing
+          }
         }
 
         // Subscription checkout — store customer ID and plan

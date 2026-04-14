@@ -66,12 +66,12 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             <FileText size={20} className="text-muted-foreground" />
             <div>
               <p className="text-sm font-medium text-foreground">Rental Agreement</p>
-              <p className="text-xs text-muted-foreground">Not generated yet</p>
+              <p className="text-xs text-muted-foreground">Not yet generated — will be created automatically after payment, or generate manually</p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={generate} disabled={generating}>
             <FileText size={14} />
-            {generating ? "Generating..." : "Generate"}
+            {generating ? "Generating..." : "Generate manually"}
           </Button>
         </CardContent>
       </Card>
