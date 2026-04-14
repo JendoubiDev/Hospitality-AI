@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
@@ -417,33 +418,32 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
           {/* Billing period toggle */}
           <div className="flex items-center justify-center mb-16">
-            <div className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1.5">
-              <button
-                type="button"
-                onClick={() => setBillingPeriod("monthly")}
+            <ToggleGroup
+              type="single"
+              value={billingPeriod}
+              onValueChange={(v) => { if (v) setBillingPeriod(v as "monthly" | "annual"); }}
+              className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1.5"
+            >
+              <ToggleGroupItem
+                value="monthly"
                 className={cn(
-                  "px-6 py-2.5 rounded-full text-base font-semibold transition-all",
-                  billingPeriod === "monthly"
-                    ? "bg-foreground text-background shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                  "px-6 py-2.5 rounded-full text-base font-semibold transition-all data-[state=off]:bg-transparent data-[state=off]:text-muted-foreground hover:bg-transparent hover:text-foreground",
+                  "data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:shadow-sm"
                 )}
               >
                 {t.common.monthly}
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingPeriod("annual")}
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="annual"
                 className={cn(
-                  "px-6 py-2.5 rounded-full text-base font-semibold transition-all flex items-center gap-2",
-                  billingPeriod === "annual"
-                    ? "bg-primary/15 text-primary shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                  "px-6 py-2.5 rounded-full text-base font-semibold transition-all flex items-center gap-2 data-[state=off]:bg-transparent data-[state=off]:text-muted-foreground hover:bg-transparent hover:text-foreground",
+                  "data-[state=on]:bg-primary/15 data-[state=on]:text-primary data-[state=on]:shadow-sm"
                 )}
               >
                 {t.common.annual}
                 <span className="text-sm font-bold text-primary">{t.common.savePercent}</span>
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
