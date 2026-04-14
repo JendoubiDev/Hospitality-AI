@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -49,6 +50,8 @@ export default function PropertySettingsPage() {
   const [emergencyContact, setEmergencyContact] = useState("");
   const [vatRate, setVatRate] = useState("0");
   const [vatNumber, setVatNumber] = useState("");
+  const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
+  const [cancellationPolicy, setCancellationPolicy] = useState("flexible-48h");
 
   useEffect(() => {
     fetch("/api/property")
@@ -72,6 +75,8 @@ export default function PropertySettingsPage() {
           setEmergencyContact(data.settings?.emergencyContact || "");
           setVatRate(data.settings?.vatRate?.toString() || "0");
           setVatNumber(data.settings?.vatNumber || "");
+          setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
+          setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
         }
       })
       .catch(() => setError("Failed to load"))
@@ -86,7 +91,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy },
       }),
     });
     setSaving(false);
@@ -281,6 +286,48 @@ export default function PropertySettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="house-rules">Rules (one per line)</Label>
             <Textarea id="house-rules" rows={6} placeholder={"No smoking indoors\nQuiet hours: 22:00 - 08:00\n..."} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Cancellation Policy */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Cancellation Policy</h3>
+          <div className="space-y-2">
+            <Label htmlFor="cancellation-policy">Policy</Label>
+            <select
+              id="cancellation-policy"
+              value={cancellationPolicy}
+              onChange={(e) => setCancellationPolicy(e.target.value)}
+              className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <option value="flexible-48h">Free cancellation up to 48 hours before check-in</option>
+              <option value="flexible-7d">Free cancellation up to 7 days before check-in</option>
+              <option value="non-refundable">Non-refundable</option>
+            </select>
+            <p className="text-xs text-muted-foreground">
+              This policy is shown to guests in the booking widget and determines automatic refund eligibility.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Marketing */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">Marketing</h3>
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Collect marketing consent from guests</Label>
+              <p className="text-xs text-muted-foreground mt-1">
+                When enabled, guests see an optional checkbox during booking to receive offers and news from your property.
+              </p>
+            </div>
+            <Switch
+              checked={marketingConsentEnabled}
+              onCheckedChange={setMarketingConsentEnabled}
+            />
           </div>
         </CardContent>
       </Card>
