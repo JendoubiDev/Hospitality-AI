@@ -1,4 +1,5 @@
 import * as React from "react"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 
 /**
@@ -51,7 +52,7 @@ function BlogCard({
   className,
 }: BlogCardProps) {
   return (
-    <a
+    <Link
       href={href}
       className={cn(
         "group block rounded-2xl border border-border bg-card overflow-hidden transition-all hover:shadow-lg",
@@ -100,7 +101,7 @@ function BlogCard({
           </div>
         </div>
       </div>
-    </a>
+    </Link>
   )
 }
 

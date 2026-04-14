@@ -2,6 +2,7 @@ import { getAllPosts, getCategories } from "@/lib/blog/posts";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { BlogCard } from "@/components/ui/blog-card";
+import { Separator } from "@/components/ui/separator";
 import { BlogListClient } from "./blog-list-client";
 
 export const metadata = {
@@ -19,7 +20,8 @@ export default function BlogPage() {
     <div className="min-h-screen bg-background">
       <MarketingNav />
 
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-8 lg:pt-28">
+      {/* Header */}
+      <section className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-28">
         <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight">
           Blog
         </h1>
@@ -49,6 +51,8 @@ export default function BlogPage() {
               />
             </div>
           )}
+
+          <Separator className="mb-10" />
 
           {/* Category filter + grid */}
           <BlogListClient posts={rest} categories={categories} />

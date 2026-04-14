@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getAllPosts, getPostBySlug } from "@/lib/blog/posts";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
@@ -6,6 +7,7 @@ import { CTASection } from "@/components/marketing/CTASection";
 import { BlogHero } from "@/components/ui/blog-hero";
 import { BlogToc } from "@/components/ui/blog-toc";
 import { BlogArticleContent } from "./article-content";
+import { ArrowLeft } from "lucide-react";
 
 export async function generateStaticParams() {
   const posts = getAllPosts();
@@ -70,6 +72,17 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       />
       <MarketingNav />
 
+      {/* Back to blog */}
+      <div className="mx-auto max-w-4xl px-6 pt-20 lg:pt-28 pb-4">
+        <Link
+          href="/blog"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft size={14} />
+          Back to Blog
+        </Link>
+      </div>
+
       <BlogHero
         title={post.title}
         excerpt={post.excerpt}
@@ -78,11 +91,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         date={post.date}
         readTime={post.readTime}
         author={post.author}
+        className="pt-4"
       />
 
       {/* Article body + ToC sidebar */}
-      <div className="mx-auto max-w-6xl px-6 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-12">
+      <div className="mx-auto max-w-4xl px-6 pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_200px] gap-12">
           <BlogArticleContent content={post.content} />
           <BlogToc items={headings} />
         </div>
