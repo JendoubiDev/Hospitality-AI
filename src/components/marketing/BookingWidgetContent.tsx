@@ -293,9 +293,9 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
             {s.features.map((f, i) => {
               const Icon = ICONS[i];
               return (
-                <FadeIn key={f.title} delay={i * 100}>
-                  <Card>
-                    <CardContent className="p-6 space-y-3">
+                <FadeIn key={f.title} delay={i * 100} className="h-full">
+                  <Card className="h-full">
+                    <CardContent className="p-6 space-y-3 h-full">
                       <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
                         <Icon size={20} className="text-primary" />
                       </div>
