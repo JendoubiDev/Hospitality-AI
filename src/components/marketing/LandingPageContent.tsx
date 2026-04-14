@@ -101,7 +101,7 @@ const PLANS_DATA: Array<{
     monthlyPrice: 29,
     annualPrice: 23,
     descKey: "pro",
-    featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement"],
+    featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement", "icalSync"],
     limitationKey: null,
     ctaKey: "pro",
     href: "/signup?plan=pro",
