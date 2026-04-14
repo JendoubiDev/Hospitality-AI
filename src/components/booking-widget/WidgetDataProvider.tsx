@@ -24,12 +24,21 @@ export interface WidgetExtra {
   unit: "person/night" | "night" | "one-way" | "flat";
 }
 
+interface CancellationPolicy {
+  type: string;
+  label: string;
+  description: string;
+  hours: number;
+  refundable: boolean;
+}
+
 interface WidgetDataContextType {
   extras: WidgetExtra[];
   lowestPrice: number;
   loading: boolean;
   propertyId: string | undefined;
   propertyName: string;
+  cancellationPolicy: CancellationPolicy | null;
   demoMode: boolean;
 }
 
@@ -39,6 +48,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   loading: true,
   propertyId: undefined,
   propertyName: "",
+  cancellationPolicy: null,
   demoMode: false,
 });
 
@@ -46,6 +56,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [extras, setExtras] = useState<WidgetExtra[]>([]);
   const [lowestPrice, setLowestPrice] = useState(0);
   const [propertyName, setPropertyName] = useState("");
+  const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,7 +65,8 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       fetch(`/api/extras${pid}`).then((r) => r.json()),
       fetch(`/api/rooms${pid}`).then((r) => r.json()),
       fetch(`/api/property/public${pid}`).then((r) => r.json()).catch(() => ({})),
-    ]).then(([extrasData, roomsData, propData]) => {
+      fetch(`/api/property/cancellation-policy${pid}`).then((r) => r.json()).catch(() => null),
+    ]).then(([extrasData, roomsData, propData, policyData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
       }
@@ -62,12 +74,13 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
       if (propData?.name) setPropertyName(propData.name);
+      if (policyData?.label) setCancellationPolicy(policyData);
     }).catch(() => {})
       .finally(() => setLoading(false));
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

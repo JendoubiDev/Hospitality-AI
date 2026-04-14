@@ -122,6 +122,13 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
           💬 Chat with your host
         </a>
       </div>
+
+      <!-- Cancel link -->
+      <div style="padding:16px 24px;border-top:1px solid #eee;text-align:center">
+        <a href="${baseUrl}/booking/cancel?ref=${data.bookingRef}" style="font-size:12px;color:#999;text-decoration:underline">
+          Need to cancel? Click here
+        </a>
+      </div>
     </div>
 
     <!-- Footer -->

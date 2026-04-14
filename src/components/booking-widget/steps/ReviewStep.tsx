@@ -44,7 +44,7 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -310,6 +310,19 @@ export default function ReviewStep() {
           </div>
         )}
       </div>
+
+      {/* Cancellation policy */}
+      {cancellationPolicy && (
+        <div className="px-6 py-3 bg-muted/30 border-t border-border">
+          <div className="flex items-start gap-2">
+            <ShieldCheck size={14} className="text-green-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-medium text-foreground">{cancellationPolicy.label}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{cancellationPolicy.description}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card space-y-3">
