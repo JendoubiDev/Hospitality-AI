@@ -10,6 +10,7 @@ import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import React from "react";
 import { Check, X, Minus, Shield, CreditCard, Server } from "lucide-react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 
@@ -478,7 +479,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
 
       {/* ─── HEADER ─── */}
       <section className="bg-background">
-        <div className="mx-auto max-w-6xl px-6 pt-32 pb-16 lg:pt-40 lg:pb-20 text-center">
+        <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20 text-center">
           <FadeIn>
             <Badge variant="secondary" className="mb-4">{t.badge}</Badge>
             <h1 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight max-w-2xl mx-auto mb-4">
@@ -532,8 +533,8 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
               const limitation = t.limitations[plan.key];
 
               return (
-                <FadeIn key={plan.key}>
-                  <div
+                <FadeIn key={plan.key} className="h-full">
+                  <a href={href}
                     className={cn(
                       "rounded-2xl bg-card border flex flex-col h-full",
                       plan.popular ? "border-2 border-primary relative" : "border-border"
@@ -565,7 +566,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                       )}
                       {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-5" />}
 
-                      <Button className="w-full sm:w-auto mb-8" variant={plan.popular ? "default" : "outline"} asChild>
+                      <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} asChild>
                         <a href={href}>{plan.monthlyPrice === 0 ? t.startFree : t.startTrial}</a>
                       </Button>
 
@@ -584,7 +585,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                         )}
                       </ul>
                     </div>
-                  </div>
+                  </a>
                 </FadeIn>
               );
             })}
@@ -613,8 +614,8 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
               </thead>
               <tbody>
                 {t.comparison.categories.map((cat) => (
-                  <>
-                    <tr key={cat.name}>
+                  <React.Fragment key={cat.name}>
+                    <tr>
                       <td colSpan={4} className="pt-8 pb-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {cat.name}
                       </td>
@@ -627,7 +628,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                         <td className="py-3 px-4 text-center"><ComparisonCell value={feat.business} /></td>
                       </tr>
                     ))}
-                  </>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
@@ -642,7 +643,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       <section className="bg-muted/50">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
           <FadeIn>
-            <h3 className="text-center text-lg font-semibold text-foreground mb-8">{t.trust.title}</h3>
+            <h2 className="text-center text-lg font-semibold text-foreground mb-8">{t.trust.title}</h2>
             <div className="flex flex-wrap items-center justify-center gap-8">
               {[Shield, CreditCard, Server].map((Icon, i) => (
                 <div key={i} className="flex items-center gap-2 text-muted-foreground">
