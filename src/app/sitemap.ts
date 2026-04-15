@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "ai-concierge",
     "guest-crm",
     "channel-sync",
+    "ai-assistant",
   ];
 
   // Locale homepages + subpages
