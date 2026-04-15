@@ -500,28 +500,13 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
         subtitle={l.hero.subtitle}
         visual={
           <BrowserMockup url="casagalati.com">
-            <div className="bg-background min-h-[300px]">
-              {/* Mock B&B website */}
-              <div className="relative h-32 bg-gradient-to-br from-amber-100 to-orange-50 flex items-end p-4">
-                <div>
-                  <div className="text-lg font-bold text-foreground">Casa Galati</div>
-                  <div className="text-[11px] text-muted-foreground">Boutique Rooms · Toscana</div>
-                </div>
-              </div>
-              <div className="p-4 space-y-3">
-                <div className="grid grid-cols-3 gap-2">
-                  {["Olive Suite", "Lavender Room", "Rosemary Loft"].map((room) => (
-                    <div key={room} className="rounded-lg border border-border p-2">
-                      <div className="h-12 rounded bg-muted/50 mb-2" />
-                      <div className="text-[10px] font-medium text-foreground">{room}</div>
-                      <div className="text-[9px] text-primary font-semibold">{room === "Olive Suite" ? "€89" : room === "Lavender Room" ? "€72" : "€115"}/n</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="w-full py-2 bg-primary rounded-lg text-center">
-                  <span className="text-[11px] font-semibold text-primary-foreground">{locale === "it" ? "Prenota ora" : locale === "de" ? "Jetzt buchen" : locale === "fr" ? "Réserver" : "Book now"}</span>
-                </div>
-              </div>
+            <div className="h-[400px] overflow-hidden">
+              <iframe
+                src="/demo-property"
+                className="w-full h-[800px] border-0 scale-50 origin-top-left"
+                style={{ width: "200%", height: "800px" }}
+                title="Casa Galati website preview"
+              />
             </div>
           </BrowserMockup>
         }
