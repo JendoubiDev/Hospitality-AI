@@ -9,6 +9,7 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
+import { FeatureStats } from "@/components/ui/feature-stats";
 import {
   Link2,
   RefreshCw,
@@ -283,10 +284,37 @@ export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&q=80&auto=format&fit=crop"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <div className="w-full max-w-sm space-y-3">
+            {/* Calendar sync visual */}
+            {[
+              { name: "Airbnb", color: "bg-red-100 text-red-600", status: locale === "it" ? "Sincronizzato" : locale === "de" ? "Synchronisiert" : locale === "fr" ? "Synchronis\u00e9" : "Synced", icon: "🏠" },
+              { name: "Booking.com", color: "bg-blue-100 text-blue-600", status: locale === "it" ? "Sincronizzato" : locale === "de" ? "Synchronisiert" : locale === "fr" ? "Synchronis\u00e9" : "Synced", icon: "🅱️" },
+              { name: "Bedly", color: "bg-primary/10 text-primary", status: locale === "it" ? "Principale" : locale === "de" ? "Prim\u00e4r" : locale === "fr" ? "Principal" : "Primary", icon: "✦" },
+            ].map((channel) => (
+              <div key={channel.name} className="rounded-xl border border-border bg-background p-4 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className={`h-10 w-10 rounded-lg ${channel.color} flex items-center justify-center text-lg`}>
+                    {channel.icon}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">{channel.name}</div>
+                    <div className="text-[11px] text-muted-foreground">iCal feed</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <RefreshCw size={12} className="text-green-500" />
+                  <span className="text-[11px] font-medium text-green-600">{channel.status}</span>
+                </div>
+              </div>
+            ))}
+            <div className="text-center text-[11px] text-muted-foreground pt-1">
+              {locale === "it" ? "↻ Sincronizzazione automatica ogni 15 min" : locale === "de" ? "↻ Automatische Synchronisierung alle 15 Min" : locale === "fr" ? "↻ Synchronisation auto toutes les 15 min" : "↻ Auto-sync every 15 minutes"}
+            </div>
+          </div>
+        }
       >
-        <Button size="lg" className="w-full sm:w-auto" asChild>
+        <Button size="lg" asChild>
           <a href="/signup">{t.hero.cta}</a>
         </Button>
       </FeatureHero>
@@ -311,12 +339,24 @@ export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* Stats — bg-muted/50 */}
+      <FeatureStats
+        items={[
+          { value: "15min", label: locale === "it" ? "Intervallo di sync" : locale === "de" ? "Sync-Intervall" : locale === "fr" ? "Intervalle de sync" : "Sync interval" },
+          { value: "0%", label: locale === "it" ? "Rischio overbooking" : locale === "de" ? "Overbooking-Risiko" : locale === "fr" ? "Risque de surbooking" : "Overbooking risk" },
+          { value: "∞", label: locale === "it" ? "Canali supportati" : locale === "de" ? "Unterst\u00fctzte Kan\u00e4le" : locale === "fr" ? "Canaux support\u00e9s" : "Channels supported" },
+        ]}
+        bg="muted"
+      />
+
+      {/* BuiltFor — transparent */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
         subtitle={t.builtFor.subtitle}
-        image="https://images.unsplash.com/photo-1553877522-43269d4ea984?w=900&q=80&auto=format&fit=crop"
+        image="/images/guest-experience.jpg"
         imageAlt={t.builtFor.imgAlt}
+        className="bg-transparent"
         items={t.builtFor.items.map((item, i) => ({
           icon: builtForIcons[i],
           title: item.title,

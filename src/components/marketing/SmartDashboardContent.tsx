@@ -5,10 +5,12 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
-import { FadeIn } from "@/components/marketing/FadeIn";
+import { FeatureStats } from "@/components/ui/feature-stats";
+import { PhoneMockup } from "@/components/ui/device-mockup";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -321,47 +323,29 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero — custom phone frame, kept as-is */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <FadeIn>
-            <p className="text-sm font-semibold text-primary mb-3">{t.hero.badge}</p>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-              {t.hero.title}
-            </h1>
-            <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-              {t.hero.subtitle}
-            </p>
-            <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <Button size="lg" asChild>
-                <a href="/signup">{t.hero.cta}</a>
-              </Button>
-              <Button variant="outline" size="lg" asChild>
-                <a href="/api/demo/create">
-                  <Sparkles size={16} />
-                  {t.hero.demo}
-                </a>
-              </Button>
+      {/* 1. Hero with PhoneMockup — transparent */}
+      <FeatureHero
+        badge={t.hero.badge}
+        title={t.hero.title}
+        subtitle={t.hero.subtitle}
+        visual={
+          <PhoneMockup>
+            <div className="bg-background h-full">
+              <img
+                src="/app-screenshot-mobile.png"
+                alt={t.hero.imgAlt}
+                className="w-full object-cover object-top"
+              />
             </div>
-          </FadeIn>
+          </PhoneMockup>
+        }
+      >
+        <Button size="lg" asChild>
+          <a href="/signup">{t.hero.cta}</a>
+        </Button>
+      </FeatureHero>
 
-          <FadeIn delay={200}>
-            <div className="flex justify-center">
-              <div className="relative w-[260px] sm:w-[300px] lg:w-[320px] rounded-[2.8rem] border-[7px] border-foreground bg-foreground shadow-2xl">
-                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[85px] h-[22px] bg-foreground rounded-full z-10" />
-                <div className="w-full rounded-[2rem] overflow-hidden">
-                  <img
-                    src="/app-screenshot-mobile.png"
-                    alt={t.hero.imgAlt}
-                    className="w-full object-cover object-top"
-                  />
-                </div>
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
@@ -372,20 +356,7 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
-      <FeatureBuiltFor
-        badge={t.mobile.badge}
-        title={t.mobile.title}
-        subtitle={t.mobile.subtitle}
-        image="/images/mobile-first.jpg"
-        imageAlt={t.mobile.imgAlt}
-        items={t.mobile.items.map((item, i) => ({
-          icon: mobileIcons[i],
-          title: item.title,
-          desc: item.desc,
-        }))}
-        className="bg-transparent"
-      />
-
+      {/* 3. FeatureSteps — transparent */}
       <FeatureSteps
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
@@ -394,7 +365,31 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
           title: step.title,
           desc: step.desc,
         }))}
-        className="bg-muted/50"
+      />
+
+      {/* 4. Stats — bg-muted/50 */}
+      <FeatureStats
+        items={[
+          { value: "6", label: locale === "it" ? "Moduli integrati" : locale === "de" ? "Integrierte Module" : locale === "fr" ? "Modules int\u00e9gr\u00e9s" : "Built-in modules" },
+          { value: "1", label: locale === "it" ? "Unica dashboard" : locale === "de" ? "Ein Dashboard" : locale === "fr" ? "Un seul tableau de bord" : "Single dashboard" },
+          { value: "< 1s", label: locale === "it" ? "Caricamento pagina" : locale === "de" ? "Seitenladezeit" : locale === "fr" ? "Chargement page" : "Page load time" },
+        ]}
+        bg="muted"
+      />
+
+      {/* 5. BuiltFor (mobile) — transparent */}
+      <FeatureBuiltFor
+        badge={t.mobile.badge}
+        title={t.mobile.title}
+        subtitle={t.mobile.subtitle}
+        image="/images/guest-experience.jpg"
+        imageAlt={t.mobile.imgAlt}
+        items={t.mobile.items.map((item, i) => ({
+          icon: mobileIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+        className="bg-transparent"
       />
 
       <CTASection

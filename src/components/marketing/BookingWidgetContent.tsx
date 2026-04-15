@@ -5,10 +5,11 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
-import { FadeIn } from "@/components/marketing/FadeIn";
+import { FeatureStats } from "@/components/ui/feature-stats";
 import { Smartphone, Zap, CreditCard, Globe, Clock, Palette } from "lucide-react";
 import type { MarketingLocale } from "@/lib/i18n/marketing-translations";
 
@@ -269,38 +270,29 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
       />
       <MarketingNav locale={locale} />
 
-      {/* Hero — custom iframe widget embed, kept as-is */}
-      <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <FadeIn>
-            <p className="text-sm font-semibold text-primary mb-3">{s.eyebrow}</p>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-              {s.heroTitle}
-            </h1>
-            <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
-              {s.heroSubtitle}
-            </p>
-            <div className="mt-10 flex items-center gap-4">
-              <Button size="lg" asChild>
-                <a href="/signup">{s.heroCta}</a>
-              </Button>
+      {/* 1. Hero with live widget iframe — transparent */}
+      <FeatureHero
+        badge={s.eyebrow}
+        title={s.heroTitle}
+        subtitle={s.heroSubtitle}
+        visual={
+          <div className="rounded-2xl border border-border shadow-2xl overflow-hidden bg-card w-full max-w-sm">
+            <div className="h-[520px] overflow-hidden">
+              <iframe
+                src="/book/00000000-0000-0000-0000-000000000001?demo=true"
+                className="w-full h-full border-0"
+                title={s.iframeTitle}
+              />
             </div>
-          </FadeIn>
+          </div>
+        }
+      >
+        <Button size="lg" asChild>
+          <a href="/signup">{s.heroCta}</a>
+        </Button>
+      </FeatureHero>
 
-          <FadeIn delay={200}>
-            <div className="rounded-2xl border border-border shadow-2xl overflow-hidden bg-card">
-              <div className="h-[560px] overflow-hidden">
-                <iframe
-                  src="/book/00000000-0000-0000-0000-000000000001?demo=true"
-                  className="w-full h-full border-0"
-                  title={s.iframeTitle}
-                />
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={s.featuresEyebrow}
         title={s.featuresTitle}
@@ -311,6 +303,7 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
         }))}
       />
 
+      {/* 3. FeatureSteps — transparent */}
       <FeatureSteps
         badge={s.hostEyebrow}
         title={s.hostTitle}
@@ -321,6 +314,17 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
         }))}
       />
 
+      {/* 4. Stats — bg-muted/50 */}
+      <FeatureStats
+        items={[
+          { value: "90s", label: locale === "it" ? "Tempo di prenotazione" : locale === "de" ? "Buchungszeit" : locale === "fr" ? "Temps de r\u00e9servation" : "Booking time" },
+          { value: "0%", label: locale === "it" ? "Commissioni" : locale === "de" ? "Provisionen" : locale === "fr" ? "Commissions" : "Commission fees" },
+          { value: "0", label: locale === "it" ? "Account richiesti" : locale === "de" ? "Konten erforderlich" : locale === "fr" ? "Comptes requis" : "Accounts required" },
+        ]}
+        bg="muted"
+      />
+
+      {/* 5. BuiltFor — transparent */}
       <FeatureBuiltFor
         badge={s.guestEyebrow}
         title={s.guestTitle}
@@ -332,6 +336,7 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
           title: item.title,
           desc: item.desc,
         }))}
+        className="bg-transparent"
       />
 
       <CTASection
