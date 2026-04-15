@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
@@ -15,6 +16,7 @@ const LOCALE_LABELS: Record<MarketingLocale, string> = {
 };
 
 export function MarketingFooter({ locale = "en" as MarketingLocale }) {
+  const [langOpen, setLangOpen] = useState(false);
   const pathname = usePathname();
   const home = locale === "en" ? "/" : `/${locale}`;
   const prefix = locale === "en" ? "" : `/${locale}`;
@@ -97,18 +99,40 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
             &copy; {new Date().getFullYear()} Bedly. {t.allRightsReserved}
           </p>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            {/* Language switcher */}
-            <div className="flex items-center gap-3">
-              <Globe size={16} className="text-muted-foreground" />
-              {MARKETING_LOCALES.map((l) => (
-                <Link
-                  key={l}
-                  href={localizedHref(l)}
-                  className={`text-sm transition-colors ${l === locale ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                >
-                  {LOCALE_LABELS[l]}
-                </Link>
-              ))}
+            {/* Language switcher dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setLangOpen(true)}
+              onMouseLeave={() => setLangOpen(false)}
+            >
+              <button
+                type="button"
+                className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setLangOpen(!langOpen)}
+                aria-label="Change language"
+              >
+                <Globe size={16} />
+              </button>
+              {langOpen && (
+                <div className="absolute bottom-full mb-2 right-0">
+                  <div className="bg-card border border-border rounded-xl shadow-lg py-2 min-w-[140px]">
+                    {MARKETING_LOCALES.map((l) => (
+                      <Link
+                        key={l}
+                        href={localizedHref(l)}
+                        onClick={() => setLangOpen(false)}
+                        className={`block px-4 py-2 text-sm transition-colors ${
+                          l === locale
+                            ? "font-bold text-foreground bg-muted/50"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                        }`}
+                      >
+                        {LOCALE_LABELS[l]}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <Link href={`${prefix}/privacy`} className="hover:text-foreground">{t.privacy}</Link>
             <Link href={`${prefix}/terms`} className="hover:text-foreground">{t.terms}</Link>
