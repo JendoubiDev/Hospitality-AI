@@ -79,15 +79,19 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
             {step === "confirmation" && "Confirmed!"}
           </SheetTitle>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={close}
-            aria-label="Close"
-            className="rounded-full"
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          {!demoMode ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={close}
+              aria-label="Close"
+              className="rounded-full"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          ) : (
+            <div className="w-9" />
+          )}
         </SheetHeader>
 
         {/* Offline banner */}
