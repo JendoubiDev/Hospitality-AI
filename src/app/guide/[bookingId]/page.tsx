@@ -148,9 +148,9 @@ export default function GuestGuidePage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-lg px-4 py-6 space-y-5">
+      <div className="mx-auto max-w-4xl px-4 py-6">
         {/* Welcome */}
-        <div>
+        <div className="mb-5">
           <h2 className="text-xl font-bold text-foreground">
             Welcome, {guide.guestName.split(" ")[0]}!
           </h2>
@@ -186,6 +186,12 @@ export default function GuestGuidePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Two-column layout on desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 mt-5">
+
+        {/* Left column: main content */}
+        <div className="space-y-5">
 
         {/* Wi-Fi */}
         {guide.wifiName && (
@@ -291,6 +297,11 @@ export default function GuestGuidePage() {
           </Card>
         )}
 
+        </div> {/* End left column */}
+
+        {/* Right column: quick access (sticky on desktop) */}
+        <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+
         {/* AI Concierge CTA */}
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="p-4">
@@ -344,8 +355,11 @@ export default function GuestGuidePage() {
           </CardContent>
         </Card>
 
+        </div> {/* End right column */}
+        </div> {/* End grid */}
+
         {/* Footer */}
-        <div className="text-center py-4">
+        <div className="text-center py-6 mt-4">
           <p className="text-xs text-muted-foreground">
             {guide.propertyName} · Powered by Bedly
           </p>

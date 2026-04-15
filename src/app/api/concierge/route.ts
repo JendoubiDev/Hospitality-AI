@@ -20,12 +20,26 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createApiClient();
 
+  // Get property ID from booking
+  let propertyId: string | null = null;
+  if (bookingId) {
+    const { data: bookingRoom } = await supabase
+      .from("bookings")
+      .select("rooms(property_id)")
+      .eq("id", bookingId)
+      .single();
+    const roomData = (bookingRoom as Record<string, unknown>)?.rooms as { property_id: string } | null;
+    propertyId = roomData?.property_id || null;
+  }
+
   // Fetch property info for context
-  const { data: property } = await supabase
+  let propertyQuery = supabase
     .from("properties")
-    .select("name, address, description, settings")
-    .limit(1)
-    .single();
+    .select("name, address, description, settings");
+  if (propertyId) {
+    propertyQuery = propertyQuery.eq("id", propertyId);
+  }
+  const { data: property } = await propertyQuery.limit(1).single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;
 
