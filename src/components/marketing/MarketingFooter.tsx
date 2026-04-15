@@ -98,13 +98,13 @@ export function MarketingFooter({ locale = "en" as MarketingLocale }) {
           </p>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             {/* Language switcher */}
-            <div className="flex items-center gap-1">
-              <Globe size={14} />
+            <div className="flex items-center gap-3">
+              <Globe size={16} className="text-muted-foreground" />
               {MARKETING_LOCALES.map((l) => (
                 <Link
                   key={l}
                   href={localizedHref(l)}
-                  className={`px-1.5 py-0.5 rounded text-xs ${l === locale ? "font-bold text-foreground" : "hover:text-foreground"}`}
+                  className={`text-sm transition-colors ${l === locale ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {LOCALE_LABELS[l]}
                 </Link>
