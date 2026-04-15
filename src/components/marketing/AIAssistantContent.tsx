@@ -9,6 +9,10 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
+import { FeatureSplit } from "@/components/ui/feature-split";
+import { FeatureShowcase } from "@/components/ui/feature-showcase";
+import { FeatureStats } from "@/components/ui/feature-stats";
+import { PhoneMockup } from "@/components/ui/device-mockup";
 import {
   Sparkles,
   Globe,
@@ -22,6 +26,7 @@ import {
   Mic,
   Zap,
   ShieldCheck,
+  Send,
 } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -381,6 +386,7 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
       />
       <MarketingNav locale={locale} />
 
+      {/* 1. Hero — transparent */}
       <FeatureHero
         badge={t.hero.badge}
         title={t.hero.title}
@@ -393,6 +399,7 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
         </Button>
       </FeatureHero>
 
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
@@ -403,18 +410,94 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
         }))}
       />
 
-      <FeatureSteps
+      {/* 3. Phone mockup showcase — transparent */}
+      <FeatureShowcase
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
-        steps={t.howItWorks.steps.map((step, i) => ({
-          icon: stepIcons[i],
-          title: step.title,
-          desc: step.desc,
-        }))}
+      >
+        <PhoneMockup>
+          <div className="p-4 pt-8 space-y-3 bg-background h-full">
+            <div className="flex items-center gap-2 pb-3 border-b border-border">
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Sparkles size={14} className="text-primary" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold">Bedly Assistant</div>
+                <div className="text-[10px] text-muted-foreground">Online</div>
+              </div>
+            </div>
+            <div className="space-y-2.5">
+              <div className="flex justify-end">
+                <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[75%]">
+                  {locale === "it" ? "Chi arriva oggi?" : locale === "de" ? "Wer kommt heute?" : locale === "fr" ? "Qui arrive aujourd'hui ?" : "Who's checking in today?"}
+                </div>
+              </div>
+              <div className="flex justify-start">
+                <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[80%]">
+                  {locale === "it" ? "Oggi hai 2 check-in:" : locale === "de" ? "Heute haben Sie 2 Check-ins:" : locale === "fr" ? "Aujourd'hui vous avez 2 arrivées :" : "You have 2 check-ins today:"}
+                  <br /><strong>Sophie Martin</strong> — Rosemary Loft
+                  <br /><strong>Hans Weber</strong> — Lavender Room
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[75%]">
+                  {locale === "it" ? "La Suite Olivo è libera sabato?" : locale === "de" ? "Ist die Olive Suite am Samstag frei?" : locale === "fr" ? "La Suite Olive est libre samedi ?" : "Is the Olive Suite free Saturday?"}
+                </div>
+              </div>
+              <div className="flex justify-start">
+                <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[80%]">
+                  {locale === "it" ? "Sì! La Suite Olivo è disponibile sabato e domenica. Prezzo: €89/notte." : locale === "de" ? "Ja! Die Olive Suite ist Samstag und Sonntag verfügbar. Preis: €89/Nacht." : locale === "fr" ? "Oui ! La Suite Olive est disponible samedi et dimanche. Prix : 89€/nuit." : "Yes! The Olive Suite is available Saturday and Sunday. Price: €89/night."}
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <div className="flex-1 bg-muted rounded-full px-3 py-1.5 text-[10px] text-muted-foreground">
+                {locale === "it" ? "Chiedi qualcosa..." : locale === "de" ? "Fragen Sie..." : locale === "fr" ? "Demandez..." : "Ask anything..."}
+              </div>
+              <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center">
+                <Send size={12} className="text-primary-foreground" />
+              </div>
+            </div>
+          </div>
+        </PhoneMockup>
+      </FeatureShowcase>
+
+      {/* 4. Stats — bg-muted/50 */}
+      <FeatureStats
+        badge={locale === "it" ? "Numeri" : locale === "de" ? "Zahlen" : locale === "fr" ? "Chiffres" : "By the numbers"}
+        items={[
+          { value: "8", label: locale === "it" ? "Fonti dati live" : locale === "de" ? "Live-Datenquellen" : locale === "fr" ? "Sources de données" : "Live data sources" },
+          { value: "< 3s", label: locale === "it" ? "Tempo di risposta" : locale === "de" ? "Antwortzeit" : locale === "fr" ? "Temps de réponse" : "Response time" },
+          { value: "100+", label: locale === "it" ? "Lingue supportate" : locale === "de" ? "Unterstützte Sprachen" : locale === "fr" ? "Langues supportées" : "Languages supported" },
+          { value: "0", label: locale === "it" ? "Configurazione necessaria" : locale === "de" ? "Setup erforderlich" : locale === "fr" ? "Configuration nécessaire" : "Setup required" },
+        ]}
+        bg="muted"
       />
 
-      {/* Examples section */}
-      <section className="py-16 lg:py-24 bg-muted/30">
+      {/* 5. Split: Multilingual — transparent */}
+      <FeatureSplit
+        badge={t.features.items[1]?.title}
+        title={locale === "it" ? "Scrivi nella tua lingua, risposte nella tua lingua" : locale === "de" ? "Schreiben Sie in Ihrer Sprache, Antworten in Ihrer Sprache" : locale === "fr" ? "Écrivez dans votre langue, réponses dans votre langue" : "Write in your language, answers in your language"}
+        description={locale === "it" ? "L'assistente rileva automaticamente la lingua e risponde di conseguenza. Italiano, inglese, tedesco, francese — e oltre 100 altre lingue." : locale === "de" ? "Der Assistent erkennt automatisch die Sprache und antwortet entsprechend. Deutsch, Englisch, Italienisch, Französisch — und über 100 weitere Sprachen." : locale === "fr" ? "L'assistant détecte automatiquement la langue et répond en conséquence. Français, anglais, italien, allemand — et plus de 100 autres langues." : "The assistant auto-detects your language and responds accordingly. English, Italian, German, French — and 100+ more languages."}
+        bullets={[
+          locale === "it" ? "\"Chi arriva domani?\" → risposta in italiano" : locale === "de" ? "\"Wer kommt morgen?\" → Antwort auf Deutsch" : locale === "fr" ? "\"Qui arrive demain ?\" → réponse en français" : "\"Chi arriva domani?\" → answers in Italian",
+          locale === "it" ? "\"Revenue this week?\" → risposta in inglese" : locale === "de" ? "\"Revenue this week?\" → Antwort auf Englisch" : locale === "fr" ? "\"Revenue this week?\" → réponse en anglais" : "\"Revenue this week?\" → answers in English",
+          locale === "it" ? "Cambia lingua a metà conversazione" : locale === "de" ? "Sprache mitten im Gespräch wechseln" : locale === "fr" ? "Changez de langue en cours de conversation" : "Switch languages mid-conversation",
+        ]}
+        visual={
+          <div className="grid grid-cols-2 gap-3 max-w-sm">
+            {["🇮🇹 Italiano", "🇬🇧 English", "🇩🇪 Deutsch", "🇫🇷 Français"].map((lang) => (
+              <div key={lang} className="rounded-xl border border-border bg-muted/50 p-4 text-center text-sm font-medium text-foreground">
+                {lang}
+              </div>
+            ))}
+          </div>
+        }
+        reversed
+      />
+
+      {/* 6. Examples — bg-muted/50 */}
+      <section className="py-16 lg:py-24 bg-muted/50">
         <div className="mx-auto max-w-5xl px-6">
           <div className="text-center mb-12">
             <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
@@ -452,21 +535,8 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <FeatureBuiltFor
-        badge={t.builtFor.badge}
-        title={t.builtFor.title}
-        subtitle={t.builtFor.subtitle}
-        image="/images/guest-experience.jpg"
-        imageAlt={t.builtFor.imgAlt}
-        items={t.builtFor.items.map((item, i) => ({
-          icon: builtForIcons[i],
-          title: item.title,
-          desc: item.desc,
-        }))}
-      />
-
-      {/* Roadmap teaser */}
-      <section className="py-16 lg:py-24 bg-muted/30">
+      {/* 7. Roadmap teaser — transparent */}
+      <section className="py-16 lg:py-24">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
             {t.roadmap.badge}
@@ -488,14 +558,29 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <MarketingFaq items={t.faq} />
+      {/* 8. BuiltFor — bg-muted/50 (built-in) */}
+      <FeatureBuiltFor
+        badge={t.builtFor.badge}
+        title={t.builtFor.title}
+        subtitle={t.builtFor.subtitle}
+        image="/images/guest-experience.jpg"
+        imageAlt={t.builtFor.imgAlt}
+        items={t.builtFor.items.map((item, i) => ({
+          icon: builtForIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
+      {/* 9. CTA — transparent (dark card) */}
+      {/* 10. CTA → FAQ → Footer (same order as reference pages) */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
         cta={{ label: t.cta.cta, href: "/api/demo/create" }}
-        secondaryCta={{ label: t.cta.secondary, href: "/#pricing" }}
       />
+
+      <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />
     </div>

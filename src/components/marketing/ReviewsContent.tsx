@@ -9,6 +9,10 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
+import { FeatureComparison } from "@/components/ui/feature-comparison";
+import { FeatureStats } from "@/components/ui/feature-stats";
+import { FeatureShowcase } from "@/components/ui/feature-showcase";
+import { BrowserMockup } from "@/components/ui/device-mockup";
 import {
   Mail,
   Star,
@@ -23,7 +27,6 @@ import {
   MessageSquareQuote,
   SmilePlus,
   Frown,
-  Shield,
 } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -402,75 +405,70 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
         }))}
       />
 
-      {/* Review funnel section */}
-      <section className="py-16 lg:py-24 bg-muted/30">
-        <div className="mx-auto max-w-4xl px-6">
-          <div className="text-center mb-12">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-              {t.funnel.badge}
-            </span>
-            <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-              {t.funnel.title}
-            </h2>
-            <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-              {t.funnel.subtitle}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-border bg-background p-6">
-              <div className="h-10 w-10 rounded-lg bg-amber-100 flex items-center justify-center mb-4">
-                <Frown size={20} className="text-amber-600" />
-              </div>
-              <h3 className="font-semibold text-foreground mb-1">{t.funnel.low}</h3>
-              <p className="text-sm text-muted-foreground">{t.funnel.lowDesc}</p>
-            </div>
-            <div className="rounded-xl border border-primary/30 bg-primary/5 p-6">
-              <div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center mb-4">
-                <SmilePlus size={20} className="text-green-600" />
-              </div>
-              <h3 className="font-semibold text-foreground mb-1">{t.funnel.high}</h3>
-              <p className="text-sm text-muted-foreground">{t.funnel.highDesc}</p>
-            </div>
-          </div>
-          <p className="text-center text-sm text-muted-foreground mt-6">{t.funnel.summary}</p>
-        </div>
-      </section>
+      {/* 4. Comparison — bg-muted/50 */}
+      <FeatureComparison
+        badge={t.funnel.badge}
+        title={t.funnel.title}
+        before={{
+          title: locale === "it" ? "Senza Bedly" : locale === "de" ? "Ohne Bedly" : locale === "fr" ? "Sans Bedly" : "Without Bedly",
+          items: [
+            locale === "it" ? "Nessuna richiesta di recensione automatica" : locale === "de" ? "Keine automatische Bewertungsanfrage" : locale === "fr" ? "Aucune demande d'avis automatique" : "No automatic review requests",
+            locale === "it" ? "Recensioni negative vanno direttamente su Google" : locale === "de" ? "Negative Bewertungen gehen direkt auf Google" : locale === "fr" ? "Les avis négatifs vont directement sur Google" : "Negative reviews go straight to Google",
+            locale === "it" ? "Nessuna risposta alle recensioni" : locale === "de" ? "Keine Antworten auf Bewertungen" : locale === "fr" ? "Aucune réponse aux avis" : "Reviews left unanswered for weeks",
+            locale === "it" ? "Zero feedback per migliorare" : locale === "de" ? "Kein Feedback zur Verbesserung" : locale === "fr" ? "Zéro feedback pour s'améliorer" : "Zero private feedback to improve from",
+          ],
+        }}
+        after={{
+          title: locale === "it" ? "Con Bedly" : locale === "de" ? "Mit Bedly" : locale === "fr" ? "Avec Bedly" : "With Bedly",
+          items: [
+            locale === "it" ? "Email automatica il giorno dopo il checkout" : locale === "de" ? "Automatische E-Mail am Tag nach dem Checkout" : locale === "fr" ? "E-mail automatique le lendemain du départ" : "Automatic email the day after checkout",
+            locale === "it" ? "1-3 stelle → feedback privato solo per te" : locale === "de" ? "1-3 Sterne → privates Feedback nur für Sie" : locale === "fr" ? "1-3 étoiles → feedback privé pour vous seul" : "1-3 stars → private feedback only you see",
+            locale === "it" ? "4-5 stelle → redirect automatico su Google" : locale === "de" ? "4-5 Sterne → automatische Google-Weiterleitung" : locale === "fr" ? "4-5 étoiles → redirection auto vers Google" : "4-5 stars → auto-redirect to Google",
+            locale === "it" ? "AI genera risposte professionali in 30 secondi" : locale === "de" ? "KI generiert professionelle Antworten in 30 Sek." : locale === "fr" ? "L'IA génère des réponses pro en 30 secondes" : "AI generates professional responses in 30 seconds",
+          ],
+        }}
+        className="bg-muted/50"
+      />
 
-      {/* AI Review Response section */}
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-4xl px-6">
-          <div className="text-center mb-12">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-              {t.aiResponse.badge}
-            </span>
-            <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-              {t.aiResponse.title}
-            </h2>
-            <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-              {t.aiResponse.subtitle}
-            </p>
-          </div>
-          <div className="space-y-4">
+      {/* 5. AI Review Response — transparent */}
+      <FeatureShowcase
+        badge={t.aiResponse.badge}
+        title={t.aiResponse.title}
+        caption={t.aiResponse.subtitle}
+      >
+        <BrowserMockup url="bedly.io/manager/reviews">
+          <div className="p-6 space-y-4 bg-background min-h-[300px]">
             {t.aiResponse.tones.map((tone) => (
-              <div key={tone.tone} className="rounded-xl border border-border bg-background p-5">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex items-center gap-1">
+              <div key={tone.tone} className="rounded-lg border border-border p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-0.5">
                     {Array.from({ length: parseInt(tone.rating) || 5 }).map((_, i) => (
-                      <Star key={i} size={14} className="fill-amber-400 text-amber-400" />
+                      <Star key={i} size={10} className="fill-amber-400 text-amber-400" />
                     ))}
                   </div>
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{tone.tone}</span>
+                  <span className="text-[10px] font-medium text-primary uppercase tracking-wider px-2 py-0.5 bg-primary/10 rounded-full">{tone.tone}</span>
                 </div>
-                <div className="flex items-start gap-3">
-                  <MessageSquareQuote size={16} className="text-primary mt-0.5 shrink-0" />
-                  <p className="text-sm text-foreground italic">&ldquo;{tone.example}&rdquo;</p>
+                <div className="flex items-start gap-2">
+                  <MessageSquareQuote size={12} className="text-primary mt-0.5 shrink-0" />
+                  <p className="text-xs text-foreground italic leading-relaxed">&ldquo;{tone.example}&rdquo;</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </BrowserMockup>
+      </FeatureShowcase>
 
+      {/* 6. Stats — bg-muted/50 */}
+      <FeatureStats
+        items={[
+          { value: "30-40%", label: locale === "it" ? "Conversione a Google review" : locale === "de" ? "Google-Bewertungs-Konversion" : locale === "fr" ? "Conversion avis Google" : "Google review conversion" },
+          { value: "30s", label: locale === "it" ? "Per lasciare una recensione" : locale === "de" ? "Um eine Bewertung abzugeben" : locale === "fr" ? "Pour laisser un avis" : "To leave a review" },
+          { value: "3", label: locale === "it" ? "Toni AI disponibili" : locale === "de" ? "KI-Tonoptionen" : locale === "fr" ? "Tons IA disponibles" : "AI tone options" },
+        ]}
+        bg="muted"
+      />
+
+      {/* 7. BuiltFor — transparent (since Stats is muted above) */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
@@ -482,16 +480,18 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
           title: item.title,
           desc: item.desc,
         }))}
+        className="bg-transparent"
       />
 
-      <MarketingFaq items={t.faq} />
-
+      {/* 8. CTA — transparent (dark card) */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
         cta={{ label: t.cta.cta, href: "/api/demo/create" }}
-        secondaryCta={{ label: t.cta.secondary, href: "/#pricing" }}
       />
+
+      {/* 9. FAQ — dark */}
+      <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />
     </div>

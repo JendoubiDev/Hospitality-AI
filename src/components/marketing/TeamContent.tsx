@@ -9,6 +9,10 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
+import { FeatureComparison } from "@/components/ui/feature-comparison";
+import { FeatureShowcase } from "@/components/ui/feature-showcase";
+import { BrowserMockup } from "@/components/ui/device-mockup";
+import { FeatureStats } from "@/components/ui/feature-stats";
 import {
   UserPlus,
   ShieldCheck,
@@ -24,6 +28,7 @@ import {
   UserCog,
   TrendingUp,
   ArrowRight,
+  CheckCircle2,
 } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -320,6 +325,82 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
           title: step.title,
           desc: step.desc,
         }))}
+      />
+
+      {/* Comparison: solo vs team — bg-muted/50 */}
+      <FeatureComparison
+        badge={locale === "it" ? "Perché un team?" : locale === "de" ? "Warum ein Team?" : locale === "fr" ? "Pourquoi une équipe ?" : "Why a team?"}
+        title={locale === "it" ? "Da solo vs in squadra" : locale === "de" ? "Allein vs im Team" : locale === "fr" ? "Seul vs en équipe" : "Solo vs team"}
+        before={{
+          title: locale === "it" ? "Da solo" : locale === "de" ? "Allein" : locale === "fr" ? "Seul" : "Solo",
+          items: [
+            locale === "it" ? "Tutto dipende da te — check-in, pulizie, messaggi" : locale === "de" ? "Alles hängt von Ihnen ab — Check-in, Reinigung, Nachrichten" : locale === "fr" ? "Tout dépend de vous — check-in, ménage, messages" : "Everything depends on you — check-in, cleaning, messages",
+            locale === "it" ? "Se sei malato, nessuno gestisce la struttura" : locale === "de" ? "Wenn Sie krank sind, kümmert sich niemand" : locale === "fr" ? "Si vous êtes malade, personne ne gère" : "If you're sick, nobody manages the property",
+            locale === "it" ? "Messaggi persi mentre sei occupato" : locale === "de" ? "Verpasste Nachrichten, wenn Sie beschäftigt sind" : locale === "fr" ? "Messages manqués quand vous êtes occupé" : "Missed messages while you're busy",
+            locale === "it" ? "Nessuna visibilità sullo stato delle camere" : locale === "de" ? "Keine Übersicht über den Zimmerstatus" : locale === "fr" ? "Aucune visibilité sur l'état des chambres" : "No visibility on room status",
+          ],
+        }}
+        after={{
+          title: locale === "it" ? "Con il team" : locale === "de" ? "Mit Team" : locale === "fr" ? "En équipe" : "With a team",
+          items: [
+            locale === "it" ? "Compiti distribuiti — ognuno ha il suo ruolo" : locale === "de" ? "Aufgaben verteilt — jeder hat seine Rolle" : locale === "fr" ? "Tâches réparties — chacun a son rôle" : "Tasks distributed — everyone has their role",
+            locale === "it" ? "La struttura funziona anche senza di te" : locale === "de" ? "Die Unterkunft läuft auch ohne Sie" : locale === "fr" ? "L'établissement fonctionne même sans vous" : "The property runs even without you",
+            locale === "it" ? "Inbox condivisa — nessun messaggio perso" : locale === "de" ? "Gemeinsamer Posteingang — keine verpassten Nachrichten" : locale === "fr" ? "Messagerie partagée — aucun message manqué" : "Shared inbox — no message lost",
+            locale === "it" ? "Status camere aggiornato in tempo reale" : locale === "de" ? "Zimmerstatus in Echtzeit aktualisiert" : locale === "fr" ? "Statut des chambres mis à jour en temps réel" : "Room status updated in real-time",
+          ],
+        }}
+        className="bg-muted/50"
+      />
+
+      {/* Browser mockup: team settings — transparent */}
+      <FeatureShowcase
+        badge={locale === "it" ? "Vedi in azione" : locale === "de" ? "In Aktion sehen" : locale === "fr" ? "Voir en action" : "See it in action"}
+        title={locale === "it" ? "Gestisci il tuo team dalla dashboard" : locale === "de" ? "Verwalten Sie Ihr Team vom Dashboard" : locale === "fr" ? "Gérez votre équipe depuis le tableau de bord" : "Manage your team from the dashboard"}
+      >
+        <BrowserMockup url="bedly.io/manager/settings/team">
+          <div className="p-6 bg-background min-h-[280px]">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-semibold text-foreground text-sm">
+                {locale === "it" ? "Membri del team" : locale === "de" ? "Teammitglieder" : locale === "fr" ? "Membres de l'équipe" : "Team Members"}
+              </h3>
+              <div className="px-3 py-1.5 bg-primary text-primary-foreground text-xs rounded-full font-medium flex items-center gap-1">
+                <UserPlus size={12} />
+                {locale === "it" ? "Invita" : locale === "de" ? "Einladen" : locale === "fr" ? "Inviter" : "Invite"}
+              </div>
+            </div>
+            {[
+              { name: "Giuseppe Galati", role: "Manager", status: "active" },
+              { name: "Elena Rossi", role: locale === "it" ? "Collaboratore" : locale === "de" ? "Mitarbeiter" : locale === "fr" ? "Collaborateur" : "Collaborator", status: "active" },
+              { name: "Marco Bianchi", role: locale === "it" ? "Collaboratore" : locale === "de" ? "Mitarbeiter" : locale === "fr" ? "Collaborateur" : "Collaborator", status: "active" },
+            ].map((member) => (
+              <div key={member.name} className="flex items-center justify-between py-3 border-b border-border last:border-0">
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
+                    {member.name.split(" ").map(w => w[0]).join("")}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-foreground">{member.name}</div>
+                    <div className="text-[10px] text-muted-foreground">{member.role}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 text-[10px] text-green-600">
+                  <CheckCircle2 size={10} />
+                  {locale === "it" ? "Attivo" : locale === "de" ? "Aktiv" : locale === "fr" ? "Actif" : "Active"}
+                </div>
+              </div>
+            ))}
+          </div>
+        </BrowserMockup>
+      </FeatureShowcase>
+
+      {/* Stats — bg-muted/50 */}
+      <FeatureStats
+        items={[
+          { value: "30s", label: locale === "it" ? "Per invitare un membro" : locale === "de" ? "Um ein Mitglied einzuladen" : locale === "fr" ? "Pour inviter un membre" : "To invite a member" },
+          { value: "2", label: locale === "it" ? "Ruoli disponibili" : locale === "de" ? "Verfügbare Rollen" : locale === "fr" ? "Rôles disponibles" : "Roles available" },
+          { value: "5", label: locale === "it" ? "Max membri (Business)" : locale === "de" ? "Max Mitglieder (Business)" : locale === "fr" ? "Max membres (Business)" : "Max members (Business)" },
+        ]}
+        bg="muted"
       />
 
       <FeatureBuiltFor
