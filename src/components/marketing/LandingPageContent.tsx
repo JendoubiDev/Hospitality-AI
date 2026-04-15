@@ -8,11 +8,14 @@ import { cn } from "@/lib/utils";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
-import { FadeIn } from "@/components/marketing/FadeIn";
 import { CTASection } from "@/components/marketing/CTASection";
 import { MissionSection } from "@/components/marketing/MissionSection";
+import { FeatureStats } from "@/components/ui/feature-stats";
+import { FeatureSplit } from "@/components/ui/feature-split";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { PhoneMockup } from "@/components/ui/device-mockup";
+import { FeatureShowcase } from "@/components/ui/feature-showcase";
 import {
-  ArrowRight,
   Check,
   X,
   Star,
@@ -23,46 +26,10 @@ import {
   CreditCard,
   BedDouble,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 import { mt, type MarketingLocale } from "@/lib/i18n/marketing-translations";
 import { analytics } from "@/lib/analytics/events";
-
-/* ─── ANIMATION HELPERS ─── */
-
-function useInView(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setInView(true); obs.disconnect(); } },
-      { threshold }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, inView };
-}
-
-function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const { ref, inView } = useInView();
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    let start = 0;
-    const duration = 1200;
-    const step = Math.max(1, Math.floor(value / 60));
-    const interval = setInterval(() => {
-      start += step;
-      if (start >= value) { setCount(value); clearInterval(interval); }
-      else setCount(start);
-    }, duration / (value / step));
-    return () => clearInterval(interval);
-  }, [inView, value]);
-  return <span ref={ref}>{count}{suffix}</span>;
-}
 
 /* ─── DATA ─── */
 
@@ -183,24 +150,19 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       {/* ─── HERO ─── */}
       <section className="relative">
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-12 lg:pt-32 lg:pb-20">
-          <FadeIn className="max-w-2xl">
+          <div className="max-w-2xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight leading-[1.05]">
               {t.hero.title}
             </h1>
             <p className="mt-6 text-xl text-muted-foreground leading-relaxed max-w-lg">
               {t.hero.subtitle}
             </p>
-            <div className="mt-10 flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="w-full sm:w-auto" asChild>
+            <div className="mt-10">
+              <Button size="lg" asChild>
                 <a href="/signup">{t.hero.cta}</a>
               </Button>
-              <Button variant="ghost" size="lg" className="w-full sm:w-auto" asChild>
-                <a href="/book/00000000-0000-0000-0000-000000000001" target="_blank" rel="noopener noreferrer">
-                  {t.hero.demo} <ArrowRight size={16} />
-                </a>
-              </Button>
             </div>
-          </FadeIn>
+          </div>
         </div>
 
         {/* Full-width hero image */}
@@ -216,143 +178,75 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       </section>
 
       {/* ─── STATS BAR ─── */}
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { num: 90, suffix: "s", label: t.stats.bookingTime },
-            { num: 0, suffix: "%", label: t.stats.commissions },
-            { num: 15, suffix: "min", label: t.stats.setupTime },
-            { num: 4.9, suffix: "/5", label: t.stats.hostRating, decimal: true },
-          ].map((s, i) => (
-            <FadeIn key={s.label} delay={i * 100}>
-              <div className="rounded-2xl border border-border p-5 lg:p-6">
-                <div className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
-                  {s.decimal ? s.num : <CountUp value={s.num} suffix={s.suffix} />}
-                  {s.decimal && `${s.num}${s.suffix}`}
-                </div>
-                <div className="text-sm text-muted-foreground mt-2">{s.label}</div>
-              </div>
-            </FadeIn>
-          ))}
-        </div>
-      </section>
+      <FeatureStats
+        items={[
+          { value: "90s", label: t.stats.bookingTime },
+          { value: "0%", label: t.stats.commissions },
+          { value: "15min", label: t.stats.setupTime },
+          { value: "4.9/5", label: t.stats.hostRating },
+        ]}
+        bg="default"
+      />
 
       {/* ─── AI CO-HOST ─── */}
-      <section className="overflow-hidden bg-muted/50 py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-16 lg:grid-cols-2 lg:gap-y-20">
-            <div className="lg:pt-4 lg:pr-8">
-              <div className="lg:max-w-lg">
-                <p className="text-sm font-semibold text-primary mb-3">{t.aiCoHost.eyebrow}</p>
-                <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-                  {t.aiCoHost.title}
-                </h2>
-                <p className="mt-6 text-base text-muted-foreground leading-relaxed">
-                  {t.aiCoHost.intro}
-                </p>
-
-                <div className="mt-10 space-y-6">
-                  <div className="relative pl-9">
-                    <Bot size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">{t.aiCoHost.conciergeLabel}</span>{" "}
-                    <span className="text-muted-foreground">{t.aiCoHost.conciergeDesc}</span>
-                  </div>
-                  <div className="relative pl-9">
-                    <MessageCircle size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">{t.aiCoHost.repliesLabel}</span>{" "}
-                    <span className="text-muted-foreground">{t.aiCoHost.repliesDesc}</span>
-                  </div>
-                  <div className="relative pl-9">
-                    <Sparkles size={18} className="absolute top-1 left-0 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-foreground">{t.aiCoHost.setupLabel}</span>{" "}
-                    <span className="text-muted-foreground">{t.aiCoHost.setupDesc}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <img
-              src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?w=900&q=80&auto=format&fit=crop"
-              alt="Host smiling while managing their property effortlessly"
-              className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[500px]"
-            />
-          </div>
-        </div>
-      </section>
+      <FeatureSplit
+        badge={t.aiCoHost.eyebrow}
+        title={t.aiCoHost.title}
+        description={t.aiCoHost.intro}
+        bullets={[
+          `${t.aiCoHost.conciergeLabel} ${t.aiCoHost.conciergeDesc}`,
+          `${t.aiCoHost.repliesLabel} ${t.aiCoHost.repliesDesc}`,
+          `${t.aiCoHost.setupLabel} ${t.aiCoHost.setupDesc}`,
+        ]}
+        visual={
+          <img
+            src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?w=900&q=80&auto=format&fit=crop"
+            alt="Host smiling while managing their property effortlessly"
+            className="w-full rounded-xl shadow-xl ring-1 ring-border object-cover h-[400px]"
+          />
+        }
+        className="bg-muted/50"
+      />
 
       {/* ─── HOW IT WORKS ─── */}
-      <section id="how" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.howItWorks.eyebrow}</p>
-          <h2 className="text-3xl lg:text-5xl font-extrabold text-foreground tracking-tight max-w-lg mb-16">
-            {t.howItWorks.title}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {[BedDouble, Share2, CreditCard].map((Icon, i) => (
-              <FadeIn key={t.howItWorks.steps[i].title} delay={i * 150}>
-                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                  <Icon size={24} className="text-primary" />
-                </div>
-                <h3 className="text-xl font-bold text-foreground mb-2">{t.howItWorks.steps[i].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{t.howItWorks.steps[i].desc}</p>
-              </FadeIn>
-            ))}
-          </div>
-
-          <FadeIn delay={500}>
-            <div className="mt-12 text-center">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
-                <a href="/features/booking-widget">
-                  {t.common.tryBookingWidget} <ArrowRight size={16} />
-                </a>
-              </Button>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      <div id="how" className="scroll-mt-20">
+        <FeatureSteps
+          badge={t.howItWorks.eyebrow}
+          title={t.howItWorks.title}
+          steps={t.howItWorks.steps.map((step, i) => ({
+            icon: [
+              <BedDouble key="bed" size={24} className="text-primary" />,
+              <Share2 key="share" size={24} className="text-primary" />,
+              <CreditCard key="card" size={24} className="text-primary" />,
+            ][i],
+            title: step.title,
+            desc: step.desc,
+          }))}
+        />
+      </div>
 
       {/* ─── MOBILE APP ─── */}
-      <section className="overflow-hidden">
-        <div className="mx-auto max-w-6xl px-6 pt-20 pb-0 lg:pt-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-end">
-            {/* Text — vertically centered */}
-            <FadeIn className="pb-16 lg:pb-28">
-              <h2 className="text-4xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
-                {t.mobile.title}
-              </h2>
-              <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-md">
-                {t.mobile.subtitle}
-              </p>
-              <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full">
-                <Button size="lg" className="w-full sm:w-auto" asChild>
-                  <a href="/signup">{t.mobile.cta}</a>
-                </Button>
-                <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
-                  <a href="/api/demo/create">
-                    <Sparkles size={16} />
-                    {t.mobile.demo}
-                  </a>
-                </Button>
-              </div>
-            </FadeIn>
-
-            {/* iPhone — frame, cropped at bottom */}
-            <div className="flex justify-center lg:justify-end">
-              <div className="relative w-[260px] sm:w-[300px] lg:w-[320px] rounded-t-[2.8rem] border-[7px] border-b-0 border-foreground bg-foreground shadow-2xl">
-                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-[85px] h-[22px] bg-foreground rounded-full z-10" />
-                <div className="w-full rounded-t-[2rem] overflow-hidden">
-                  <img
-                    src="/app-screenshot-mobile.png"
-                    alt="Bedly mobile dashboard showing bookings, check-ins, and occupancy for a B&B"
-                    className="w-full object-cover object-top"
-                  />
-                </div>
-              </div>
+      <FeatureSplit
+        badge={t.mobile.title}
+        title={t.mobile.subtitle}
+        description=""
+        visual={
+          <PhoneMockup>
+            <div className="bg-background h-full">
+              <img
+                src="/app-screenshot-mobile.png"
+                alt="Bedly mobile dashboard showing bookings, check-ins, and occupancy for a B&B"
+                className="w-full object-cover object-top"
+              />
             </div>
-          </div>
-        </div>
-      </section>
+          </PhoneMockup>
+        }
+        reversed
+      >
+        <Button size="lg" asChild>
+          <a href="/signup">{t.mobile.cta}</a>
+        </Button>
+      </FeatureSplit>
 
       {/* ─── OUR MISSION ─── */}
       <MissionSection
@@ -381,8 +275,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {t.testimonialsContent.items.map((te, i) => (
-              <FadeIn key={te.name} delay={i * 150}>
-              <Card>
+              <Card key={te.name}>
                 <CardContent className="p-6 space-y-4">
                   <div className="flex gap-0.5" aria-label="5 out of 5 stars" role="img">
                     {[1, 2, 3, 4, 5].map((s) => (
@@ -399,7 +292,6 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   </div>
                 </CardContent>
               </Card>
-              </FadeIn>
             ))}
           </div>
         </div>
@@ -525,6 +417,12 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           }),
         }}
       />
+      <CTASection
+        title={t.cta.title}
+        subtitle={t.cta.subtitle}
+        cta={{ label: t.cta.button, href: "/signup" }}
+      />
+
       <div id="faq" className="scroll-mt-20">
         <MarketingFaq
           title={t.faq.title}
@@ -533,12 +431,6 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           dark
         />
       </div>
-
-      <CTASection
-        title={t.cta.title}
-        subtitle={t.cta.subtitle}
-        cta={{ label: t.cta.button, href: "/signup" }}
-      />
 
       <MarketingFooter locale={locale} />
     </div>
