@@ -8,7 +8,6 @@ import { CTASection } from "@/components/marketing/CTASection";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
-import { FeatureSplit } from "@/components/ui/feature-split";
 import { FeatureShowcase } from "@/components/ui/feature-showcase";
 import { FeatureStats } from "@/components/ui/feature-stats";
 import { FeatureComparison } from "@/components/ui/feature-comparison";
@@ -552,38 +551,85 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         </PhoneMockup>
       </FeatureShowcase>
 
-      {/* 4. Automation split — bg-muted/50 */}
-      <FeatureSplit
-        badge={d.automation.badge}
-        title={d.automation.title}
-        description={d.automation.desc}
-        visual={
-          <div className="space-y-3 max-w-xs">
+      {/* 4. Automation timeline — bg-muted/50 */}
+      <section className="bg-muted/50 py-16 lg:py-24">
+        <div className="mx-auto max-w-4xl px-6">
+          <div className="text-center mb-16">
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+              {d.automation.badge}
+            </span>
+            <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-4">
+              {d.automation.title}
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto">
+              {d.automation.desc}
+            </p>
+          </div>
+
+          {/* Timeline */}
+          <div className="relative">
+            {/* Vertical connector line — desktop only */}
+            <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-px bg-border -translate-x-1/2" />
+
             {[
-              { icon: <Mail size={14} className="text-primary" />, label: locale === "it" ? "Email di conferma" : locale === "de" ? "Bestätigungs-E-Mail" : locale === "fr" ? "Email de confirmation" : "Confirmation email" },
-              { icon: <MapPin size={14} className="text-primary" />, label: locale === "it" ? "Guida digitale" : locale === "de" ? "Digitaler Guide" : locale === "fr" ? "Guide digital" : "Digital guide" },
-              { icon: <KeyRound size={14} className="text-primary" />, label: locale === "it" ? "Codice smart lock" : locale === "de" ? "Smart-Lock-Code" : locale === "fr" ? "Code serrure" : "Smart lock code" },
-              { icon: <LogIn size={14} className="text-primary" />, label: locale === "it" ? "Self check-in" : locale === "de" ? "Self Check-in" : locale === "fr" ? "Auto check-in" : "Self check-in" },
-              { icon: <Star size={14} className="text-primary" />, label: locale === "it" ? "Richiesta recensione" : locale === "de" ? "Bewertungsanfrage" : locale === "fr" ? "Demande d'avis" : "Review request" },
-              { icon: <ArrowRight size={14} className="text-primary" />, label: locale === "it" ? "Redirect Google" : locale === "de" ? "Google-Weiterleitung" : locale === "fr" ? "Redirection Google" : "Google redirect" },
+              { time: locale === "it" ? "Subito" : locale === "de" ? "Sofort" : locale === "fr" ? "Immédiat" : "Instantly", icon: <Mail size={18} className="text-primary" />, title: locale === "it" ? "Conferma inviata" : locale === "de" ? "Bestätigung gesendet" : locale === "fr" ? "Confirmation envoyée" : "Confirmation sent", desc: locale === "it" ? "Email + invito calendario + ricevuta di pagamento inviati all'ospite automaticamente." : locale === "de" ? "E-Mail + Kalendereinladung + Zahlungsbeleg automatisch an den Gast gesendet." : locale === "fr" ? "Email + invitation calendrier + reçu de paiement envoyés automatiquement au client." : "Email + calendar invite + payment receipt sent to the guest automatically." },
+              { time: locale === "it" ? "3 giorni prima" : locale === "de" ? "3 Tage vorher" : locale === "fr" ? "3 jours avant" : "3 days before", icon: <MapPin size={18} className="text-primary" />, title: locale === "it" ? "Guida digitale" : locale === "de" ? "Digitaler Guide" : locale === "fr" ? "Guide digital" : "Digital guide sent", desc: locale === "it" ? "Wi-Fi, regole della casa, consigli locali, ristoranti — tutto in una pagina mobile." : locale === "de" ? "WLAN, Hausregeln, lokale Tipps, Restaurants — alles auf einer mobilen Seite." : locale === "fr" ? "Wi-Fi, règles, bons plans locaux, restaurants — tout sur une page mobile." : "Wi-Fi, house rules, local tips, restaurants — all on one mobile page." },
+              { time: locale === "it" ? "1 giorno prima" : locale === "de" ? "1 Tag vorher" : locale === "fr" ? "1 jour avant" : "1 day before", icon: <KeyRound size={18} className="text-primary" />, title: locale === "it" ? "Codice smart lock" : locale === "de" ? "Smart-Lock-Code" : locale === "fr" ? "Code serrure" : "Smart lock code", desc: locale === "it" ? "Codice unico generato e inviato all'ospite. Valido solo per le date del soggiorno." : locale === "de" ? "Einzigartiger Code generiert und an den Gast gesendet. Nur für die Aufenthaltsdaten gültig." : locale === "fr" ? "Code unique généré et envoyé au client. Valable uniquement pour les dates du séjour." : "Unique code generated and sent to the guest. Valid only for their stay dates." },
+              { time: locale === "it" ? "Check-in" : locale === "de" ? "Check-in" : locale === "fr" ? "Check-in" : "Check-in day", icon: <LogIn size={18} className="text-primary" />, title: locale === "it" ? "Self check-in" : locale === "de" ? "Self Check-in" : locale === "fr" ? "Auto check-in" : "Self check-in", desc: locale === "it" ? "L'ospite arriva, inserisce il codice, entra. Nessuna attesa, nessuna chiave fisica." : locale === "de" ? "Der Gast kommt an, gibt den Code ein, tritt ein. Kein Warten, kein physischer Schlüssel." : locale === "fr" ? "Le client arrive, entre le code, entre. Pas d'attente, pas de clé physique." : "Guest arrives, enters the code, walks in. No waiting, no physical keys." },
+              { time: locale === "it" ? "Dopo il checkout" : locale === "de" ? "Nach dem Checkout" : locale === "fr" ? "Après le départ" : "After checkout", icon: <Star size={18} className="text-primary" />, title: locale === "it" ? "Richiesta recensione" : locale === "de" ? "Bewertungsanfrage" : locale === "fr" ? "Demande d'avis" : "Review request", desc: locale === "it" ? "Email automatica. 4-5 stelle → redirect su Google. 1-3 stelle → feedback privato a te." : locale === "de" ? "Automatische E-Mail. 4-5 Sterne → Google-Weiterleitung. 1-3 Sterne → privates Feedback." : locale === "fr" ? "Email automatique. 4-5 étoiles → redirection Google. 1-3 étoiles → feedback privé." : "Automatic email. 4-5 stars → Google redirect. 1-3 stars → private feedback to you." },
             ].map((step, i) => (
-              <div key={i} className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
-                <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  {step.icon}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-4 w-4 rounded-full bg-primary/20 flex items-center justify-center">
-                    <span className="text-[8px] font-bold text-primary">{i + 1}</span>
+              <div key={i} className={`relative flex items-start gap-6 lg:gap-0 ${i < 4 ? "pb-12" : "pb-0"}`}>
+                {/* Mobile: left timeline */}
+                <div className="flex flex-col items-center lg:hidden">
+                  <div className="h-11 w-11 rounded-xl bg-background border border-border shadow-sm flex items-center justify-center shrink-0 z-10">
+                    {step.icon}
                   </div>
-                  <span className="text-xs font-medium text-foreground">{step.label}</span>
+                  {i < 4 && <div className="w-px flex-1 bg-border mt-2" />}
+                </div>
+
+                {/* Desktop: alternating left/right */}
+                <div className={`hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-8 lg:items-start w-full`}>
+                  {/* Left content (even) or empty */}
+                  <div className={i % 2 === 0 ? "text-right" : ""}>
+                    {i % 2 === 0 ? (
+                      <div className="pr-4">
+                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-2">{step.time}</span>
+                        <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                      </div>
+                    ) : <div />}
+                  </div>
+
+                  {/* Center dot */}
+                  <div className="flex flex-col items-center">
+                    <div className="h-11 w-11 rounded-xl bg-background border border-border shadow-sm flex items-center justify-center z-10">
+                      {step.icon}
+                    </div>
+                  </div>
+
+                  {/* Right content (odd) or empty */}
+                  <div>
+                    {i % 2 !== 0 ? (
+                      <div className="pl-4">
+                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-2">{step.time}</span>
+                        <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                      </div>
+                    ) : <div />}
+                  </div>
+                </div>
+
+                {/* Mobile content */}
+                <div className="lg:hidden flex-1">
+                  <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">{step.time}</span>
+                  <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>
               </div>
             ))}
           </div>
-        }
-        reversed
-        className="bg-muted/50"
-      />
+        </div>
+      </section>
 
       {/* 5. Stats — transparent */}
       <FeatureStats
