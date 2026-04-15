@@ -83,7 +83,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Small team managing a B&B together",
     },
-    cta: { title: "Stop doing everything alone.", subtitle: "Invite your first team member today. Included in Pro and Business plans.", cta: "Start free" },
+    cta: { title: "Your team is one invite away.", subtitle: "Invite your first team member today. Included in Pro and Business plans.", cta: "Start free" },
     faq: [
       { q: "How many team members can I add?", a: "Free: 1 (owner only). Pro: 2 team members. Business: 5 team members." },
       { q: "What can collaborators see?", a: "Tasks and settings only. They cannot see bookings, revenue, guest personal data, or billing." },
@@ -134,7 +134,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Piccolo team che gestisce un B&B insieme",
     },
-    cta: { title: "Smetti di fare tutto da solo.", subtitle: "Invita il tuo primo membro del team oggi. Incluso nei piani Pro e Business.", cta: "Inizia gratis" },
+    cta: { title: "Il tuo team è a un invito di distanza.", subtitle: "Invita il tuo primo membro del team oggi. Incluso nei piani Pro e Business.", cta: "Inizia gratis" },
     faq: [
       { q: "Quanti membri del team posso aggiungere?", a: "Free: 1 (solo proprietario). Pro: 2 membri. Business: 5 membri." },
       { q: "Cosa possono vedere i collaboratori?", a: "Solo attivit\u00e0 e impostazioni. Non possono vedere prenotazioni, ricavi, dati personali degli ospiti o fatturazione." },
@@ -185,7 +185,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Kleines Team verwaltet eine Pension gemeinsam",
     },
-    cta: { title: "H\u00f6ren Sie auf, alles allein zu machen.", subtitle: "Laden Sie heute Ihr erstes Teammitglied ein. In Pro- und Business-Pl\u00e4nen enthalten.", cta: "Kostenlos starten" },
+    cta: { title: "Ihr Team ist nur eine Einladung entfernt.", subtitle: "Laden Sie heute Ihr erstes Teammitglied ein. In Pro- und Business-Pl\u00e4nen enthalten.", cta: "Kostenlos starten" },
     faq: [
       { q: "Wie viele Teammitglieder kann ich hinzuf\u00fcgen?", a: "Free: 1 (nur Eigent\u00fcmer). Pro: 2 Teammitglieder. Business: 5 Teammitglieder." },
       { q: "Was k\u00f6nnen Mitarbeiter sehen?", a: "Nur Aufgaben und Einstellungen. Keine Buchungen, Ums\u00e4tze, pers\u00f6nliche G\u00e4stedaten oder Abrechnung." },
@@ -236,7 +236,7 @@ const translations: Record<Locale, {
       ],
       imgAlt: "Petite \u00e9quipe g\u00e9rant un B&B ensemble",
     },
-    cta: { title: "Arr\u00eatez de tout faire seul.", subtitle: "Invitez votre premier membre d\u2019\u00e9quipe aujourd\u2019hui. Inclus dans les plans Pro et Business.", cta: "Commencer gratuitement" },
+    cta: { title: "Votre \u00e9quipe est \u00e0 une invitation pr\u00e8s.", subtitle: "Invitez votre premier membre d\u2019\u00e9quipe aujourd\u2019hui. Inclus dans les plans Pro et Business.", cta: "Commencer gratuitement" },
     faq: [
       { q: "Combien de membres puis-je ajouter ?", a: "Free : 1 (propri\u00e9taire uniquement). Pro : 2 membres. Business : 5 membres." },
       { q: "Que peuvent voir les collaborateurs ?", a: "Uniquement les t\u00e2ches et param\u00e8tres. Pas de r\u00e9servations, revenus, donn\u00e9es personnelles ou facturation." },
