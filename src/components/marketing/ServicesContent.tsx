@@ -12,10 +12,12 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
-import { FadeIn } from "@/components/marketing/FadeIn";
-import { HeroSplit } from "@/components/marketing/HeroSplit";
+import { FeatureHero } from "@/components/ui/feature-hero";
+import { FeatureGrid } from "@/components/ui/feature-grid";
+import { FeatureSteps } from "@/components/ui/feature-steps";
+import { BrowserMockup } from "@/components/ui/device-mockup";
 import { cn } from "@/lib/utils";
-import { Check, Globe, Paintbrush, Rocket, Zap } from "lucide-react";
+import { Check, Globe, Paintbrush, Rocket, Zap, Image, FileCode, Send } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
 
@@ -118,6 +120,7 @@ const t = {
       { q: "Is hosting included?", a: "Yes, hosted on Vercel for free. No monthly hosting fees." },
       { q: "Will the booking widget work?", a: "Yes, your Bedly booking widget is automatically embedded — guests can book directly from your website." },
     ],
+    cta: { title: "Your professional website is waiting.", subtitle: "Custom design, mobile-optimized, ready in 5 days.", cta: "Order now" },
   },
   it: {
     hero: {
@@ -217,6 +220,7 @@ const t = {
       { q: "L'hosting è incluso?", a: "Sì, ospitato su Vercel gratuitamente. Nessun costo mensile di hosting." },
       { q: "Il widget di prenotazione funzionerà?", a: "Sì, il widget di prenotazione Bedly viene integrato automaticamente — gli ospiti possono prenotare direttamente dal tuo sito." },
     ],
+    cta: { title: "Il tuo sito web professionale ti aspetta.", subtitle: "Design personalizzato, ottimizzato per mobile, pronto in 5 giorni.", cta: "Ordina ora" },
   },
   de: {
     hero: {
@@ -316,6 +320,7 @@ const t = {
       { q: "Ist Hosting inklusive?", a: "Ja, kostenlos auf Vercel gehostet. Keine monatlichen Hosting-Kosten." },
       { q: "Funktioniert das Buchungswidget?", a: "Ja, dein Bedly-Buchungswidget wird automatisch eingebettet — Gäste können direkt über deine Website buchen." },
     ],
+    cta: { title: "Ihre professionelle Website wartet.", subtitle: "Individuelles Design, mobiloptimiert, in 5 Tagen fertig.", cta: "Jetzt bestellen" },
   },
   fr: {
     hero: {
@@ -415,6 +420,7 @@ const t = {
       { q: "L'hébergement est-il inclus ?", a: "Oui, hébergé sur Vercel gratuitement. Aucun frais mensuel d'hébergement." },
       { q: "Le widget de réservation fonctionnera-t-il ?", a: "Oui, votre widget de réservation Bedly est automatiquement intégré — les voyageurs peuvent réserver directement depuis votre site." },
     ],
+    cta: { title: "Votre site professionnel vous attend.", subtitle: "Design personnalisé, optimisé mobile, prêt en 5 jours.", cta: "Commander" },
   },
 };
 
@@ -422,8 +428,18 @@ const PACKAGE_IDS = ["starter", "professional", "premium"] as const;
 const PACKAGE_PRICES = ["299", "699", "1,299"];
 const PACKAGE_POPULAR = [false, true, false];
 
-const STEP_ICONS = [Paintbrush, Paintbrush, Rocket, Globe];
-const PROBLEM_ICONS = [Globe, Paintbrush, Zap];
+const problemIcons = [
+  <Globe key="p1" size={20} className="text-primary" />,
+  <Paintbrush key="p2" size={20} className="text-primary" />,
+  <Zap key="p3" size={20} className="text-primary" />,
+];
+
+const stepIcons = [
+  <Paintbrush key="s1" size={20} className="text-primary" />,
+  <Image key="s2" size={20} className="text-primary" />,
+  <FileCode key="s3" size={20} className="text-primary" />,
+  <Send key="s4" size={20} className="text-primary" />,
+];
 
 export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
   const l = t[locale];
@@ -477,37 +493,55 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      <HeroSplit
+      {/* 1. Hero with BrowserMockup — transparent */}
+      <FeatureHero
+        badge=""
         title={l.hero.title}
         subtitle={l.hero.subtitle}
-        cta={{ label: l.hero.cta, href: "#order" }}
-        image={{
-          src: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80&auto=format&fit=crop",
-          alt: "Designer crafting a website for a boutique hotel",
-        }}
-      />
-
-      {/* Problem */}
-      <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {l.problem.map((item, i) => {
-              const Icon = PROBLEM_ICONS[i];
-              return (
-                <FadeIn key={i} delay={i * 150}>
-                  <div className="space-y-3">
-                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Icon size={20} className="text-primary" />
+        visual={
+          <BrowserMockup url="casagalati.com">
+            <div className="bg-background min-h-[300px]">
+              {/* Mock B&B website */}
+              <div className="relative h-32 bg-gradient-to-br from-amber-100 to-orange-50 flex items-end p-4">
+                <div>
+                  <div className="text-lg font-bold text-foreground">Casa Galati</div>
+                  <div className="text-[11px] text-muted-foreground">Boutique Rooms · Toscana</div>
+                </div>
+              </div>
+              <div className="p-4 space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  {["Olive Suite", "Lavender Room", "Rosemary Loft"].map((room) => (
+                    <div key={room} className="rounded-lg border border-border p-2">
+                      <div className="h-12 rounded bg-muted/50 mb-2" />
+                      <div className="text-[10px] font-medium text-foreground">{room}</div>
+                      <div className="text-[9px] text-primary font-semibold">{room === "Olive Suite" ? "€89" : room === "Lavender Room" ? "€72" : "€115"}/n</div>
                     </div>
-                    <h3 className="font-bold text-foreground">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                  </div>
-                </FadeIn>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                  ))}
+                </div>
+                <div className="w-full py-2 bg-primary rounded-lg text-center">
+                  <span className="text-[11px] font-semibold text-primary-foreground">{locale === "it" ? "Prenota ora" : locale === "de" ? "Jetzt buchen" : locale === "fr" ? "Réserver" : "Book now"}</span>
+                </div>
+              </div>
+            </div>
+          </BrowserMockup>
+        }
+      >
+        <Button size="lg" asChild>
+          <a href="#order">{l.hero.cta}</a>
+        </Button>
+      </FeatureHero>
+
+      {/* 2. Problem — bg-muted/50 (FeatureGrid) */}
+      <FeatureGrid
+        badge=""
+        title=""
+        columns={3}
+        items={l.problem.map((item, i) => ({
+          icon: problemIcons[i],
+          title: item.title,
+          desc: item.desc,
+        }))}
+      />
 
       {/* Packages */}
       <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
@@ -522,8 +556,8 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
             const price = PACKAGE_PRICES[i];
             const popular = PACKAGE_POPULAR[i];
             return (
-              <FadeIn key={id} delay={i * 150}>
-                <Card
+              <Card
+                key={id}
                   className={cn(
                     "cursor-pointer transition-all hover:shadow-lg",
                     popular && "border-2 border-primary relative",
@@ -565,7 +599,6 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
                     </Button>
                   </CardContent>
                 </Card>
-              </FadeIn>
             );
           })}
         </div>
@@ -577,27 +610,26 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* How it works — bg-muted/50 (numbered cards 2+2 for 4 items) */}
       <section className="bg-muted/50">
-        <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{l.howItWorksLabel}</p>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16">
-            {l.howItWorksTitle}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            {l.steps.map((s, i) => {
-              const Icon = STEP_ICONS[i];
-              return (
-                <FadeIn key={i} delay={i * 150}>
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                    <Icon size={24} className="text-primary" />
+        <div className="mx-auto max-w-5xl px-6 py-20 lg:py-28">
+          <div className="text-center mb-16">
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">{l.howItWorksLabel}</span>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">{l.howItWorksTitle}</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {l.steps.map((s, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-background p-6 relative overflow-hidden">
+                <span className="absolute -top-2 -right-2 text-[80px] font-black text-muted/50 leading-none select-none">{i + 1}</span>
+                <div className="relative z-10">
+                  <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                    {stepIcons[i]}
                   </div>
-                  <h3 className="text-lg font-bold text-foreground mb-2">{s.title}</h3>
+                  <h3 className="text-base font-bold text-foreground mb-2">{s.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-                </FadeIn>
-              );
-            })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -660,14 +692,14 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* FAQ */}
-      <MarketingFaq items={l.faq} dark />
-
+      {/* CTA → FAQ dark → Footer */}
       <CTASection
-        title={locale === "it" ? "Il tuo sito web professionale ti aspetta." : locale === "de" ? "Ihre professionelle Website wartet." : locale === "fr" ? "Votre site professionnel vous attend." : "Your professional website is waiting."}
-        subtitle={locale === "it" ? "Design personalizzato, ottimizzato per mobile, pronto in 2 settimane." : locale === "de" ? "Individuelles Design, mobiloptimiert, in 2 Wochen fertig." : locale === "fr" ? "Design personnalis\u00e9, optimis\u00e9 mobile, pr\u00eat en 2 semaines." : "Custom design, mobile-optimized, ready in 2 weeks."}
-        cta={{ label: locale === "it" ? "Ordina ora" : locale === "de" ? "Jetzt bestellen" : locale === "fr" ? "Commander" : "Order now", href: "/services#order" }}
+        title={l.cta.title}
+        subtitle={l.cta.subtitle}
+        cta={{ label: l.cta.cta, href: "/services#order" }}
       />
+
+      <MarketingFaq items={l.faq} dark />
 
       <MarketingFooter locale={locale} />
     </div>
