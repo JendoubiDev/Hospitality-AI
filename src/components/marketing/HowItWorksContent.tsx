@@ -448,35 +448,48 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         </Button>
       </FeatureHero>
 
-      {/* 2. Steps — vertical timeline for 5 items (3-col grid breaks with 5) */}
+      {/* 2. Steps — numbered cards with large numbers */}
       <section className="bg-muted/50">
-        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28">
-          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {d.steps.badge}
-          </span>
-          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
-            {d.steps.title}
-          </h2>
+        <div className="mx-auto max-w-5xl px-6 py-20 lg:py-28">
+          <div className="text-center mb-16">
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+              {d.steps.badge}
+            </span>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+              {d.steps.title}
+            </h2>
+          </div>
 
-          <div className="space-y-0">
-            {d.steps.items.map((step, i) => (
-              <div key={step.title} className="relative flex gap-6">
-                {/* Connector line */}
-                <div className="flex flex-col items-center">
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {d.steps.items.slice(0, 3).map((step, i) => (
+              <div key={step.title} className="rounded-2xl border border-border bg-background p-6 relative overflow-hidden">
+                <span className="absolute -top-2 -right-2 text-[80px] font-black text-muted/50 leading-none select-none">
+                  {i + 1}
+                </span>
+                <div className="relative z-10">
+                  <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
                     {stepIcons[i]}
                   </div>
-                  {i < d.steps.items.length - 1 && (
-                    <div className="w-px flex-1 bg-border my-2" />
-                  )}
+                  <h3 className="text-base font-bold text-foreground mb-2">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>
-                {/* Content */}
-                <div className={i < d.steps.items.length - 1 ? "pb-10" : "pb-0"}>
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-xs font-bold text-primary">{String(i + 1).padStart(2, "0")}</span>
-                    <h3 className="text-lg font-bold text-foreground">{step.title}</h3>
+              </div>
+            ))}
+          </div>
+
+          {/* Bottom row: 2 cards centered */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 max-w-2xl lg:max-w-none lg:mx-auto lg:grid-cols-2 lg:max-w-[calc(66.666%+12px)]">
+            {d.steps.items.slice(3).map((step, i) => (
+              <div key={step.title} className="rounded-2xl border border-border bg-background p-6 relative overflow-hidden">
+                <span className="absolute -top-2 -right-2 text-[80px] font-black text-muted/50 leading-none select-none">
+                  {i + 4}
+                </span>
+                <div className="relative z-10">
+                  <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                    {stepIcons[i + 3]}
                   </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-md">{step.desc}</p>
+                  <h3 className="text-base font-bold text-foreground mb-2">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>
               </div>
             ))}
