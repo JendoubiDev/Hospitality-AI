@@ -388,6 +388,7 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
+        columns={2}
         items={t.features.items.map((item, i) => ({
           icon: featureIcons[i],
           title: item.title,
