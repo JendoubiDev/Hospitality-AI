@@ -9,12 +9,14 @@ const tabs = [
   { value: "property", href: "/manager/settings/property" },
   { value: "team", href: "/manager/settings/team" },
   { value: "account", href: "/manager/settings/account" },
+  { value: "import", href: "/manager/settings/import" },
 ];
 
 const tabLabels: Record<string, Record<string, string>> = {
   property: { en: "Property", it: "Proprietà", de: "Unterkunft", fr: "Propriété" },
   team: { en: "Team", it: "Team", de: "Team", fr: "Équipe" },
   account: { en: "Account", it: "Account", de: "Konto", fr: "Compte" },
+  import: { en: "Import", it: "Importa", de: "Import", fr: "Import" },
 };
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
