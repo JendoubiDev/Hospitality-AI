@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "guest-crm",
     "channel-sync",
     "ai-assistant",
+    "reviews",
   ];
 
   // Locale homepages + subpages
