@@ -322,32 +322,36 @@ export default function GuestGuidePage() {
         {/* Contact */}
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-center gap-3 mb-4">
               <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                 <Phone size={18} className="text-primary" />
               </div>
-              <h3 className="font-semibold text-foreground">Contact your host</h3>
+              <div>
+                <h3 className="font-semibold text-foreground">Contact your host</h3>
+                {guide.hostPhone && (
+                  <p className="text-sm text-muted-foreground">{guide.hostPhone}</p>
+                )}
+              </div>
             </div>
-            <div className="space-y-3">
-              {guide.hostPhone && (
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-foreground">{guide.hostPhone}</div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={`tel:${guide.hostPhone}`}>Call</a>
-                    </Button>
-                    {whatsappUrl && (
-                      <Button size="sm" asChild style={{ backgroundColor: "#25D366" }}>
-                        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                          <MessageCircle size={14} /> WhatsApp
-                        </a>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                {guide.hostPhone && (
+                  <Button variant="outline" className="flex-1" asChild>
+                    <a href={`tel:${guide.hostPhone}`}>
+                      <Phone size={14} /> Call
+                    </a>
+                  </Button>
+                )}
+                {whatsappUrl && (
+                  <Button className="flex-1" asChild style={{ backgroundColor: "#25D366" }}>
+                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle size={14} /> WhatsApp
+                    </a>
+                  </Button>
+                )}
+              </div>
               {guide.emergencyContact && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-xs text-muted-foreground text-center pt-1">
                   Emergency: {guide.emergencyContact}
                 </div>
               )}
