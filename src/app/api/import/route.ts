@@ -1,0 +1,222 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const body = await request.json();
+  const { type, rows, mapping } = body;
+
+  if (!type || !Array.isArray(rows) || !mapping) {
+    return NextResponse.json({ error: "Missing type, rows, or mapping" }, { status: 400 });
+  }
+
+  const supabase = createAdminClient();
+  const propertyId = await getPropertyId();
+
+  let imported = 0;
+  let updated = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+
+  if (type === "guests") {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const name = row[mapping.name] || "";
+      const email = row[mapping.email] || "";
+      const phone = row[mapping.phone] || "";
+      const language = row[mapping.language] || "";
+      const notes = row[mapping.notes] || "";
+
+      if (!email || !email.includes("@")) {
+        errors.push(`Row ${i + 1}: invalid or missing email`);
+        skipped++;
+        continue;
+      }
+
+      if (!name) {
+        errors.push(`Row ${i + 1}: missing name`);
+        skipped++;
+        continue;
+      }
+
+      // Check existing
+      const { data: existing } = await supabase
+        .from("guests")
+        .select("id")
+        .eq("email", email)
+        .single();
+
+      if (existing) {
+        await supabase.from("guests").update({ name, phone, language, notes }).eq("id", existing.id);
+        updated++;
+      } else {
+        await supabase.from("guests").insert({ name, email, phone, language, notes, visits_count: 0 });
+        imported++;
+      }
+    }
+  }
+
+  if (type === "bookings") {
+    // Get rooms for name matching
+    const { data: rooms } = await supabase
+      .from("rooms")
+      .select("id, name")
+      .eq("property_id", propertyId);
+
+    const roomMap = new Map((rooms || []).map((r) => [r.name.toLowerCase(), r.id]));
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const guestEmail = row[mapping.guest_email] || "";
+      const roomName = row[mapping.room_name] || "";
+      const checkIn = row[mapping.check_in] || "";
+      const checkOut = row[mapping.check_out] || "";
+      const status = row[mapping.status] || "confirmed";
+      const total = parseFloat(row[mapping.total] || "0");
+      const bookingRef = row[mapping.booking_ref] || "";
+
+      if (!guestEmail || !checkIn || !checkOut) {
+        errors.push(`Row ${i + 1}: missing email, check-in, or check-out`);
+        skipped++;
+        continue;
+      }
+
+      // Find guest
+      const { data: guest } = await supabase
+        .from("guests")
+        .select("id")
+        .eq("email", guestEmail)
+        .single();
+
+      if (!guest) {
+        errors.push(`Row ${i + 1}: guest ${guestEmail} not found (import guests first)`);
+        skipped++;
+        continue;
+      }
+
+      // Find room
+      const roomId = roomMap.get(roomName.toLowerCase());
+      if (!roomId) {
+        errors.push(`Row ${i + 1}: room "${roomName}" not found`);
+        skipped++;
+        continue;
+      }
+
+      // Check duplicate by ref
+      if (bookingRef) {
+        const { data: existingBooking } = await supabase
+          .from("bookings")
+          .select("id")
+          .eq("booking_ref", bookingRef)
+          .single();
+
+        if (existingBooking) {
+          skipped++;
+          continue;
+        }
+      }
+
+      // Parse dates
+      const ciDate = parseDate(checkIn);
+      const coDate = parseDate(checkOut);
+      if (!ciDate || !coDate) {
+        errors.push(`Row ${i + 1}: invalid date format`);
+        skipped++;
+        continue;
+      }
+
+      const validStatuses = ["pending", "confirmed", "checked-in", "checked-out", "cancelled"];
+      const normalizedStatus = validStatuses.includes(status.toLowerCase()) ? status.toLowerCase() : "confirmed";
+
+      const ref = bookingRef || `IMP-${String(i + 1).padStart(4, "0")}`;
+
+      await supabase.from("bookings").insert({
+        room_id: roomId,
+        guest_id: guest.id,
+        check_in: ciDate,
+        check_out: coDate,
+        status: normalizedStatus,
+        total: total || 0,
+        paid: normalizedStatus === "confirmed" || normalizedStatus === "checked-out" ? total : 0,
+        booking_ref: ref,
+        channel: "import",
+      });
+
+      imported++;
+    }
+  }
+
+  if (type === "rooms") {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const name = row[mapping.name] || "";
+      const roomType = row[mapping.type] || "Double";
+      const price = parseFloat(row[mapping.price] || "0");
+      const maxGuests = parseInt(row[mapping.max_guests] || "2", 10);
+      const amenities = (row[mapping.amenities] || "").split(",").map((a: string) => a.trim()).filter(Boolean);
+      const description = row[mapping.description] || "";
+
+      if (!name) {
+        errors.push(`Row ${i + 1}: missing room name`);
+        skipped++;
+        continue;
+      }
+
+      // Check duplicate
+      const { data: existing } = await supabase
+        .from("rooms")
+        .select("id")
+        .eq("property_id", propertyId)
+        .eq("name", name)
+        .single();
+
+      if (existing) {
+        skipped++;
+        continue;
+      }
+
+      await supabase.from("rooms").insert({
+        property_id: propertyId,
+        name,
+        type: roomType,
+        price: price || 80,
+        max_guests: maxGuests || 2,
+        amenities,
+        description: description || null,
+        active: true,
+        photos: [],
+      });
+
+      imported++;
+    }
+  }
+
+  return NextResponse.json({ imported, updated, skipped, errors: errors.slice(0, 20) });
+}
+
+function parseDate(dateStr: string): string | null {
+  // Try ISO format: YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+
+  // Try DD/MM/YYYY or DD.MM.YYYY
+  const euMatch = dateStr.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+  if (euMatch) {
+    return `${euMatch[3]}-${euMatch[2].padStart(2, "0")}-${euMatch[1].padStart(2, "0")}`;
+  }
+
+  // Try MM/DD/YYYY
+  const usMatch = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (usMatch) {
+    return `${usMatch[3]}-${usMatch[1].padStart(2, "0")}-${usMatch[2].padStart(2, "0")}`;
+  }
+
+  // Try Date object
+  const d = new Date(dateStr);
+  if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+
+  return null;
+}

@@ -1,0 +1,4 @@
+guest_email,room_name,check_in,check_out,status,total,booking_ref
+maria.rossi@email.com,Olive Suite,2026-05-01,2026-05-04,confirmed,270,BK-001
+hans.weber@email.de,Lavender Room,2026-05-10,2026-05-13,confirmed,216,BK-002
+sophie.martin@email.fr,Rosemary Loft,2026-05-15,2026-05-18,confirmed,345,BK-003
