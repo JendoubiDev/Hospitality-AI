@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { generateText } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+
+export const maxDuration = 15;
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const body = await request.json();
+  const { text, targetLanguage } = body;
+
+  if (!text || !targetLanguage) {
+    return NextResponse.json({ error: "Missing text or targetLanguage" }, { status: 400 });
+  }
+
+  try {
+    const { text: translated } = await generateText({
+      model: anthropic("claude-sonnet-4-20250514"),
+      prompt: `Translate the following message to ${targetLanguage}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes. If the text is already in ${targetLanguage}, return it unchanged.
+
+Text to translate:
+${text}`,
+    });
+
+    // Detect source language
+    const { text: detectedLang } = await generateText({
+      model: anthropic("claude-sonnet-4-20250514"),
+      prompt: `What language is this text written in? Reply with ONLY the language name in English (e.g. "Croatian", "Italian", "German"). Nothing else.
+
+Text: ${text}`,
+    });
+
+    return NextResponse.json({
+      translated: translated.trim(),
+      detectedLanguage: detectedLang.trim(),
+    });
+  } catch (err) {
+    console.error("[api/translate]", err);
+    return NextResponse.json({ error: "Translation failed" }, { status: 500 });
+  }
+}

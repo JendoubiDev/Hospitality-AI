@@ -75,6 +75,10 @@ export default function InboxPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [autoTranslate, setAutoTranslate] = useState(true);
+  const [translations, setTranslations] = useState<Record<string, { text: string; lang: string }>>({});
+  const [translatingMsg, setTranslatingMsg] = useState<string | null>(null);
+  const [translateOnSend, setTranslateOnSend] = useState(false);
 
   useEffect(() => {
     fetch("/api/conversations")
@@ -141,9 +145,52 @@ export default function InboxPage() {
     setLoadingAi(false);
   };
 
+  const translateMessage = async (msgId: string, text: string) => {
+    if (translations[msgId]) return; // Already translated
+    setTranslatingMsg(msgId);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, targetLanguage: "English" }),
+      });
+      const data = await res.json();
+      if (data.translated) {
+        setTranslations((prev) => ({ ...prev, [msgId]: { text: data.translated, lang: data.detectedLanguage } }));
+      }
+    } catch {
+      // Silent fail
+    }
+    setTranslatingMsg(null);
+  };
+
   const handleSend = async () => {
     if (!replyText.trim() || !selected) return;
-    const text = replyText;
+    let text = replyText;
+
+    // Translate before sending if toggle is on
+    if (translateOnSend) {
+      try {
+        // Detect guest language from their last message
+        const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
+        const guestLang = lastGuestMsg
+          ? (translations[lastGuestMsg.id]?.lang || "English")
+          : "English";
+
+        if (guestLang !== "English") {
+          const res = await fetch("/api/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, targetLanguage: guestLang }),
+          });
+          const data = await res.json();
+          if (data.translated) text = data.translated;
+        }
+      } catch {
+        // Send original if translation fails
+      }
+    }
+
     setReplyText("");
     setAiSuggestion(null);
     const newMsg: Message = { id: `sent-${Date.now()}`, role: "manager", text, time: "Just now" };
@@ -295,24 +342,54 @@ export default function InboxPage() {
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20">
-            {allMessages.map((msg) => (
-              <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[80%]", msg.role === "guest" ? "mr-auto" : "ml-auto flex-row-reverse")}>
+            {allMessages.map((msg) => {
+              const translation = translations[msg.id];
+              const isGuest = msg.role === "guest";
+
+              return (
+              <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[80%]", isGuest ? "mr-auto" : "ml-auto flex-row-reverse")}>
                 <div>
                   <div className={cn(
                     "rounded-2xl px-4 py-2.5 text-base leading-relaxed shadow-sm break-words",
-                    msg.role === "guest"
+                    isGuest
                       ? "bg-card text-foreground rounded-tl-md"
                       : "bg-primary text-primary-foreground rounded-tr-md"
                   )}>
                     {msg.text}
                   </div>
-                  <div className={cn("text-xs mt-1 px-1", msg.role === "guest" ? "text-muted-foreground" : "text-muted-foreground text-right")}>
-                    {msg.role !== "guest" && <span className="text-primary mr-1">✓✓</span>}
+
+                  {/* Translation for guest messages */}
+                  {isGuest && translation && (
+                    <div className="mt-1.5 rounded-xl bg-blue-50 border border-blue-100 px-3 py-2">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <Globe size={11} className="text-blue-500" />
+                        <span className="text-[10px] font-medium text-blue-500">{translation.lang} &rarr; English</span>
+                      </div>
+                      <p className="text-sm text-blue-900">{translation.text}</p>
+                    </div>
+                  )}
+
+                  {/* Translate button for guest messages without translation */}
+                  {isGuest && !translation && autoTranslate && (
+                    <button
+                      type="button"
+                      onClick={() => translateMessage(msg.id, msg.text)}
+                      disabled={translatingMsg === msg.id}
+                      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-blue-500 transition-colors"
+                    >
+                      <Globe size={11} />
+                      {translatingMsg === msg.id ? "Translating..." : "Translate"}
+                    </button>
+                  )}
+
+                  <div className={cn("text-xs mt-1 px-1", isGuest ? "text-muted-foreground" : "text-muted-foreground text-right")}>
+                    {!isGuest && <span className="text-primary mr-1">&check;&check;</span>}
                     {msg.time}
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {/* AI suggestion */}
             {aiSuggestion && (
@@ -356,7 +433,28 @@ export default function InboxPage() {
           )}
 
           {/* Reply input */}
-          <div className="border-t border-border bg-card px-4 py-3">
+          <div className="border-t border-border bg-card px-4 py-3 space-y-2">
+            {/* Translate toggle */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTranslateOnSend(!translateOnSend)}
+                className={cn(
+                  "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full transition-colors",
+                  translateOnSend
+                    ? "bg-blue-100 text-blue-700"
+                    : "text-muted-foreground hover:text-foreground bg-muted/50"
+                )}
+              >
+                <Globe size={12} />
+                {translateOnSend ? "Auto-translate ON" : "Auto-translate"}
+              </button>
+              {translateOnSend && (
+                <span className="text-[10px] text-muted-foreground">
+                  Your reply will be translated to the guest&apos;s language
+                </span>
+              )}
+            </div>
             <div className="flex gap-2 items-end">
               <Button
                 size="icon"
