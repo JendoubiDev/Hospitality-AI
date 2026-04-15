@@ -333,15 +333,15 @@ const translations: Record<Locale, {
 };
 
 const featureIcons = [
-  <Mail key="f1" size={20} />,
-  <ArrowUpRight key="f2" size={20} />,
-  <Sparkles key="f3" size={20} />,
-  <LayoutDashboard key="f4" size={20} />,
+  <Mail key="f1" size={20} className="text-primary" />,
+  <ArrowUpRight key="f2" size={20} className="text-primary" />,
+  <Sparkles key="f3" size={20} className="text-primary" />,
+  <LayoutDashboard key="f4" size={20} className="text-primary" />,
 ];
 const stepIcons = [
-  <LogOut key="s1" size={24} />,
-  <MousePointerClick key="s2" size={24} />,
-  <Star key="s3" size={24} />,
+  <LogOut key="s1" size={24} className="text-primary" />,
+  <MousePointerClick key="s2" size={24} className="text-primary" />,
+  <Star key="s3" size={24} className="text-primary" />,
 ];
 const builtForIcons = [
   <Rocket key="b1" size={18} />,
@@ -353,7 +353,21 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
   const t = translations[locale] || translations.en;
 
   return (
-    <>
+    <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: t.faq.map((item) => ({
+              "@type": "Question",
+              name: item.q,
+              acceptedAnswer: { "@type": "Answer", text: item.a },
+            })),
+          }),
+        }}
+      />
       <MarketingNav locale={locale} />
 
       <FeatureHero
@@ -480,6 +494,6 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
       />
 
       <MarketingFooter locale={locale} />
-    </>
+    </div>
   );
 }
