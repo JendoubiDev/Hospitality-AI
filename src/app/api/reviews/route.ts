@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
+import { resend } from "@/lib/email/resend";
 import { z } from "zod";
 
 const submitSchema = z.object({
@@ -71,6 +72,52 @@ export async function POST(request: NextRequest) {
     `New review: ${stars} from ${guest?.name || "Guest"} (${booking.booking_ref})${comment ? `: "${comment.slice(0, 100)}"` : ""}`,
     "booking"
   );
+
+  // Email notification to manager
+  try {
+    const roomData = (booking as Record<string, unknown>).rooms as { property_id?: string } | null;
+    if (roomData?.property_id) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("name, settings")
+        .eq("id", roomData.property_id)
+        .single();
+
+      const settings = (prop?.settings || {}) as Record<string, unknown>;
+      const ownerUserId = settings.owner_user_id as string | undefined;
+
+      if (ownerUserId) {
+        const { data: { users } } = await supabase.auth.admin.listUsers();
+        const owner = users?.find((u) => u.id === ownerUserId);
+
+        if (owner?.email && resend) {
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+          const starsHtml = "&#11088;".repeat(rating) + "&#9734;".repeat(5 - rating);
+
+          await resend.emails.send({
+            from: `${prop?.name || "Bedly"} <reviews@bedly.io>`,
+            to: owner.email,
+            subject: `New ${rating}-star review from ${guest?.name || "a guest"}`,
+            html: `
+              <div style="font-family:-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:40px 20px">
+                <h1 style="font-size:20px;color:#1a1a1a;margin:0">New Guest Review</h1>
+                <div style="margin:20px 0;font-size:24px">${starsHtml}</div>
+                <p style="font-size:14px;color:#1a1a1a;font-weight:600">${guest?.name || "Guest"}</p>
+                ${comment ? `<p style="font-size:14px;color:#666;line-height:1.6;font-style:italic">"${comment}"</p>` : ""}
+                <p style="font-size:12px;color:#999;margin-top:16px">Booking #${booking.booking_ref}</p>
+                ${rating <= 3 ? '<p style="font-size:13px;color:#d97706;font-weight:600;margin-top:12px">&#9888; This review needs your attention.</p>' : ""}
+                <a href="${baseUrl}/manager/reviews" style="display:inline-block;background:#FF385C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:20px">
+                  View in dashboard
+                </a>
+              </div>
+            `,
+          });
+        }
+      }
+    }
+  } catch (emailErr) {
+    console.error("[reviews] Manager email notification failed:", emailErr);
+  }
 
   return NextResponse.json({
     success: true,

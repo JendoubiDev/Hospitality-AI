@@ -119,6 +119,30 @@ export async function GET() {
       }
     }
 
+    // Recent reviews (last 48h)
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
+    const { data: recentReviews } = await supabase
+      .from("reviews")
+      .select("id, rating, comment, created_at, guests(name)")
+      .gte("created_at", twoDaysAgo)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (recentReviews) {
+      for (const rev of recentReviews) {
+        const reviewGuest = (rev as Record<string, unknown>).guests as { name: string } | null;
+        const guestArr = Array.isArray(reviewGuest) ? reviewGuest[0] : reviewGuest;
+        notifications.push({
+          id: `review-${rev.id}`,
+          type: "booking" as const,
+          title: `New ${rev.rating}-star review`,
+          description: guestArr?.name ? `${guestArr.name}: "${(rev.comment || "").slice(0, 50)}"` : (rev.comment || "").slice(0, 60),
+          time: relativeTime(rev.created_at),
+          read: false,
+        });
+      }
+    }
+
     return NextResponse.json(notifications);
   } catch (err) {
     console.error("[api/notifications GET]", err);

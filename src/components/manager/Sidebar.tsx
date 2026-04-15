@@ -22,6 +22,7 @@ import {
   Settings,
   LogOut,
   CheckSquare,
+  Star,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -37,6 +38,7 @@ const allNavItems = [
   { href: "/manager/inbox", labelKey: "nav.inbox" as TranslationKey, icon: MessageCircle },
   { href: "/manager/stats", labelKey: "nav.stats" as TranslationKey, icon: BarChart3 },
   { href: "/manager/tasks", labelKey: "nav.tasks" as TranslationKey, icon: CheckSquare },
+  { href: "/manager/reviews", labelKey: "nav.reviews" as TranslationKey, icon: Star },
 ];
 
 const collaboratorNavItems = [
