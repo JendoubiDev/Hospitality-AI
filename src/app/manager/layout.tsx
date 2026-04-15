@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import WelcomeTour from "@/components/manager/WelcomeTour";
 import { I18nProvider } from "@/lib/i18n/context";
 import { PlanProvider } from "@/lib/plans/context";
+import { AssistantButton } from "@/components/manager/AssistantButton";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,6 +18,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
           <main className="mx-auto max-w-lg lg:max-w-6xl lg:px-8 lg:py-8 pb-20 lg:pb-8">{children}</main>
         </div>
         <BottomTabBar />
+        <AssistantButton />
         <Toaster />
         <WelcomeTour />
       </div>
