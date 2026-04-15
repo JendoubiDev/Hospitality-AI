@@ -20,6 +20,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { MegaMenu } from "@/components/ui/mega-menu";
 import { mt, type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
 
 const LOCALE_LABELS: Record<MarketingLocale, string> = {
@@ -169,26 +170,21 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
             </button>
             {featuresOpen && (
               <div className="absolute top-full -left-[280px] pt-3">
-                <div className="bg-card border border-border rounded-2xl shadow-xl p-6 w-[680px]">
-                  <div className="grid grid-cols-2 gap-1">
-                    {featureKeys.map((key) => (
-                      <Link
-                        key={key}
-                        href={`${prefix}/features/${key}`}
-                        className="flex items-start gap-3 rounded-xl p-3 hover:bg-muted/50 transition-colors group"
-                        onClick={() => setFeaturesOpen(false)}
-                      >
-                        <div className="h-10 w-10 rounded-lg bg-muted/50 group-hover:bg-primary/10 flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-primary transition-colors">
-                          {featureIcons[key]}
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-foreground">{featureLabels[key]}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{descriptions[key]}</div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
+                <MegaMenu
+                  items={featureKeys.map((key) => ({
+                    icon: featureIcons[key],
+                    title: featureLabels[key],
+                    desc: descriptions[key],
+                    href: `${prefix}/features/${key}`,
+                  }))}
+                  columns={2}
+                  onItemClick={() => setFeaturesOpen(false)}
+                  renderLink={({ href, className: cls, onClick, children }) => (
+                    <Link key={href} href={href} className={cls} onClick={onClick}>
+                      {children}
+                    </Link>
+                  )}
+                />
               </div>
             )}
           </div>
