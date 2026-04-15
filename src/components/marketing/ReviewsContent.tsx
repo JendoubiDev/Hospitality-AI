@@ -12,7 +12,7 @@ import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import { FeatureComparison } from "@/components/ui/feature-comparison";
 import { FeatureStats } from "@/components/ui/feature-stats";
 import { FeatureShowcase } from "@/components/ui/feature-showcase";
-import { BrowserMockup } from "@/components/ui/device-mockup";
+import { BrowserMockup, PhoneMockup } from "@/components/ui/device-mockup";
 import {
   Mail,
   Star,
@@ -25,8 +25,6 @@ import {
   Award,
   Eye,
   MessageSquareQuote,
-  SmilePlus,
-  Frown,
 } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -35,11 +33,15 @@ const translations: Record<Locale, {
   hero: { badge: string; title: string; subtitle: string; cta: string; imgAlt: string };
   features: { badge: string; title: string; items: { title: string; desc: string }[] };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
-  funnel: { badge: string; title: string; subtitle: string; low: string; lowDesc: string; high: string; highDesc: string; summary: string };
-  aiResponse: { badge: string; title: string; subtitle: string; tones: { rating: string; tone: string; example: string }[] };
+  comparison: { badge: string; title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
+  aiResponse: { badge: string; title: string; subtitle: string; tones: { stars: number; tone: string; example: string }[] };
+  stats: { badge: string; items: { value: string; label: string }[] };
+  reviewPage: { title: string; subtitle: string; stars: string; comment: string; commentPlaceholder: string; submit: string; googlePrompt: string };
   builtFor: { badge: string; title: string; subtitle: string; items: { title: string; desc: string }[]; imgAlt: string };
   cta: { title: string; subtitle: string; cta: string; secondary: string };
   faq: { q: string; a: string }[];
+  // Keep funnel for backwards compat but unused in render
+  funnel: { badge: string; title: string; subtitle: string; low: string; lowDesc: string; high: string; highDesc: string; summary: string };
 }> = {
   en: {
     hero: {
@@ -78,15 +80,38 @@ const translations: Record<Locale, {
       highDesc: "Google redirect prompt. Your online reputation grows automatically.",
       summary: "Every checkout feeds your review funnel. No guest falls through the cracks.",
     },
+    comparison: {
+      badge: "Why Bedly?",
+      title: "You win both ways",
+      before: { title: "Without Bedly", items: ["No automatic review requests", "Negative reviews go straight to Google", "Reviews left unanswered for weeks", "Zero private feedback to improve from"] },
+      after: { title: "With Bedly", items: ["Automatic email the day after checkout", "1-3 stars \u2192 private feedback only you see", "4-5 stars \u2192 auto-redirect to Google", "AI generates responses in 30 seconds"] },
+    },
     aiResponse: {
       badge: "AI Review Response",
       title: "Respond to every review in 30 seconds",
       subtitle: "Ignoring reviews kills your ranking. The AI generates personalized responses in the review's language.",
       tones: [
-        { rating: "5 stars", tone: "Friendly", example: "Thank you so much, Maria! We're thrilled you loved the garden terrace. Can't wait to welcome you back!" },
-        { rating: "3 stars", tone: "Professional", example: "Thank you for your feedback. We appreciate your honesty and are taking steps to improve. We hope to welcome you again." },
-        { rating: "1 star", tone: "Apologetic", example: "We're truly sorry about your experience. This is not the standard we strive for. Please contact us directly so we can make it right." },
+        { stars: 5, tone: "Friendly", example: "Thank you so much, Maria! We're thrilled you loved the garden terrace. Can't wait to welcome you back!" },
+        { stars: 3, tone: "Professional", example: "Thank you for your feedback. We appreciate your honesty and are taking steps to improve. We hope to welcome you again." },
+        { stars: 1, tone: "Apologetic", example: "We're truly sorry about your experience. This is not the standard we strive for. Please contact us directly so we can make it right." },
       ],
+    },
+    stats: {
+      badge: "By the numbers",
+      items: [
+        { value: "30-40%", label: "Google review conversion" },
+        { value: "30s", label: "To leave a review" },
+        { value: "3", label: "AI tone options" },
+      ],
+    },
+    reviewPage: {
+      title: "Rate your stay",
+      subtitle: "at Casa Galati",
+      stars: "How was your stay?",
+      comment: "Comment (optional)",
+      commentPlaceholder: "Tell us about your experience...",
+      submit: "Submit review",
+      googlePrompt: "Would you also share this on Google?",
     },
     builtFor: {
       badge: "Built for every host",
@@ -151,15 +176,38 @@ const translations: Record<Locale, {
       highDesc: "Invito a Google. La tua reputazione online cresce automaticamente.",
       summary: "Ogni checkout alimenta il tuo funnel recensioni. Nessun ospite viene perso.",
     },
+    comparison: {
+      badge: "Perch\u00e9 Bedly?",
+      title: "Vinci in entrambi i casi",
+      before: { title: "Senza Bedly", items: ["Nessuna richiesta di recensione automatica", "Recensioni negative vanno direttamente su Google", "Nessuna risposta alle recensioni", "Zero feedback per migliorare"] },
+      after: { title: "Con Bedly", items: ["Email automatica il giorno dopo il checkout", "1-3 stelle \u2192 feedback privato solo per te", "4-5 stelle \u2192 redirect automatico su Google", "AI genera risposte professionali in 30 secondi"] },
+    },
     aiResponse: {
       badge: "Risposte AI",
       title: "Rispondi a ogni recensione in 30 secondi",
       subtitle: "Ignorare le recensioni penalizza il ranking. L'AI genera risposte personalizzate nella lingua della recensione.",
       tones: [
-        { rating: "5 stelle", tone: "Amichevole", example: "Grazie mille, Maria! Siamo felicissimi che ti sia piaciuta la terrazza sul giardino. Non vediamo l'ora di riaverti!" },
-        { rating: "3 stelle", tone: "Professionale", example: "Grazie per il feedback. Apprezziamo la sincerità e stiamo lavorando per migliorare. Speriamo di riaverla presto." },
-        { rating: "1 stella", tone: "Empatico", example: "Ci dispiace molto per la sua esperienza. Non è lo standard che ci prefiggiamo. La preghiamo di contattarci direttamente." },
+        { stars: 5, tone: "Amichevole", example: "Grazie mille, Maria! Siamo felicissimi che ti sia piaciuta la terrazza sul giardino. Non vediamo l'ora di riaverti!" },
+        { stars: 3, tone: "Professionale", example: "Grazie per il feedback. Apprezziamo la sincerit\u00e0 e stiamo lavorando per migliorare. Speriamo di riaverla presto." },
+        { stars: 1, tone: "Empatico", example: "Ci dispiace molto per la sua esperienza. Non \u00e8 lo standard che ci prefiggiamo. La preghiamo di contattarci direttamente." },
       ],
+    },
+    stats: {
+      badge: "I numeri",
+      items: [
+        { value: "30-40%", label: "Conversione a Google review" },
+        { value: "30s", label: "Per lasciare una recensione" },
+        { value: "3", label: "Toni AI disponibili" },
+      ],
+    },
+    reviewPage: {
+      title: "Valuta il tuo soggiorno",
+      subtitle: "a Casa Galati",
+      stars: "Com'\u00e8 stato il soggiorno?",
+      comment: "Commento (opzionale)",
+      commentPlaceholder: "Raccontaci la tua esperienza...",
+      submit: "Invia recensione",
+      googlePrompt: "Vuoi condividere anche su Google?",
     },
     builtFor: {
       badge: "Per ogni tipo di host",
@@ -224,18 +272,41 @@ const translations: Record<Locale, {
       highDesc: "Google-Weiterleitung. Ihre Online-Reputation wächst automatisch.",
       summary: "Jeder Checkout speist Ihren Bewertungs-Trichter. Kein Gast geht verloren.",
     },
+    comparison: {
+      badge: "Warum Bedly?",
+      title: "Sie gewinnen in beiden F\u00e4llen",
+      before: { title: "Ohne Bedly", items: ["Keine automatische Bewertungsanfrage", "Negative Bewertungen gehen direkt auf Google", "Keine Antworten auf Bewertungen", "Kein Feedback zur Verbesserung"] },
+      after: { title: "Mit Bedly", items: ["Automatische E-Mail am Tag nach dem Checkout", "1-3 Sterne \u2192 privates Feedback nur f\u00fcr Sie", "4-5 Sterne \u2192 automatische Google-Weiterleitung", "KI generiert professionelle Antworten in 30 Sek."] },
+    },
     aiResponse: {
       badge: "KI-Bewertungsantwort",
       title: "Antworten Sie auf jede Bewertung in 30 Sekunden",
       subtitle: "Bewertungen zu ignorieren schadet Ihrem Ranking. Die KI generiert personalisierte Antworten in der Sprache der Bewertung.",
       tones: [
-        { rating: "5 Sterne", tone: "Freundlich", example: "Vielen herzlichen Dank, Maria! Wir freuen uns, dass Ihnen die Gartenterrasse gefallen hat. Wir freuen uns auf Ihren nächsten Besuch!" },
-        { rating: "3 Sterne", tone: "Professionell", example: "Danke für Ihr Feedback. Wir schätzen Ihre Ehrlichkeit und arbeiten an Verbesserungen. Wir hoffen, Sie bald wieder begrüßen zu dürfen." },
-        { rating: "1 Stern", tone: "Entschuldigend", example: "Es tut uns aufrichtig leid. Das entspricht nicht unserem Standard. Bitte kontaktieren Sie uns direkt, damit wir es wiedergutmachen können." },
+        { stars: 5, tone: "Freundlich", example: "Vielen herzlichen Dank, Maria! Wir freuen uns, dass Ihnen die Gartenterrasse gefallen hat. Wir freuen uns auf Ihren n\u00e4chsten Besuch!" },
+        { stars: 3, tone: "Professionell", example: "Danke f\u00fcr Ihr Feedback. Wir sch\u00e4tzen Ihre Ehrlichkeit und arbeiten an Verbesserungen. Wir hoffen, Sie bald wieder begr\u00fc\u00dfen zu d\u00fcrfen." },
+        { stars: 1, tone: "Entschuldigend", example: "Es tut uns aufrichtig leid. Das entspricht nicht unserem Standard. Bitte kontaktieren Sie uns direkt, damit wir es wiedergutmachen k\u00f6nnen." },
       ],
     },
+    stats: {
+      badge: "Die Zahlen",
+      items: [
+        { value: "30-40%", label: "Google-Bewertungs-Konversion" },
+        { value: "30s", label: "Um eine Bewertung abzugeben" },
+        { value: "3", label: "KI-Tonoptionen" },
+      ],
+    },
+    reviewPage: {
+      title: "Bewerten Sie Ihren Aufenthalt",
+      subtitle: "bei Casa Galati",
+      stars: "Wie war Ihr Aufenthalt?",
+      comment: "Kommentar (optional)",
+      commentPlaceholder: "Erz\u00e4hlen Sie uns von Ihrem Erlebnis...",
+      submit: "Bewertung senden",
+      googlePrompt: "M\u00f6chten Sie auch auf Google teilen?",
+    },
     builtFor: {
-      badge: "Für jeden Gastgeber",
+      badge: "F\u00fcr jeden Gastgeber",
       title: "Ob Sie 0 oder 100 Bewertungen haben",
       subtitle: "Die Bewertungsschleife passt sich an, wo Sie auf Ihrem Weg stehen.",
       items: [
@@ -297,18 +368,41 @@ const translations: Record<Locale, {
       highDesc: "Redirection Google. Votre réputation en ligne grandit automatiquement.",
       summary: "Chaque départ alimente votre entonnoir d'avis. Aucun client n'est perdu.",
     },
+    comparison: {
+      badge: "Pourquoi Bedly ?",
+      title: "Vous gagnez dans les deux cas",
+      before: { title: "Sans Bedly", items: ["Aucune demande d'avis automatique", "Les avis n\u00e9gatifs vont directement sur Google", "Aucune r\u00e9ponse aux avis", "Z\u00e9ro feedback pour s'am\u00e9liorer"] },
+      after: { title: "Avec Bedly", items: ["E-mail automatique le lendemain du d\u00e9part", "1-3 \u00e9toiles \u2192 feedback priv\u00e9 pour vous seul", "4-5 \u00e9toiles \u2192 redirection auto vers Google", "L'IA g\u00e9n\u00e8re des r\u00e9ponses pro en 30 secondes"] },
+    },
     aiResponse: {
-      badge: "Réponse IA aux avis",
-      title: "Répondez à chaque avis en 30 secondes",
-      subtitle: "Ignorer les avis nuit à votre classement. L'IA génère des réponses personnalisées dans la langue de l'avis.",
+      badge: "R\u00e9ponse IA aux avis",
+      title: "R\u00e9pondez \u00e0 chaque avis en 30 secondes",
+      subtitle: "Ignorer les avis nuit \u00e0 votre classement. L'IA g\u00e9n\u00e8re des r\u00e9ponses personnalis\u00e9es dans la langue de l'avis.",
       tones: [
-        { rating: "5 étoiles", tone: "Amical", example: "Merci beaucoup, Maria ! Nous sommes ravis que la terrasse du jardin vous ait plu. Au plaisir de vous revoir !" },
-        { rating: "3 étoiles", tone: "Professionnel", example: "Merci pour votre retour. Nous apprécions votre honnêteté et travaillons à nous améliorer. Nous espérons vous revoir bientôt." },
-        { rating: "1 étoile", tone: "Empathique", example: "Nous sommes sincèrement désolés. Ce n'est pas le standard que nous visons. Veuillez nous contacter directement pour que nous puissions rectifier." },
+        { stars: 5, tone: "Amical", example: "Merci beaucoup, Maria ! Nous sommes ravis que la terrasse du jardin vous ait plu. Au plaisir de vous revoir !" },
+        { stars: 3, tone: "Professionnel", example: "Merci pour votre retour. Nous appr\u00e9cions votre honn\u00eatet\u00e9 et travaillons \u00e0 nous am\u00e9liorer. Nous esp\u00e9rons vous revoir bient\u00f4t." },
+        { stars: 1, tone: "Empathique", example: "Nous sommes sinc\u00e8rement d\u00e9sol\u00e9s. Ce n'est pas le standard que nous visons. Veuillez nous contacter directement pour que nous puissions rectifier." },
       ],
     },
+    stats: {
+      badge: "Les chiffres",
+      items: [
+        { value: "30-40%", label: "Conversion avis Google" },
+        { value: "30s", label: "Pour laisser un avis" },
+        { value: "3", label: "Tons IA disponibles" },
+      ],
+    },
+    reviewPage: {
+      title: "\u00c9valuez votre s\u00e9jour",
+      subtitle: "\u00e0 Casa Galati",
+      stars: "Comment \u00e9tait votre s\u00e9jour ?",
+      comment: "Commentaire (optionnel)",
+      commentPlaceholder: "Racontez-nous votre exp\u00e9rience...",
+      submit: "Envoyer l'avis",
+      googlePrompt: "Voulez-vous aussi partager sur Google ?",
+    },
     builtFor: {
-      badge: "Pour chaque hôte",
+      badge: "Pour chaque h\u00f4te",
       title: "Que vous ayez 0 ou 100 avis",
       subtitle: "La boucle d'avis s'adapte à votre stade de développement.",
       items: [
@@ -373,18 +467,59 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
       />
       <MarketingNav locale={locale} />
 
+      {/* 1. Hero with PhoneMockup — transparent */}
       <FeatureHero
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="/images/guest-experience.jpg"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <PhoneMockup>
+            <div className="p-5 pt-10 space-y-4 bg-background h-full">
+              {/* Mock review page */}
+              <div className="text-center">
+                <div className="text-[11px] text-primary font-semibold uppercase tracking-wider">Bedly</div>
+                <div className="text-base font-bold text-foreground mt-1">{t.reviewPage.title}</div>
+                <div className="text-[11px] text-muted-foreground">{t.reviewPage.subtitle}</div>
+              </div>
+
+              <div className="text-center">
+                <div className="text-[11px] text-muted-foreground mb-2">{t.reviewPage.stars}</div>
+                <div className="flex justify-center gap-1.5">
+                  {[1,2,3,4,5].map((s) => (
+                    <Star key={s} size={28} className={s <= 5 ? "fill-amber-400 text-amber-400" : "text-border"} />
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border p-3">
+                <div className="text-[11px] text-muted-foreground mb-1">{t.reviewPage.comment}</div>
+                <div className="text-[11px] text-foreground leading-relaxed">
+                  {locale === "it" ? "Soggiorno fantastico! La terrazza sul giardino \u00e8 meravigliosa." : locale === "de" ? "Fantastischer Aufenthalt! Die Gartenterrasse ist wunderbar." : locale === "fr" ? "S\u00e9jour fantastique ! La terrasse du jardin est magnifique." : "Wonderful stay! The garden terrace is beautiful."}
+                </div>
+              </div>
+
+              <div className="w-full py-2.5 bg-primary rounded-full text-center">
+                <span className="text-xs font-semibold text-primary-foreground">{t.reviewPage.submit}</span>
+              </div>
+
+              <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center">
+                <div className="text-[11px] font-medium text-green-700">{t.reviewPage.googlePrompt}</div>
+                <div className="flex justify-center gap-1 mt-1">
+                  {[1,2,3,4,5].map((s) => (
+                    <Star key={s} size={12} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </PhoneMockup>
+        }
       >
         <Button size="lg" asChild>
           <a href="/api/demo/create">{t.hero.cta}</a>
         </Button>
       </FeatureHero>
 
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
@@ -396,6 +531,7 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
         }))}
       />
 
+      {/* 3. FeatureSteps — transparent */}
       <FeatureSteps
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
@@ -408,26 +544,10 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
 
       {/* 4. Comparison — bg-muted/50 */}
       <FeatureComparison
-        badge={t.funnel.badge}
-        title={t.funnel.title}
-        before={{
-          title: locale === "it" ? "Senza Bedly" : locale === "de" ? "Ohne Bedly" : locale === "fr" ? "Sans Bedly" : "Without Bedly",
-          items: [
-            locale === "it" ? "Nessuna richiesta di recensione automatica" : locale === "de" ? "Keine automatische Bewertungsanfrage" : locale === "fr" ? "Aucune demande d'avis automatique" : "No automatic review requests",
-            locale === "it" ? "Recensioni negative vanno direttamente su Google" : locale === "de" ? "Negative Bewertungen gehen direkt auf Google" : locale === "fr" ? "Les avis négatifs vont directement sur Google" : "Negative reviews go straight to Google",
-            locale === "it" ? "Nessuna risposta alle recensioni" : locale === "de" ? "Keine Antworten auf Bewertungen" : locale === "fr" ? "Aucune réponse aux avis" : "Reviews left unanswered for weeks",
-            locale === "it" ? "Zero feedback per migliorare" : locale === "de" ? "Kein Feedback zur Verbesserung" : locale === "fr" ? "Zéro feedback pour s'améliorer" : "Zero private feedback to improve from",
-          ],
-        }}
-        after={{
-          title: locale === "it" ? "Con Bedly" : locale === "de" ? "Mit Bedly" : locale === "fr" ? "Avec Bedly" : "With Bedly",
-          items: [
-            locale === "it" ? "Email automatica il giorno dopo il checkout" : locale === "de" ? "Automatische E-Mail am Tag nach dem Checkout" : locale === "fr" ? "E-mail automatique le lendemain du départ" : "Automatic email the day after checkout",
-            locale === "it" ? "1-3 stelle → feedback privato solo per te" : locale === "de" ? "1-3 Sterne → privates Feedback nur für Sie" : locale === "fr" ? "1-3 étoiles → feedback privé pour vous seul" : "1-3 stars → private feedback only you see",
-            locale === "it" ? "4-5 stelle → redirect automatico su Google" : locale === "de" ? "4-5 Sterne → automatische Google-Weiterleitung" : locale === "fr" ? "4-5 étoiles → redirection auto vers Google" : "4-5 stars → auto-redirect to Google",
-            locale === "it" ? "AI genera risposte professionali in 30 secondi" : locale === "de" ? "KI generiert professionelle Antworten in 30 Sek." : locale === "fr" ? "L'IA génère des réponses pro en 30 secondes" : "AI generates professional responses in 30 seconds",
-          ],
-        }}
+        badge={t.comparison.badge}
+        title={t.comparison.title}
+        before={t.comparison.before}
+        after={t.comparison.after}
         className="bg-muted/50"
       />
 
@@ -443,7 +563,7 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
               <div key={tone.tone} className="rounded-lg border border-border p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="flex items-center gap-0.5">
-                    {Array.from({ length: parseInt(tone.rating) || 5 }).map((_, i) => (
+                    {Array.from({ length: tone.stars }).map((_, i) => (
                       <Star key={i} size={10} className="fill-amber-400 text-amber-400" />
                     ))}
                   </div>
@@ -461,15 +581,12 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
 
       {/* 6. Stats — bg-muted/50 */}
       <FeatureStats
-        items={[
-          { value: "30-40%", label: locale === "it" ? "Conversione a Google review" : locale === "de" ? "Google-Bewertungs-Konversion" : locale === "fr" ? "Conversion avis Google" : "Google review conversion" },
-          { value: "30s", label: locale === "it" ? "Per lasciare una recensione" : locale === "de" ? "Um eine Bewertung abzugeben" : locale === "fr" ? "Pour laisser un avis" : "To leave a review" },
-          { value: "3", label: locale === "it" ? "Toni AI disponibili" : locale === "de" ? "KI-Tonoptionen" : locale === "fr" ? "Tons IA disponibles" : "AI tone options" },
-        ]}
+        badge={t.stats.badge}
+        items={t.stats.items}
         bg="muted"
       />
 
-      {/* 7. BuiltFor — transparent (since Stats is muted above) */}
+      {/* 7. BuiltFor — transparent */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
