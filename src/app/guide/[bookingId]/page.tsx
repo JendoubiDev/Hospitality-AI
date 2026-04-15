@@ -79,7 +79,9 @@ export default function GuestGuidePage() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/guide/${params.bookingId}`)
+    // C-03: Forward the signed token from the URL to the API
+    const token = new URLSearchParams(window.location.search).get("token") ?? "";
+    fetch(`/api/guide/${params.bookingId}?token=${encodeURIComponent(token)}`)
       .then((r) => {
         if (!r.ok) throw new Error();
         return r.json();

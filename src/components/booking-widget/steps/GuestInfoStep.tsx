@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useBookingStore, checkReturningGuest } from "../store";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { analytics } from "@/lib/analytics/events";
 import {
   Select,
   SelectContent,
@@ -14,10 +15,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+function getDefaultPhonePrefix(): string {
+  if (typeof document === "undefined") return "+1";
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("country="));
+  const country = match?.split("=")[1]?.toUpperCase();
+  const prefixMap: Record<string, string> = {
+    IT: "+39",
+    DE: "+49",
+    FR: "+33",
+    CH: "+41",
+  };
+  return prefixMap[country ?? ""] ?? "+1";
+}
+
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, next } = useBookingStore();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
+
+  useEffect(() => {
+    setPhonePrefix(getDefaultPhonePrefix());
+  }, []);
 
   const isValid =
     guestInfo.name.length > 1 &&
@@ -132,7 +152,7 @@ export default function GuestInfoStep() {
       <div className="border-t border-border px-6 py-4 bg-card">
         <Button
           disabled={!isValid}
-          onClick={next}
+          onClick={() => { analytics.bookingGuestInfoCompleted(); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
           Review Booking

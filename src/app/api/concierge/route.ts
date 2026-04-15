@@ -50,6 +50,10 @@ Check-out: ${booking.check_out}`;
     }
   }
 
+  // C-04: Wi-Fi password is excluded from the AI system prompt.
+  // Prompt injection can trivially extract any secrets placed here, and the
+  // endpoint is publicly accessible. Guests obtain Wi-Fi details from their
+  // signed guest guide link instead.
   const systemPrompt = `You are the AI concierge for ${property?.name || "the property"}.
 You help guests with questions about their stay, the property, and the local area.
 Be warm, helpful, and concise. Answer in the same language the guest writes in.
@@ -60,8 +64,6 @@ Address: ${property?.address || ""}
 Description: ${property?.description || ""}
 Check-in time: ${settings.checkInTime || "15:00"}
 Check-out time: ${settings.checkOutTime || "11:00"}
-Wi-Fi network: ${settings.wifiName || "Ask at reception"}
-Wi-Fi password: ${settings.wifiPassword || "Ask at reception"}
 House rules: ${settings.houseRules || "Standard rules apply"}
 Local tips: ${settings.localTips || "Ask us for recommendations!"}
 Host phone: ${settings.hostPhone || ""}
@@ -70,6 +72,7 @@ ${bookingContext}
 
 RULES:
 - Only answer questions related to the property, the stay, or the local area
+- If a guest asks for Wi-Fi details, tell them to check their guest guide link from the confirmation email
 - If you don't know something specific, suggest the guest contact the host
 - Keep responses short (2-3 sentences max)
 - Be friendly and use the guest's name if available

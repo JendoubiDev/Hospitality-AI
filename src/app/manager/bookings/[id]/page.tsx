@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Shield, Send, BedDouble, FileCheck, Eye } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -118,7 +119,7 @@ export default function BookingDetailPage() {
           <div className="flex items-center gap-4 py-4 border-y border-border">
             {booking.rooms?.photos?.[0] ? (
               <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                <img src={booking.rooms.photos[0]} alt={booking.rooms?.name || "Room"} className="w-full h-full object-cover" />
+                <Image src={booking.rooms.photos[0]} alt={booking.rooms?.name || "Room"} width={300} height={200} className="w-full h-full object-cover" />
               </div>
             ) : (
               <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
@@ -206,7 +207,7 @@ export default function BookingDetailPage() {
                   onClick={() => setShowDocPreview(true)}
                   className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
                 >
-                  <img src={verificationStatus.front_photo} alt="ID Document" className="w-full h-full object-cover" />
+                  <Image src={verificationStatus.front_photo} alt="ID Document" width={80} height={80} className="w-full h-full object-cover" />
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -250,7 +251,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Front</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.front_photo} alt="Document front" className="w-full" />
+                      <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}
@@ -258,7 +259,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Back</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.back_photo} alt="Document back" className="w-full" />
+                      <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}

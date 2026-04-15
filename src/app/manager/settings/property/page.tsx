@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export default function PropertySettingsPage() {
             <div className="flex items-center gap-4">
               {logoUrl ? (
                 <div className="relative">
-                  <img src={logoUrl} alt="Logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
+                  <Image src={logoUrl} alt="Logo" width={64} height={64} className="h-16 w-16 rounded-xl object-cover border border-border" />
                   <button
                     onClick={() => setLogoUrl("")}
                     className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
@@ -226,7 +227,7 @@ export default function PropertySettingsPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Preview</p>
             <div className="flex items-center gap-3">
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
+                <Image src={logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10 rounded-lg object-cover" />
               ) : (
                 <div className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: brandColor }}>
                   {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "CG"}

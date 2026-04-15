@@ -310,12 +310,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   save: () => {
     const s = get();
     if (!s.checkIn && !s.selectedRoom) return;
+    // Store only IDs (not full objects) to prevent stale/stalled data in storage
     const data = {
       step: s.step,
       checkIn: s.checkIn?.toISOString() ?? null,
       checkOut: s.checkOut?.toISOString() ?? null,
-      selectedRoom: s.selectedRoom,
-      selectedExtras: s.selectedExtras,
+      selectedRoomId: s.selectedRoom?.id ?? null,
+      selectedExtraIds: s.selectedExtras,
       guestInfo: s.guestInfo,
       paymentMethod: s.paymentMethod,
       savedAt: Date.now(),
@@ -337,13 +338,17 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       }
       const checkIn = data.checkIn ? new Date(data.checkIn) : null;
       const checkOut = data.checkOut ? new Date(data.checkOut) : null;
+      // Restore only IDs — full Room/Extra objects are fetched fresh from the server
+      // so we don't persist stale object shapes. selectedRoom will be populated when
+      // the rooms list loads and the user picks the same room again, or via WidgetDataProvider.
       set({
         step: data.step,
         checkIn,
         checkOut,
         nights: calcNights(checkIn, checkOut),
-        selectedRoom: data.selectedRoom,
-        selectedExtras: data.selectedExtras ?? [],
+        selectedRoom: null,          // reconstructed from data by WidgetDataProvider
+        selectedRooms: [],           // same — IDs only were persisted
+        selectedExtras: data.selectedExtraIds ?? data.selectedExtras ?? [],
         guestInfo: data.guestInfo ?? { ...initialGuestInfo },
         paymentMethod: data.paymentMethod ?? null,
         savedAt: data.savedAt,

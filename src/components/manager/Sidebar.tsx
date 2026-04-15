@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -88,14 +89,31 @@ export default function Sidebar() {
       : allNavItems;
 
   useEffect(() => {
-    const fetchUnread = () =>
-      fetch("/api/messages/unread")
-        .then((r) => r.json())
-        .then((d) => setUnreadCount(d.count || 0))
-        .catch(() => {});
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 60000);
-    return () => clearInterval(interval);
+    // Initial fetch
+    fetch("/api/messages/unread")
+      .then((r) => r.json())
+      .then((d) => setUnreadCount(d.count || 0))
+      .catch(() => {});
+
+    // Realtime subscription: increment count on new incoming messages
+    const supabase = createClient();
+    const channel = supabase
+      .channel("sidebar-messages")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        (payload) => {
+          // Only count incoming messages (direction: 'in')
+          if (payload.new?.direction === "in") {
+            setUnreadCount((prev) => prev + 1);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return (

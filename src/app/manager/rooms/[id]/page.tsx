@@ -19,6 +19,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Trash2, BedDouble, Users, Maximize, Star } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -120,7 +121,7 @@ export default function EditRoomPage() {
           <Card className="overflow-hidden sticky top-24">
             {room.photos?.[0] ? (
               <div className="h-48 overflow-hidden">
-                <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                <Image src={room.photos[0]} alt={room.name} width={600} height={300} className="w-full h-full object-cover" />
               </div>
             ) : (
               <div className="h-48 bg-muted flex items-center justify-center">

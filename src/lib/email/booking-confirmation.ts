@@ -1,4 +1,14 @@
 import { resend } from "./resend";
+import { generateGuideToken } from "@/lib/guide-token";
+
+function escapeHtml(value: string | number): string {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 interface BookingEmailData {
   guestName: string;
@@ -19,8 +29,17 @@ interface BookingEmailData {
 export async function sendBookingConfirmation(data: BookingEmailData) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
 
+  // C-03: Generate a signed, time-limited token for the guest guide link
+  let guideUrl = `${baseUrl}/guide/${data.bookingId}`;
+  try {
+    const token = generateGuideToken(data.bookingId);
+    guideUrl = `${baseUrl}/guide/${data.bookingId}?token=${token}`;
+  } catch {
+    // GUIDE_TOKEN_SECRET not set — guide link will require token on arrival
+  }
+
   const extrasHtml = data.extras.length > 0
-    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${e.name}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${e.price}</td></tr>`).join("")
+    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(e.price)}</td></tr>`).join("")
     : "";
 
   const html = `
@@ -32,7 +51,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
 
     <!-- Header -->
     <div style="text-align:center;margin-bottom:32px">
-      <h1 style="font-size:24px;font-weight:800;color:#1a1a1a;margin:0">${data.propertyName}</h1>
+      <h1 style="font-size:24px;font-weight:800;color:#1a1a1a;margin:0">${escapeHtml(data.propertyName)}</h1>
       <p style="font-size:13px;color:#888;margin:4px 0 0">Booking Confirmation</p>
     </div>
 
@@ -44,7 +63,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <div style="font-size:36px;margin-bottom:8px">✓</div>
         <h2 style="color:#fff;font-size:20px;font-weight:700;margin:0">Booking Confirmed!</h2>
         <p style="color:rgba(255,255,255,0.85);font-size:14px;margin:8px 0 0">
-          Thank you, ${data.guestName.split(" ")[0]}!
+          Thank you, ${escapeHtml(data.guestName.split(" ")[0])}!
         </p>
       </div>
 
@@ -54,7 +73,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <!-- Booking Ref -->
         <div style="text-align:center;margin-bottom:24px">
           <span style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888">Booking Reference</span>
-          <div style="font-size:24px;font-weight:800;color:#1a1a1a;font-family:monospace;margin-top:4px">#${data.bookingRef}</div>
+          <div style="font-size:24px;font-weight:800;color:#1a1a1a;font-family:monospace;margin-top:4px">#${escapeHtml(data.bookingRef)}</div>
         </div>
 
         <hr style="border:none;border-top:1px solid #eee;margin:0 0 20px" />
@@ -63,10 +82,10 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <div style="margin-bottom:20px">
           <span style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888">Room</span>
           <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-            <span style="font-size:28px">${data.roomEmoji}</span>
+            <span style="font-size:28px">${escapeHtml(data.roomEmoji)}</span>
             <div>
-              <div style="font-weight:700;color:#1a1a1a">${data.roomName}</div>
-              <div style="font-size:13px;color:#888">${data.nights} night${data.nights > 1 ? "s" : ""}</div>
+              <div style="font-weight:700;color:#1a1a1a">${escapeHtml(data.roomName)}</div>
+              <div style="font-size:13px;color:#888">${escapeHtml(data.nights)} night${data.nights > 1 ? "s" : ""}</div>
             </div>
           </div>
         </div>
@@ -75,12 +94,12 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <div style="display:flex;gap:12px;margin-bottom:20px">
           <div style="flex:1;background:#f8f8f8;border-radius:12px;padding:12px">
             <div style="font-size:11px;text-transform:uppercase;color:#888;font-weight:600">Check-in</div>
-            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${formatDateEmail(data.checkIn)}</div>
+            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${escapeHtml(formatDateEmail(data.checkIn))}</div>
             <div style="font-size:12px;color:#888">After 3:00 PM</div>
           </div>
           <div style="flex:1;background:#f8f8f8;border-radius:12px;padding:12px">
             <div style="font-size:11px;text-transform:uppercase;color:#888;font-weight:600">Check-out</div>
-            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${formatDateEmail(data.checkOut)}</div>
+            <div style="font-weight:700;color:#1a1a1a;margin-top:4px">${escapeHtml(formatDateEmail(data.checkOut))}</div>
             <div style="font-size:12px;color:#888">Before 11:00 AM</div>
           </div>
         </div>
@@ -90,8 +109,8 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <!-- Price Breakdown -->
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           <tr>
-            <td style="padding:8px 0;color:#666">Room (${data.nights} × night)</td>
-            <td style="padding:8px 0;text-align:right;font-weight:600">€${data.total - data.extras.reduce((s, e) => s + e.price, 0)}</td>
+            <td style="padding:8px 0;color:#666">Room (${escapeHtml(data.nights)} × night)</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(data.total - data.extras.reduce((s, e) => s + e.price, 0))}</td>
           </tr>
           ${extrasHtml}
           <tr>
@@ -99,7 +118,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
           </tr>
           <tr>
             <td style="padding:8px 0;font-weight:700;font-size:16px;color:#1a1a1a">Total</td>
-            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">€${data.total}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">€${escapeHtml(data.total)}</td>
           </tr>
         </table>
       </div>
@@ -108,7 +127,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
       <div style="background:#f8f8f8;padding:20px 24px;border-top:1px solid #eee">
         <div style="font-weight:700;font-size:14px;color:#1a1a1a;margin-bottom:12px">What happens next?</div>
         <div style="font-size:13px;color:#666;line-height:2">
-          → Digital guide 3 days before arrival<br>
+          → <a href="${guideUrl}" style="color:#FF385C">Digital guide</a> 3 days before arrival<br>
           → Smart access code 1 day before<br>
           → Self check-in on arrival day
         </div>
@@ -117,7 +136,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
       <!-- Chat Button -->
       <div style="padding:20px 24px;border-top:1px solid #eee;text-align:center">
         <div style="font-size:13px;color:#666;margin-bottom:12px">Have a question before your stay?</div>
-        <a href="${baseUrl}/chat/${data.bookingId}" style="display:inline-block;background:#FF385C;color:#fff;text-align:center;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px">
+        <a href="${baseUrl}/chat/${escapeHtml(data.bookingId)}" style="display:inline-block;background:#FF385C;color:#fff;text-align:center;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px">
           💬 Chat with your host
         </a>
       </div>
@@ -125,8 +144,8 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
 
     <!-- Footer -->
     <div style="text-align:center;margin-top:24px;font-size:12px;color:#999">
-      <p>${data.propertyName} · ${data.propertyAddress}</p>
-      <p>Questions? Reply to this email or <a href="${baseUrl}/chat/${data.bookingId}" style="color:#FF385C">chat with us</a>.</p>
+      <p>${escapeHtml(data.propertyName)} · ${escapeHtml(data.propertyAddress)}</p>
+      <p>Questions? Reply to this email or <a href="${baseUrl}/chat/${escapeHtml(data.bookingId)}" style="color:#FF385C">chat with us</a>.</p>
     </div>
   </div>
 </body>
@@ -137,7 +156,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   }
 
   await resend.emails.send({
-    from: `${data.propertyName} <booking@bedly.io>`,
+    from: `${escapeHtml(data.propertyName)} <booking@bedly.io>`,
     to: data.guestEmail,
     subject: `Booking Confirmed — #${data.bookingRef} | ${data.propertyName}`,
     html,

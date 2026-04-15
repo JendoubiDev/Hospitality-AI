@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
+import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
 import { PLAN_LABELS, PLAN_PRICES } from "@/lib/plans/config";
@@ -118,19 +120,38 @@ export default function AccountSettingsPage() {
       setError("Passwords don't match");
       return;
     }
-    if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (newPassword.length < 8) {
+      setError("Password must be at least 8 characters");
       return;
     }
     setSaving(true);
-    // TODO: implement password change via Supabase auth
-    setTimeout(() => {
-      setSaving(false);
+    try {
+      // C-10: Verify current password by re-authenticating before updating
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) throw new Error("Not authenticated");
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+      if (signInError) {
+        setError("Current password is incorrect");
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) throw updateError;
+
       toast.success("Password updated");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    }, 1000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update password");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -226,7 +247,7 @@ export default function AccountSettingsPage() {
                 Scan this QR code with your authenticator app:
               </p>
               <div className="flex justify-center">
-                <img src={mfaQrCode} alt="MFA QR Code" className="w-48 h-48" />
+                <Image src={mfaQrCode} alt="MFA QR Code" width={192} height={192} className="w-48 h-48" />
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground mb-1">Or enter this code manually:</p>

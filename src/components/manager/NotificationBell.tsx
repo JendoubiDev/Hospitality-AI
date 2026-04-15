@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -45,14 +46,38 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const fetchNotifications = () =>
-      fetch("/api/notifications")
-        .then((r) => r.json())
-        .then((data) => setNotifications(Array.isArray(data) ? data : []))
-        .catch(() => {});
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
+    // Initial fetch
+    fetch("/api/notifications")
+      .then((r) => r.json())
+      .then((data) => setNotifications(Array.isArray(data) ? data : []))
+      .catch(() => {});
+
+    // Realtime subscription: add a notification on new booking INSERT
+    const supabase = createClient();
+    const channel = supabase
+      .channel("notification-bell-bookings")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "bookings" },
+        (payload) => {
+          const newNotification: Notification = {
+            id: payload.new?.id ?? String(Date.now()),
+            type: "booking",
+            title: "New booking received",
+            description: payload.new?.booking_ref
+              ? `Ref #${payload.new.booking_ref}`
+              : "A new booking was just made",
+            time: "just now",
+            read: false,
+          };
+          setNotifications((prev) => [newNotification, ...prev]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;

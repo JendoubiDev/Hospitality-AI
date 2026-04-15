@@ -28,11 +28,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import Image from "next/image";
 import { getAmenityIcon } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
+import { analytics } from "@/lib/analytics/events";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,6 +65,8 @@ type Room = {
 type SortKey = "name" | "price" | "type";
 type SortDir = "asc" | "desc";
 
+const ITEMS_PER_PAGE = 9;
+
 export default function RoomsPage() {
   const { t } = useI18n();
   const { canAdd } = usePlan();
@@ -70,6 +82,7 @@ export default function RoomsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fetchRooms = () => {
     fetch("/api/rooms?all=true")
@@ -117,6 +130,17 @@ export default function RoomsPage() {
 
     return result;
   }, [rooms, search, typeFilter, statusFilter, sortKey, sortDir]);
+
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const paginated = filtered.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, typeFilter, statusFilter]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -206,11 +230,11 @@ export default function RoomsPage() {
       ) : view === "grid" ? (
         /* ─── GRID VIEW ─── */
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((room) => (
+          {paginated.map((room) => (
             <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
               <div className="h-36 overflow-hidden bg-muted">
                 {room.photos?.length > 0 ? (
-                  <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                  <Image src={room.photos[0]} alt={room.name} width={300} height={144} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <BedDouble size={32} className="text-muted-foreground/30" />
@@ -284,7 +308,7 @@ export default function RoomsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((room) => (
+                {paginated.map((room) => (
                   <TableRow
                     key={room.id}
                     className={cn("cursor-pointer hover:bg-primary/5", !room.active && "opacity-60")}
@@ -293,7 +317,7 @@ export default function RoomsPage() {
                     <TableCell>
                       {room.photos?.[0] ? (
                         <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                          <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                          <Image src={room.photos[0]} alt={room.name} width={40} height={40} className="w-full h-full object-cover" />
                         </div>
                       ) : (
                         <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
@@ -331,13 +355,51 @@ export default function RoomsPage() {
         </Card>
       )}
 
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}&ndash;
+            {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of{" "}
+            {filtered.length}
+          </p>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className={cn("cursor-pointer", currentPage === 1 && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    isActive={page === currentPage}
+                    onClick={() => setCurrentPage(page)}
+                    className="cursor-pointer"
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className={cn("cursor-pointer", currentPage === totalPages && "pointer-events-none opacity-50")}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
+
       {/* Add Room Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add New Room</DialogTitle>
           </DialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); analytics.roomAdded(); fetchRooms(); }} />
         </DialogContent>
       </Dialog>
     </div>
