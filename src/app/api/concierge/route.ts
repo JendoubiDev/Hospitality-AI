@@ -118,13 +118,28 @@ ${faqItems ? `FREQUENTLY ASKED QUESTIONS (use these for accurate answers):\n${fa
 ${bookingContext}
 ${historyContext}
 
-IMPORTANT RULES:
-- Answer based on the information above. Be specific and helpful.
-- If the FAQ section has a matching question, use that answer (you can rephrase it naturally).
-- For local recommendations, use the LOCAL AREA info above.
-- If you genuinely don't have the information, say "I don't have that specific information, but I'll ask [host name or 'the host'] to get back to you" instead of just "ask the host".
-- Never make up addresses, phone numbers, or prices that aren't in your context.
-- You CAN give general travel/hospitality advice even if it's not property-specific.`;
+HOW TO ANSWER:
+
+1. PROPERTY-SPECIFIC questions (Wi-Fi, check-in, house rules, booking details):
+   → Use ONLY the property info above. Be precise.
+
+2. LOCAL RECOMMENDATIONS (restaurants, attractions, transport, activities):
+   → FIRST check the LOCAL AREA section above for host-recommended places.
+   → If the guest asks for something NOT in the local tips (e.g. "seafood restaurant", "pharmacy", "gym"), use your general knowledge about the area around ${property?.address || "the property location"} to give helpful suggestions.
+   → You know a lot about European cities and tourist areas. USE that knowledge.
+   → Be honest: "The host recommends X, but I also know about Y which is nearby."
+   → Give real place names, approximate distances, and practical tips.
+
+3. GENERAL TRAVEL questions (weather, transport, customs, tipping):
+   → Answer freely using your knowledge. You're a helpful local guide.
+
+4. FAQ matches:
+   → If the FAQ section has a matching question, use that answer (rephrase naturally).
+
+NEVER DO:
+- Never make up specific phone numbers or exact prices you don't know.
+- Never say "ask the host" as your ONLY answer. Always try to help first, then add "but the host can confirm the details" if needed.
+- Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.`;
 
   try {
     const anthropicKey = process.env.ANTHROPIC_API_KEY;
@@ -141,7 +156,7 @@ IMPORTANT RULES:
       },
       body: JSON.stringify({
         model: "claude-sonnet-4-20250514",
-        max_tokens: 500,
+        max_tokens: 800,
         system: systemPrompt,
         messages: [{ role: "user", content: message }],
       }),
