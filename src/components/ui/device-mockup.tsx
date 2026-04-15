@@ -17,7 +17,7 @@ interface PhoneMockupProps {
 
 export function PhoneMockup({ children, className }: PhoneMockupProps) {
   return (
-    <div className={cn("relative mx-auto", className)} style={{ width: 280 }}>
+    <div className={cn("relative mx-auto", className)} style={{ width: 320 }}>
       {/* Phone frame */}
       <div className="relative rounded-[2.5rem] border-[8px] border-foreground/90 bg-foreground/90 shadow-2xl overflow-hidden">
         {/* Notch */}

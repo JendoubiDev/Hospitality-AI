@@ -92,8 +92,6 @@ const t: Record<Locale, {
         items: [
           "3+ months to fully configure",
           "Manual room descriptions and pricing",
-          "Build a website or hire someone",
-          "Configure channel manager separately",
           "Staff training required",
           "Hidden fees and booking commissions",
         ],
@@ -103,8 +101,6 @@ const t: Record<Locale, {
         items: [
           "15 minutes from signup to live",
           "AI writes descriptions and suggests prices",
-          "One booking page, ready immediately",
-          "iCal sync built-in, free",
           "Zero training — just ask the AI assistant",
           "Flat monthly fee, 0% commission on Pro",
         ],
@@ -184,8 +180,6 @@ const t: Record<Locale, {
         items: [
           "3+ mesi per configurare completamente",
           "Descrizioni camere e prezzi manuali",
-          "Costruire un sito o assumere qualcuno",
-          "Configurare il channel manager separatamente",
           "Formazione staff necessaria",
           "Costi nascosti e commissioni sulle prenotazioni",
         ],
@@ -195,8 +189,6 @@ const t: Record<Locale, {
         items: [
           "15 minuti dal signup al live",
           "L'AI scrive le descrizioni e suggerisce i prezzi",
-          "Una pagina di prenotazione, pronta subito",
-          "Sincronizzazione iCal integrata, gratuita",
           "Zero formazione — chiedi all'assistente AI",
           "Canone mensile fisso, 0% commissioni su Pro",
         ],
@@ -276,8 +268,6 @@ const t: Record<Locale, {
         items: [
           "3+ Monate für vollständige Konfiguration",
           "Manuelle Zimmerbeschreibungen und Preise",
-          "Website bauen oder jemanden beauftragen",
-          "Channel Manager separat konfigurieren",
           "Mitarbeiterschulung erforderlich",
           "Versteckte Gebühren und Buchungsprovisionen",
         ],
@@ -287,8 +277,6 @@ const t: Record<Locale, {
         items: [
           "15 Minuten von Anmeldung bis live",
           "KI schreibt Beschreibungen und schlägt Preise vor",
-          "Eine Buchungsseite, sofort bereit",
-          "iCal-Sync eingebaut, kostenlos",
           "Kein Training nötig — fragen Sie den KI-Assistenten",
           "Fester Monatspreis, 0% Provision bei Pro",
         ],
@@ -368,8 +356,6 @@ const t: Record<Locale, {
         items: [
           "3+ mois pour configurer complètement",
           "Descriptions et prix manuels",
-          "Construire un site ou engager quelqu'un",
-          "Configurer le channel manager séparément",
           "Formation du personnel nécessaire",
           "Frais cachés et commissions",
         ],
@@ -379,8 +365,6 @@ const t: Record<Locale, {
         items: [
           "15 minutes de l'inscription au live",
           "L'IA écrit les descriptions et suggère les prix",
-          "Une page de réservation, prête immédiatement",
-          "Synchronisation iCal intégrée, gratuite",
           "Zéro formation — demandez à l'assistant IA",
           "Forfait mensuel fixe, 0% commission sur Pro",
         ],
@@ -465,19 +449,41 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         </Button>
       </FeatureHero>
 
-      {/* 2. Steps — bg-muted/50 (built-in from FeatureSteps? No, FeatureSteps is transparent) */}
-      {/* Wrap in muted section for alternation */}
-      <div className="bg-muted/50">
-        <FeatureSteps
-          badge={d.steps.badge}
-          title={d.steps.title}
-          steps={d.steps.items.map((step, i) => ({
-            icon: stepIcons[i],
-            title: step.title,
-            desc: step.desc,
-          }))}
-        />
-      </div>
+      {/* 2. Steps — vertical timeline for 5 items (3-col grid breaks with 5) */}
+      <section className="bg-muted/50">
+        <div className="mx-auto max-w-3xl px-6 py-20 lg:py-28">
+          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
+            {d.steps.badge}
+          </span>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-16 max-w-lg">
+            {d.steps.title}
+          </h2>
+
+          <div className="space-y-0">
+            {d.steps.items.map((step, i) => (
+              <div key={step.title} className="relative flex gap-6">
+                {/* Connector line */}
+                <div className="flex flex-col items-center">
+                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 z-10">
+                    {stepIcons[i]}
+                  </div>
+                  {i < d.steps.items.length - 1 && (
+                    <div className="w-px flex-1 bg-border my-2" />
+                  )}
+                </div>
+                {/* Content */}
+                <div className={i < d.steps.items.length - 1 ? "pb-10" : "pb-0"}>
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className="text-xs font-bold text-primary">{String(i + 1).padStart(2, "0")}</span>
+                    <h3 className="text-lg font-bold text-foreground">{step.title}</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed max-w-md">{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* 3. Showcase: phone mockup — transparent */}
       <FeatureShowcase
@@ -486,58 +492,58 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         caption={d.showcase.caption}
       >
         <PhoneMockup>
-          <div className="p-4 pt-8 space-y-4 bg-background h-full">
+          <div className="p-5 pt-10 space-y-4 bg-background h-full">
             {/* Mock booking flow */}
-            <div className="text-center pt-4">
-              <div className="text-[10px] text-primary font-semibold uppercase tracking-wider">Bedly</div>
-              <div className="text-sm font-bold text-foreground mt-1">Casa Galati</div>
-              <div className="text-[10px] text-muted-foreground">Boutique Rooms · Toscana</div>
+            <div className="text-center pt-2">
+              <div className="text-[11px] text-primary font-semibold uppercase tracking-wider">Bedly</div>
+              <div className="text-base font-bold text-foreground mt-1">Casa Galati</div>
+              <div className="text-[11px] text-muted-foreground">Boutique Rooms · Toscana</div>
             </div>
 
             {/* Date selection mock */}
             <div className="rounded-xl border border-border p-3">
-              <div className="text-[10px] font-medium text-muted-foreground mb-2">
+              <div className="text-[11px] font-medium text-muted-foreground mb-2">
                 {locale === "it" ? "Date" : locale === "de" ? "Datum" : locale === "fr" ? "Dates" : "Dates"}
               </div>
               <div className="flex items-center justify-between">
-                <div className="text-xs font-medium text-foreground">15 Apr → 18 Apr</div>
-                <div className="text-[10px] text-muted-foreground">3 {locale === "it" ? "notti" : locale === "de" ? "Nächte" : locale === "fr" ? "nuits" : "nights"}</div>
+                <div className="text-sm font-medium text-foreground">15 Apr → 18 Apr</div>
+                <div className="text-[11px] text-muted-foreground">3 {locale === "it" ? "notti" : locale === "de" ? "Nächte" : locale === "fr" ? "nuits" : "nights"}</div>
               </div>
             </div>
 
             {/* Room card mock */}
             <div className="rounded-xl border border-primary bg-primary/5 p-3">
               <div className="flex items-center justify-between mb-1">
-                <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <BedDouble size={12} className="text-primary" /> Olive Suite
+                <div className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <BedDouble size={14} className="text-primary" /> Olive Suite
                 </div>
-                <div className="text-xs font-bold text-primary">€89<span className="text-[10px] font-normal text-muted-foreground">/n</span></div>
+                <div className="text-sm font-bold text-primary">€89<span className="text-[11px] font-normal text-muted-foreground">/n</span></div>
               </div>
-              <div className="text-[10px] text-muted-foreground">Wi-Fi · A/C · Balcony · Mini Bar</div>
+              <div className="text-[11px] text-muted-foreground">Wi-Fi · A/C · Balcony · Mini Bar</div>
             </div>
 
             {/* Extras mock */}
             <div className="flex gap-2">
-              <div className="flex-1 rounded-lg border border-primary/30 bg-primary/5 p-2 text-center">
-                <Coffee size={12} className="text-primary mx-auto" />
-                <div className="text-[9px] font-medium text-foreground mt-1">Breakfast</div>
-                <div className="text-[9px] text-muted-foreground">€12/p</div>
+              <div className="flex-1 rounded-lg border border-primary/30 bg-primary/5 p-2.5 text-center">
+                <Coffee size={14} className="text-primary mx-auto" />
+                <div className="text-[11px] font-medium text-foreground mt-1">Breakfast</div>
+                <div className="text-[11px] text-muted-foreground">€12/p</div>
               </div>
-              <div className="flex-1 rounded-lg border border-border p-2 text-center">
-                <CalendarCheck size={12} className="text-muted-foreground mx-auto" />
-                <div className="text-[9px] font-medium text-foreground mt-1">Parking</div>
-                <div className="text-[9px] text-muted-foreground">€8/n</div>
+              <div className="flex-1 rounded-lg border border-border p-2.5 text-center">
+                <CalendarCheck size={14} className="text-muted-foreground mx-auto" />
+                <div className="text-[11px] font-medium text-foreground mt-1">Parking</div>
+                <div className="text-[11px] text-muted-foreground">€8/n</div>
               </div>
             </div>
 
             {/* Total + CTA */}
-            <div className="pt-2 space-y-2">
-              <div className="flex items-center justify-between text-xs">
+            <div className="pt-2 space-y-3">
+              <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Total</span>
                 <span className="font-bold text-foreground">€303</span>
               </div>
-              <div className="w-full py-2.5 bg-primary rounded-full text-center">
-                <span className="text-[11px] font-semibold text-primary-foreground">
+              <div className="w-full py-3 bg-primary rounded-full text-center">
+                <span className="text-xs font-semibold text-primary-foreground">
                   {locale === "it" ? "Prenota ora" : locale === "de" ? "Jetzt buchen" : locale === "fr" ? "Réserver" : "Book now"}
                 </span>
               </div>
@@ -551,7 +557,6 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         badge={d.automation.badge}
         title={d.automation.title}
         description={d.automation.desc}
-        bullets={d.automation.bullets}
         visual={
           <div className="space-y-3 max-w-xs">
             {[
@@ -581,7 +586,12 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
       />
 
       {/* 5. Stats — transparent */}
-      <FeatureStats items={d.stats.items} bg="default" />
+      <FeatureStats
+        badge={locale === "it" ? "I numeri" : locale === "de" ? "Die Zahlen" : locale === "fr" ? "Les chiffres" : "By the numbers"}
+        title={locale === "it" ? "Pensato per velocità e semplicità" : locale === "de" ? "Für Geschwindigkeit und Einfachheit gebaut" : locale === "fr" ? "Conçu pour la vitesse et la simplicité" : "Built for speed and simplicity"}
+        items={d.stats.items}
+        bg="default"
+      />
 
       {/* 6. Comparison — bg-muted/50 */}
       <FeatureComparison

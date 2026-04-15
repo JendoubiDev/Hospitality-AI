@@ -42,12 +42,10 @@ export function FeatureSplit({
         <div
           className={cn(
             "grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center",
-            reversed && "lg:direction-rtl"
           )}
-          style={reversed ? { direction: "rtl" } : undefined}
         >
           {/* Text side */}
-          <div style={reversed ? { direction: "ltr" } : undefined}>
+          <div className={cn(reversed && "lg:order-2")}>
             {badge && (
               <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
                 {badge}
@@ -75,7 +73,7 @@ export function FeatureSplit({
           </div>
 
           {/* Visual side */}
-          <div style={reversed ? { direction: "ltr" } : undefined} className="flex justify-center">
+          <div className={cn("flex justify-center", reversed && "lg:order-1")}>
             {visual}
           </div>
         </div>
