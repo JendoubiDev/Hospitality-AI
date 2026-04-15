@@ -261,7 +261,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           name: t.founder.name,
           role: t.founder.role,
         }}
-        image="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80&auto=format&fit=crop"
+        image="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900&q=80&auto=format&fit=crop"
         background="muted"
       />
 
