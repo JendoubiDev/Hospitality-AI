@@ -9,6 +9,9 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
+import { FeatureStats } from "@/components/ui/feature-stats";
+import { FeatureShowcase } from "@/components/ui/feature-showcase";
+import { BrowserMockup } from "@/components/ui/device-mockup";
 import {
   Users,
   UserCheck,
@@ -23,7 +26,9 @@ import {
   Globe,
   FileSpreadsheet,
   TrendingUp,
-  ArrowRight,
+  Mail,
+  Phone,
+  Star as StarIcon,
 } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -222,23 +227,65 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
+      {/* 1. Hero with BrowserMockup — transparent */}
       <FeatureHero
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=900&q=80&auto=format&fit=crop"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <BrowserMockup url="bedly.io/manager/guests">
+            <div className="p-4 bg-background min-h-[300px]">
+              {/* Mock guest table */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-sm font-semibold text-foreground">{locale === "it" ? "Ospiti" : locale === "de" ? "Gäste" : locale === "fr" ? "Clients" : "Guests"}</div>
+                <div className="flex items-center gap-2">
+                  <div className="px-2.5 py-1 bg-muted rounded-lg text-[10px] text-muted-foreground flex items-center gap-1">
+                    <Search size={10} />
+                    {locale === "it" ? "Cerca..." : locale === "de" ? "Suche..." : locale === "fr" ? "Recherche..." : "Search..."}
+                  </div>
+                  <div className="px-2.5 py-1 bg-primary text-primary-foreground rounded-lg text-[10px] font-medium flex items-center gap-1">
+                    <Download size={10} /> CSV
+                  </div>
+                </div>
+              </div>
+              <div className="border border-border rounded-lg overflow-hidden">
+                <div className="grid grid-cols-[1fr_1fr_80px_60px] gap-0 text-[10px] font-medium text-muted-foreground bg-muted/50 px-3 py-2 border-b border-border">
+                  <div>{locale === "it" ? "Nome" : locale === "de" ? "Name" : locale === "fr" ? "Nom" : "Name"}</div>
+                  <div>Email</div>
+                  <div>{locale === "it" ? "Soggiorni" : locale === "de" ? "Aufenthalte" : locale === "fr" ? "Séjours" : "Stays"}</div>
+                  <div>{locale === "it" ? "Lingua" : locale === "de" ? "Sprache" : locale === "fr" ? "Langue" : "Lang"}</div>
+                </div>
+                {[
+                  { name: "Maria Rossi", email: "maria@email.com", stays: 4, lang: "🇮🇹", returning: true },
+                  { name: "Hans Weber", email: "hans@email.de", stays: 2, lang: "🇩🇪", returning: true },
+                  { name: "Sophie Martin", email: "sophie@email.fr", stays: 1, lang: "🇫🇷", returning: false },
+                  { name: "James Wilson", email: "james@email.com", stays: 1, lang: "🇬🇧", returning: false },
+                  { name: "Anna Müller", email: "anna@email.de", stays: 3, lang: "🇩🇪", returning: true },
+                ].map((guest) => (
+                  <div key={guest.name} className="grid grid-cols-[1fr_1fr_80px_60px] gap-0 text-[10px] text-foreground px-3 py-2.5 border-b border-border last:border-0 hover:bg-muted/30">
+                    <div className="flex items-center gap-2">
+                      <div className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-[8px] font-bold text-primary">
+                        {guest.name.split(" ").map(w => w[0]).join("")}
+                      </div>
+                      <span className="font-medium">{guest.name}</span>
+                      {guest.returning && <span className="text-[8px] bg-green-100 text-green-700 px-1 rounded">↩</span>}
+                    </div>
+                    <div className="text-muted-foreground flex items-center">{guest.email}</div>
+                    <div className="flex items-center">{guest.stays}</div>
+                    <div className="flex items-center">{guest.lang}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </BrowserMockup>
+        }
       >
-        <Button size="lg" className="w-full sm:w-auto" asChild>
+        <Button size="lg" asChild>
           <a href="/signup">{t.hero.cta}</a>
-        </Button>
-        <Button variant="ghost" size="lg" className="w-full sm:w-auto" asChild>
-          <a href="/api/demo/create">
-            {t.hero.demo} <ArrowRight size={16} />
-          </a>
         </Button>
       </FeatureHero>
 
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
@@ -249,6 +296,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* 3. FeatureSteps — transparent */}
       <FeatureSteps
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
@@ -259,11 +307,70 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* 4. Guest profile showcase — bg-muted/50 */}
+      <FeatureShowcase
+        badge={locale === "it" ? "Profilo ospite" : locale === "de" ? "Gästeprofil" : locale === "fr" ? "Profil client" : "Guest profile"}
+        title={locale === "it" ? "Tutto su un ospite, in un colpo d'occhio" : locale === "de" ? "Alles über einen Gast auf einen Blick" : locale === "fr" ? "Tout sur un client, en un coup d'œil" : "Everything about a guest, at a glance"}
+        bg="muted"
+      >
+        <BrowserMockup url="bedly.io/manager/guests/maria-rossi">
+          <div className="p-5 bg-background min-h-[260px]">
+            <div className="flex items-start gap-4 mb-5">
+              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-base font-bold text-primary">MR</div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <div className="text-sm font-bold text-foreground">Maria Rossi</div>
+                  <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">{locale === "it" ? "Ospite fedele" : locale === "de" ? "Stammgast" : locale === "fr" ? "Client fidèle" : "Returning guest"}</span>
+                </div>
+                <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1"><Mail size={10} /> maria@email.com</span>
+                  <span className="flex items-center gap-1"><Phone size={10} /> +39 333 123 4567</span>
+                  <span>🇮🇹 Italiano</span>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 gap-3 mb-5">
+              {[
+                { label: locale === "it" ? "Soggiorni" : locale === "de" ? "Aufenthalte" : locale === "fr" ? "Séjours" : "Stays", value: "4" },
+                { label: locale === "it" ? "Valore totale" : locale === "de" ? "Gesamtwert" : locale === "fr" ? "Valeur totale" : "Lifetime value", value: "€1,240" },
+                { label: locale === "it" ? "Ultimo soggiorno" : locale === "de" ? "Letzter Aufenthalt" : locale === "fr" ? "Dernier séjour" : "Last stay", value: "Apr 12" },
+                { label: locale === "it" ? "Camera preferita" : locale === "de" ? "Lieblingszimmer" : locale === "fr" ? "Chambre préférée" : "Favorite room", value: "Olive Suite" },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-lg bg-muted/50 p-2.5 text-center">
+                  <div className="text-xs font-bold text-foreground">{stat.value}</div>
+                  <div className="text-[9px] text-muted-foreground mt-0.5">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-lg border border-border p-3">
+              <div className="text-[10px] font-medium text-muted-foreground mb-2 flex items-center gap-1">
+                <StickyNote size={10} /> {locale === "it" ? "Note" : locale === "de" ? "Notizen" : locale === "fr" ? "Notes" : "Notes"}
+              </div>
+              <div className="text-[11px] text-foreground leading-relaxed">
+                {locale === "it" ? "Ospite regolare — preferisce camera 3. Allergica ai gatti. Check-in tardivo di solito verso le 18:00." : locale === "de" ? "Stammgast — bevorzugt Zimmer 3. Katzenallergie. Später Check-in, normalerweise gegen 18 Uhr." : locale === "fr" ? "Cliente régulière — préfère la chambre 3. Allergique aux chats. Check-in tardif vers 18h." : "Regular guest — prefers room 3. Allergic to cats. Late check-in usually around 6 PM."}
+              </div>
+            </div>
+          </div>
+        </BrowserMockup>
+      </FeatureShowcase>
+
+      {/* 5. Stats — transparent */}
+      <FeatureStats
+        badge={locale === "it" ? "I numeri" : locale === "de" ? "Die Zahlen" : locale === "fr" ? "Les chiffres" : "By the numbers"}
+        items={[
+          { value: "0", label: locale === "it" ? "Inserimento dati manuale" : locale === "de" ? "Manuelle Dateneingabe" : locale === "fr" ? "Saisie manuelle" : "Manual data entry" },
+          { value: "100%", label: locale === "it" ? "Ospiti tracciati automaticamente" : locale === "de" ? "Gäste automatisch erfasst" : locale === "fr" ? "Clients suivis automatiquement" : "Guests tracked automatically" },
+          { value: "1-click", label: locale === "it" ? "Esportazione CSV" : locale === "de" ? "CSV-Export" : locale === "fr" ? "Export CSV" : "CSV export" },
+        ]}
+        bg="default"
+      />
+
+      {/* 6. BuiltFor — bg-muted/50 (built-in) */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
         subtitle={t.builtFor.subtitle}
-        image="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=900&q=80&auto=format&fit=crop"
+        image="/images/guest-experience.jpg"
         imageAlt={t.builtFor.imgAlt}
         items={t.builtFor.items.map((item, i) => ({
           icon: builtForIcons[i],
@@ -272,6 +379,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* 7. CTA → FAQ dark → Footer */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
