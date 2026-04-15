@@ -116,7 +116,13 @@ export async function PATCH(request: NextRequest) {
     const { id, ...updates } = parsed.data;
     const supabase = createAdminClient();
 
-    const { error } = await supabase.from("team_members").update(updates).eq("id", id);
+    // H-03: Compound filter — only update members belonging to the caller's property
+    const propertyId = await getPropertyId();
+    const { error } = await supabase
+      .from("team_members")
+      .update(updates)
+      .eq("id", id)
+      .eq("property_id", propertyId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -136,16 +142,22 @@ export async function DELETE(request: NextRequest) {
 
     const supabase = createAdminClient();
 
-    if (permanent === "true") {
-      // Get auth_user_id before deleting
-      const { data: member } = await supabase
-        .from("team_members")
-        .select("auth_user_id")
-        .eq("id", id)
-        .single();
+    // H-03: Verify the member belongs to the caller's property before any mutation
+    const propertyId = await getPropertyId();
+    const { data: member } = await supabase
+      .from("team_members")
+      .select("auth_user_id, property_id")
+      .eq("id", id)
+      .eq("property_id", propertyId)
+      .single();
 
+    if (!member) {
+      return NextResponse.json({ error: "Team member not found or access denied" }, { status: 404 });
+    }
+
+    if (permanent === "true") {
       // Delete from team_members
-      const { error } = await supabase.from("team_members").delete().eq("id", id);
+      const { error } = await supabase.from("team_members").delete().eq("id", id).eq("property_id", propertyId);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
       // Delete auth user
@@ -154,7 +166,7 @@ export async function DELETE(request: NextRequest) {
       }
     } else {
       // Soft delete (deactivate)
-      const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id);
+      const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id).eq("property_id", propertyId);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
 

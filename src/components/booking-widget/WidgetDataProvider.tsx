@@ -51,9 +51,9 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   useEffect(() => {
     const pid = propertyId ? `?propertyId=${propertyId}` : "";
     Promise.all([
-      fetch(`/api/extras${pid}`).then((r) => r.json()),
-      fetch(`/api/rooms${pid}`).then((r) => r.json()),
-      fetch(`/api/property/public${pid}`).then((r) => r.json()).catch(() => ({})),
+      fetch(`/api/extras${pid}`).then((r) => { if (!r.ok) throw new Error(`extras: ${r.status}`); return r.json(); }),
+      fetch(`/api/rooms${pid}`).then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
+      fetch(`/api/property/public${pid}`).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
     ]).then(([extrasData, roomsData, propData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
@@ -62,8 +62,9 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
       if (propData?.name) setPropertyName(propData.name);
-    }).catch(() => {})
-      .finally(() => setLoading(false));
+    }).catch((err) => {
+      console.error("[WidgetDataProvider] Failed to load widget data:", err);
+    }).finally(() => setLoading(false));
   }, [propertyId]);
 
   return (
