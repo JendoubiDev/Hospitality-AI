@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Demo property — allow embedding in same-origin iframes (services page)
+        source: "/demo-property",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      {
         // All other pages — strict security
         source: "/:path((?!book).*)",
         headers: [
