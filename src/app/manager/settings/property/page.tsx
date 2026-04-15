@@ -52,6 +52,7 @@ export default function PropertySettingsPage() {
   const [vatNumber, setVatNumber] = useState("");
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState("flexible-48h");
+  const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
 
   useEffect(() => {
     fetch("/api/property")
@@ -77,6 +78,7 @@ export default function PropertySettingsPage() {
           setVatNumber(data.settings?.vatNumber || "");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
+          setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
         }
       })
       .catch(() => setError("Failed to load"))
@@ -91,7 +93,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq },
       }),
     });
     setSaving(false);
@@ -360,6 +362,60 @@ export default function PropertySettingsPage() {
             <Label htmlFor="local-tips">Local Tips (one per line)</Label>
             <Textarea id="local-tips" rows={5} placeholder={"Trattoria da Mario — best pasta in town, 5 min walk\nMercato Centrale — fresh produce every morning\nBus stop 200m — line 7 to city center"} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* AI Concierge Knowledge Base */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <h3 className="font-semibold text-foreground mb-3">AI Concierge FAQ</h3>
+          <p className="text-xs text-muted-foreground">
+            Add frequently asked questions and answers. The AI concierge will use these to respond to guests accurately.
+          </p>
+
+          {conciergeFaq.map((item, i) => (
+            <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
+              <div className="flex items-start gap-2">
+                <div className="flex-1 space-y-2">
+                  <Input
+                    placeholder="Question (e.g. Is breakfast included?)"
+                    value={item.q}
+                    onChange={(e) => {
+                      const updated = [...conciergeFaq];
+                      updated[i] = { ...updated[i], q: e.target.value };
+                      setConciergeFaq(updated);
+                    }}
+                  />
+                  <Textarea
+                    placeholder="Answer"
+                    rows={2}
+                    value={item.a}
+                    onChange={(e) => {
+                      const updated = [...conciergeFaq];
+                      updated[i] = { ...updated[i], a: e.target.value };
+                      setConciergeFaq(updated);
+                    }}
+                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0 text-destructive"
+                  onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))}
+                >
+                  <X size={14} />
+                </Button>
+              </div>
+            </div>
+          ))}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}
+          >
+            + Add FAQ
+          </Button>
         </CardContent>
       </Card>
 

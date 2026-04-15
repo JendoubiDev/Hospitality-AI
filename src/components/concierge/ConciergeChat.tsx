@@ -45,7 +45,14 @@ export default function ConciergeChat({ bookingId, propertyName }: { bookingId?:
       const res = await fetch("/api/concierge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, bookingId }),
+        body: JSON.stringify({
+          message: text,
+          bookingId,
+          conversationHistory: messages.slice(-10).map((m) => ({
+            role: m.role === "user" ? "guest" : "concierge",
+            text: m.text,
+          })),
+        }),
       });
       const data = await res.json();
       const botMsg: Message = { id: `a-${crypto.randomUUID()}`, role: "assistant", text: data.reply };
