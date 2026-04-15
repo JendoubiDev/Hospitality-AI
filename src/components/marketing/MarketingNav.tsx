@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { LogoFull } from "@/components/Logo";
-import { Menu, ChevronDown, Globe } from "lucide-react";
+import {
+  Menu,
+  ChevronDown,
+  Globe,
+  CalendarCheck,
+  LayoutDashboard,
+  Bot,
+  Users,
+  Link2,
+  UserPlus,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { mt, type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
 
 const LOCALE_LABELS: Record<MarketingLocale, string> = {
@@ -24,6 +36,61 @@ const LOCALE_LABELS_FULL: Record<MarketingLocale, string> = {
   fr: "Français",
 };
 
+// Mega-menu feature descriptions per locale
+const featureDescriptions: Record<MarketingLocale, Record<string, string>> = {
+  en: {
+    "booking-widget": "Beautiful booking page your guests will love",
+    "smart-dashboard": "Everything you need in one screen",
+    "ai-concierge": "24/7 AI chat for your guests",
+    "guest-crm": "Know your guests, grow loyalty",
+    "channel-sync": "Sync calendars across all platforms",
+    "team": "Invite your team, assign roles",
+    "ai-assistant": "Manage your B&B by asking",
+    "reviews": "More 5-star reviews, automatically",
+  },
+  it: {
+    "booking-widget": "Pagina di prenotazione che i tuoi ospiti ameranno",
+    "smart-dashboard": "Tutto quello che ti serve in una schermata",
+    "ai-concierge": "Chat AI 24/7 per i tuoi ospiti",
+    "guest-crm": "Conosci i tuoi ospiti, fidelizzali",
+    "channel-sync": "Sincronizza i calendari su tutte le piattaforme",
+    "team": "Invita il team, assegna i ruoli",
+    "ai-assistant": "Gestisci il B&B chiedendo",
+    "reviews": "Più recensioni a 5 stelle, automaticamente",
+  },
+  de: {
+    "booking-widget": "Buchungsseite, die Ihre Gäste lieben werden",
+    "smart-dashboard": "Alles was Sie brauchen auf einem Bildschirm",
+    "ai-concierge": "24/7 KI-Chat für Ihre Gäste",
+    "guest-crm": "Kennen Sie Ihre Gäste, stärken Sie die Bindung",
+    "channel-sync": "Kalender über alle Plattformen synchronisieren",
+    "team": "Team einladen, Rollen zuweisen",
+    "ai-assistant": "Verwalten Sie Ihr B&B durch Fragen",
+    "reviews": "Mehr 5-Sterne-Bewertungen, automatisch",
+  },
+  fr: {
+    "booking-widget": "Page de réservation que vos clients adoreront",
+    "smart-dashboard": "Tout ce dont vous avez besoin en un écran",
+    "ai-concierge": "Chat IA 24/7 pour vos clients",
+    "guest-crm": "Connaissez vos clients, fidélisez-les",
+    "channel-sync": "Synchronisez les calendriers sur toutes les plateformes",
+    "team": "Invitez votre équipe, assignez les rôles",
+    "ai-assistant": "Gérez votre B&B en demandant",
+    "reviews": "Plus d'avis 5 étoiles, automatiquement",
+  },
+};
+
+const featureIcons: Record<string, React.ReactNode> = {
+  "booking-widget": <CalendarCheck size={20} />,
+  "smart-dashboard": <LayoutDashboard size={20} />,
+  "ai-concierge": <Bot size={20} />,
+  "guest-crm": <Users size={20} />,
+  "channel-sync": <Link2 size={20} />,
+  "team": <UserPlus size={20} />,
+  "ai-assistant": <Sparkles size={20} />,
+  "reviews": <Star size={20} />,
+};
+
 interface MarketingNavProps {
   locale?: MarketingLocale;
 }
@@ -38,7 +105,6 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const home = locale === "en" ? "/" : `/${locale}`;
   const prefix = locale === "en" ? "" : `/${locale}`;
 
-  // Strip locale prefix to get base path for language switcher
   const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/";
 
   function localizedHref(l: MarketingLocale) {
@@ -46,16 +112,27 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     return `${p}${basePath}`;
   }
 
-  const featureLinks = [
-    { label: ft.bookingWidget, href: `${prefix}/features/booking-widget` },
-    { label: ft.smartDashboard, href: `${prefix}/features/smart-dashboard` },
-    { label: ft.aiConcierge, href: `${prefix}/features/ai-concierge` },
-    { label: ft.guestCrm, href: `${prefix}/features/guest-crm` },
-    { label: ft.channelSync, href: `${prefix}/features/channel-sync` },
-    { label: "Team", href: `${prefix}/features/team` },
-    { label: "AI Assistant", href: `${prefix}/features/ai-assistant` },
-    { label: "Reviews", href: `${prefix}/features/reviews` },
+  const featureKeys = [
+    "booking-widget",
+    "smart-dashboard",
+    "ai-concierge",
+    "guest-crm",
+    "channel-sync",
+    "team",
+    "ai-assistant",
+    "reviews",
   ];
+
+  const featureLabels: Record<string, string> = {
+    "booking-widget": ft.bookingWidget,
+    "smart-dashboard": ft.smartDashboard,
+    "ai-concierge": ft.aiConcierge,
+    "guest-crm": ft.guestCrm,
+    "channel-sync": ft.channelSync,
+    "team": "Team",
+    "ai-assistant": "AI Assistant",
+    "reviews": "Reviews",
+  };
 
   const navLinks = [
     { label: t.howItWorks, href: `${home}#how` },
@@ -64,6 +141,8 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     { label: t.services, href: `${prefix}/services` },
     { label: "Blog", href: "/blog" },
   ];
+
+  const descriptions = featureDescriptions[locale] || featureDescriptions.en;
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
@@ -75,7 +154,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-          {/* Features dropdown */}
+          {/* Features mega-menu */}
           <div
             className="relative"
             onMouseEnter={() => setFeaturesOpen(true)}
@@ -89,18 +168,26 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
               {ft.features} <ChevronDown size={14} className={`transition-transform ${featuresOpen ? "rotate-180" : ""}`} />
             </button>
             {featuresOpen && (
-              <div className="absolute top-full left-0 pt-2">
-                <div className="bg-card border border-border rounded-xl shadow-lg py-2 min-w-[200px]">
-                  {featureLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className="block px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      onClick={() => setFeaturesOpen(false)}
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
+              <div className="absolute top-full -left-[280px] pt-3">
+                <div className="bg-card border border-border rounded-2xl shadow-xl p-6 w-[680px]">
+                  <div className="grid grid-cols-2 gap-1">
+                    {featureKeys.map((key) => (
+                      <Link
+                        key={key}
+                        href={`${prefix}/features/${key}`}
+                        className="flex items-start gap-3 rounded-xl p-3 hover:bg-muted/50 transition-colors group"
+                        onClick={() => setFeaturesOpen(false)}
+                      >
+                        <div className="h-10 w-10 rounded-lg bg-muted/50 group-hover:bg-primary/10 flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-primary transition-colors">
+                          {featureIcons[key]}
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-foreground">{featureLabels[key]}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{descriptions[key]}</div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -170,7 +257,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                 <Menu size={22} />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px] p-0">
+            <SheetContent side="right" className="w-[300px] p-0">
               <SheetTitle className="sr-only">Navigation menu</SheetTitle>
               <div className="flex flex-col h-full">
                 {/* Header */}
@@ -180,19 +267,25 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                 <Separator />
 
                 {/* Links */}
-                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-1">
+                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
                   {/* Features group */}
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2 pb-1">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 pt-2 pb-1">
                     {ft.features}
                   </p>
-                  {featureLinks.map((link) => (
+                  {featureKeys.map((key) => (
                     <Link
-                      key={link.href}
-                      href={link.href}
+                      key={key}
+                      href={`${prefix}/features/${key}`}
                       onClick={() => setOpen(false)}
-                      className="block py-2.5 text-sm text-foreground hover:text-primary transition-colors"
+                      className="flex items-start gap-3 rounded-xl p-2.5 hover:bg-muted/50 transition-colors"
                     >
-                      {link.label}
+                      <div className="h-8 w-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0 text-muted-foreground">
+                        {featureIcons[key]}
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-foreground">{featureLabels[key]}</div>
+                        <div className="text-[11px] text-muted-foreground leading-snug">{descriptions[key]}</div>
+                      </div>
                     </Link>
                   ))}
 
@@ -204,7 +297,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                       key={link.href}
                       href={link.href}
                       onClick={() => setOpen(false)}
-                      className="block py-2.5 text-sm text-foreground hover:text-primary transition-colors"
+                      className="block px-2 py-2.5 text-sm text-foreground hover:text-primary transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -213,10 +306,10 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                   <Separator className="my-3" />
 
                   {/* Language switcher */}
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2 pb-1">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 pt-2 pb-1">
                     {ft.language}
                   </p>
-                  <div className="flex items-center gap-1 py-2">
+                  <div className="flex items-center gap-1 px-2 py-2">
                     <Globe size={14} className="text-muted-foreground" />
                     {MARKETING_LOCALES.map((l) => (
                       <Link
