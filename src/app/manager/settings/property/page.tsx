@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, Upload, X } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon } from "lucide-react";
+import { ReviewResponseTool } from "@/components/manager/ReviewResponseTool";
 import { toast } from "sonner";
 
 type PropertyData = {
@@ -53,6 +54,7 @@ export default function PropertySettingsPage() {
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState("flexible-48h");
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
     fetch("/api/property")
@@ -364,6 +366,70 @@ export default function PropertySettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Google Business Profile */}
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <ExternalLink size={18} className="text-primary" />
+            <h3 className="font-semibold text-foreground">Google Business Profile</h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Add your Bedly booking link to your Google Business profile so guests can book directly from Google Maps.
+          </p>
+
+          {/* Booking link */}
+          <div className="space-y-2">
+            <Label>Your booking link</Label>
+            <div className="flex gap-2">
+              <Input
+                readOnly
+                value={property ? `https://bedly.io/book/${property.id}` : ""}
+                className="font-mono text-xs"
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                onClick={() => {
+                  navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`);
+                  setLinkCopied(true);
+                  setTimeout(() => setLinkCopied(false), 2000);
+                }}
+              >
+                {linkCopied ? <CheckIcon size={14} className="text-green-500" /> : <Copy size={14} />}
+              </Button>
+            </div>
+          </div>
+
+          {/* Setup guide */}
+          <div className="rounded-xl bg-muted/50 p-4 space-y-3">
+            <p className="text-sm font-medium text-foreground">How to add it to Google:</p>
+            <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
+              <li>Go to <a href="https://business.google.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">business.google.com</a> and sign in</li>
+              <li>Select your property</li>
+              <li>Click <strong className="text-foreground">Edit profile</strong> &rarr; <strong className="text-foreground">Contact</strong></li>
+              <li>In the <strong className="text-foreground">Website</strong> field, paste your Bedly booking link</li>
+              <li>Click <strong className="text-foreground">Save</strong></li>
+            </ol>
+          </div>
+
+          {/* Optimization checklist */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground">Profile optimization tips:</p>
+            <div className="space-y-1.5 text-sm text-muted-foreground">
+              <div className="flex items-start gap-2"><span className="text-primary shrink-0">1.</span> Add at least 10 photos (rooms, exterior, breakfast, local area)</div>
+              <div className="flex items-start gap-2"><span className="text-primary shrink-0">2.</span> Mention &ldquo;direct booking&rdquo; and &ldquo;no commission&rdquo; in your description</div>
+              <div className="flex items-start gap-2"><span className="text-primary shrink-0">3.</span> Keep check-in/check-out hours listed and accurate</div>
+              <div className="flex items-start gap-2"><span className="text-primary shrink-0">4.</span> Respond to every review within 48 hours</div>
+              <div className="flex items-start gap-2"><span className="text-primary shrink-0">5.</span> Use the AI Review Response tool below to write replies quickly</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* AI Review Response */}
+      <ReviewResponseTool />
 
       {/* AI Concierge Knowledge Base */}
       <Card>
