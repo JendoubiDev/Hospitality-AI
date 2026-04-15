@@ -104,7 +104,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="airbnb"
-      className={`${dmSans.variable} ${dmMono.variable} h-full antialiased`}
+      className={`${dmSans.variable} ${dmMono.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <Suspense fallback={null}>
