@@ -8,6 +8,7 @@ import { CTASection } from "@/components/marketing/CTASection";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
+import { PhoneMockup } from "@/components/ui/device-mockup";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import {
   Zap,
@@ -325,8 +326,54 @@ export function AIConciergeContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="/images/ai-concierge-hero.jpg"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <PhoneMockup>
+            <div className="p-5 pt-10 space-y-3 bg-background h-full">
+              {/* Concierge chat mock */}
+              <div className="flex items-center gap-2 pb-3 border-b border-border">
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Bot size={14} className="text-primary" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-foreground">AI Concierge</div>
+                  <div className="text-[10px] text-muted-foreground">Casa Galati</div>
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="flex justify-end">
+                  <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[78%]">
+                    What&apos;s the Wi-Fi password?
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[82%] leading-relaxed">
+                    The Wi-Fi network is <strong>CasaGalati-Guest</strong> and the password is <strong>welcome2026</strong>. Enjoy! 🌐
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[78%]">
+                    Where can I eat nearby?
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[82%] leading-relaxed">
+                    The host recommends <strong>Trattoria da Mario</strong> (5 min walk, best pasta) and <strong>Osteria del Borgo</strong> (wine bar, opens 18:00). 🍝
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[78%]">
+                    A che ora è il check-out?
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[82%] leading-relaxed">
+                    Il check-out è entro le <strong>11:00</strong>. Se hai bisogno di un late check-out, posso chiedere al gestore! 🕐
+                  </div>
+                </div>
+              </div>
+            </div>
+          </PhoneMockup>
+        }
       >
         <Button size="lg" asChild>
           <a href="/signup">{t.hero.cta}</a>

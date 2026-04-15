@@ -23,8 +23,10 @@ interface FeatureHeroProps {
   badge: string
   title: string
   subtitle: string
-  image: string
-  imageAlt: string
+  image?: string
+  imageAlt?: string
+  /** Custom visual element (overrides image). Use for mockups, illustrations, etc. */
+  visual?: React.ReactNode
   children?: React.ReactNode
   className?: string
 }
@@ -35,6 +37,7 @@ function FeatureHero({
   subtitle,
   image,
   imageAlt,
+  visual,
   children,
   className,
 }: FeatureHeroProps) {
@@ -42,7 +45,7 @@ function FeatureHero({
     <section className={cn("mx-auto max-w-6xl px-6 pt-20 pb-16 lg:pt-28 lg:pb-20", className)}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
         <div>
-          <p className="text-sm font-semibold text-primary mb-3">{badge}</p>
+          {badge && <p className="text-sm font-semibold text-primary mb-3">{badge}</p>}
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
             {title}
           </h1>
@@ -52,11 +55,15 @@ function FeatureHero({
           {children && <div className="mt-10 flex flex-col sm:flex-row gap-4">{children}</div>}
         </div>
 
-        <img
-          src={image}
-          alt={imageAlt}
-          className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
-        />
+        {visual ? (
+          <div className="flex justify-center">{visual}</div>
+        ) : image ? (
+          <img
+            src={image}
+            alt={imageAlt || ""}
+            className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
+          />
+        ) : null}
       </div>
     </section>
   )
