@@ -459,13 +459,6 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* 7. CTA → FAQ dark → Footer */}
-      <CTASection
-        title={t.cta.title}
-        subtitle={t.cta.subtitle}
-        cta={{ label: t.cta.cta, href: "/partners#join" }}
-      />
-
       <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />

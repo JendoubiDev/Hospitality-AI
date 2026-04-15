@@ -692,13 +692,6 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* CTA → FAQ dark → Footer */}
-      <CTASection
-        title={l.cta.title}
-        subtitle={l.cta.subtitle}
-        cta={{ label: l.cta.cta, href: "/services#order" }}
-      />
-
       <MarketingFaq items={l.faq} dark />
 
       <MarketingFooter locale={locale} />
