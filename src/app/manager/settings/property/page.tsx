@@ -54,6 +54,7 @@ export default function PropertySettingsPage() {
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState("flexible-48h");
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
+  const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export default function PropertySettingsPage() {
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
+          setGoogleReviewLink(data.settings?.google_review_link || "");
         }
       })
       .catch(() => setError("Failed to load"))
@@ -95,7 +97,7 @@ export default function PropertySettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
       }),
     });
     setSaving(false);
@@ -412,6 +414,20 @@ export default function PropertySettingsPage() {
               <li>In the <strong className="text-foreground">Website</strong> field, paste your Bedly booking link</li>
               <li>Click <strong className="text-foreground">Save</strong></li>
             </ol>
+          </div>
+
+          {/* Google review link */}
+          <div className="space-y-2">
+            <Label>Google review link (optional)</Label>
+            <Input
+              placeholder="https://g.page/r/XXXXX/review"
+              value={googleReviewLink}
+              onChange={(e) => setGoogleReviewLink(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              When a guest leaves a positive review on Bedly, we'll suggest they also review you on Google.
+              Find your link: search your property on Google Maps &rarr; click &ldquo;Write a review&rdquo; &rarr; copy the URL.
+            </p>
           </div>
 
           {/* Optimization checklist */}
