@@ -9,8 +9,6 @@ import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
-import { FeatureSplit } from "@/components/ui/feature-split";
-import { FeatureShowcase } from "@/components/ui/feature-showcase";
 import { FeatureStats } from "@/components/ui/feature-stats";
 import { PhoneMockup } from "@/components/ui/device-mockup";
 import {
@@ -36,6 +34,7 @@ const translations: Record<Locale, {
   features: { badge: string; title: string; items: { title: string; desc: string }[] };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
   examples: { badge: string; title: string; subtitle: string; categories: { category: string; questions: string[] }[] };
+  stats: { badge: string; title: string; items: { value: string; label: string }[] };
   builtFor: { badge: string; title: string; subtitle: string; items: { title: string; desc: string }[]; imgAlt: string };
   roadmap: { badge: string; title: string; items: { title: string; desc: string }[] };
   cta: { title: string; subtitle: string; cta: string; secondary: string };
@@ -80,6 +79,16 @@ const translations: Record<Locale, {
         { category: "Reviews", questions: ["Any new reviews?", "What's my average rating?", "Reviews without a response?"] },
         { category: "Settings", questions: ["What's the Wi-Fi password?", "What time is check-out?", "What are my house rules?"] },
         { category: "Messages", questions: ["Any unread messages?", "Who messaged me today?"] },
+      ],
+    },
+    stats: {
+      badge: "By the numbers",
+      title: "Built for speed and simplicity",
+      items: [
+        { value: "8", label: "Live data sources" },
+        { value: "< 3s", label: "Response time" },
+        { value: "100+", label: "Languages supported" },
+        { value: "0", label: "Setup required" },
       ],
     },
     builtFor: {
@@ -158,6 +167,16 @@ const translations: Record<Locale, {
         { category: "Messaggi", questions: ["Messaggi non letti?", "Chi mi ha scritto oggi?"] },
       ],
     },
+    stats: {
+      badge: "I numeri",
+      title: "Pensato per velocit\u00e0 e semplicit\u00e0",
+      items: [
+        { value: "8", label: "Fonti dati live" },
+        { value: "< 3s", label: "Tempo di risposta" },
+        { value: "100+", label: "Lingue supportate" },
+        { value: "0", label: "Configurazione necessaria" },
+      ],
+    },
     builtFor: {
       badge: "Pensato per i veri host",
       title: "Meno schermate, più ospitalità",
@@ -234,8 +253,18 @@ const translations: Record<Locale, {
         { category: "Nachrichten", questions: ["Ungelesene Nachrichten?", "Wer hat mir heute geschrieben?"] },
       ],
     },
+    stats: {
+      badge: "Die Zahlen",
+      title: "F\u00fcr Geschwindigkeit und Einfachheit gebaut",
+      items: [
+        { value: "8", label: "Live-Datenquellen" },
+        { value: "< 3s", label: "Antwortzeit" },
+        { value: "100+", label: "Unterst\u00fctzte Sprachen" },
+        { value: "0", label: "Setup erforderlich" },
+      ],
+    },
     builtFor: {
-      badge: "Für echte Gastgeber",
+      badge: "F\u00fcr echte Gastgeber",
       title: "Weniger Bildschirme, mehr Gastfreundschaft",
       subtitle: "Hören Sie auf, durch Menüs zu navigieren. Unterhalten Sie sich mit Ihren Daten.",
       items: [
@@ -307,11 +336,21 @@ const translations: Record<Locale, {
         { category: "Tâches", questions: ["Des tâches en retard ?", "Quoi de prévu aujourd'hui ?", "Montre-moi les tâches d'Elena"] },
         { category: "Avis", questions: ["Nouveaux avis ?", "Note moyenne ?", "Avis sans réponse ?"] },
         { category: "Paramètres", questions: ["Quel est le mot de passe Wi-Fi ?", "À quelle heure le check-out ?", "Quelles sont les règles de la maison ?"] },
-        { category: "Messages", questions: ["Messages non lus ?", "Qui m'a écrit aujourd'hui ?"] },
+        { category: "Messages", questions: ["Messages non lus ?", "Qui m'a \u00e9crit aujourd'hui ?"] },
+      ],
+    },
+    stats: {
+      badge: "Les chiffres",
+      title: "Con\u00e7u pour la vitesse et la simplicit\u00e9",
+      items: [
+        { value: "8", label: "Sources de donn\u00e9es live" },
+        { value: "< 3s", label: "Temps de r\u00e9ponse" },
+        { value: "100+", label: "Langues support\u00e9es" },
+        { value: "0", label: "Configuration n\u00e9cessaire" },
       ],
     },
     builtFor: {
-      badge: "Conçu pour les vrais hôtes",
+      badge: "Con\u00e7u pour les vrais h\u00f4tes",
       title: "Moins d'écrans, plus d'hospitalité",
       subtitle: "Arrêtez de naviguer dans les menus. Commencez à converser avec vos données.",
       items: [
@@ -365,6 +404,33 @@ const builtForIcons = [
   <ShieldCheck key="b4" size={18} />,
 ];
 
+// Icon map for example categories (all locale variants)
+const exampleIcons: Record<string, React.ReactNode> = {
+  "Bookings": <BarChart3 size={20} className="text-primary" />,
+  "Prenotazioni": <BarChart3 size={20} className="text-primary" />,
+  "Buchungen": <BarChart3 size={20} className="text-primary" />,
+  "Réservations": <BarChart3 size={20} className="text-primary" />,
+  "Stats": <BarChart3 size={20} className="text-primary" />,
+  "Statistiche": <BarChart3 size={20} className="text-primary" />,
+  "Statistiken": <BarChart3 size={20} className="text-primary" />,
+  "Statistiques": <BarChart3 size={20} className="text-primary" />,
+  "Tasks": <ClipboardList size={20} className="text-primary" />,
+  "Attività": <ClipboardList size={20} className="text-primary" />,
+  "Aufgaben": <ClipboardList size={20} className="text-primary" />,
+  "Tâches": <ClipboardList size={20} className="text-primary" />,
+  "Reviews": <Star size={20} className="text-primary" />,
+  "Recensioni": <Star size={20} className="text-primary" />,
+  "Bewertungen": <Star size={20} className="text-primary" />,
+  "Avis": <Star size={20} className="text-primary" />,
+  "Settings": <Settings size={20} className="text-primary" />,
+  "Impostazioni": <Settings size={20} className="text-primary" />,
+  "Einstellungen": <Settings size={20} className="text-primary" />,
+  "Paramètres": <Settings size={20} className="text-primary" />,
+  "Messages": <MessageCircle size={20} className="text-primary" />,
+  "Messaggi": <MessageCircle size={20} className="text-primary" />,
+  "Nachrichten": <MessageCircle size={20} className="text-primary" />,
+};
+
 export function AIAssistantContent({ locale }: { locale: Locale }) {
   const t = translations[locale] || translations.en;
 
@@ -386,13 +452,58 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
       />
       <MarketingNav locale={locale} />
 
-      {/* 1. Hero — transparent */}
+      {/* 1. Hero with PhoneMockup — transparent */}
       <FeatureHero
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="/images/ai-concierge-hero.jpg"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <PhoneMockup>
+            <div className="p-5 pt-10 space-y-3 bg-background h-full">
+              <div className="flex items-center gap-2 pb-3 border-b border-border">
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Sparkles size={14} className="text-primary" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-foreground">Bedly Assistant</div>
+                  <div className="text-[11px] text-muted-foreground">Online</div>
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="flex justify-end">
+                  <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[78%]">
+                    {locale === "it" ? "Chi arriva oggi?" : locale === "de" ? "Wer kommt heute?" : locale === "fr" ? "Qui arrive aujourd\u2019hui ?" : "Who\u2019s checking in today?"}
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[82%] leading-relaxed">
+                    {locale === "it" ? "Oggi hai 2 check-in:" : locale === "de" ? "Heute 2 Check-ins:" : locale === "fr" ? "2 arriv\u00e9es aujourd\u2019hui :" : "You have 2 check-ins today:"}
+                    <br /><strong>Sophie Martin</strong> \u2014 Rosemary Loft
+                    <br /><strong>Hans Weber</strong> \u2014 Lavender Room
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[78%]">
+                    {locale === "it" ? "Come va questo mese?" : locale === "de" ? "Wie l\u00e4uft dieser Monat?" : locale === "fr" ? "Comment va ce mois ?" : "How\u2019s this month going?"}
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[82%] leading-relaxed">
+                    {locale === "it" ? "Aprile: \u20ac2.847 revenue, 78% occupazione, 12 prenotazioni." : locale === "de" ? "April: \u20ac2.847 Umsatz, 78% Auslastung, 12 Buchungen." : locale === "fr" ? "Avril : 2 847\u20ac CA, 78% occupation, 12 r\u00e9servations." : "April: \u20ac2,847 revenue, 78% occupancy, 12 bookings."}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <div className="flex-1 bg-muted rounded-full px-3 py-1.5 text-[11px] text-muted-foreground">
+                  {locale === "it" ? "Chiedi qualcosa..." : locale === "de" ? "Fragen Sie..." : locale === "fr" ? "Demandez..." : "Ask anything..."}
+                </div>
+                <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center">
+                  <Send size={12} className="text-primary-foreground" />
+                </div>
+              </div>
+            </div>
+          </PhoneMockup>
+        }
       >
         <Button size="lg" asChild>
           <a href="/api/demo/create">{t.hero.cta}</a>
@@ -411,155 +522,50 @@ export function AIAssistantContent({ locale }: { locale: Locale }) {
         }))}
       />
 
-      {/* 3. Phone mockup showcase — transparent */}
-      <FeatureShowcase
+      {/* 3. FeatureSteps — transparent */}
+      <FeatureSteps
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
-      >
-        <PhoneMockup>
-          <div className="p-4 pt-8 space-y-3 bg-background h-full">
-            <div className="flex items-center gap-2 pb-3 border-b border-border">
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <Sparkles size={14} className="text-primary" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold">Bedly Assistant</div>
-                <div className="text-[10px] text-muted-foreground">Online</div>
-              </div>
-            </div>
-            <div className="space-y-2.5">
-              <div className="flex justify-end">
-                <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[75%]">
-                  {locale === "it" ? "Chi arriva oggi?" : locale === "de" ? "Wer kommt heute?" : locale === "fr" ? "Qui arrive aujourd'hui ?" : "Who's checking in today?"}
-                </div>
-              </div>
-              <div className="flex justify-start">
-                <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[80%]">
-                  {locale === "it" ? "Oggi hai 2 check-in:" : locale === "de" ? "Heute haben Sie 2 Check-ins:" : locale === "fr" ? "Aujourd'hui vous avez 2 arrivées :" : "You have 2 check-ins today:"}
-                  <br /><strong>Sophie Martin</strong> — Rosemary Loft
-                  <br /><strong>Hans Weber</strong> — Lavender Room
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <div className="bg-primary text-primary-foreground text-[11px] rounded-2xl rounded-br-md px-3 py-1.5 max-w-[75%]">
-                  {locale === "it" ? "La Suite Olivo è libera sabato?" : locale === "de" ? "Ist die Olive Suite am Samstag frei?" : locale === "fr" ? "La Suite Olive est libre samedi ?" : "Is the Olive Suite free Saturday?"}
-                </div>
-              </div>
-              <div className="flex justify-start">
-                <div className="bg-muted text-foreground text-[11px] rounded-2xl rounded-bl-md px-3 py-1.5 max-w-[80%]">
-                  {locale === "it" ? "Sì! La Suite Olivo è disponibile sabato e domenica. Prezzo: €89/notte." : locale === "de" ? "Ja! Die Olive Suite ist Samstag und Sonntag verfügbar. Preis: €89/Nacht." : locale === "fr" ? "Oui ! La Suite Olive est disponible samedi et dimanche. Prix : 89€/nuit." : "Yes! The Olive Suite is available Saturday and Sunday. Price: €89/night."}
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-2 pt-2">
-              <div className="flex-1 bg-muted rounded-full px-3 py-1.5 text-[10px] text-muted-foreground">
-                {locale === "it" ? "Chiedi qualcosa..." : locale === "de" ? "Fragen Sie..." : locale === "fr" ? "Demandez..." : "Ask anything..."}
-              </div>
-              <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center">
-                <Send size={12} className="text-primary-foreground" />
-              </div>
-            </div>
-          </div>
-        </PhoneMockup>
-      </FeatureShowcase>
+        steps={t.howItWorks.steps.map((step, i) => ({
+          icon: stepIcons[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+      />
 
-      {/* 4. Stats — bg-muted/50 */}
+      {/* 4. Examples — bg-muted/50 (using FeatureGrid) */}
+      <FeatureGrid
+        badge={t.examples.badge}
+        title={t.examples.title}
+        columns={3}
+        items={t.examples.categories.map((cat) => ({
+          icon: exampleIcons[cat.category] || <Settings size={20} className="text-primary" />,
+          title: cat.category,
+          desc: cat.questions.map((q) => `\u201c${q}\u201d`).join(" \u00b7 "),
+        }))}
+      />
+
+      {/* 5. Stats — transparent */}
       <FeatureStats
-        badge={locale === "it" ? "Numeri" : locale === "de" ? "Zahlen" : locale === "fr" ? "Chiffres" : "By the numbers"}
-        items={[
-          { value: "8", label: locale === "it" ? "Fonti dati live" : locale === "de" ? "Live-Datenquellen" : locale === "fr" ? "Sources de données" : "Live data sources" },
-          { value: "< 3s", label: locale === "it" ? "Tempo di risposta" : locale === "de" ? "Antwortzeit" : locale === "fr" ? "Temps de réponse" : "Response time" },
-          { value: "100+", label: locale === "it" ? "Lingue supportate" : locale === "de" ? "Unterstützte Sprachen" : locale === "fr" ? "Langues supportées" : "Languages supported" },
-          { value: "0", label: locale === "it" ? "Configurazione necessaria" : locale === "de" ? "Setup erforderlich" : locale === "fr" ? "Configuration nécessaire" : "Setup required" },
-        ]}
-        bg="muted"
+        badge={t.stats.badge}
+        title={t.stats.title}
+        items={t.stats.items}
+        bg="default"
       />
 
-      {/* 5. Split: Multilingual — transparent */}
-      <FeatureSplit
-        badge={t.features.items[1]?.title}
-        title={locale === "it" ? "Scrivi nella tua lingua, risposte nella tua lingua" : locale === "de" ? "Schreiben Sie in Ihrer Sprache, Antworten in Ihrer Sprache" : locale === "fr" ? "Écrivez dans votre langue, réponses dans votre langue" : "Write in your language, answers in your language"}
-        description={locale === "it" ? "L'assistente rileva automaticamente la lingua e risponde di conseguenza. Italiano, inglese, tedesco, francese — e oltre 100 altre lingue." : locale === "de" ? "Der Assistent erkennt automatisch die Sprache und antwortet entsprechend. Deutsch, Englisch, Italienisch, Französisch — und über 100 weitere Sprachen." : locale === "fr" ? "L'assistant détecte automatiquement la langue et répond en conséquence. Français, anglais, italien, allemand — et plus de 100 autres langues." : "The assistant auto-detects your language and responds accordingly. English, Italian, German, French — and 100+ more languages."}
-        bullets={[
-          locale === "it" ? "\"Chi arriva domani?\" → risposta in italiano" : locale === "de" ? "\"Wer kommt morgen?\" → Antwort auf Deutsch" : locale === "fr" ? "\"Qui arrive demain ?\" → réponse en français" : "\"Chi arriva domani?\" → answers in Italian",
-          locale === "it" ? "\"Revenue this week?\" → risposta in inglese" : locale === "de" ? "\"Revenue this week?\" → Antwort auf Englisch" : locale === "fr" ? "\"Revenue this week?\" → réponse en anglais" : "\"Revenue this week?\" → answers in English",
-          locale === "it" ? "Cambia lingua a metà conversazione" : locale === "de" ? "Sprache mitten im Gespräch wechseln" : locale === "fr" ? "Changez de langue en cours de conversation" : "Switch languages mid-conversation",
-        ]}
-        visual={
-          <div className="grid grid-cols-2 gap-3 max-w-sm">
-            {["🇮🇹 Italiano", "🇬🇧 English", "🇩🇪 Deutsch", "🇫🇷 Français"].map((lang) => (
-              <div key={lang} className="rounded-xl border border-border bg-muted/50 p-4 text-center text-sm font-medium text-foreground">
-                {lang}
-              </div>
-            ))}
-          </div>
-        }
-        reversed
+      {/* 6. Roadmap — bg-muted/50 (using FeatureGrid) */}
+      <FeatureGrid
+        badge={t.roadmap.badge}
+        title={t.roadmap.title}
+        columns={2}
+        items={t.roadmap.items.map((item, i) => ({
+          icon: i === 0 ? <Zap size={20} className="text-primary" /> : <Mic size={20} className="text-primary" />,
+          title: item.title,
+          desc: item.desc,
+        }))}
       />
 
-      {/* 6. Examples — bg-muted/50 */}
-      <section className="py-16 lg:py-24 bg-muted/50">
-        <div className="mx-auto max-w-5xl px-6">
-          <div className="text-center mb-12">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-              {t.examples.badge}
-            </span>
-            <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-              {t.examples.title}
-            </h2>
-            <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-              {t.examples.subtitle}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {t.examples.categories.map((cat) => (
-              <div key={cat.category} className="rounded-xl border border-border bg-background p-5">
-                <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                  {cat.category === "Bookings" || cat.category === "Prenotazioni" || cat.category === "Buchungen" || cat.category === "Réservations" ? <BarChart3 size={16} className="text-primary" /> :
-                   cat.category === "Stats" || cat.category === "Statistiche" || cat.category === "Statistiken" || cat.category === "Statistiques" ? <BarChart3 size={16} className="text-primary" /> :
-                   cat.category === "Reviews" || cat.category === "Recensioni" || cat.category === "Bewertungen" || cat.category === "Avis" ? <Star size={16} className="text-primary" /> :
-                   cat.category === "Messages" || cat.category === "Messaggi" || cat.category === "Nachrichten" ? <MessageCircle size={16} className="text-primary" /> :
-                   <Settings size={16} className="text-primary" />}
-                  {cat.category}
-                </h3>
-                <ul className="space-y-2">
-                  {cat.questions.map((q) => (
-                    <li key={q} className="text-sm text-muted-foreground flex items-start gap-2">
-                      <span className="text-primary mt-0.5 shrink-0">&ldquo;</span>
-                      <span>{q}&rdquo;</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Roadmap teaser — transparent */}
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-3xl px-6 text-center">
-          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            {t.roadmap.badge}
-          </span>
-          <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-8">
-            {t.roadmap.title}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {t.roadmap.items.map((item, i) => (
-              <div key={item.title} className="rounded-xl border border-border bg-background p-6 text-left">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-                  {i === 0 ? <Zap size={20} className="text-primary" /> : <Mic size={20} className="text-primary" />}
-                </div>
-                <h3 className="font-semibold text-foreground mb-2">{item.title}</h3>
-                <p className="text-sm text-muted-foreground">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. BuiltFor — bg-muted/50 (built-in) */}
+      {/* 7. BuiltFor — transparent (override built-in muted) */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
