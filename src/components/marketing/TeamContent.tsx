@@ -27,7 +27,6 @@ import {
   Brush,
   UserCog,
   TrendingUp,
-  ArrowRight,
   CheckCircle2,
 } from "lucide-react";
 
@@ -37,6 +36,9 @@ const translations: Record<Locale, {
   hero: { badge: string; title: string; subtitle: string; cta: string; demo: string; imgAlt: string };
   features: { badge: string; title: string; items: { title: string; desc: string }[] };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
+  comparison: { badge: string; title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
+  showcase: { badge: string; title: string; members: { name: string; role: string; task: string }[]; invite: string; active: string };
+  stats: { badge: string; items: { value: string; label: string }[] };
   builtFor: { badge: string; title: string; subtitle: string; items: { title: string; desc: string }[]; imgAlt: string };
   cta: { title: string; subtitle: string; cta: string };
   faq: { q: string; a: string }[];
@@ -69,6 +71,31 @@ const translations: Record<Locale, {
         { title: "Invite your team", desc: "Go to Settings \u2192 Team. Enter name, email, role. They get an email with credentials." },
         { title: "Assign roles", desc: "Manager (full access) or Collaborator (tasks + settings only). Each person sees only what they need." },
         { title: "Let AI coordinate", desc: "New booking? AI creates the cleaning task, assigns it, notifies the right person. You don\u2019t lift a finger." },
+      ],
+    },
+    comparison: {
+      badge: "Why a team?",
+      title: "Solo vs team",
+      before: { title: "Solo", items: ["Everything depends on you — check-in, cleaning, messages", "If you're sick, nobody manages the property", "Missed messages while you're busy", "No visibility on room status"] },
+      after: { title: "With a team", items: ["Tasks distributed — everyone has their role", "The property runs even without you", "Shared inbox — no message lost", "Room status updated in real-time"] },
+    },
+    showcase: {
+      badge: "See it in action",
+      title: "Manage your team from the dashboard",
+      members: [
+        { name: "Giuseppe Galati", role: "Manager", task: "Review bookings" },
+        { name: "Elena Rossi", role: "Collaborator", task: "Clean Olive Suite" },
+        { name: "Marco Bianchi", role: "Collaborator", task: "Fix A/C Lavender Room" },
+      ],
+      invite: "Invite",
+      active: "Active",
+    },
+    stats: {
+      badge: "By the numbers",
+      items: [
+        { value: "30s", label: "To invite a member" },
+        { value: "2", label: "Roles available" },
+        { value: "5", label: "Max members (Business)" },
       ],
     },
     builtFor: {
@@ -122,6 +149,31 @@ const translations: Record<Locale, {
         { title: "Lascia coordinare l\u2019AI", desc: "Nuova prenotazione? L\u2019AI crea l\u2019attivit\u00e0 di pulizia, la assegna e notifica la persona giusta." },
       ],
     },
+    comparison: {
+      badge: "Perch\u00e9 un team?",
+      title: "Da solo vs in squadra",
+      before: { title: "Da solo", items: ["Tutto dipende da te \u2014 check-in, pulizie, messaggi", "Se sei malato, nessuno gestisce la struttura", "Messaggi persi mentre sei occupato", "Nessuna visibilit\u00e0 sullo stato delle camere"] },
+      after: { title: "Con il team", items: ["Compiti distribuiti \u2014 ognuno ha il suo ruolo", "La struttura funziona anche senza di te", "Inbox condivisa \u2014 nessun messaggio perso", "Status camere aggiornato in tempo reale"] },
+    },
+    showcase: {
+      badge: "Vedi in azione",
+      title: "Gestisci il tuo team dalla dashboard",
+      members: [
+        { name: "Giuseppe Galati", role: "Manager", task: "Revisione prenotazioni" },
+        { name: "Elena Rossi", role: "Collaboratore", task: "Pulire Suite Olivo" },
+        { name: "Marco Bianchi", role: "Collaboratore", task: "Riparare A/C Lavanda" },
+      ],
+      invite: "Invita",
+      active: "Attivo",
+    },
+    stats: {
+      badge: "I numeri",
+      items: [
+        { value: "30s", label: "Per invitare un membro" },
+        { value: "2", label: "Ruoli disponibili" },
+        { value: "5", label: "Max membri (Business)" },
+      ],
+    },
     builtFor: {
       badge: "Pensato per gli host",
       title: "Smetti di fare tutto da solo",
@@ -173,6 +225,31 @@ const translations: Record<Locale, {
         { title: "KI koordinieren lassen", desc: "Neue Buchung? KI erstellt die Reinigungsaufgabe, weist sie zu und benachrichtigt die richtige Person." },
       ],
     },
+    comparison: {
+      badge: "Warum ein Team?",
+      title: "Allein vs im Team",
+      before: { title: "Allein", items: ["Alles h\u00e4ngt von Ihnen ab \u2014 Check-in, Reinigung, Nachrichten", "Wenn Sie krank sind, k\u00fcmmert sich niemand", "Verpasste Nachrichten, wenn Sie besch\u00e4ftigt sind", "Keine \u00dcbersicht \u00fcber den Zimmerstatus"] },
+      after: { title: "Mit Team", items: ["Aufgaben verteilt \u2014 jeder hat seine Rolle", "Die Unterkunft l\u00e4uft auch ohne Sie", "Gemeinsamer Posteingang \u2014 keine verpassten Nachrichten", "Zimmerstatus in Echtzeit aktualisiert"] },
+    },
+    showcase: {
+      badge: "In Aktion sehen",
+      title: "Verwalten Sie Ihr Team vom Dashboard",
+      members: [
+        { name: "Giuseppe Galati", role: "Manager", task: "Buchungen pr\u00fcfen" },
+        { name: "Elena Rossi", role: "Mitarbeiter", task: "Olive Suite reinigen" },
+        { name: "Marco Bianchi", role: "Mitarbeiter", task: "Klimaanlage Lavender" },
+      ],
+      invite: "Einladen",
+      active: "Aktiv",
+    },
+    stats: {
+      badge: "Die Zahlen",
+      items: [
+        { value: "30s", label: "Um ein Mitglied einzuladen" },
+        { value: "2", label: "Verf\u00fcgbare Rollen" },
+        { value: "5", label: "Max Mitglieder (Business)" },
+      ],
+    },
     builtFor: {
       badge: "F\u00fcr Gastgeber gebaut",
       title: "H\u00f6ren Sie auf, alles allein zu machen",
@@ -222,6 +299,31 @@ const translations: Record<Locale, {
         { title: "Invitez votre \u00e9quipe", desc: "Allez dans Param\u00e8tres \u2192 \u00c9quipe. Entrez nom, email, r\u00f4le. Ils re\u00e7oivent un email avec les identifiants." },
         { title: "Assignez les r\u00f4les", desc: "Manager (acc\u00e8s complet) ou Collaborateur (t\u00e2ches + param\u00e8tres uniquement)." },
         { title: "Laissez l\u2019IA coordonner", desc: "Nouvelle r\u00e9servation ? L\u2019IA cr\u00e9e la t\u00e2che de m\u00e9nage, l\u2019assigne et notifie la bonne personne." },
+      ],
+    },
+    comparison: {
+      badge: "Pourquoi une \u00e9quipe ?",
+      title: "Seul vs en \u00e9quipe",
+      before: { title: "Seul", items: ["Tout d\u00e9pend de vous \u2014 check-in, m\u00e9nage, messages", "Si vous \u00eates malade, personne ne g\u00e8re", "Messages manqu\u00e9s quand vous \u00eates occup\u00e9", "Aucune visibilit\u00e9 sur l'\u00e9tat des chambres"] },
+      after: { title: "En \u00e9quipe", items: ["T\u00e2ches r\u00e9parties \u2014 chacun a son r\u00f4le", "L'\u00e9tablissement fonctionne m\u00eame sans vous", "Messagerie partag\u00e9e \u2014 aucun message manqu\u00e9", "Statut des chambres mis \u00e0 jour en temps r\u00e9el"] },
+    },
+    showcase: {
+      badge: "Voir en action",
+      title: "G\u00e9rez votre \u00e9quipe depuis le tableau de bord",
+      members: [
+        { name: "Giuseppe Galati", role: "Manager", task: "V\u00e9rifier r\u00e9servations" },
+        { name: "Elena Rossi", role: "Collaborateur", task: "Nettoyer Suite Olive" },
+        { name: "Marco Bianchi", role: "Collaborateur", task: "R\u00e9parer clim Lavande" },
+      ],
+      invite: "Inviter",
+      active: "Actif",
+    },
+    stats: {
+      badge: "Les chiffres",
+      items: [
+        { value: "30s", label: "Pour inviter un membre" },
+        { value: "2", label: "R\u00f4les disponibles" },
+        { value: "5", label: "Max membres (Business)" },
       ],
     },
     builtFor: {
@@ -290,23 +392,51 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
       />
       <MarketingNav locale={locale} />
 
+      {/* 1. Hero with BrowserMockup — transparent */}
       <FeatureHero
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&q=80&auto=format&fit=crop"
-        imageAlt={t.hero.imgAlt}
+        visual={
+          <BrowserMockup url="bedly.io/manager/settings/team">
+            <div className="p-5 bg-background min-h-[280px]">
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-semibold text-foreground text-sm">
+                  {t.showcase.title.split(" ").slice(-1)[0] === "dashboard" ? "Team Members" : t.showcase.members ? "Team" : "Team"}
+                </h3>
+                <div className="px-3 py-1.5 bg-primary text-primary-foreground text-xs rounded-full font-medium flex items-center gap-1">
+                  <UserPlus size={12} /> {t.showcase.invite}
+                </div>
+              </div>
+              {t.showcase.members.map((member) => (
+                <div key={member.name} className="flex items-center justify-between py-3 border-b border-border last:border-0">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
+                      {member.name.split(" ").map(w => w[0]).join("")}
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-foreground">{member.name}</div>
+                      <div className="text-[11px] text-muted-foreground">{member.role}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] text-muted-foreground bg-muted rounded-md px-2 py-1">{member.task}</span>
+                    <div className="flex items-center gap-1 text-[10px] text-green-600">
+                      <CheckCircle2 size={10} /> {t.showcase.active}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </BrowserMockup>
+        }
       >
-        <Button size="lg" className="w-full sm:w-auto" asChild>
+        <Button size="lg" asChild>
           <a href="/signup">{t.hero.cta}</a>
-        </Button>
-        <Button variant="ghost" size="lg" className="w-full sm:w-auto" asChild>
-          <a href="/api/demo/create">
-            {t.hero.demo} <ArrowRight size={16} />
-          </a>
         </Button>
       </FeatureHero>
 
+      {/* 2. FeatureGrid — bg-muted/50 (built-in) */}
       <FeatureGrid
         badge={t.features.badge}
         title={t.features.title}
@@ -317,6 +447,7 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* 3. FeatureSteps — transparent */}
       <FeatureSteps
         badge={t.howItWorks.badge}
         title={t.howItWorks.title}
@@ -327,87 +458,28 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
-      {/* Comparison: solo vs team — bg-muted/50 */}
+      {/* 4. Comparison — bg-muted/50 */}
       <FeatureComparison
-        badge={locale === "it" ? "Perché un team?" : locale === "de" ? "Warum ein Team?" : locale === "fr" ? "Pourquoi une équipe ?" : "Why a team?"}
-        title={locale === "it" ? "Da solo vs in squadra" : locale === "de" ? "Allein vs im Team" : locale === "fr" ? "Seul vs en équipe" : "Solo vs team"}
-        before={{
-          title: locale === "it" ? "Da solo" : locale === "de" ? "Allein" : locale === "fr" ? "Seul" : "Solo",
-          items: [
-            locale === "it" ? "Tutto dipende da te — check-in, pulizie, messaggi" : locale === "de" ? "Alles hängt von Ihnen ab — Check-in, Reinigung, Nachrichten" : locale === "fr" ? "Tout dépend de vous — check-in, ménage, messages" : "Everything depends on you — check-in, cleaning, messages",
-            locale === "it" ? "Se sei malato, nessuno gestisce la struttura" : locale === "de" ? "Wenn Sie krank sind, kümmert sich niemand" : locale === "fr" ? "Si vous êtes malade, personne ne gère" : "If you're sick, nobody manages the property",
-            locale === "it" ? "Messaggi persi mentre sei occupato" : locale === "de" ? "Verpasste Nachrichten, wenn Sie beschäftigt sind" : locale === "fr" ? "Messages manqués quand vous êtes occupé" : "Missed messages while you're busy",
-            locale === "it" ? "Nessuna visibilità sullo stato delle camere" : locale === "de" ? "Keine Übersicht über den Zimmerstatus" : locale === "fr" ? "Aucune visibilité sur l'état des chambres" : "No visibility on room status",
-          ],
-        }}
-        after={{
-          title: locale === "it" ? "Con il team" : locale === "de" ? "Mit Team" : locale === "fr" ? "En équipe" : "With a team",
-          items: [
-            locale === "it" ? "Compiti distribuiti — ognuno ha il suo ruolo" : locale === "de" ? "Aufgaben verteilt — jeder hat seine Rolle" : locale === "fr" ? "Tâches réparties — chacun a son rôle" : "Tasks distributed — everyone has their role",
-            locale === "it" ? "La struttura funziona anche senza di te" : locale === "de" ? "Die Unterkunft läuft auch ohne Sie" : locale === "fr" ? "L'établissement fonctionne même sans vous" : "The property runs even without you",
-            locale === "it" ? "Inbox condivisa — nessun messaggio perso" : locale === "de" ? "Gemeinsamer Posteingang — keine verpassten Nachrichten" : locale === "fr" ? "Messagerie partagée — aucun message manqué" : "Shared inbox — no message lost",
-            locale === "it" ? "Status camere aggiornato in tempo reale" : locale === "de" ? "Zimmerstatus in Echtzeit aktualisiert" : locale === "fr" ? "Statut des chambres mis à jour en temps réel" : "Room status updated in real-time",
-          ],
-        }}
+        badge={t.comparison.badge}
+        title={t.comparison.title}
+        before={t.comparison.before}
+        after={t.comparison.after}
         className="bg-muted/50"
       />
 
-      {/* Browser mockup: team settings — transparent */}
-      <FeatureShowcase
-        badge={locale === "it" ? "Vedi in azione" : locale === "de" ? "In Aktion sehen" : locale === "fr" ? "Voir en action" : "See it in action"}
-        title={locale === "it" ? "Gestisci il tuo team dalla dashboard" : locale === "de" ? "Verwalten Sie Ihr Team vom Dashboard" : locale === "fr" ? "Gérez votre équipe depuis le tableau de bord" : "Manage your team from the dashboard"}
-      >
-        <BrowserMockup url="bedly.io/manager/settings/team">
-          <div className="p-6 bg-background min-h-[280px]">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-semibold text-foreground text-sm">
-                {locale === "it" ? "Membri del team" : locale === "de" ? "Teammitglieder" : locale === "fr" ? "Membres de l'équipe" : "Team Members"}
-              </h3>
-              <div className="px-3 py-1.5 bg-primary text-primary-foreground text-xs rounded-full font-medium flex items-center gap-1">
-                <UserPlus size={12} />
-                {locale === "it" ? "Invita" : locale === "de" ? "Einladen" : locale === "fr" ? "Inviter" : "Invite"}
-              </div>
-            </div>
-            {[
-              { name: "Giuseppe Galati", role: "Manager", status: "active" },
-              { name: "Elena Rossi", role: locale === "it" ? "Collaboratore" : locale === "de" ? "Mitarbeiter" : locale === "fr" ? "Collaborateur" : "Collaborator", status: "active" },
-              { name: "Marco Bianchi", role: locale === "it" ? "Collaboratore" : locale === "de" ? "Mitarbeiter" : locale === "fr" ? "Collaborateur" : "Collaborator", status: "active" },
-            ].map((member) => (
-              <div key={member.name} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
-                    {member.name.split(" ").map(w => w[0]).join("")}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-foreground">{member.name}</div>
-                    <div className="text-[10px] text-muted-foreground">{member.role}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-green-600">
-                  <CheckCircle2 size={10} />
-                  {locale === "it" ? "Attivo" : locale === "de" ? "Aktiv" : locale === "fr" ? "Actif" : "Active"}
-                </div>
-              </div>
-            ))}
-          </div>
-        </BrowserMockup>
-      </FeatureShowcase>
-
-      {/* Stats — bg-muted/50 */}
+      {/* 5. Stats — transparent */}
       <FeatureStats
-        items={[
-          { value: "30s", label: locale === "it" ? "Per invitare un membro" : locale === "de" ? "Um ein Mitglied einzuladen" : locale === "fr" ? "Pour inviter un membre" : "To invite a member" },
-          { value: "2", label: locale === "it" ? "Ruoli disponibili" : locale === "de" ? "Verfügbare Rollen" : locale === "fr" ? "Rôles disponibles" : "Roles available" },
-          { value: "5", label: locale === "it" ? "Max membri (Business)" : locale === "de" ? "Max Mitglieder (Business)" : locale === "fr" ? "Max membres (Business)" : "Max members (Business)" },
-        ]}
-        bg="muted"
+        badge={t.stats.badge}
+        items={t.stats.items}
+        bg="default"
       />
 
+      {/* 6. BuiltFor — bg-muted/50 (built-in) */}
       <FeatureBuiltFor
         badge={t.builtFor.badge}
         title={t.builtFor.title}
         subtitle={t.builtFor.subtitle}
-        image="https://images.unsplash.com/photo-1556761175-b413da4baf72?w=900&q=80&auto=format&fit=crop"
+        image="/images/guest-experience.jpg"
         imageAlt={t.builtFor.imgAlt}
         items={t.builtFor.items.map((item, i) => ({
           icon: builtForIcons[i],
@@ -416,6 +488,7 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
         }))}
       />
 
+      {/* 7. CTA → FAQ dark → Footer */}
       <CTASection
         title={t.cta.title}
         subtitle={t.cta.subtitle}
