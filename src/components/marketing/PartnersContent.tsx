@@ -222,28 +222,57 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
         title={t.hero.title}
         subtitle={t.hero.subtitle}
         visual={
-          <Card className="w-full max-w-sm">
-            <CardContent className="p-6 space-y-4">
-              <div className="text-center">
-                <div className="text-4xl font-extrabold text-primary">20%</div>
-                <div className="text-sm text-muted-foreground mt-1">{t.calc.monthly}</div>
+          <div className="w-full max-w-xs space-y-3">
+            {/* Step 1: Share */}
+            <div className="rounded-xl border border-border bg-background p-4 flex items-center gap-3 shadow-sm">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <Share2 size={18} className="text-primary" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-muted/50 p-3 text-center">
-                  <div className="text-lg font-bold text-foreground">12</div>
-                  <div className="text-[10px] text-muted-foreground">{locale === "it" ? "mesi" : locale === "de" ? "Monate" : locale === "fr" ? "mois" : "months"}</div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">
+                  {locale === "it" ? "Hai condiviso il tuo link" : locale === "de" ? "Du hast deinen Link geteilt" : locale === "fr" ? "Vous avez partagé votre lien" : "You shared your link"}
                 </div>
-                <div className="rounded-lg bg-muted/50 p-3 text-center">
-                  <div className="text-lg font-bold text-foreground">€0</div>
-                  <div className="text-[10px] text-muted-foreground">{locale === "it" ? "costo" : locale === "de" ? "Kosten" : locale === "fr" ? "coût" : "signup fee"}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">bedly.io/signup?ref=maria42</div>
+              </div>
+            </div>
+
+            {/* Connector */}
+            <div className="flex justify-center"><div className="w-px h-4 bg-border" /></div>
+
+            {/* Step 2: Signup */}
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4 flex items-center gap-3 shadow-sm">
+              <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+                <Check size={18} className="text-green-600" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-foreground">
+                  {locale === "it" ? "Marco Bianchi si è iscritto" : locale === "de" ? "Marco Bianchi hat sich angemeldet" : locale === "fr" ? "Marco Bianchi s'est inscrit" : "Marco Bianchi signed up"}
                 </div>
+                <div className="text-[11px] text-green-600 mt-0.5">Pro plan · €29/mo</div>
               </div>
-              <div className="border-t border-border pt-3 text-center">
-                <div className="text-xs text-muted-foreground">{locale === "it" ? "10 referral =" : locale === "de" ? "10 Empfehlungen =" : locale === "fr" ? "10 parrainages =" : "10 referrals ="}</div>
-                <div className="text-2xl font-extrabold text-foreground">€1,044<span className="text-sm font-normal text-muted-foreground">/{locale === "it" ? "anno" : locale === "de" ? "Jahr" : locale === "fr" ? "an" : "year"}</span></div>
+            </div>
+
+            {/* Connector */}
+            <div className="flex justify-center"><div className="w-px h-4 bg-border" /></div>
+
+            {/* Step 3: Earn */}
+            <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4 flex items-center gap-3 shadow-sm">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <DollarSign size={18} className="text-primary" />
               </div>
-            </CardContent>
-          </Card>
+              <div>
+                <div className="text-xs font-semibold text-foreground">
+                  {locale === "it" ? "Hai guadagnato questo mese" : locale === "de" ? "Du hast diesen Monat verdient" : locale === "fr" ? "Vous avez gagné ce mois" : "You earned this month"}
+                </div>
+                <div className="text-lg font-extrabold text-primary mt-0.5">€5.80</div>
+              </div>
+            </div>
+
+            {/* Recurring hint */}
+            <div className="text-center text-[11px] text-muted-foreground pt-1">
+              {locale === "it" ? "↻ Ogni mese, per 12 mesi" : locale === "de" ? "↻ Jeden Monat, für 12 Monate" : locale === "fr" ? "↻ Chaque mois, pendant 12 mois" : "↻ Every month, for 12 months"}
+            </div>
+          </div>
         }
       >
         <Button size="lg" asChild>
