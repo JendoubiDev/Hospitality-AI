@@ -12,7 +12,7 @@ export async function GET(
     // Fetch booking with room and guest
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("*, rooms(name, type, amenities, photos, description), guests(name, email)")
+      .select("*, rooms(name, type, amenities, photos, description, property_id), guests(name, email)")
       .eq("id", bookingId)
       .single();
 
@@ -20,12 +20,19 @@ export async function GET(
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
-    // Fetch property settings
-    const { data: property } = await supabase
+    // Fetch property settings using the room's property_id
+    const roomData = booking.rooms as { property_id?: string } | null;
+    const propertyId = roomData?.property_id;
+
+    let propertyQuery = supabase
       .from("properties")
-      .select("name, address, description, settings, photos")
-      .limit(1)
-      .single();
+      .select("name, address, description, settings, photos");
+
+    if (propertyId) {
+      propertyQuery = propertyQuery.eq("id", propertyId);
+    }
+
+    const { data: property } = await propertyQuery.limit(1).single();
 
     const settings = (property?.settings || {}) as Record<string, unknown>;
     const room = booking.rooms as { name: string; type: string; amenities: string[]; photos: string[]; description: string | null } | null;

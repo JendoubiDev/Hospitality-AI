@@ -263,21 +263,50 @@ export default function GuestGuidePage() {
             <CardContent className="p-4">
               <div className="flex items-center gap-3 mb-3">
                 <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <Utensils size={18} className="text-primary" />
+                  <MapPin size={18} className="text-primary" />
                 </div>
-                <h3 className="font-semibold text-foreground">Local Tips</h3>
+                <h3 className="font-semibold text-foreground">Local Recommendations</h3>
               </div>
-              <div className="space-y-1.5">
-                {guide.localTips.split("\n").filter(Boolean).map((tip, i) => (
-                  <div key={i} className="flex items-start gap-2 text-sm text-foreground">
-                    <span className="text-muted-foreground mt-0.5">•</span>
-                    <span>{tip.trim()}</span>
-                  </div>
-                ))}
+              <div className="space-y-3">
+                {guide.localTips.split("\n").filter(Boolean).map((line, i) => {
+                  const trimmed = line.trim();
+                  // Check if it's a category header (ALL CAPS or ends with :)
+                  const isCategory = (trimmed === trimmed.toUpperCase() && trimmed.length > 2 && !trimmed.startsWith("-")) || trimmed.endsWith(":");
+                  if (isCategory) {
+                    return (
+                      <div key={i} className="text-xs font-bold text-muted-foreground uppercase tracking-wider pt-2 first:pt-0">
+                        {trimmed.replace(/:$/, "")}
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={i} className="flex items-start gap-2 text-sm text-foreground pl-1">
+                      <span className="text-primary mt-0.5 shrink-0">&bull;</span>
+                      <span>{trimmed.replace(/^-\s*/, "")}</span>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
         )}
+
+        {/* AI Concierge CTA */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shrink-0">
+                <MessageCircle size={20} className="text-primary-foreground" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-foreground text-sm">Have a question?</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Our AI concierge knows everything about {guide.propertyName}. Available 24/7 in any language.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Contact */}
         <Card>
