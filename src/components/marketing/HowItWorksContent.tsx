@@ -48,7 +48,7 @@ const t: Record<Locale, {
 }> = {
   en: {
     hero: {
-      badge: "How It Works",
+      badge: "",
       title: "From signup to first booking in 15 minutes",
       subtitle: "No tech skills needed. No lengthy setup. Bedly guides you through every step — and AI does the heavy lifting. Set up your property, publish your booking page, and start accepting direct reservations today.",
       cta: "Start free",
@@ -136,7 +136,7 @@ const t: Record<Locale, {
   },
   it: {
     hero: {
-      badge: "Come Funziona",
+      badge: "",
       title: "Dal signup alla prima prenotazione in 15 minuti",
       subtitle: "Nessuna competenza tecnica necessaria. Nessun setup lungo. Bedly ti guida passo dopo passo — e l'AI fa il lavoro pesante. Configura la tua struttura, pubblica la pagina di prenotazione e inizia ad accettare prenotazioni dirette oggi.",
       cta: "Inizia gratis",
@@ -224,7 +224,7 @@ const t: Record<Locale, {
   },
   de: {
     hero: {
-      badge: "So funktioniert's",
+      badge: "",
       title: "Von der Anmeldung zur ersten Buchung in 15 Minuten",
       subtitle: "Keine technischen Kenntnisse nötig. Kein langwieriges Setup. Bedly führt Sie durch jeden Schritt — die KI erledigt die schwere Arbeit. Richten Sie Ihre Unterkunft ein, veröffentlichen Sie Ihre Buchungsseite und empfangen Sie heute noch Direktbuchungen.",
       cta: "Kostenlos starten",
@@ -312,7 +312,7 @@ const t: Record<Locale, {
   },
   fr: {
     hero: {
-      badge: "Comment ça marche",
+      badge: "",
       title: "De l'inscription à la première réservation en 15 minutes",
       subtitle: "Aucune compétence technique nécessaire. Pas de configuration longue. Bedly vous guide à chaque étape — l'IA fait le gros du travail. Configurez votre établissement, publiez votre page de réservation et commencez à accepter des réservations directes.",
       cta: "Commencer gratuitement",
