@@ -53,11 +53,8 @@ function getMonthGrid(year: number, month: number): (Date | null)[] {
   return cells;
 }
 
-const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+// These are fallbacks — translated versions come from t("calendar.weekDays")
+const WEEK_DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // ── Shared: get booking info for a cell ──
 function getBookingForCell(roomId: string, date: Date, bookings: Booking[]) {
@@ -78,18 +75,23 @@ function getBookingsForDay(date: Date, bookings: Booking[]) {
 }
 
 // ── Navigation component (shared between week and month) ──
-function CalendarNav({ label, onPrev, onNext }: { label: string; onPrev: () => void; onNext: () => void }) {
+function CalendarNav({ label, onPrev, onNext, onToday, todayLabel }: { label: string; onPrev: () => void; onNext: () => void; onToday?: () => void; todayLabel?: string }) {
   return (
     <div className="flex items-center gap-2">
-      <Button variant="outline" size="icon" onClick={onPrev}>
+      <Button variant="outline" size="icon" onClick={onPrev} aria-label="Previous">
         <ChevronLeft size={16} />
       </Button>
-      <span className="text-sm font-medium text-foreground min-w-[140px] text-center">
+      <span className="text-sm font-medium text-foreground min-w-[160px] text-center">
         {label}
       </span>
-      <Button variant="outline" size="icon" onClick={onNext}>
+      <Button variant="outline" size="icon" onClick={onNext} aria-label="Next">
         <ChevronRight size={16} />
       </Button>
+      {onToday && (
+        <Button variant="ghost" size="sm" onClick={onToday} className="ml-2 text-xs">
+          {todayLabel || "Today"}
+        </Button>
+      )}
     </div>
   );
 }
@@ -136,7 +138,11 @@ function BookingPopover({
 
 export default function CalendarPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+
+  const WEEK_DAYS = t("calendar.weekDays").split(",");
+  const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
+  const dateLocale = localeMap[locale] || "en-GB";
 
   const [weekStart, setWeekStart] = useState(getMonday(new Date()));
   const today = new Date();
@@ -243,7 +249,10 @@ export default function CalendarPage() {
     <div className="p-4 lg:p-0 space-y-4">
       <Tabs defaultValue="week">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
+            {legend}
+          </div>
           <TabsList>
             <TabsTrigger value="week">{t("calendar.week")}</TabsTrigger>
             <TabsTrigger value="month">{t("calendar.month")}</TabsTrigger>
@@ -253,9 +262,11 @@ export default function CalendarPage() {
         {/* ══════════════════ WEEK VIEW ══════════════════ */}
         <TabsContent value="week" className="space-y-4 mt-2">
           <CalendarNav
-            label={`${days[0].toLocaleDateString("en", { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}`}
+            label={`${days[0].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}`}
             onPrev={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }}
             onNext={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }}
+            onToday={() => setWeekStart(getMonday(new Date()))}
+            todayLabel={t("calendar.today")}
           />
 
           {rooms.length === 0 ? emptyState : (
@@ -321,15 +332,16 @@ export default function CalendarPage() {
               </CardContent>
             </Card>
           )}
-          {legend}
         </TabsContent>
 
         {/* ══════════════════ MONTH VIEW ══════════════════ */}
         <TabsContent value="month" className="space-y-4 mt-2">
           <CalendarNav
-            label={`${MONTH_NAMES[monthYear.month]} ${monthYear.year}`}
+            label={new Date(monthYear.year, monthYear.month).toLocaleDateString(dateLocale, { month: "long", year: "numeric" })}
             onPrev={() => setMonthYear(({ year, month }) => month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 })}
             onNext={() => setMonthYear(({ year, month }) => month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 })}
+            onToday={() => { const now = new Date(); setMonthYear({ year: now.getFullYear(), month: now.getMonth() }); }}
+            todayLabel={t("calendar.today")}
           />
 
           {rooms.length === 0 ? emptyState : (
@@ -403,7 +415,6 @@ export default function CalendarPage() {
               </CardContent>
             </Card>
           )}
-          {legend}
         </TabsContent>
       </Tabs>
 
