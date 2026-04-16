@@ -413,6 +413,13 @@ const translations = {
   "search.clear": { en: "Clear", it: "Cancella", de: "Löschen", fr: "Effacer" },
   "search.emptyHint": { en: "Search for bookings, guests, or rooms", it: "Cerca prenotazioni, ospiti o camere", de: "Suche nach Buchungen, Gästen oder Zimmern", fr: "Recherchez des réservations, clients ou chambres" },
 
+  // Stats (delta suffixes)
+  "stats.vsLastWeek": { en: "vs last week", it: "vs sett. scorsa", de: "vs letzte Woche", fr: "vs sem. dernière" },
+  "stats.vsLastMonth": { en: "vs last month", it: "vs mese scorso", de: "vs letzten Monat", fr: "vs mois dernier" },
+  "stats.weeklyRevenue": { en: "Weekly Revenue", it: "Ricavo settimanale", de: "Wochenumsatz", fr: "Revenu hebdomadaire" },
+  "stats.booking": { en: "booking", it: "prenotazione", de: "Buchung", fr: "réservation" },
+  "stats.bookings": { en: "bookings", it: "prenotazioni", de: "Buchungen", fr: "réservations" },
+
   // Bookings (additional)
   "bookings.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "bookings.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
