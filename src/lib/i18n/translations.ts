@@ -696,6 +696,17 @@ const translations = {
   "assistant.suggestion1": { en: "Who's checking in today?", it: "Chi arriva oggi?", de: "Wer kommt heute an?", fr: "Qui arrive aujourd'hui ?" },
   "assistant.suggestion2": { en: "How's this month going?", it: "Come va questo mese?", de: "Wie läuft dieser Monat?", fr: "Comment va ce mois ?" },
   "assistant.suggestion3": { en: "Any pending tasks?", it: "Task in sospeso?", de: "Offene Aufgaben?", fr: "Tâches en attente ?" },
+  // Additional toasts (error variants)
+  "toast.taskSaveFailed": { en: "Failed to save task", it: "Impossibile salvare l'attività", de: "Aufgabe konnte nicht gespeichert werden", fr: "Impossible d'enregistrer la tâche" },
+  "toast.taskDeleteFailed": { en: "Failed to delete task", it: "Impossibile eliminare l'attività", de: "Aufgabe konnte nicht gelöscht werden", fr: "Impossible de supprimer la tâche" },
+  "toast.taskUpdateFailed": { en: "Failed to update task", it: "Impossibile aggiornare l'attività", de: "Aufgabe konnte nicht aktualisiert werden", fr: "Impossible de mettre à jour la tâche" },
+  "toast.loadFailed": { en: "Failed to load data", it: "Impossibile caricare i dati", de: "Daten konnten nicht geladen werden", fr: "Impossible de charger les données" },
+  "toast.aiSuggestFailed": { en: "Could not generate a suggestion. Try again.", it: "Impossibile generare un suggerimento. Riprova.", de: "Vorschlag konnte nicht generiert werden. Erneut versuchen.", fr: "Impossible de générer une suggestion. Réessayez." },
+  "toast.aiReplyFailed": { en: "Failed to generate AI reply.", it: "Impossibile generare la risposta AI.", de: "KI-Antwort konnte nicht generiert werden.", fr: "Impossible de générer la réponse IA." },
+  "toast.generateFailed": { en: "Failed to generate response", it: "Impossibile generare la risposta", de: "Antwort konnte nicht generiert werden", fr: "Impossible de générer la réponse" },
+  "toast.agreementFailed": { en: "Failed to generate agreement", it: "Impossibile generare il contratto", de: "Vertrag konnte nicht erstellt werden", fr: "Impossible de générer le contrat" },
+  "toast.icalFailed": { en: "Could not generate iCal URL. Please try again.", it: "Impossibile generare l'URL iCal. Riprova.", de: "iCal-URL konnte nicht generiert werden. Erneut versuchen.", fr: "Impossible de générer l'URL iCal. Réessayez." },
+
   "assistant.newChat": { en: "New chat", it: "Nuova chat", de: "Neuer Chat", fr: "Nouveau chat" },
   "assistant.error": { en: "Something went wrong. Please try again.", it: "Qualcosa è andato storto. Riprova.", de: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", fr: "Une erreur s'est produite. Veuillez réessayer." },
   "assistant.rateLimit": { en: "Too many requests. Please wait a moment.", it: "Troppe richieste. Attendi un momento.", de: "Zu viele Anfragen. Bitte warten Sie einen Moment.", fr: "Trop de requêtes. Veuillez patienter." },

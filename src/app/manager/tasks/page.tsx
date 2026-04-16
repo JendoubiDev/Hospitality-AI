@@ -86,7 +86,7 @@ export default function TasksPage() {
     fetch("/api/tasks")
       .then((r) => r.json())
       .then((data) => setTasks(Array.isArray(data) ? data : []))
-      .catch(() => toast.error("Failed to load tasks"))
+      .catch(() => toast.error(t("toast.loadFailed")))
       .finally(() => setLoading(false));
   };
 
@@ -131,7 +131,7 @@ export default function TasksPage() {
           body: JSON.stringify({ id: editingTask.id, ...form }),
         });
         if (!res.ok) throw new Error();
-        toast.success("Task updated");
+        toast.success(t("toast.taskUpdated"));
       } else {
         const res = await fetch("/api/tasks", {
           method: "POST",
@@ -139,13 +139,13 @@ export default function TasksPage() {
           body: JSON.stringify(form),
         });
         if (!res.ok) throw new Error();
-        toast.success("Task created");
+        toast.success(t("toast.taskCreated"));
         analytics.taskCreated(form.priority || "medium");
       }
       setDialogOpen(false);
       fetchTasks();
     } catch {
-      toast.error("Failed to save task");
+      toast.error(t("toast.taskSaveFailed"));
     }
     setSaving(false);
   };
@@ -155,11 +155,11 @@ export default function TasksPage() {
     try {
       const res = await fetch(`/api/tasks?id=${deletingTask.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      toast.success("Task deleted");
+      toast.success(t("toast.taskDeleted"));
       setDeleteDialogOpen(false);
       fetchTasks();
     } catch {
-      toast.error("Failed to delete task");
+      toast.error(t("toast.taskDeleteFailed"));
     }
   };
 
@@ -189,7 +189,7 @@ export default function TasksPage() {
       });
     } catch {
       setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: oldStatus } : t));
-      toast.error("Failed to update task");
+      toast.error(t("toast.taskUpdateFailed"));
     }
   };
 
@@ -220,10 +220,10 @@ export default function TasksPage() {
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <span className={cn("h-2.5 w-2.5 rounded-full", priorityDot[task.priority] || priorityDot.medium)} title={task.priority} />
-        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => openEditDialog(task)}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => openEditDialog(task)} aria-label={t("common.edit")}>
           <Edit3 size={14} />
         </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => { setDeletingTask(task); setDeleteDialogOpen(true); }}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive" onClick={() => { setDeletingTask(task); setDeleteDialogOpen(true); }} aria-label={t("common.delete")}>
           <Trash2 size={14} />
         </Button>
       </div>

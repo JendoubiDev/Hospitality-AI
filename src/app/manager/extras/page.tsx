@@ -118,7 +118,7 @@ export default function ExtrasPage() {
 
     setSaving(false);
     setDialogOpen(false);
-    toast.success(editingId ? "Extra updated" : "Extra created");
+    toast.success(editingId ? t("toast.extraUpdated") : t("toast.extraCreated"));
     if (!editingId) analytics.extraAdded();
     fetchExtras();
   };
@@ -132,7 +132,7 @@ export default function ExtrasPage() {
     });
     setDeleteDialogOpen(false);
     setDeletingId(null);
-    toast.success("Extra deleted");
+    toast.success(t("toast.extraDeleted"));
     fetchExtras();
   };
 
@@ -142,7 +142,7 @@ export default function ExtrasPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: extra.id, active: !extra.active }),
     });
-    toast.success("Extra updated");
+    toast.success(t("toast.extraUpdated"));
     fetchExtras();
   };
 

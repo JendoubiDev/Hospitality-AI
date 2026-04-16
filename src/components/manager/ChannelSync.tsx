@@ -73,10 +73,10 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         toast.success(t("channelSync.urlGenerated"));
       } else {
         const data = await res.json().catch(() => ({}));
-        toast.error(data.error || "Could not generate iCal URL. Please try again.");
+        toast.error(data.error || t("toast.icalFailed"));
       }
     } catch {
-      toast.error("Could not generate iCal URL. Please try again.");
+      toast.error(t("toast.icalFailed"));
     }
     setGenerating(false);
   };

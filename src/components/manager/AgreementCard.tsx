@@ -50,10 +50,10 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
         setAgreement(data);
         toast.success(t("agreement.generated"));
       } else {
-        toast.error(data.error || "Failed to generate");
+        toast.error(data.error || t("toast.agreementFailed"));
       }
     } catch {
-      toast.error("Failed to generate agreement");
+      toast.error(t("toast.agreementFailed"));
     }
     setGenerating(false);
   };

@@ -77,7 +77,7 @@ export default function InboxPage() {
     fetch("/api/conversations")
       .then((r) => r.json())
       .then((data) => setConversations(Array.isArray(data) ? data : []))
-      .catch(() => toast.error("Failed to load conversations"))
+      .catch(() => toast.error(t("toast.loadFailed")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -130,10 +130,10 @@ export default function InboxPage() {
         setAiSuggestion(data.suggestion);
         analytics.aiReplyGenerated();
       } else {
-        toast.error("Could not generate a suggestion. Try again.");
+        toast.error(t("toast.aiSuggestFailed"));
       }
     } catch {
-      toast.error("Failed to generate AI reply. Please try again.");
+      toast.error(t("toast.aiReplyFailed"));
     }
     setLoadingAi(false);
   };
@@ -205,7 +205,7 @@ export default function InboxPage() {
       if (!res.ok) throw new Error("Send failed");
       analytics.messageSent(!!aiSuggestion);
     } catch {
-      toast.error("Message failed to send");
+      toast.error(t("toast.messageFailed"));
     }
   };
 
@@ -324,7 +324,7 @@ export default function InboxPage() {
         )}>
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card">
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0 h-8 w-8" onClick={() => setSelectedId(null)}>
+            <Button variant="ghost" size="icon" className="lg:hidden shrink-0 h-8 w-8" onClick={() => setSelectedId(null)} aria-label={t("common.back")}>
               <ArrowLeft size={18} />
             </Button>
             <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center text-xs font-bold text-foreground shrink-0">
@@ -468,6 +468,7 @@ export default function InboxPage() {
                 onClick={() => setShowTemplates(!showTemplates)}
                 className={cn("h-10 w-10 shrink-0", showTemplates && "text-primary")}
                 title="Quick replies"
+                aria-label="Quick replies"
               >
                 <Zap size={18} />
               </Button>
@@ -486,11 +487,12 @@ export default function InboxPage() {
                   disabled={loadingAi}
                   className="h-10 w-10 shrink-0"
                   title="AI suggest"
+                  aria-label="AI suggest"
                 >
                   {loadingAi ? <Spinner className="h-4 w-4" /> : <Sparkles size={18} className="text-primary" />}
                 </Button>
               )}
-              <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0">
+              <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0" aria-label="Send">
                 <Send size={18} />
               </Button>
             </div>

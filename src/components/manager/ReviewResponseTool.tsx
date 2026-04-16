@@ -44,7 +44,7 @@ export function ReviewResponseTool() {
         toast.error(data.error || "Failed to generate");
       }
     } catch {
-      toast.error("Failed to generate response");
+      toast.error(t("toast.generateFailed"));
     }
     setLoading(false);
   };
@@ -53,7 +53,7 @@ export function ReviewResponseTool() {
     navigator.clipboard.writeText(response);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success("Copied to clipboard");
+    toast.success(t("toast.copied"));
   };
 
   return (

@@ -45,6 +45,7 @@ function Stars({ rating }: { rating: number }) {
 }
 
 function ReviewCard({ review }: { review: Review }) {
+  const { t } = useI18n();
   const [aiResponse, setAiResponse] = useState("");
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -70,9 +71,9 @@ function ReviewCard({ review }: { review: Review }) {
       });
       const data = await res.json();
       if (data.response) setAiResponse(data.response);
-      else toast.error("Failed to generate");
+      else toast.error(t("toast.generateFailed"));
     } catch {
-      toast.error("Failed to generate");
+      toast.error(t("toast.generateFailed"));
     }
     setGenerating(false);
   };
@@ -81,7 +82,7 @@ function ReviewCard({ review }: { review: Review }) {
     navigator.clipboard.writeText(aiResponse);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success("Copied");
+    toast.success(t("toast.copied"));
   };
 
   return (
