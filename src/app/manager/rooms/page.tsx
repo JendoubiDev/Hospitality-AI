@@ -39,6 +39,7 @@ import {
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import { getAmenityIcon } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
@@ -232,15 +233,7 @@ export default function RoomsPage() {
           {paginated.map((room) => (
             <Card key={room.id} className={cn("overflow-hidden flex flex-col group", !room.active && "opacity-60")}>
               <Link href={`/manager/rooms/${room.id}`} className="block">
-                <div className="h-40 overflow-hidden bg-muted">
-                  {room.photos?.length > 0 ? (
-                    <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <BedDouble size={32} className="text-muted-foreground/30" />
-                    </div>
-                  )}
-                </div>
+                <PhotoCarousel photos={room.photos || []} alt={room.name} height="h-40" showArrows={false} />
               </Link>
               <CardContent className="p-5 flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">

@@ -20,6 +20,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ChevronRight, Trash2, BedDouble, Users, Maximize } from "lucide-react";
+import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -130,15 +131,7 @@ export default function EditRoomPage() {
         <div className="lg:col-span-2 space-y-4 mb-6 lg:mb-0">
           {/* Room preview card */}
           <Card className="overflow-hidden sticky top-24">
-            {room.photos?.[0] ? (
-              <div className="h-48 overflow-hidden">
-                <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
-              </div>
-            ) : (
-              <div className="h-48 bg-muted flex items-center justify-center">
-                <BedDouble size={40} className="text-muted-foreground/30" />
-              </div>
-            )}
+            <PhotoCarousel photos={room.photos || []} alt={room.name} height="h-48" />
             <CardContent className="p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
