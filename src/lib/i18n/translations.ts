@@ -80,6 +80,7 @@ const translations = {
   "rooms.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "rooms.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
   "rooms.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
+  "rooms.active": { en: "Active", it: "Attiva", de: "Aktiv", fr: "Active" },
   "rooms.inactive": { en: "Inactive", it: "Inattiva", de: "Inaktiv", fr: "Inactive" },
   "rooms.allTypes": { en: "All types", it: "Tutti i tipi", de: "Alle Typen", fr: "Tous les types" },
   "rooms.search": { en: "Search...", it: "Cerca...", de: "Suche...", fr: "Recherche..." },

@@ -19,7 +19,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Trash2, BedDouble, Users, Maximize, Star } from "lucide-react";
+import { ChevronRight, Trash2, BedDouble, Users, Maximize } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -87,9 +88,13 @@ export default function EditRoomPage() {
   if (!room) {
     return (
       <div className="p-4 lg:p-0 space-y-4">
-        <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0">
-          <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
-        </Button>
+        <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
+          <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
+            {t("rooms.title")}
+          </Link>
+          <ChevronRight size={14} className="text-muted-foreground" />
+          <span className="font-medium text-foreground">Not found</span>
+        </nav>
         <Card>
           <CardContent className="py-12 text-center">
             <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
@@ -102,15 +107,21 @@ export default function EditRoomPage() {
 
   return (
     <div className="p-4 lg:p-0 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <Button variant="ghost" onClick={() => router.push("/manager/rooms")} className="text-primary px-0 mb-1">
-            <ArrowLeft size={16} /> {t("editRoom.backToRooms")}
-          </Button>
-          <h2 className="text-lg font-bold text-foreground">{room.name}</h2>
-        </div>
-        <Badge variant={room.active ? "success" : "secondary"}>{room.active ? "Active" : "Inactive"}</Badge>
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
+        <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
+          {t("rooms.title")}
+        </Link>
+        <ChevronRight size={14} className="text-muted-foreground" />
+        <span className="font-medium text-foreground">{room.name}</span>
+      </nav>
+
+      {/* Title + Status */}
+      <div className="flex items-center gap-3">
+        <h2 className="text-lg font-bold text-foreground">{room.name}</h2>
+        <Badge variant={room.active ? "success" : "secondary"}>
+          {room.active ? t("rooms.active") : t("rooms.inactive")}
+        </Badge>
       </div>
 
       {/* Two-column layout on desktop */}
@@ -136,7 +147,7 @@ export default function EditRoomPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-xl font-bold text-primary">€{room.price}</div>
-                  <div className="text-xs text-muted-foreground">/night</div>
+                  <div className="text-xs text-muted-foreground">/{t("rooms.night")}</div>
                 </div>
               </div>
 
