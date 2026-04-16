@@ -11,6 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon } from "lucide-react";
 import { ReviewResponseTool } from "@/components/manager/ReviewResponseTool";
 import { toast } from "sonner";
@@ -133,9 +140,10 @@ export default function PropertySettingsPage() {
 
   return (
     <div className="space-y-6">
+      {/* ── General Info ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.generalInfo")}</h3>
+          <h3 className="font-semibold text-foreground">{t("property.generalInfo")}</h3>
           <div className="space-y-2">
             <Label htmlFor="prop-name">{t("property.name")}</Label>
             <Input id="prop-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -151,10 +159,10 @@ export default function PropertySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Branding */}
+      {/* ── Branding ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.branding")}</h3>
+          <h3 className="font-semibold text-foreground">{t("property.branding")}</h3>
           <div className="space-y-2">
             <Label>{t("property.logo")}</Label>
             <div className="flex items-center gap-4">
@@ -164,6 +172,7 @@ export default function PropertySettingsPage() {
                   <button
                     onClick={() => setLogoUrl("")}
                     className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                    aria-label={t("common.delete")}
                   >
                     <X size={10} />
                   </button>
@@ -186,7 +195,7 @@ export default function PropertySettingsPage() {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       if (file.size > 5 * 1024 * 1024) {
-                        toast.error("File too large (max 5MB)");
+                        toast.error(t("property.fileTooLarge"));
                         return;
                       }
                       setUploadingLogo(true);
@@ -198,19 +207,19 @@ export default function PropertySettingsPage() {
                         const data = await res.json();
                         if (data.url) {
                           setLogoUrl(data.url);
-                          toast.success("Logo uploaded");
+                          toast.success(t("property.logoUploaded"));
                         } else {
-                          toast.error("Upload failed");
+                          toast.error(t("property.uploadFailed"));
                         }
                       } catch {
-                        toast.error("Upload failed");
+                        toast.error(t("property.uploadFailed"));
                       }
                       setUploadingLogo(false);
                       e.target.value = "";
                     }}
                   />
                 </label>
-                <p className="text-xs text-muted-foreground mt-1">PNG, JPG, SVG or WebP (max 5MB)</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("property.logoFormats")}</p>
               </div>
             </div>
           </div>
@@ -235,27 +244,28 @@ export default function PropertySettingsPage() {
           </div>
           {/* Preview */}
           <div className="mt-4 rounded-xl border border-border p-4 bg-muted/30">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Preview</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("property.preview")}</p>
             <div className="flex items-center gap-3">
               {logoUrl ? (
                 <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
               ) : (
                 <div className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: brandColor }}>
-                  {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "CG"}
+                  {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "B"}
                 </div>
               )}
               <div>
-                <div className="font-bold text-foreground">{name || "Property Name"}</div>
-                <div className="text-xs text-muted-foreground">{tagline || "Your tagline here"}</div>
+                <div className="font-bold text-foreground">{name || t("property.propertyName")}</div>
+                <div className="text-xs text-muted-foreground">{tagline || t("property.yourTagline")}</div>
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* ── Check-in/out ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.checkInOut")}</h3>
+          <h3 className="font-semibold text-foreground">{t("property.checkInOut")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="checkin-time">{t("property.checkInTime")}</Label>
@@ -269,15 +279,16 @@ export default function PropertySettingsPage() {
         </CardContent>
       </Card>
 
+      {/* ── Tax / VAT ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.taxVat")}</h3>
-          <p className="text-sm text-muted-foreground">Prices shown to guests are inclusive of VAT. The VAT breakdown will appear on receipts and confirmation emails.</p>
+          <h3 className="font-semibold text-foreground">{t("property.taxVat")}</h3>
+          <p className="text-sm text-muted-foreground">{t("property.vatDesc")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="vat-rate">{t("property.vatRate")}</Label>
               <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
-              <p className="text-xs text-muted-foreground">Italy: 10% · Switzerland: 3.8% · 0 if exempt</p>
+              <p className="text-xs text-muted-foreground">{t("property.vatHint")}</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
@@ -287,61 +298,53 @@ export default function PropertySettingsPage() {
         </CardContent>
       </Card>
 
+      {/* ── House Rules ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.houseRules")}</h3>
+          <h3 className="font-semibold text-foreground">{t("property.houseRules")}</h3>
           <div className="space-y-2">
             <Label htmlFor="house-rules">{t("property.rulesLabel")}</Label>
-            <Textarea id="house-rules" rows={6} placeholder={"No smoking indoors\nQuiet hours: 22:00 - 08:00\n..."} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
+            <Textarea id="house-rules" rows={6} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
           </div>
         </CardContent>
       </Card>
 
-      {/* Cancellation Policy */}
+      {/* ── Cancellation Policy ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <div className="flex items-center gap-2 mb-3">
-            <h3 className="font-semibold text-foreground">Cancellation Policy</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-foreground">{t("property.cancellation")}</h3>
             <InfoPopover
-              title="How cancellation works"
-              steps={[
-                "Set the free cancellation window (e.g. 48 hours before check-in)",
-                "Guests can self-cancel via a link in their confirmation email",
-                "If within the free window, Stripe refunds automatically",
-                "After the window, no refund is issued",
-              ]}
-              note="The policy is shown to guests during booking."
+              title={t("property.cancellationHowTo")}
+              steps={[t("property.cancellationStep1"), t("property.cancellationStep2"), t("property.cancellationStep3"), t("property.cancellationStep4")]}
+              note={t("property.cancellationNote")}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="cancellation-policy">Policy</Label>
-            <select
-              id="cancellation-policy"
-              value={cancellationPolicy}
-              onChange={(e) => setCancellationPolicy(e.target.value)}
-              className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <option value="flexible-48h">Free cancellation up to 48 hours before check-in</option>
-              <option value="flexible-7d">Free cancellation up to 7 days before check-in</option>
-              <option value="non-refundable">Non-refundable</option>
-            </select>
-            <p className="text-xs text-muted-foreground">
-              This policy is shown to guests in the booking widget and determines automatic refund eligibility.
-            </p>
+            <Label>{t("property.policyLabel")}</Label>
+            <Select value={cancellationPolicy} onValueChange={setCancellationPolicy}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="flexible-48h">{t("property.flexible48h")}</SelectItem>
+                <SelectItem value="flexible-7d">{t("property.flexible7d")}</SelectItem>
+                <SelectItem value="non-refundable">{t("property.nonRefundable")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{t("property.cancellationHint")}</p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Marketing */}
+      {/* ── Marketing ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.marketing")}</h3>
-          <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-foreground">{t("property.marketing")}</h3>
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <Label>Collect marketing consent from guests</Label>
-              <p className="text-xs text-muted-foreground mt-1">
-                When enabled, guests see an optional checkbox during booking to receive offers and news from your property.
-              </p>
+              <Label>{t("property.marketingConsent")}</Label>
+              <p className="text-xs text-muted-foreground mt-1">{t("property.marketingDesc")}</p>
             </div>
             <Switch
               checked={marketingConsentEnabled}
@@ -351,63 +354,54 @@ export default function PropertySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Guest Guide */}
+      {/* ── Guest Guide ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">{t("property.guestGuide")}</h3>
+          <h3 className="font-semibold text-foreground">{t("property.guestGuide")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="wifi-name">Wi-Fi Network</Label>
+              <Label htmlFor="wifi-name">{t("property.wifiNetwork")}</Label>
               <Input id="wifi-name" value={wifiName} onChange={(e) => setWifiName(e.target.value)} placeholder="CasaGalati-Guest" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wifi-password">Wi-Fi Password</Label>
-              <Input id="wifi-password" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} placeholder="welcome2024" />
+              <Label htmlFor="wifi-password">{t("property.wifiPassword")}</Label>
+              <Input id="wifi-password" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="host-phone">Host Phone</Label>
+              <Label htmlFor="host-phone">{t("property.hostPhone")}</Label>
               <Input id="host-phone" type="tel" value={hostPhone} onChange={(e) => setHostPhone(e.target.value)} placeholder="+39 0577 123 456" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emergency">Emergency Contact</Label>
-              <Input id="emergency" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="112 (EU emergency)" />
+              <Label htmlFor="emergency">{t("property.emergencyContact")}</Label>
+              <Input id="emergency" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="112" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="local-tips">Local Tips (one per line)</Label>
-            <Textarea id="local-tips" rows={5} placeholder={"Trattoria da Mario — best pasta in town, 5 min walk\nMercato Centrale — fresh produce every morning\nBus stop 200m — line 7 to city center"} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
+            <Label htmlFor="local-tips">{t("property.localTips")}</Label>
+            <Textarea id="local-tips" rows={5} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
           </div>
         </CardContent>
       </Card>
 
-      {/* Google Business Profile */}
+      {/* ── Google Business Profile ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center gap-2">
             <ExternalLink size={18} className="text-primary" />
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-foreground">Google Business Profile</h3>
-              <InfoPopover
-                title="Why connect Google Business?"
-                steps={[
-                  "Guests searching on Google Maps can find your property",
-                  "Add your Bedly booking link so they book directly (no OTA fees)",
-                  "Responding to reviews improves your ranking",
-                  "Use the AI response tool to reply in seconds",
-                ]}
-                note="Search your property on Google Maps → Click 'Write a review' → Copy the URL for the review link field."
-              />
-            </div>
+            <h3 className="font-semibold text-foreground">{t("property.googleBusiness")}</h3>
+            <InfoPopover
+              title={t("property.googleWhyTitle")}
+              steps={[t("property.googleWhyStep1"), t("property.googleWhyStep2"), t("property.googleWhyStep3"), t("property.googleWhyStep4")]}
+              note={t("property.googleWhyNote")}
+            />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Add your Bedly booking link to your Google Business profile so guests can book directly from Google Maps.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("property.googleDesc")}</p>
 
           {/* Booking link */}
           <div className="space-y-2">
-            <Label>Your booking link</Label>
+            <Label>{t("property.bookingLink")}</Label>
             <div className="flex gap-2">
               <Input
                 readOnly
@@ -431,73 +425,63 @@ export default function PropertySettingsPage() {
 
           {/* Setup guide */}
           <div className="rounded-xl bg-muted/50 p-4 space-y-3">
-            <p className="text-sm font-medium text-foreground">How to add it to Google:</p>
+            <p className="text-sm font-medium text-foreground">{t("property.googleHowTo")}</p>
             <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
-              <li>Go to <a href="https://business.google.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">business.google.com</a> and sign in</li>
-              <li>Select your property</li>
-              <li>Click <strong className="text-foreground">Edit profile</strong> &rarr; <strong className="text-foreground">Contact</strong></li>
-              <li>In the <strong className="text-foreground">Website</strong> field, paste your Bedly booking link</li>
-              <li>Click <strong className="text-foreground">Save</strong></li>
+              <li>{t("property.googleStep1")}</li>
+              <li>{t("property.googleStep2")}</li>
+              <li>{t("property.googleStep3")}</li>
+              <li>{t("property.googleStep4")}</li>
+              <li>{t("property.googleStep5")}</li>
             </ol>
           </div>
 
           {/* Google review link */}
           <div className="space-y-2">
-            <Label>Google review link (optional)</Label>
+            <Label>{t("property.googleReviewLink")}</Label>
             <Input
               placeholder="https://g.page/r/XXXXX/review"
               value={googleReviewLink}
               onChange={(e) => setGoogleReviewLink(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
-              When a guest leaves a positive review on Bedly, we&apos;ll suggest they also review you on Google.
-              Find your link: search your property on Google Maps &rarr; click &ldquo;Write a review&rdquo; &rarr; copy the URL.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("property.googleReviewDesc")}</p>
           </div>
 
-          {/* Optimization checklist */}
+          {/* Optimization tips */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Profile optimization tips:</p>
+            <p className="text-sm font-medium text-foreground">{t("property.optimizationTips")}</p>
             <div className="space-y-1.5 text-sm text-muted-foreground">
-              <div className="flex items-start gap-2"><span className="text-primary shrink-0">1.</span> Add at least 10 photos (rooms, exterior, breakfast, local area)</div>
-              <div className="flex items-start gap-2"><span className="text-primary shrink-0">2.</span> Mention &ldquo;direct booking&rdquo; and &ldquo;no commission&rdquo; in your description</div>
-              <div className="flex items-start gap-2"><span className="text-primary shrink-0">3.</span> Keep check-in/check-out hours listed and accurate</div>
-              <div className="flex items-start gap-2"><span className="text-primary shrink-0">4.</span> Respond to every review within 48 hours</div>
-              <div className="flex items-start gap-2"><span className="text-primary shrink-0">5.</span> Use the AI Review Response tool below to write replies quickly</div>
+              {[t("property.tip1"), t("property.tip2"), t("property.tip3"), t("property.tip4"), t("property.tip5")].map((tip, i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <span className="text-primary shrink-0">{i + 1}.</span> {tip}
+                </div>
+              ))}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* AI Review Response */}
+      {/* ── AI Review Response ── */}
       <ReviewResponseTool />
 
-      {/* AI Concierge Knowledge Base */}
+      {/* ── AI Concierge FAQ ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2">
             <h3 className="font-semibold text-foreground">{t("property.aiFaq")}</h3>
             <InfoPopover
-              title="How the AI Concierge uses FAQ"
-              steps={[
-                "Add common questions guests ask (Wi-Fi, breakfast, parking...)",
-                "The AI reads these and answers guests accurately",
-                "Write answers with specifics: prices, times, distances",
-                "Update seasonally (e.g. pool hours in summer)",
-              ]}
-              note="The more FAQ you add, the fewer questions reach you directly."
+              title={t("property.faqHowToTitle")}
+              steps={[t("property.faqStep1"), t("property.faqStep2"), t("property.faqStep3"), t("property.faqStep4")]}
+              note={t("property.faqNote")}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Add frequently asked questions and answers. The AI concierge will use these to respond to guests accurately.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("property.faqDesc")}</p>
 
           {conciergeFaq.map((item, i) => (
             <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
               <div className="flex items-start gap-2">
                 <div className="flex-1 space-y-2">
                   <Input
-                    placeholder="Question (e.g. Is breakfast included?)"
+                    placeholder={t("property.faqQuestionPlaceholder")}
                     value={item.q}
                     onChange={(e) => {
                       const updated = [...conciergeFaq];
@@ -506,7 +490,7 @@ export default function PropertySettingsPage() {
                     }}
                   />
                   <Textarea
-                    placeholder="Answer"
+                    placeholder={t("property.faqAnswerPlaceholder")}
                     rows={2}
                     value={item.a}
                     onChange={(e) => {
@@ -521,6 +505,7 @@ export default function PropertySettingsPage() {
                   size="icon"
                   className="h-8 w-8 shrink-0 text-destructive"
                   onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))}
+                  aria-label={t("common.delete")}
                 >
                   <X size={14} />
                 </Button>
@@ -533,15 +518,20 @@ export default function PropertySettingsPage() {
             size="sm"
             onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}
           >
-            + Add FAQ
+            {t("property.addFaq")}
           </Button>
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <Button onClick={handleSave} disabled={saving}>
-          {saving ? "..." : t("settings.save")}
-        </Button>
+      {/* ── Sticky Save ── */}
+      <div className="sticky bottom-4 z-10">
+        <Card className="shadow-lg border-border">
+          <CardContent className="p-3 flex items-center justify-end">
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? "..." : t("settings.save")}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
