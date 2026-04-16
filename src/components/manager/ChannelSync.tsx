@@ -56,16 +56,27 @@ export function ChannelSync({ roomId }: { roomId: string }) {
     ? `${baseUrl}/api/ical/export?token=${exportFeed.export_token}`
     : null;
 
+  const [generating, setGenerating] = useState(false);
+
   const createExportFeed = async () => {
-    const res = await fetch("/api/ical/feeds", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roomId, direction: "export" }),
-    });
-    if (res.ok) {
-      toast.success("Export feed created");
-      fetchFeeds();
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/ical/feeds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId, direction: "export" }),
+      });
+      if (res.ok) {
+        toast.success(t("toast.copied").replace("clipboard", "iCal URL"));
+        fetchFeeds();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "Could not generate iCal URL. Please try again.");
+      }
+    } catch {
+      toast.error("Could not generate iCal URL. Please try again.");
     }
+    setGenerating(false);
   };
 
   const addImportFeed = async () => {
@@ -127,8 +138,8 @@ export function ChannelSync({ roomId }: { roomId: string }) {
             </Button>
           </div>
         ) : (
-          <Button onClick={createExportFeed} variant="outline" size="sm">
-            <Plus size={14} /> Generate iCal URL
+          <Button onClick={createExportFeed} variant="outline" size="sm" disabled={generating}>
+            <Plus size={14} /> {generating ? "Generating..." : "Generate iCal URL"}
           </Button>
         )}
 
