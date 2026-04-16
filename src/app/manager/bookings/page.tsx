@@ -486,9 +486,9 @@ function CalendarView({
 
       <Card>
         <CardContent className="p-2 sm:p-4 overflow-x-auto">
-          <div className="min-w-[480px]">
+          <div className="min-w-[420px] sm:min-w-[480px]">
             {/* Day headers */}
-            <div className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+            <div className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
               <div />
               {days.map((d, i) => {
                 const isToday = d.toISOString().split("T")[0] === todayStr;
@@ -503,7 +503,7 @@ function CalendarView({
 
             {/* Room rows */}
             {rooms.map((room) => (
-              <div key={room.id} className="grid grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+              <div key={room.id} className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                 <div className="flex items-center text-sm font-medium text-card-foreground pr-2">
                   <span className="truncate">{room.name}</span>
                 </div>
