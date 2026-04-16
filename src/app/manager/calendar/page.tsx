@@ -373,18 +373,24 @@ export default function CalendarPage() {
                     const hasBookings = dayBookings.length > 0;
 
                     return (
-                      <div key={idx} className={cn("min-h-[72px] p-1.5 flex flex-col gap-0.5 rounded-lg", !isCurrentMonth && "opacity-40")}>
-                        {/* Day number — click to create new booking */}
-                        <button
-                          onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                      <div
+                        key={idx}
+                        className={cn(
+                          "min-h-[72px] p-1.5 flex flex-col gap-0.5 rounded-lg cursor-pointer transition-colors hover:bg-muted/50",
+                          !isCurrentMonth && "opacity-40"
+                        )}
+                        onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                      >
+                        {/* Day number */}
+                        <span
                           aria-label={`${isToday ? "Today, " : ""}${dateStr}, ${hasBookings ? dayBookings.length + " booking" + (dayBookings.length > 1 ? "s" : "") : "available"}`}
                           className={cn(
-                            "text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full shrink-0 transition-colors hover:bg-muted",
-                            isToday ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-foreground"
+                            "text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full shrink-0",
+                            isToday ? "bg-primary text-primary-foreground" : "text-foreground"
                           )}
                         >
                           {date.getDate()}
-                        </button>
+                        </span>
 
                         {/* Booking pills — click opens popover with extend options */}
                         {dayBookings.slice(0, 2).map((b, i) => {
@@ -403,6 +409,7 @@ export default function CalendarPage() {
                               labels={popoverLabels}
                             >
                               <button
+                                onClick={(e) => e.stopPropagation()}
                                 aria-label={`${b.guests?.name || "Guest"}, ${b.check_in} to ${b.check_out}`}
                                 className={cn("w-full rounded px-1 py-0.5 text-xs font-medium truncate leading-tight transition-colors", bookedCellClass)}
                               >
