@@ -162,6 +162,7 @@ export default function Sidebar() {
               { href: "/manager/settings/property", label: "Property" },
               { href: "/manager/settings/team", label: "Team" },
               { href: "/manager/settings/account", label: "Account" },
+              { href: "/manager/settings/billing", label: "Billing" },
               { href: "/manager/settings/notifications", label: "Notifications" },
               { href: "/manager/settings/import", label: "Import Data" },
             ].map((sub) => (

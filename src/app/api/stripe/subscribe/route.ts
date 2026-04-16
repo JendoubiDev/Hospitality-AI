@@ -83,8 +83,8 @@ export async function POST(request: NextRequest) {
           plan,
         },
       },
-      success_url: `${baseUrl}/manager/settings/account?billing=success`,
-      cancel_url: `${baseUrl}/manager/settings/account?billing=cancelled`,
+      success_url: `${baseUrl}/manager/settings/billing?billing=success`,
+      cancel_url: `${baseUrl}/manager/settings/billing?billing=cancelled`,
     });
 
     return NextResponse.json({ url: session.url });

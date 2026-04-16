@@ -2,8 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n/context";
-import { usePlan } from "@/lib/plans/context";
-import { PLAN_LABELS, PLAN_PRICES } from "@/lib/plans/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,14 +14,13 @@ import {
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowRight, ShieldCheck, ShieldOff } from "lucide-react";
+import { ShieldCheck, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 
 const locales: Locale[] = ["en", "it", "de", "fr"];
 
 export default function AccountSettingsPage() {
   const { t, locale, setLocale } = useI18n();
-  const { plan } = usePlan();
   const [newEmail, setNewEmail] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
   const [emailSaving, setEmailSaving] = useState(false);
@@ -136,62 +133,6 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Plan & Billing */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Plan & Billing</h3>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Badge variant={plan === "free" ? "secondary" : "default"} className="text-sm px-3 py-1">
-                {PLAN_LABELS[plan]}
-              </Badge>
-              <span className="text-sm text-muted-foreground">
-                €{PLAN_PRICES[plan]}/mo
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {plan !== "free" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    const res = await fetch("/api/stripe/portal", { method: "POST" });
-                    const data = await res.json();
-                    if (data.url) window.location.href = data.url;
-                    else toast.error(data.error || "Failed to open billing portal");
-                  }}
-                >
-                  Manage billing
-                </Button>
-              )}
-              {plan !== "business" && (
-                <Button
-                  size="sm"
-                  onClick={async () => {
-                    const targetPlan = plan === "free" ? "pro" : "business";
-                    const res = await fetch("/api/stripe/subscribe", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ plan: targetPlan }),
-                    });
-                    const data = await res.json();
-                    if (data.url) window.location.href = data.url;
-                    else toast.error(data.error || "Failed to start checkout");
-                  }}
-                >
-                  Upgrade to {plan === "free" ? "Pro" : "Business"} <ArrowRight size={14} />
-                </Button>
-              )}
-            </div>
-          </div>
-          {plan === "free" && (
-            <p className="text-sm text-muted-foreground">
-              You&apos;re on the Free plan (1 room, 10 bookings/month, 5% fee). Upgrade to Pro for unlimited bookings and 0% fees.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Two-Factor Authentication */}
       <Card>
         <CardContent className="p-5 space-y-4">
