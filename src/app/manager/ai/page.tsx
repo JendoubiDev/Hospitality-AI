@@ -309,7 +309,7 @@ export default function AIPage() {
       )}
 
       {/* Input area */}
-      <div className="border-t border-border bg-background/95 backdrop-blur">
+      <div className="bg-transparent pt-2">
         <div className="mx-auto max-w-2xl px-4 py-3">
           {messages.length > 0 && (
             <div className="flex justify-center mb-2">
