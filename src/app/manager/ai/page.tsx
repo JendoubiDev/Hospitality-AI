@@ -110,7 +110,7 @@ export default function AIPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 -mx-4 lg:-mx-8 -mb-20 lg:-mb-8">
+    <div className="flex flex-col flex-1 min-h-0 -mx-4 lg:-mx-8 -mt-4 lg:-mt-8 -mb-20 lg:-mb-8">
       {/* Messages area */}
       <div
         ref={scrollRef}
@@ -125,7 +125,7 @@ export default function AIPage() {
                 <Sparkles size={28} className="text-primary" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground">{t("assistant.title")}</h1>
+                <h1 className="text-xl font-semibold text-foreground">{t("nav.ai")}</h1>
                 <p className="text-sm text-muted-foreground mt-1.5 max-w-sm">
                   {t("assistant.helpText")}
                 </p>
@@ -137,7 +137,7 @@ export default function AIPage() {
                     key={suggestion}
                     type="button"
                     onClick={() => handleSuggestion(suggestion)}
-                    className="text-left text-sm px-4 py-3 rounded-xl border border-border hover:bg-muted/50 text-foreground transition-colors"
+                    className="text-left text-sm px-4 py-3 rounded-xl border border-border hover:bg-muted/50 text-foreground transition-colors h-full flex items-center"
                   >
                     {suggestion}
                   </button>
