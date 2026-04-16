@@ -213,9 +213,7 @@ export default function BillingPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-bold text-foreground">{PLAN_LABELS[displayPlan]}</span>
-                  <Badge variant={isFree ? "secondary" : "default"}>
-                    €{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}
-                  </Badge>
+                  <span className="text-sm text-muted-foreground">€{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}</span>
                 </div>
                 {sub && !isCancelling && (
                   <p className="text-xs text-muted-foreground mt-0.5">
