@@ -100,9 +100,9 @@ async function handleDemoCreate(request: NextRequest) {
 
     // 3. Create rooms
     const roomsData = [
-      { name: "Olive Suite", type: "Double", price: 89, max_guests: 2, size_sqm: 28, amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"], description: "Sun-drenched suite with olive grove views and private balcony.", emoji: "🫒", photos: [UNSPLASH_ROOMS[0]] },
-      { name: "Lavender Room", type: "Twin", price: 72, max_guests: 2, size_sqm: 22, amenities: ["Wi-Fi", "A/C", "Garden View"], description: "Cozy twin room overlooking the lavender garden.", emoji: "💜", photos: [UNSPLASH_ROOMS[1]] },
-      { name: "Rosemary Loft", type: "Family", price: 115, max_guests: 4, size_sqm: 38, amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"], description: "Spacious loft with kitchenette, perfect for families.", emoji: "🌿", photos: [UNSPLASH_ROOMS[2]] },
+      { name: "Giardino Suite", type: "Double", price: 95, max_guests: 2, size_sqm: 30, amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar", "Safe"], description: "Elegant suite with private garden access and morning sun.", photos: [UNSPLASH_ROOMS[0]] },
+      { name: "Terrazza Room", type: "Twin", price: 78, max_guests: 2, size_sqm: 24, amenities: ["Wi-Fi", "A/C", "Terrace", "Garden View"], description: "Bright twin room with a shared terrace overlooking the valley.", photos: [UNSPLASH_ROOMS[1]] },
+      { name: "Famiglia Loft", type: "Family", price: 125, max_guests: 4, size_sqm: 42, amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib", "Washing Machine"], description: "Spacious family loft with kitchenette and private terrace.", photos: [UNSPLASH_ROOMS[2]] },
     ];
 
     const { data: rooms } = await supabase
