@@ -183,7 +183,7 @@ export default function RoomsPage() {
           </div>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-28 sm:w-36 shrink-0">
-              <SelectValue placeholder="Type" />
+              <SelectValue placeholder={t("rooms.filterType")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
@@ -192,11 +192,11 @@ export default function RoomsPage() {
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-20 sm:w-28 shrink-0">
-              <SelectValue placeholder="Status" />
+              <SelectValue placeholder={t("rooms.filterStatus")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="active">{t("common.active")}</SelectItem>
               <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
             </SelectContent>
           </Select>
@@ -287,14 +287,14 @@ export default function RoomsPage() {
                       Type <ArrowUpDown size={12} className={sortKey === "type" ? "text-primary" : ""} />
                     </button>
                   </TableHead>
-                  <TableHead className="hidden md:table-cell">Size</TableHead>
+                  <TableHead className="hidden md:table-cell">{t("rooms.size")}</TableHead>
                   <TableHead>
                     <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("price")}>
                       Price <ArrowUpDown size={12} className={sortKey === "price" ? "text-primary" : ""} />
                     </button>
                   </TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-right hidden lg:table-cell">Actions</TableHead>
+                  <TableHead className="text-center">{t("common.status")}</TableHead>
+                  <TableHead className="text-right hidden lg:table-cell">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Lock, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/context";
 
 interface FeatureGateProps {
   feature: Feature;
@@ -19,6 +20,7 @@ interface FeatureGateProps {
 /** Renders children if user has access, otherwise shows upgrade prompt */
 export function FeatureGate({ feature, children, title }: FeatureGateProps) {
   const { has, loading } = usePlan();
+  const { t } = useI18n();
 
   if (loading) return <>{children}</>;
 
@@ -34,17 +36,17 @@ export function FeatureGate({ feature, children, title }: FeatureGateProps) {
         </div>
         <div>
           <h3 className="font-semibold text-foreground text-lg">
-            {title || "Upgrade to unlock"}
+            {title || t("featureGate.upgradeToUnlock")}
           </h3>
           <p className="text-sm text-muted-foreground mt-1">
-            This feature is available on the{" "}
+            {t("featureGate.availableOn")}{" "}
             <Badge variant="secondary" className="mx-1">{PLAN_LABELS[needed]}</Badge>
-            plan (€{PLAN_PRICES[needed]}/mo)
+            (€{PLAN_PRICES[needed]}{t("billing.perMonth")})
           </p>
         </div>
         <Button asChild>
           <Link href="/#pricing">
-            Upgrade to {PLAN_LABELS[needed]} <ArrowRight size={16} />
+            {t("featureGate.upgradeTo")} {PLAN_LABELS[needed]} <ArrowRight size={16} />
           </Link>
         </Button>
       </CardContent>

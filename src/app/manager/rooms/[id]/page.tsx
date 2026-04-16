@@ -61,7 +61,7 @@ export default function EditRoomPage() {
   const handleDelete = async () => {
     if (!room) return;
     setDeleting(true);
-    toast.success("Room deleted");
+    toast.success(t("rooms.deleted"));
     await deleteRoom(room.id);
   };
 
@@ -94,12 +94,12 @@ export default function EditRoomPage() {
             {t("rooms.title")}
           </Link>
           <ChevronRight size={14} className="text-muted-foreground" />
-          <span className="font-medium text-foreground">Not found</span>
+          <span className="font-medium text-foreground">{t("common.notFound")}</span>
         </nav>
         <Card>
           <CardContent className="py-12 text-center">
             <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-semibold text-foreground">Room not found</h3>
+            <h3 className="font-semibold text-foreground">{t("rooms.notFound")}</h3>
           </CardContent>
         </Card>
       </div>
@@ -177,7 +177,7 @@ export default function EditRoomPage() {
             </CardContent>
           </Card>
 
-          <p className="text-xs text-muted-foreground text-center">Live preview — updates when you save</p>
+          <p className="text-xs text-muted-foreground text-center">{t("rooms.livePreview")}</p>
         </div>
 
         {/* Right: Edit form */}
@@ -187,7 +187,7 @@ export default function EditRoomPage() {
           {/* Channel Sync */}
           <Card>
             <CardContent className="p-5 space-y-4">
-              <h3 className="font-semibold text-foreground">Channel Sync</h3>
+              <h3 className="font-semibold text-foreground">{t("rooms.channelSync")}</h3>
               <ChannelSync roomId={params.id as string} />
             </CardContent>
           </Card>
@@ -211,9 +211,9 @@ export default function EditRoomPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {room.name}?</DialogTitle>
+            <DialogTitle>{t("rooms.deleteConfirmTitle").replace("{name}", room.name)}</DialogTitle>
             <DialogDescription>
-              This will permanently delete this room and remove it from your booking page. Any existing bookings for this room will not be affected.
+              {t("rooms.deleteConfirmDesc")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

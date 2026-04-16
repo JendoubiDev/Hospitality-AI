@@ -48,7 +48,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
       const data = await res.json();
       if (res.ok) {
         setAgreement(data);
-        toast.success("Agreement generated");
+        toast.success(t("agreement.generated"));
       } else {
         toast.error(data.error || "Failed to generate");
       }
@@ -67,15 +67,15 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
           <div className="flex items-start gap-3">
             <FileText size={20} className="text-muted-foreground shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-foreground">Rental Agreement</p>
+              <p className="text-sm font-medium text-foreground">{t("agreement.title")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Not yet generated — will be created automatically after payment.
+                {t("agreement.notGenerated")}
               </p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={generate} disabled={generating}>
             <FileText size={14} />
-            {generating ? "Generating..." : "Generate manually"}
+            {generating ? t("agreement.generating") : t("agreement.generateManually")}
           </Button>
         </CardContent>
       </Card>
@@ -83,9 +83,9 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
   }
 
   const statusConfig = {
-    pending: { label: "Pending", variant: "secondary" as const, icon: Clock },
-    accepted: { label: "Accepted", variant: "default" as const, icon: Check },
-    expired: { label: "Expired", variant: "destructive" as const, icon: Clock },
+    pending: { label: t("agreement.pending"), variant: "secondary" as const, icon: Clock },
+    accepted: { label: t("agreement.accepted"), variant: "default" as const, icon: Check },
+    expired: { label: t("agreement.expired"), variant: "destructive" as const, icon: Clock },
   };
 
   const status = statusConfig[agreement.status];
@@ -98,7 +98,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
           <div className="flex items-center gap-3">
             <FileText size={20} className="text-primary" />
             <div>
-              <p className="text-sm font-medium text-foreground">Rental Agreement</p>
+              <p className="text-sm font-medium text-foreground">{t("agreement.title")}</p>
               <p className="text-xs text-muted-foreground">
                 Generated {new Date(agreement.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
               </p>
@@ -112,8 +112,8 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
 
         {agreement.status === "accepted" && agreement.accepted_at && (
           <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3 space-y-1">
-            <p>Accepted: {new Date(agreement.accepted_at).toLocaleString("en-GB")}</p>
-            {agreement.accepted_method && <p>Method: {agreement.accepted_method}</p>}
+            <p>{t("agreement.acceptedAt")}: {new Date(agreement.accepted_at).toLocaleString("en-GB")}</p>
+            {agreement.accepted_method && <p>{t("agreement.method")}: {agreement.accepted_method}</p>}
             {agreement.accepted_ip && <p>IP: {agreement.accepted_ip}</p>}
           </div>
         )}
@@ -123,14 +123,14 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             <Button size="sm" variant="outline" asChild>
               <a href={`/api/agreements/download?bookingId=${bookingId}`} target="_blank" rel="noopener noreferrer">
                 <Download size={14} />
-                Download PDF
+                {t("agreement.downloadPdf")}
               </a>
             </Button>
           )}
           {agreement.status === "pending" && (
             <Button size="sm" variant="outline" disabled>
               <Send size={14} />
-              Resend
+              {t("agreement.resend")}
             </Button>
           )}
         </div>

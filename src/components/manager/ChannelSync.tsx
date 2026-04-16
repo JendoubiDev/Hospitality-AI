@@ -71,7 +71,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
       });
       if (res.ok) {
         await fetchFeeds();
-        toast.success("iCal URL generated — copy it and paste into your OTA.");
+        toast.success(t("channelSync.urlGenerated"));
       } else {
         const data = await res.json().catch(() => ({}));
         toast.error(data.error || "Could not generate iCal URL. Please try again.");
@@ -95,7 +95,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         const data = await res.json();
         throw new Error(data.error || "Failed");
       }
-      toast.success(`${newChannel} feed added`);
+      toast.success(`${newChannel} ${t("channelSync.feedAdded")}`);
       setNewUrl("");
       fetchFeeds();
     } catch (err) {
@@ -106,7 +106,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
 
   const deleteFeed = async (id: string) => {
     await fetch(`/api/ical/feeds?id=${id}`, { method: "DELETE" });
-    toast.success("Feed removed");
+    toast.success(t("channelSync.feedRemoved"));
     fetchFeeds();
   };
 
@@ -115,7 +115,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
       navigator.clipboard.writeText(exportUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      toast.success("URL copied");
+      toast.success(t("channelSync.urlCopied"));
     }
   };
 
@@ -127,16 +127,11 @@ export function ChannelSync({ roomId }: { roomId: string }) {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <RefreshCw size={16} className="text-primary" />
-          <h4 className="text-sm font-semibold text-foreground">Export to OTAs</h4>
+          <h4 className="text-sm font-semibold text-foreground">{t("channelSync.exportTitle")}</h4>
           <InfoPopover
-            title="How to export your calendar"
-            steps={[
-              "Click \"Generate iCal URL\" below",
-              "Copy the URL",
-              "Go to Booking.com or Airbnb → Calendar → Import",
-              "Paste the URL and save",
-            ]}
-            note="Your availability will sync automatically."
+            title={t("channelSync.exportHowTo")}
+            steps={[t("channelSync.exportStep1"), t("channelSync.exportStep2"), t("channelSync.exportStep3"), t("channelSync.exportStep4")]}
+            note={t("channelSync.exportNote")}
           />
         </div>
 
@@ -144,25 +139,25 @@ export function ChannelSync({ roomId }: { roomId: string }) {
           <Input
             value={exportUrl || ""}
             readOnly
-            placeholder="Click Generate to create your iCal URL"
+            placeholder={t("channelSync.urlPlaceholder")}
             className={cn("font-mono text-xs", !exportUrl && "text-muted-foreground")}
             aria-label="iCal export URL"
           />
           {exportUrl ? (
             <Button variant="outline" size="sm" onClick={copyUrl} className="shrink-0">
               {copied ? <Check size={14} className="text-primary" /> : <Copy size={14} />}
-              {copied ? "Copied" : "Copy"}
+              {copied ? t("channelSync.copied") : t("channelSync.copy")}
             </Button>
           ) : (
             <Button variant="default" size="sm" onClick={createExportFeed} disabled={generating} className="shrink-0">
-              {generating ? "Generating..." : "Generate"}
+              {generating ? t("channelSync.generating") : t("channelSync.generate")}
             </Button>
           )}
         </div>
 
         {exportFeed?.last_synced_at && (
           <p className="text-xs text-muted-foreground">
-            Last accessed: {new Date(exportFeed.last_synced_at).toLocaleString()}
+            {t("channelSync.lastAccessed")}: {new Date(exportFeed.last_synced_at).toLocaleString()}
           </p>
         )}
       </div>
@@ -173,16 +168,11 @@ export function ChannelSync({ roomId }: { roomId: string }) {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <ExternalLink size={16} className="text-primary" />
-          <h4 className="text-sm font-semibold text-foreground">Import from OTAs</h4>
+          <h4 className="text-sm font-semibold text-foreground">{t("channelSync.importTitle")}</h4>
           <InfoPopover
-            title="How to import from OTAs"
-            steps={[
-              "Go to Booking.com or Airbnb → Calendar → Export",
-              "Copy the iCal URL they provide",
-              "Select the platform below and paste the URL",
-              "Click \"Add\"",
-            ]}
-            note="Bedly checks for updates every 15 minutes and blocks booked dates automatically."
+            title={t("channelSync.importHowTo")}
+            steps={[t("channelSync.importStep1"), t("channelSync.importStep2"), t("channelSync.importStep3"), t("channelSync.importStep4")]}
+            note={t("channelSync.importNote")}
           />
         </div>
 
@@ -194,10 +184,10 @@ export function ChannelSync({ roomId }: { roomId: string }) {
                 <Badge variant="secondary" className="shrink-0">{feed.channel}</Badge>
                 <span className="text-xs text-muted-foreground font-mono truncate flex-1">{feed.url}</span>
                 {feed.last_error && (
-                  <Badge variant="destructive" className="shrink-0 text-xs">Error</Badge>
+                  <Badge variant="destructive" className="shrink-0 text-xs">{t("channelSync.error")}</Badge>
                 )}
                 {feed.last_synced_at && !feed.last_error && (
-                  <Badge variant="success" className="shrink-0 text-xs">Synced</Badge>
+                  <Badge variant="success" className="shrink-0 text-xs">{t("channelSync.synced")}</Badge>
                 )}
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => deleteFeed(feed.id)} aria-label={`Remove ${feed.channel} feed`}>
                   <Trash2 size={14} className="text-destructive" />
@@ -217,18 +207,18 @@ export function ChannelSync({ roomId }: { roomId: string }) {
               <SelectItem value="booking.com">Booking.com</SelectItem>
               <SelectItem value="airbnb">Airbnb</SelectItem>
               <SelectItem value="vrbo">Vrbo</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              <SelectItem value="other">{t("channelSync.other")}</SelectItem>
             </SelectContent>
           </Select>
           <Input
             value={newUrl}
             onChange={(e) => setNewUrl(e.target.value)}
-            placeholder="Paste iCal URL here..."
+            placeholder={t("channelSync.pasteUrl")}
             className="flex-1"
             aria-label="iCal import URL"
           />
           <Button onClick={addImportFeed} disabled={!newUrl.trim() || adding} size="sm">
-            <Plus size={14} /> Add
+            <Plus size={14} /> {t("channelSync.add")}
           </Button>
         </div>
       </div>

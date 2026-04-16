@@ -53,14 +53,7 @@ type Conversation = {
 
 type Filter = "all" | "unread";
 
-const QUICK_TEMPLATES = [
-  { label: "Check-in", text: "Check-in is available from 3:00 PM. We'll send you the access code the day before your arrival. See you soon!" },
-  { label: "Check-out", text: "Check-out is by 11:00 AM. Just leave the keys on the table and close the door behind you. Have a safe trip!" },
-  { label: "Wi-Fi", text: "Our Wi-Fi network is CasaGalati-Guest. I'll send you the password in a separate message. Enjoy your stay!" },
-  { label: "Parking", text: "We have free private parking. It's a gated lot right next to the property — no reservation needed. Just drive in when you arrive!" },
-  { label: "Directions", text: "The easiest way to reach us is via the main road SS222. We're at Via delle Rose 15 — look for the olive grove on your left. I'll share the Google Maps link!" },
-  { label: "Thank you", text: "Thank you for your stay! We hope you had a wonderful time. It would mean a lot if you could leave us a review. Hope to see you again! 🙏" },
-];
+// Templates are built dynamically with t() inside the component — see getTemplates()
 
 export default function InboxPage() {
   const { t } = useI18n();
@@ -420,7 +413,14 @@ export default function InboxPage() {
           {showTemplates && (
             <div className="border-t border-border bg-muted/30 px-4 py-2 overflow-x-auto">
               <div className="flex gap-2">
-                {QUICK_TEMPLATES.map((tmpl) => (
+                {[
+                  { label: t("inbox.templateCheckIn"), text: t("inbox.templateCheckInText") },
+                  { label: t("inbox.templateCheckOut"), text: t("inbox.templateCheckOutText") },
+                  { label: t("inbox.templateWifi"), text: t("inbox.templateWifiText") },
+                  { label: t("inbox.templateParking"), text: t("inbox.templateParkingText") },
+                  { label: t("inbox.templateDirections"), text: t("inbox.templateDirectionsText") },
+                  { label: t("inbox.templateThankYou"), text: t("inbox.templateThankYouText") },
+                ].map((tmpl) => (
                   <button
                     key={tmpl.label}
                     onClick={() => { setReplyText(tmpl.text); setShowTemplates(false); }}

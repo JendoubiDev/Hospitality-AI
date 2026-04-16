@@ -138,7 +138,7 @@ function NewBookingForm() {
                 <SelectContent>
                   {rooms.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
-                      {r.name} — €{r.price}/night
+                      {r.name} — €{r.price}{t("common.perNight")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -208,9 +208,9 @@ function NewBookingForm() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="direct">Direct</SelectItem>
-                    <SelectItem value="phone">Phone</SelectItem>
-                    <SelectItem value="walk-in">Walk-in</SelectItem>
+                    <SelectItem value="direct">{t("channel.direct")}</SelectItem>
+                    <SelectItem value="phone">{t("channel.phone")}</SelectItem>
+                    <SelectItem value="walk-in">{t("channel.walkIn")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

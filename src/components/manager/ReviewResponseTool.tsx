@@ -61,17 +61,17 @@ export function ReviewResponseTool() {
       <CardContent className="p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sparkles size={18} className="text-primary" />
-          <h3 className="font-semibold text-foreground">AI Review Response</h3>
+          <h3 className="font-semibold text-foreground">{t("reviewTool.title")}</h3>
         </div>
         <p className="text-xs text-muted-foreground">
-          Paste a guest review from Google, select the rating and tone, and get an AI-generated response ready to copy back.
+          {t("reviewTool.desc")}
         </p>
 
         {/* Review input */}
         <div className="space-y-2">
-          <Label>Guest review</Label>
+          <Label>{t("reviewTool.guestReview")}</Label>
           <Textarea
-            placeholder="Paste the review text here..."
+            placeholder={t("reviewTool.pasteReview")}
             rows={4}
             value={reviewText}
             onChange={(e) => setReviewText(e.target.value)}
@@ -81,7 +81,7 @@ export function ReviewResponseTool() {
         {/* Rating + Tone */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Rating</Label>
+            <Label>{t("reviewTool.rating")}</Label>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((s) => (
                 <button
@@ -101,15 +101,15 @@ export function ReviewResponseTool() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Tone</Label>
+            <Label>{t("reviewTool.tone")}</Label>
             <Select value={tone} onValueChange={(v) => setTone(v as typeof tone)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="friendly">Friendly</SelectItem>
-                <SelectItem value="professional">Professional</SelectItem>
-                <SelectItem value="apologetic">Apologetic</SelectItem>
+                <SelectItem value="friendly">{t("reviewTool.friendly")}</SelectItem>
+                <SelectItem value="professional">{t("reviewTool.professional")}</SelectItem>
+                <SelectItem value="apologetic">{t("reviewTool.apologetic")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -121,7 +121,7 @@ export function ReviewResponseTool() {
           disabled={!reviewText.trim() || loading}
           className="w-full"
         >
-          {loading ? <><Spinner className="h-4 w-4 mr-2" /> Generating...</> : <><Sparkles size={14} className="mr-2" /> Generate Response</>}
+          {loading ? <><Spinner className="h-4 w-4 mr-2" /> {t("reviewTool.generating")}</> : <><Sparkles size={14} className="mr-2" /> {t("reviewTool.generate")}</>}
         </Button>
 
         {/* Response output */}
@@ -132,14 +132,14 @@ export function ReviewResponseTool() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex-1" onClick={copyResponse}>
-                {copied ? <><Check size={14} className="mr-1 text-green-500" /> Copied</> : <><Copy size={14} className="mr-1" /> Copy to clipboard</>}
+                {copied ? <><Check size={14} className="mr-1 text-green-500" /> {t("channelSync.copied")}</> : <><Copy size={14} className="mr-1" /> {t("reviewTool.copyToClipboard")}</>}
               </Button>
               <Button variant="ghost" size="sm" onClick={generate} disabled={loading}>
-                <RefreshCw size={14} className="mr-1" /> Regenerate
+                <RefreshCw size={14} className="mr-1" /> {t("reviewTool.regenerate")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground text-center">
-              Paste this response on your Google Business review page.
+              {t("reviewTool.pasteHint")}
             </p>
           </div>
         )}

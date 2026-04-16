@@ -22,7 +22,7 @@ interface AssistantChatProps {
 }
 
 export function AssistantChat({ onClose }: AssistantChatProps) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
 
@@ -63,8 +63,8 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
             <Sparkles size={16} className="text-primary" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Bedly Assistant</h3>
-            <p className="text-xs text-muted-foreground">AI-powered help</p>
+            <h3 className="text-sm font-semibold text-foreground">{t("assistant.title")}</h3>
+            <p className="text-xs text-muted-foreground">{t("assistant.subtitle")}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -88,23 +88,17 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">
-                {locale === "it" ? "Ciao! Come posso aiutarti?" :
-                 locale === "de" ? "Hallo! Wie kann ich helfen?" :
-                 locale === "fr" ? "Bonjour ! Comment puis-je vous aider ?" :
-                 "Hi! How can I help you?"}
+                {t("assistant.greeting")}
               </p>
               <p className="text-xs text-muted-foreground mt-1 max-w-[280px]">
-                {locale === "it" ? "Chiedimi informazioni su prenotazioni, ospiti, statistiche, camere e impostazioni." :
-                 locale === "de" ? "Fragen Sie mich zu Buchungen, Gästen, Statistiken, Zimmern und Einstellungen." :
-                 locale === "fr" ? "Interrogez-moi sur les réservations, clients, statistiques, chambres et paramètres." :
-                 "Ask me about bookings, guests, stats, rooms, and settings."}
+                {t("assistant.helpText")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 mt-2 justify-center">
               {[
-                locale === "it" ? "Chi arriva oggi?" : locale === "de" ? "Wer kommt heute an?" : locale === "fr" ? "Qui arrive aujourd\u2019hui ?" : "Who\u2019s checking in today?",
-                locale === "it" ? "Come va questo mese?" : locale === "de" ? "Wie läuft dieser Monat?" : locale === "fr" ? "Comment va ce mois ?" : "How\u2019s this month going?",
-                locale === "it" ? "Task in sospeso?" : locale === "de" ? "Offene Aufgaben?" : locale === "fr" ? "Tâches en attente ?" : "Any pending tasks?",
+                t("assistant.suggestion1"),
+                t("assistant.suggestion2"),
+                t("assistant.suggestion3"),
               ].map((suggestion) => (
                 <button
                   key={suggestion}
