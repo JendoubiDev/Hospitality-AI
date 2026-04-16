@@ -708,6 +708,14 @@ const translations = {
   "channel.walkIn": { en: "Walk-in", it: "Walk-in", de: "Walk-in", fr: "Sans rendez-vous" },
 
   // Notifications
+  "notifications.desc": { en: "Choose how and when you want to be notified.", it: "Scegli come e quando vuoi essere avvisato.", de: "Wählen Sie, wie und wann Sie benachrichtigt werden möchten.", fr: "Choisissez comment et quand vous souhaitez être notifié." },
+  "notifications.event": { en: "Event", it: "Evento", de: "Ereignis", fr: "Événement" },
+  "notifications.inApp": { en: "In-app", it: "In-app", de: "In-App", fr: "In-app" },
+  "notifications.email": { en: "Email", it: "Email", de: "E-Mail", fr: "Email" },
+  "notifications.saved": { en: "Preferences saved", it: "Preferenze salvate", de: "Einstellungen gespeichert", fr: "Préférences enregistrées" },
+  "notifications.saveFailed": { en: "Failed to save preferences", it: "Impossibile salvare le preferenze", de: "Einstellungen konnten nicht gespeichert werden", fr: "Impossible d'enregistrer les préférences" },
+  "notifications.enableAll": { en: "Enable all", it: "Attiva tutto", de: "Alle aktivieren", fr: "Tout activer" },
+  "notifications.disableAll": { en: "Disable all", it: "Disattiva tutto", de: "Alle deaktivieren", fr: "Tout désactiver" },
   "notifications.empty": { en: "No new notifications", it: "Nessuna nuova notifica", de: "Keine neuen Benachrichtigungen", fr: "Aucune nouvelle notification" },
 
   // Demo
