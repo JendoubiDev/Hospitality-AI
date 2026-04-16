@@ -11,11 +11,11 @@ const COLORS = ["#FF385C", "#FFB400", "#00A699", "#484848", "#767676"];
  */
 export function Confetti({ active }: { active: boolean }) {
   const [particles, setParticles] = useState<Array<{
-    id: number; x: number; y: number; r: number; color: string; delay: number; size: number;
+    id: number; x: number; y: number; r: number; color: string; delay: number; size: number; round: boolean;
   }>>([]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) { requestAnimationFrame(() => setParticles([])); return; }
     const p = Array.from({ length: 30 }, (_, i) => ({
       id: i,
       x: (Math.random() - 0.5) * 300,
@@ -24,8 +24,9 @@ export function Confetti({ active }: { active: boolean }) {
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
       delay: Math.random() * 0.2,
       size: Math.random() * 6 + 4,
+      round: Math.random() > 0.5,
     }));
-    setParticles(p);
+    requestAnimationFrame(() => setParticles(p));
     const timer = setTimeout(() => setParticles([]), 1500);
     return () => clearTimeout(timer);
   }, [active]);
@@ -42,7 +43,7 @@ export function Confetti({ active }: { active: boolean }) {
             width: p.size,
             height: p.size,
             backgroundColor: p.color,
-            borderRadius: Math.random() > 0.5 ? "50%" : "2px",
+            borderRadius: p.round ? "50%" : "2px",
             animationDelay: `${p.delay}s`,
             // @ts-expect-error CSS custom properties for animation
             "--x": `${p.x}px`,
