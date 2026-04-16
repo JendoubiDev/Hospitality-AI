@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm flex items-start gap-3 [&>svg]:mt-0.5 [&>svg]:shrink-0 [&>svg]:text-foreground",
+  "relative w-full rounded-lg border px-4 py-3 text-sm flex items-center gap-3 [&>svg]:shrink-0 [&>svg]:text-foreground",
   {
     variants: {
       variant: {
@@ -26,18 +26,32 @@ const alertVariants = cva(
 )
 
 /**
- * Non-blocking feedback message.
+ * Non-blocking feedback message. Uses flex layout for icon + text alignment.
  *
- * - Use `variant="destructive"` when an action failed or data may be lost.
- * - Use `variant="success"` to confirm a completed action.
- * - Use `variant="warning"` for cautionary information before an action.
- * - Use `variant="info"` for neutral tips and notices.
+ * **Usage rules:**
+ * - **Short message (1 line):** Use Icon + AlertTitle only. No Description.
+ * - **Message with context:** Use Icon + wrapper div containing AlertTitle + AlertDescription.
+ *
+ * **Variants:**
+ * - `destructive` — action failed or data may be lost
+ * - `success` — completed action
+ * - `warning` — cautionary information
+ * - `info` — neutral tips and notices
  *
  * @example
+ * // Short message — title only
+ * <Alert variant="info">
+ *   <Sparkles className="h-4 w-4" />
+ *   <AlertTitle>You're exploring a demo.</AlertTitle>
+ * </Alert>
+ *
+ * // With context — title + description in wrapper
  * <Alert variant="destructive">
  *   <AlertCircle className="h-4 w-4" />
- *   <AlertTitle>Error</AlertTitle>
- *   <AlertDescription>Your session has expired.</AlertDescription>
+ *   <div>
+ *     <AlertTitle>Payment failed</AlertTitle>
+ *     <AlertDescription>Please update your card in Settings.</AlertDescription>
+ *   </div>
  * </Alert>
  */
 const Alert = React.forwardRef<
@@ -59,7 +73,7 @@ const AlertTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <h5
     ref={ref}
-    className={cn("mb-1 font-medium leading-none tracking-tight", className)}
+    className={cn("font-medium leading-none tracking-tight", className)}
     {...props}
   />
 ))

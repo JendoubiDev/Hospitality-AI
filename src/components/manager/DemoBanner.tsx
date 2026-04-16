@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Sparkles } from "lucide-react";
 
 export function DemoBanner() {
@@ -22,9 +22,9 @@ export function DemoBanner() {
   return (
     <Alert variant="info">
       <Sparkles size={16} />
-      <AlertDescription>
+      <AlertTitle>
         You&apos;re exploring a demo with sample data. It resets daily.
-      </AlertDescription>
+      </AlertTitle>
     </Alert>
   );
 }
