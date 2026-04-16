@@ -19,6 +19,7 @@ import {
   UserPlus,
   Sparkles,
   Star,
+  Upload,
 } from "lucide-react";
 import { MegaMenu } from "@/components/ui/mega-menu";
 import { mt, type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
@@ -48,6 +49,7 @@ const featureDescriptions: Record<MarketingLocale, Record<string, string>> = {
     "team": "Invite your team, assign roles",
     "ai-assistant": "Manage your B&B by asking",
     "reviews": "More 5-star reviews, automatically",
+    "migration": "Switch from any system in minutes",
   },
   it: {
     "booking-widget": "Pagina di prenotazione che i tuoi ospiti ameranno",
@@ -58,6 +60,7 @@ const featureDescriptions: Record<MarketingLocale, Record<string, string>> = {
     "team": "Invita il team, assegna i ruoli",
     "ai-assistant": "Gestisci il B&B chiedendo",
     "reviews": "Più recensioni a 5 stelle, automaticamente",
+    "migration": "Passa da qualsiasi sistema in minuti",
   },
   de: {
     "booking-widget": "Buchungsseite, die Ihre Gäste lieben werden",
@@ -68,6 +71,7 @@ const featureDescriptions: Record<MarketingLocale, Record<string, string>> = {
     "team": "Team einladen, Rollen zuweisen",
     "ai-assistant": "Verwalten Sie Ihr B&B durch Fragen",
     "reviews": "Mehr 5-Sterne-Bewertungen, automatisch",
+    "migration": "Von jedem System in Minuten wechseln",
   },
   fr: {
     "booking-widget": "Page de réservation que vos clients adoreront",
@@ -78,6 +82,7 @@ const featureDescriptions: Record<MarketingLocale, Record<string, string>> = {
     "team": "Invitez votre équipe, assignez les rôles",
     "ai-assistant": "Gérez votre B&B en demandant",
     "reviews": "Plus d'avis 5 étoiles, automatiquement",
+    "migration": "Changez de système en quelques minutes",
   },
 };
 
@@ -90,6 +95,7 @@ const featureIcons: Record<string, React.ReactNode> = {
   "team": <UserPlus size={20} />,
   "ai-assistant": <Sparkles size={20} />,
   "reviews": <Star size={20} />,
+  "migration": <Upload size={20} />,
 };
 
 interface MarketingNavProps {
@@ -122,6 +128,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     "team",
     "ai-assistant",
     "reviews",
+    "migration",
   ];
 
   const featureLabels: Record<string, string> = {
@@ -133,6 +140,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
     "team": "Team",
     "ai-assistant": "AI Assistant",
     "reviews": "Reviews",
+    "migration": "Migration",
   };
 
   const navLinks = [

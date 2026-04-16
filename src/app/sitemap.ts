@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "channel-sync",
     "ai-assistant",
     "reviews",
+    "migration",
   ];
 
   // Locale homepages + subpages
