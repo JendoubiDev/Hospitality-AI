@@ -115,6 +115,9 @@ const translations = {
   "toast.2faEnabled": { en: "Two-factor authentication enabled", it: "Autenticazione a due fattori attivata", de: "Zwei-Faktor-Authentifizierung aktiviert", fr: "Authentification \u00e0 deux facteurs activ\u00e9e" },
   "toast.2faDisabled": { en: "Two-factor authentication disabled", it: "Autenticazione a due fattori disattivata", de: "Zwei-Faktor-Authentifizierung deaktiviert", fr: "Authentification \u00e0 deux facteurs d\u00e9sactiv\u00e9e" },
   "toast.fileTooLarge": { en: "File too large (max 5MB)", it: "File troppo grande (max 5MB)", de: "Datei zu gro\u00df (max 5MB)", fr: "Fichier trop volumineux (max 5 Mo)" },
+  "alert.error": { en: "Error", it: "Errore", de: "Fehler", fr: "Erreur" },
+  "alert.emailSent": { en: "Confirmation email sent. Check your inbox.", it: "Email di conferma inviata. Controlla la tua casella.", de: "Best\u00e4tigungs-E-Mail gesendet. Pr\u00fcfen Sie Ihren Posteingang.", fr: "Email de confirmation envoy\u00e9. V\u00e9rifiez votre bo\u00eete de r\u00e9ception." },
+  "alert.importTip": { en: "Import in this order: 1) Rooms, 2) Guests, 3) Bookings. Bookings need existing guests and rooms to link to.", it: "Importa in questo ordine: 1) Camere, 2) Ospiti, 3) Prenotazioni.", de: "Importreihenfolge: 1) Zimmer, 2) G\u00e4ste, 3) Buchungen.", fr: "Importez dans cet ordre : 1) Chambres, 2) Clients, 3) R\u00e9servations." },
 
   // Calendar
   "calendar.title": { en: "Calendar", it: "Calendario", de: "Kalender", fr: "Calendrier" },

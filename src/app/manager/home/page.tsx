@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
   LogIn,
   LogOut,
@@ -224,19 +224,19 @@ export default function HomePage() {
 
       {/* Alerts */}
       {overdueTasks.length > 0 && (
-        <Alert variant="destructive" className="">
+        <Alert variant="destructive">
           <AlertCircle size={16} />
-          <AlertDescription>
-            {overdueTasks.length} overdue task{overdueTasks.length !== 1 ? "s" : ""} need attention
-          </AlertDescription>
+          <AlertTitle>
+            {overdueTasks.length} {t("home.overdue").toLowerCase()} {overdueTasks.length !== 1 ? t("home.tasks").toLowerCase() : t("home.tasks").toLowerCase()}
+          </AlertTitle>
         </Alert>
       )}
       {pendingBookings.length > 0 && (
-        <Alert variant="warning" className="">
+        <Alert variant="warning">
           <AlertCircle size={16} />
-          <AlertDescription>
-            {pendingBookings.length} booking{pendingBookings.length !== 1 ? "s" : ""} waiting for confirmation
-          </AlertDescription>
+          <AlertTitle>
+            {pendingBookings.length} {t("nav.bookings").toLowerCase()} pending
+          </AlertTitle>
         </Alert>
       )}
 

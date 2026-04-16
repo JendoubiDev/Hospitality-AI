@@ -141,9 +141,11 @@ export default function GuestsPage() {
 
       {error ? (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertCircle size={16} />
+          <div>
+            <AlertTitle>{t("alert.error")}</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </div>
         </Alert>
       ) : loading ? (
         <Card>

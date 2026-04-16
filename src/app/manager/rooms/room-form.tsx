@@ -20,6 +20,7 @@ import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
+import { useI18n } from "@/lib/i18n/context";
 
 type RoomData = {
   id?: string;
@@ -36,6 +37,7 @@ type RoomData = {
 
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [roomType, setRoomType] = useState(room?.type || "Double");
@@ -187,7 +189,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
+              <AlertTitle>{t("alert.error")}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}

@@ -14,9 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 type Room = { id: string; name: string; price: number };
@@ -123,7 +123,8 @@ function NewBookingForm() {
         <CardContent>
           {error && (
             <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertCircle size={16} />
+              <AlertTitle>{error}</AlertTitle>
             </Alert>
           )}
 

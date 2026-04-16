@@ -12,8 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Upload, Download, CheckCircle2, AlertTriangle, Users, BookOpen, BedDouble, ArrowRight } from "lucide-react";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Upload, Download, CheckCircle2, AlertTriangle, Users, BookOpen, BedDouble, ArrowRight, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -25,6 +25,8 @@ import {
   type ParseResult,
 } from "@/lib/import/csv-parser";
 
+import { useI18n } from "@/lib/i18n/context";
+
 type ImportType = "guests" | "bookings" | "rooms";
 type Step = "choose" | "upload" | "map" | "result";
 
@@ -35,6 +37,7 @@ const TYPE_CONFIG = {
 };
 
 export default function ImportPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState<Step>("choose");
   const [importType, setImportType] = useState<ImportType>("guests");
   const [parsed, setParsed] = useState<ParseResult | null>(null);
@@ -138,10 +141,9 @@ export default function ImportPage() {
             </Button>
           </div>
 
-          <Alert>
-            <AlertDescription className="text-xs">
-              <strong>Tip:</strong> Import in this order: 1) Rooms, 2) Guests, 3) Bookings. Bookings need existing guests and rooms to link to.
-            </AlertDescription>
+          <Alert variant="info">
+            <Info size={16} />
+            <AlertTitle className="text-xs font-normal">{t("alert.importTip")}</AlertTitle>
           </Alert>
         </div>
       )}

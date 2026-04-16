@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import {
   Select,
@@ -270,9 +270,9 @@ export default function TasksPage() {
       {overdue.length > 0 && (
         <Alert variant="destructive">
           <AlertCircle size={16} />
-          <AlertDescription>
-            {overdue.length} overdue task{overdue.length !== 1 ? "s" : ""} require attention
-          </AlertDescription>
+          <AlertTitle>
+            {overdue.length} {t("home.overdue").toLowerCase()} {overdue.length !== 1 ? t("home.tasks").toLowerCase() : t("home.tasks").toLowerCase()}
+          </AlertTitle>
         </Alert>
       )}
 

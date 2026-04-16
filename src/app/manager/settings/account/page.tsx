@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -243,7 +244,7 @@ export default function AccountSettingsPage() {
                 />
               </div>
               {mfaError && (
-                <Alert variant="destructive"><AlertDescription>{mfaError}</AlertDescription></Alert>
+                <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{mfaError}</AlertTitle></Alert>
               )}
               <Button onClick={handleVerifyMfa} disabled={mfaCode.length !== 6}>
                 Verify &amp; Enable 2FA
@@ -252,7 +253,7 @@ export default function AccountSettingsPage() {
           ) : (
             <div className="space-y-3">
               {mfaError && (
-                <Alert variant="destructive"><AlertDescription>{mfaError}</AlertDescription></Alert>
+                <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{mfaError}</AlertTitle></Alert>
               )}
               <Button onClick={handleEnrollMfa} disabled={mfaEnrolling}>
                 {mfaEnrolling ? "Setting up..." : "Set up 2FA"}
@@ -268,10 +269,10 @@ export default function AccountSettingsPage() {
           <h3 className="font-semibold text-foreground mb-3">Change Email</h3>
 
           {emailError && (
-            <Alert variant="destructive"><AlertDescription>{emailError}</AlertDescription></Alert>
+            <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{emailError}</AlertTitle></Alert>
           )}
           {emailSuccess && (
-            <Alert><AlertDescription>Confirmation email sent to {newEmail}. Check your inbox to complete the change.</AlertDescription></Alert>
+            <Alert variant="success"><CheckCircle2 size={16} /><AlertTitle>{t("alert.emailSent")}</AlertTitle></Alert>
           )}
 
           {!emailSuccess && (
@@ -337,7 +338,8 @@ export default function AccountSettingsPage() {
 
           {error && (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertCircle size={16} />
+              <AlertTitle>{error}</AlertTitle>
             </Alert>
           )}
 

@@ -124,7 +124,7 @@ export default function PropertySettingsPage() {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
+        <AlertTitle>{t("alert.error")}</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );

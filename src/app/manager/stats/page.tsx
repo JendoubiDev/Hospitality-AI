@@ -7,8 +7,8 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle } from "lucide-react";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -75,7 +75,7 @@ export default function StatsPage() {
     return (
       <div className="p-4 lg:p-0 space-y-4">
         <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-        <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
+        <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>
       </div>
     );
   }
