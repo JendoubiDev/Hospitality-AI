@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -309,31 +308,41 @@ export default function ExtrasPage() {
             </div>
             <div className="space-y-2">
               <Label>Icon</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start text-left font-normal">
-                    <span className="text-lg mr-2">{form.icon || "🎁"}</span>
-                    <span className="text-muted-foreground text-sm">{form.icon ? "Change icon" : "Choose icon"}</span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-3">
-                  <div className="grid grid-cols-6 gap-1">
-                    {["🥐", "☕", "🍳", "🅿️", "🚐", "✈️", "🕐", "🛁", "🧹", "🛏️", "🍷", "🎉", "🚗", "🚕", "🚲", "🏊", "💆", "🧖", "🌅", "🎿", "⛵", "🎾", "🐕", "👶"].map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => setForm({ ...form, icon: emoji })}
-                        className={cn(
-                          "h-9 w-9 rounded-lg flex items-center justify-center text-lg hover:bg-muted transition-colors",
-                          form.icon === emoji && "bg-primary/10 ring-1 ring-primary"
-                        )}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
+              <Select value={form.icon || "🎁"} onValueChange={(v) => setForm({ ...form, icon: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[
+                    { emoji: "🥐", label: "Breakfast" },
+                    { emoji: "☕", label: "Coffee" },
+                    { emoji: "🍳", label: "Brunch" },
+                    { emoji: "🅿️", label: "Parking" },
+                    { emoji: "🚐", label: "Transfer" },
+                    { emoji: "✈️", label: "Airport" },
+                    { emoji: "🕐", label: "Late check-out" },
+                    { emoji: "🛁", label: "Spa" },
+                    { emoji: "🧹", label: "Cleaning" },
+                    { emoji: "🛏️", label: "Extra bed" },
+                    { emoji: "🍷", label: "Wine" },
+                    { emoji: "🎉", label: "Event" },
+                    { emoji: "🚗", label: "Car rental" },
+                    { emoji: "🚲", label: "Bike rental" },
+                    { emoji: "🏊", label: "Pool" },
+                    { emoji: "💆", label: "Massage" },
+                    { emoji: "🐕", label: "Pet fee" },
+                    { emoji: "👶", label: "Baby cot" },
+                    { emoji: "🎁", label: "Other" },
+                  ].map((item) => (
+                    <SelectItem key={item.emoji} value={item.emoji}>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="text-lg">{item.emoji}</span>
+                        <span>{item.label}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <Button
               className="w-full"
