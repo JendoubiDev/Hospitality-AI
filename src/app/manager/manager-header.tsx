@@ -1,13 +1,12 @@
 "use client";
 
-import { SignOutButton } from "./sign-out-button";
 import NotificationBell from "@/components/manager/NotificationBell";
 import GlobalSearch from "@/components/manager/GlobalSearch";
 import LanguageSwitcher from "@/components/manager/LanguageSwitcher";
 import { usePlan } from "@/lib/plans/context";
 
 export function ManagerHeader() {
-  const { propertyName } = usePlan();
+  const { propertyName, propertyLogo, propertyInitials } = usePlan();
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
       <div className="mx-auto max-w-lg lg:max-w-6xl px-4 lg:px-8">
@@ -17,13 +16,21 @@ export function ManagerHeader() {
           <div className="flex items-center gap-1">
             <NotificationBell />
             <LanguageSwitcher />
-            <SignOutButton />
           </div>
         </div>
 
-        {/* Mobile: top row (name + icons) */}
+        {/* Mobile: top row (logo + name + icons) */}
         <div className="lg:hidden flex items-center justify-between py-3">
-          <h1 className="text-lg font-bold text-foreground">{propertyName || "Bedly"}</h1>
+          <div className="flex items-center gap-2.5">
+            {propertyLogo ? (
+              <img src={propertyLogo} alt="" className="h-8 w-8 rounded-lg object-cover" />
+            ) : (
+              <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
+                {propertyInitials || "B"}
+              </div>
+            )}
+            <h1 className="text-base font-bold text-foreground">{propertyName || "Bedly"}</h1>
+          </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
             <LanguageSwitcher />

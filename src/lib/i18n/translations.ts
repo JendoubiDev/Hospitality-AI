@@ -737,6 +737,9 @@ const translations = {
   // Bottom tab / Sidebar
   "nav.more": { en: "More", it: "Altro", de: "Mehr", fr: "Plus" },
   "nav.menu": { en: "Menu", it: "Menu", de: "Menü", fr: "Menu" },
+  "nav.main": { en: "Main", it: "Principale", de: "Hauptmenü", fr: "Principal" },
+  "nav.manage": { en: "Manage", it: "Gestione", de: "Verwalten", fr: "Gestion" },
+  "nav.insights": { en: "Insights", it: "Analisi", de: "Einblicke", fr: "Analyses" },
 
   // Billing
   "billing.title": { en: "Plan & Billing", it: "Piano e fatturazione", de: "Plan & Abrechnung", fr: "Plan & Facturation" },

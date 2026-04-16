@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Star, Settings } from "lucide-react";
+import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Star, Settings, LogOut } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { signOut } from "@/lib/actions/auth";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -152,6 +154,15 @@ export default function BottomTabBar() {
                 );
               })}
             </div>
+            <Separator className="my-3" />
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive h-10"
+              onClick={() => { setMoreOpen(false); signOut(); }}
+            >
+              <LogOut size={18} />
+              {t("nav.signOut")}
+            </Button>
           </SheetContent>
         </Sheet>
       </div>

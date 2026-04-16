@@ -12,6 +12,7 @@ interface PlanContextType {
   propertyName: string;
   propertyInitials: string;
   propertyTagline: string;
+  propertyLogo: string;
 }
 
 const PlanContext = createContext<PlanContextType>({
@@ -23,6 +24,7 @@ const PlanContext = createContext<PlanContextType>({
   propertyName: "",
   propertyInitials: "",
   propertyTagline: "",
+  propertyLogo: "",
 });
 
 export function PlanProvider({ children }: { children: ReactNode }) {
@@ -30,6 +32,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [propertyName, setPropertyName] = useState("");
   const [propertyTagline, setPropertyTagline] = useState("");
+  const [propertyLogo, setPropertyLogo] = useState("");
 
   useEffect(() => {
     fetch("/api/property")
@@ -40,6 +43,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         }
         if (data?.name) setPropertyName(data.name);
         if (data?.settings?.tagline) setPropertyTagline(data.settings.tagline);
+        if (data?.settings?.logoUrl) setPropertyLogo(data.settings.logoUrl);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -61,6 +65,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     propertyName,
     propertyInitials,
     propertyTagline,
+    propertyLogo,
   };
 
   return (
