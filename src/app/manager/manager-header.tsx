@@ -2,7 +2,6 @@
 
 import NotificationBell from "@/components/manager/NotificationBell";
 import GlobalSearch from "@/components/manager/GlobalSearch";
-import LanguageSwitcher from "@/components/manager/LanguageSwitcher";
 import { usePlan } from "@/lib/plans/context";
 
 export function ManagerHeader() {
@@ -15,7 +14,6 @@ export function ManagerHeader() {
           <GlobalSearch />
           <div className="flex items-center gap-1">
             <NotificationBell />
-            <LanguageSwitcher />
           </div>
         </div>
 
@@ -33,7 +31,6 @@ export function ManagerHeader() {
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
-            <LanguageSwitcher />
           </div>
         </div>
 
