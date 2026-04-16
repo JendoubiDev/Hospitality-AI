@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,98 +110,93 @@ export function ChannelSync({ roomId }: { roomId: string }) {
   return (
     <div className="space-y-6">
       {/* Export */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <RefreshCw size={16} className="text-primary" />
-            Export to OTAs
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Copy this iCal URL and paste it into Booking.com, Airbnb, or any platform that supports iCal import. They will automatically sync your availability.
-          </p>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <RefreshCw size={16} className="text-primary" />
+          <h4 className="text-sm font-semibold text-foreground">Export to OTAs</h4>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Copy this iCal URL and paste it into Booking.com, Airbnb, or any platform that supports iCal import.
+        </p>
 
-          {exportUrl ? (
-            <div className="flex gap-2">
-              <Input value={exportUrl} readOnly className="font-mono text-xs" />
-              <Button variant="outline" size="icon" onClick={copyUrl}>
-                {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
-              </Button>
-            </div>
-          ) : (
-            <Button onClick={createExportFeed} variant="outline" size="sm">
-              <Plus size={14} /> Generate iCal URL
-            </Button>
-          )}
-
-          {exportFeed?.last_synced_at && (
-            <p className="text-xs text-muted-foreground">
-              Last accessed: {new Date(exportFeed.last_synced_at).toLocaleString()}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Import */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <ExternalLink size={16} className="text-primary" />
-            Import from OTAs
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Add iCal URLs from Booking.com, Airbnb, or other platforms. Bedly will check them every 15 minutes and block matching dates in your calendar.
-          </p>
-
-          {/* Existing import feeds */}
-          {importFeeds.length > 0 && (
-            <div className="space-y-3">
-              {importFeeds.map((feed) => (
-                <div key={feed.id} className="flex items-center gap-2 p-3 rounded-lg border border-border bg-muted/30">
-                  <Badge variant="secondary" className="shrink-0">{feed.channel}</Badge>
-                  <span className="text-xs text-muted-foreground font-mono truncate flex-1">{feed.url}</span>
-                  {feed.last_error && (
-                    <Badge variant="destructive" className="shrink-0 text-xs">Error</Badge>
-                  )}
-                  {feed.last_synced_at && !feed.last_error && (
-                    <Badge variant="secondary" className="shrink-0 text-xs">Synced</Badge>
-                  )}
-                  <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => deleteFeed(feed.id)}>
-                    <Trash2 size={14} className="text-destructive" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Add new import */}
+        {exportUrl ? (
           <div className="flex gap-2">
-            <Select value={newChannel} onValueChange={setNewChannel}>
-              <SelectTrigger className="w-40 shrink-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="booking.com">Booking.com</SelectItem>
-                <SelectItem value="airbnb">Airbnb</SelectItem>
-                <SelectItem value="vrbo">Vrbo</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input
-              value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
-              placeholder="Paste iCal URL here..."
-              className="flex-1"
-            />
-            <Button onClick={addImportFeed} disabled={!newUrl.trim() || adding} size="sm">
-              <Plus size={14} /> Add
+            <Input value={exportUrl} readOnly className="font-mono text-xs" aria-label="iCal export URL" />
+            <Button variant="outline" size="icon" onClick={copyUrl} aria-label="Copy URL">
+              {copied ? <Check size={16} className="text-primary" /> : <Copy size={16} />}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        ) : (
+          <Button onClick={createExportFeed} variant="outline" size="sm">
+            <Plus size={14} /> Generate iCal URL
+          </Button>
+        )}
+
+        {exportFeed?.last_synced_at && (
+          <p className="text-xs text-muted-foreground">
+            Last accessed: {new Date(exportFeed.last_synced_at).toLocaleString()}
+          </p>
+        )}
+      </div>
+
+      <Separator />
+
+      {/* Import */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <ExternalLink size={16} className="text-primary" />
+          <h4 className="text-sm font-semibold text-foreground">Import from OTAs</h4>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Add iCal URLs from Booking.com, Airbnb, or other platforms. Bedly syncs every 15 minutes.
+        </p>
+
+        {/* Existing import feeds */}
+        {importFeeds.length > 0 && (
+          <div className="space-y-2">
+            {importFeeds.map((feed) => (
+              <div key={feed.id} className="flex items-center gap-2 p-3 rounded-lg border border-border">
+                <Badge variant="secondary" className="shrink-0">{feed.channel}</Badge>
+                <span className="text-xs text-muted-foreground font-mono truncate flex-1">{feed.url}</span>
+                {feed.last_error && (
+                  <Badge variant="destructive" className="shrink-0 text-xs">Error</Badge>
+                )}
+                {feed.last_synced_at && !feed.last_error && (
+                  <Badge variant="success" className="shrink-0 text-xs">Synced</Badge>
+                )}
+                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => deleteFeed(feed.id)} aria-label={`Remove ${feed.channel} feed`}>
+                  <Trash2 size={14} className="text-destructive" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Add new import */}
+        <div className="flex gap-2">
+          <Select value={newChannel} onValueChange={setNewChannel}>
+            <SelectTrigger className="w-40 shrink-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="booking.com">Booking.com</SelectItem>
+              <SelectItem value="airbnb">Airbnb</SelectItem>
+              <SelectItem value="vrbo">Vrbo</SelectItem>
+              <SelectItem value="other">Other</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input
+            value={newUrl}
+            onChange={(e) => setNewUrl(e.target.value)}
+            placeholder="Paste iCal URL here..."
+            className="flex-1"
+            aria-label="iCal import URL"
+          />
+          <Button onClick={addImportFeed} disabled={!newUrl.trim() || adding} size="sm">
+            <Plus size={14} /> Add
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
