@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -11,6 +12,7 @@ import { InfoPopover } from "@/components/manager/InfoPopover";
 import { BarChart3, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import Link from "next/link";
 
 // Channel brand colors
 const CHANNEL_COLORS: Record<string, string> = {
@@ -152,10 +154,15 @@ export default function StatsPage() {
           {infoPopover}
         </div>
         <Card>
-          <CardContent className="py-12 flex flex-col items-center text-center gap-4">
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground">{t("stats.noData")}</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">{t("stats.noDataDesc")}</p>
+            <p className="text-sm text-muted-foreground max-w-xs">{t("empty.statsDesc")}</p>
+            <Button size="sm" asChild className="mt-2" onClick={() => router.push("/manager/rooms")}>
+              <Link href="/manager/rooms">
+                {t("empty.statsAction")}
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </div>

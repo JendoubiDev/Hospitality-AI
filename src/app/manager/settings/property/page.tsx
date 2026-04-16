@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoPopover } from "@/components/manager/InfoPopover";
@@ -64,6 +64,7 @@ export default function PropertySettingsPage() {
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState("");
 
   useEffect(() => {
     fetch("/api/property")
@@ -91,11 +92,36 @@ export default function PropertySettingsPage() {
           setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
+          // Save initial snapshot for dirty detection
+          setSavedSnapshot( JSON.stringify({
+            name: data.name || "", address: data.address || "", description: data.description || "",
+            checkInTime: data.settings?.checkInTime || "15:00", checkOutTime: data.settings?.checkOutTime || "11:00",
+            houseRules: data.settings?.houseRules || "", logoUrl: data.settings?.logoUrl || "",
+            brandColor: data.settings?.brandColor || "#e00016", tagline: data.settings?.tagline || "",
+            wifiName: data.settings?.wifiName || "", wifiPassword: data.settings?.wifiPassword || "",
+            localTips: data.settings?.localTips || "", hostPhone: data.settings?.hostPhone || "",
+            emergencyContact: data.settings?.emergencyContact || "", vatRate: data.settings?.vatRate?.toString() || "0",
+            vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
+            cancellationPolicy: data.settings?.cancellation_policy || "flexible-48h",
+            conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
+            googleReviewLink: data.settings?.google_review_link || "",
+          }));
         }
       })
       .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
   }, []);
+
+  const currentSnapshot = useMemo(() => JSON.stringify({
+    name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
+    brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
+    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    cancellationPolicy, conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
+  }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
+    brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
+    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    cancellationPolicy, conciergeFaq, googleReviewLink]);
+  const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const handleSave = async () => {
     if (!property) return;
@@ -108,6 +134,7 @@ export default function PropertySettingsPage() {
         settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
       }),
     });
+    setSavedSnapshot(currentSnapshot);
     setSaving(false);
     toast.success(t("toast.settingsSaved"));
   };
@@ -524,15 +551,18 @@ export default function PropertySettingsPage() {
       </Card>
 
       {/* ── Sticky Save ── */}
-      <div className="sticky bottom-4 z-10">
-        <Card className="shadow-lg border-border">
-          <CardContent className="p-3 flex items-center justify-end">
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "..." : t("settings.save")}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      {isDirty && (
+        <div className="sticky bottom-4 z-10">
+          <Card className="shadow-lg border-primary/20 bg-background">
+            <CardContent className="p-3 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{t("property.unsavedChanges")}</p>
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? "..." : t("settings.save")}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

@@ -263,11 +263,16 @@ export default function InboxPage() {
 
         <div className="flex-1 overflow-y-auto">
           {filteredConversations.length === 0 ? (
-            <div className="text-center py-12 space-y-3">
-              <MessageCircle size={40} className="mx-auto text-muted-foreground/30" />
-              <p className="text-base text-muted-foreground">
-                {searchQuery ? `No results for '${searchQuery}'` : t("inbox.noConversations")}
-              </p>
+            <div className="flex flex-col items-center text-center py-12 gap-3 px-4">
+              <MessageCircle size={40} className="text-muted-foreground" />
+              {searchQuery ? (
+                <p className="text-sm text-muted-foreground">{t("empty.noResultsFor")} &ldquo;{searchQuery}&rdquo;</p>
+              ) : (
+                <>
+                  <h3 className="font-semibold text-foreground">{t("empty.inboxTitle")}</h3>
+                  <p className="text-sm text-muted-foreground max-w-xs">{t("empty.inboxDesc")}</p>
+                </>
+              )}
             </div>
           ) : (
             filteredConversations.map((conv) => {

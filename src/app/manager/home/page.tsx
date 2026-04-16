@@ -128,11 +128,11 @@ export default function HomePage() {
   // Onboarding checklist
   const settings = (property?.settings || {}) as Record<string, unknown>;
   const onboardingSteps = [
-    { key: "property", label: "Set up your property", desc: "Name, address, description", href: "/manager/settings/property", done: !!(property?.name && property?.address) },
-    { key: "rooms", label: "Add your first room", desc: "Photos, pricing, amenities", href: "/manager/rooms", done: rooms.length > 0 },
-    { key: "times", label: "Set check-in & check-out times", desc: "When guests can arrive and leave", href: "/manager/settings/property", done: !!(settings.checkInTime && settings.checkOutTime) },
-    { key: "branding", label: "Upload your logo", desc: "Custom branding for your booking page", href: "/manager/settings/property", done: !!settings.logoUrl },
-    { key: "guide", label: "Set up guest guide", desc: "Wi-Fi, house rules, local tips", href: "/manager/settings/property", done: !!(settings.wifiName && settings.houseRules) },
+    { key: "property", label: t("home.setupProperty"), desc: t("home.setupPropertyDesc"), href: "/manager/settings/property", done: !!(property?.name && property?.address) },
+    { key: "rooms", label: t("home.addFirstRoom"), desc: t("home.addFirstRoomDesc"), href: "/manager/rooms", done: rooms.length > 0 },
+    { key: "times", label: t("home.setTimes"), desc: t("home.setTimesDesc"), href: "/manager/settings/property", done: !!(settings.checkInTime && settings.checkOutTime) },
+    { key: "branding", label: t("home.uploadLogo"), desc: t("home.uploadLogoDesc"), href: "/manager/settings/property", done: !!settings.logoUrl },
+    { key: "guide", label: t("home.setupGuide"), desc: t("home.setupGuideDesc"), href: "/manager/settings/property", done: !!(settings.wifiName && settings.houseRules) },
   ];
   const completedSteps = onboardingSteps.filter((s) => s.done).length;
   const onboardingComplete = completedSteps === onboardingSteps.length;
@@ -171,7 +171,7 @@ export default function HomePage() {
                 <Sparkles size={18} className="text-primary" />
                 <div>
                   <h3 className="font-semibold text-foreground">{t("home.getStarted")}</h3>
-                  <p className="text-sm text-muted-foreground">{completedSteps} of {onboardingSteps.length} completed</p>
+                  <p className="text-sm text-muted-foreground">{t("home.stepsCompleted").replace("{done}", String(completedSteps)).replace("{total}", String(onboardingSteps.length))}</p>
                 </div>
               </div>
               <Button

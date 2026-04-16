@@ -20,16 +20,16 @@ const primaryTabs: Tab[] = [
   { href: "/manager/home", labelKey: "nav.home", icon: <Home size={20} /> },
   { href: "/manager/bookings", labelKey: "nav.bookings", icon: <BookOpen size={20} /> },
   { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
-  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
+  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
 ];
 
 // Secondary tabs shown in "More" sheet
 const moreTabs: Tab[] = [
+  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
   { href: "/manager/guests", labelKey: "nav.guests", icon: <Users size={20} /> },
   { href: "/manager/rooms", labelKey: "nav.rooms", icon: <BedDouble size={20} /> },
   { href: "/manager/extras", labelKey: "nav.extras", icon: <Gift size={20} /> },
   { href: "/manager/tasks", labelKey: "nav.tasks", icon: <CheckSquare size={20} /> },
-  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
   { href: "/manager/reviews", labelKey: "nav.reviews", icon: <Star size={20} /> },
   { href: "/manager/settings", labelKey: "nav.settings", icon: <Settings size={20} /> },
 ];
@@ -117,7 +117,12 @@ export default function BottomTabBar() {
               "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
               isMoreActive ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
-              <MoreHorizontal size={20} />
+              <span className="relative">
+                <MoreHorizontal size={20} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-destructive" />
+                )}
+              </span>
               <span>{t("nav.more")}</span>
             </Button>
           </SheetTrigger>

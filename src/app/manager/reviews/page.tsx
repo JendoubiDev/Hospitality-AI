@@ -259,12 +259,10 @@ export default function ReviewsPage() {
       {/* Reviews list */}
       {filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center">
-            <Star size={40} className="text-muted-foreground mx-auto mb-3" />
-            <h3 className="font-semibold text-foreground">No reviews yet</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Reviews will appear here after guests rate their stay.
-            </p>
+          <CardContent className="py-12 flex flex-col items-center text-center gap-3">
+            <Star size={40} className="text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">{t("empty.reviewsTitle")}</h3>
+            <p className="text-sm text-muted-foreground max-w-xs">{t("empty.reviewsDesc")}</p>
           </CardContent>
         </Card>
       ) : (
