@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
+import { rateLimit } from "@/lib/rate-limit";
 
 // GET — check MFA status + list factors
 export async function GET() {
@@ -25,6 +26,13 @@ export async function GET() {
 
 // POST — enroll (generate QR) or verify (complete enrollment) or unenroll
 export async function POST(request: NextRequest) {
+  // Rate limit: 10 attempts per 15 minutes per IP
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`mfa:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
+
   try {
     const supabase = await createApiClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();

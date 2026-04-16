@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { rateLimit } from "@/lib/rate-limit";
 
 const PLANS = {
   pro: {
@@ -18,6 +19,13 @@ const PLANS = {
 } as const;
 
 export async function POST(request: NextRequest) {
+  // Rate limit: 5 checkout sessions per 15 minutes per IP
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`subscribe:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
+
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;

@@ -3,13 +3,28 @@ import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { notifySlack } from "@/lib/slack";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  // Rate limit: 10 bookings per 15 minutes per IP
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
+
   try {
     const body = await request.json();
     const parsed = guestBookingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+    }
+
+    // Idempotency: check for duplicate booking (same room + dates + guest email within 60s)
+    const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
+    const dupCheck = rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
+    if (!dupCheck.success) {
+      return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
     }
 
     const result = await submitBooking({

@@ -98,11 +98,20 @@ export default function AccountSettingsPage() {
     if (newPassword !== confirmPassword) { setError(t("account.passwordsMismatch")); return; }
     if (newPassword.length < 6) { setError(t("account.passwordTooShort")); return; }
     setSaving(true);
-    setTimeout(() => {
-      setSaving(false);
+    try {
+      const res = await fetch("/api/auth/update-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
       toast.success(t("account.passwordUpdated"));
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-    }, 1000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+    }
+    setSaving(false);
   };
 
   return (
