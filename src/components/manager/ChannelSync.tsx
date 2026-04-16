@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, Check, Plus, Trash2, RefreshCw, ExternalLink } from "lucide-react";
+import { Copy, Check, Plus, Trash2, RefreshCw, ExternalLink, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -125,10 +126,24 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         <div className="flex items-center gap-2">
           <RefreshCw size={16} className="text-primary" />
           <h4 className="text-sm font-semibold text-foreground">Export to OTAs</h4>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="text-muted-foreground hover:text-foreground transition-colors" aria-label="How to export">
+                <Info size={14} />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 text-sm space-y-2" side="right">
+              <p className="font-semibold text-foreground">How to export your calendar</p>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-muted-foreground">
+                <li>Click &ldquo;Generate iCal URL&rdquo; below</li>
+                <li>Copy the URL</li>
+                <li>Go to Booking.com or Airbnb &rarr; Calendar &rarr; Import</li>
+                <li>Paste the URL and save</li>
+              </ol>
+              <p className="text-xs text-muted-foreground">Your availability will sync automatically.</p>
+            </PopoverContent>
+          </Popover>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Copy this iCal URL and paste it into Booking.com, Airbnb, or any platform that supports iCal import.
-        </p>
 
         {exportUrl ? (
           <div className="flex gap-2">
@@ -157,10 +172,24 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         <div className="flex items-center gap-2">
           <ExternalLink size={16} className="text-primary" />
           <h4 className="text-sm font-semibold text-foreground">Import from OTAs</h4>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="text-muted-foreground hover:text-foreground transition-colors" aria-label="How to import">
+                <Info size={14} />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 text-sm space-y-2" side="right">
+              <p className="font-semibold text-foreground">How to import from OTAs</p>
+              <ol className="list-decimal list-inside space-y-1 text-xs text-muted-foreground">
+                <li>Go to Booking.com or Airbnb &rarr; Calendar &rarr; Export</li>
+                <li>Copy the iCal URL they provide</li>
+                <li>Select the platform below and paste the URL</li>
+                <li>Click &ldquo;Add&rdquo;</li>
+              </ol>
+              <p className="text-xs text-muted-foreground">Bedly checks for updates every 15 minutes and blocks booked dates automatically.</p>
+            </PopoverContent>
+          </Popover>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Add iCal URLs from Booking.com, Airbnb, or other platforms. Bedly syncs every 15 minutes.
-        </p>
 
         {/* Existing import feeds */}
         {importFeeds.length > 0 && (
