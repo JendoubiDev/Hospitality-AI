@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Copy, Check, Plus, Trash2, RefreshCw, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Feed {
   id: string;
@@ -28,6 +29,7 @@ interface Feed {
 }
 
 export function ChannelSync({ roomId }: { roomId: string }) {
+  const { t } = useI18n();
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);

@@ -101,7 +101,7 @@ export default function PropertySettingsPage() {
       }),
     });
     setSaving(false);
-    toast.success("Settings saved");
+    toast.success(t("toast.settingsSaved"));
   };
 
   if (loading) {

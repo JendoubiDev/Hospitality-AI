@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Download, Send, Check, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 interface Agreement {
   id: string;
@@ -18,6 +19,7 @@ interface Agreement {
 }
 
 export function AgreementCard({ bookingId }: { bookingId: string }) {
+  const { t } = useI18n();
   const [agreement, setAgreement] = useState<Agreement | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -126,7 +128,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             </Button>
           )}
           {agreement.status === "pending" && (
-            <Button size="sm" variant="outline" onClick={() => toast.info("Resend functionality coming soon")}>
+            <Button size="sm" variant="outline" disabled>
               <Send size={14} />
               Resend
             </Button>

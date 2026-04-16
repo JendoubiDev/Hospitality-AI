@@ -16,8 +16,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Star, Copy, Check, RefreshCw, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 export function ReviewResponseTool() {
+  const { t } = useI18n();
   const [reviewText, setReviewText] = useState("");
   const [rating, setRating] = useState(5);
   const [tone, setTone] = useState<"professional" | "friendly" | "apologetic">("friendly");
