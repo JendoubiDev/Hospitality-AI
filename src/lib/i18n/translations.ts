@@ -79,6 +79,11 @@ const translations = {
   "rooms.addRoom": { en: "Add Room", it: "Aggiungi camera", de: "Zimmer hinzufügen", fr: "Ajouter chambre" },
   "rooms.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "rooms.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
+  "rooms.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
+  "rooms.inactive": { en: "Inactive", it: "Inattiva", de: "Inaktiv", fr: "Inactive" },
+  "rooms.allTypes": { en: "All types", it: "Tutti i tipi", de: "Alle Typen", fr: "Tous les types" },
+  "rooms.search": { en: "Search...", it: "Cerca...", de: "Suche...", fr: "Recherche..." },
+  "rooms.noMatch": { en: "No rooms match your filters", it: "Nessuna camera corrisponde ai filtri", de: "Keine Zimmer gefunden", fr: "Aucune chambre ne correspond" },
 
   // Calendar
   "calendar.title": { en: "Calendar", it: "Calendario", de: "Kalender", fr: "Calendrier" },

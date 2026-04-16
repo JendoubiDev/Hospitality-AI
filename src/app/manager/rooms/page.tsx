@@ -178,14 +178,14 @@ export default function RoomsPage() {
         <div className="flex gap-2 items-center">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="pl-9" aria-label="Search rooms" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("rooms.search")} className="pl-9" aria-label="Search rooms" />
           </div>
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-28 sm:w-36 shrink-0">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
+              <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
               {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
             </SelectContent>
           </Select>
@@ -196,7 +196,7 @@ export default function RoomsPage() {
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
               <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -224,27 +224,30 @@ export default function RoomsPage() {
         </Card>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center text-muted-foreground">
-          No rooms match your filters
+          {t("rooms.noMatch")}
         </div>
       ) : view === "grid" ? (
         /* ─── GRID VIEW ─── */
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {paginated.map((room) => (
-            <Card key={room.id} className={cn("overflow-hidden flex flex-col", !room.active && "opacity-60")}>
-              <div className="h-36 overflow-hidden bg-muted">
-                {room.photos?.length > 0 ? (
-                  <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <BedDouble size={32} className="text-muted-foreground/30" />
-                  </div>
-                )}
-              </div>
+            <Card key={room.id} className={cn("overflow-hidden flex flex-col group", !room.active && "opacity-60")}>
+              <Link href={`/manager/rooms/${room.id}`} className="block">
+                <div className="h-40 overflow-hidden bg-muted">
+                  {room.photos?.length > 0 ? (
+                    <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <BedDouble size={32} className="text-muted-foreground/30" />
+                    </div>
+                  )}
+                </div>
+              </Link>
               <CardContent className="p-5 flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold text-card-foreground truncate">{room.name}</div>
+                  <Link href={`/manager/rooms/${room.id}`} className="font-semibold text-card-foreground truncate hover:text-primary transition-colors">
+                    {room.name}
+                  </Link>
                   <div className="flex items-center gap-2 shrink-0">
-                    {!room.active && <Badge variant="secondary" className="text-sm">Inactive</Badge>}
                     <RoomToggle id={room.id} active={room.active} />
                   </div>
                 </div>
@@ -256,7 +259,7 @@ export default function RoomsPage() {
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {room.amenities?.slice(0, 4).map((a: string) => {
+                  {room.amenities?.slice(0, 5).map((a: string) => {
                     const Icon = getAmenityIcon(a);
                     return (
                       <Badge key={a} variant="secondary" className="text-sm inline-flex items-center gap-1">
@@ -265,14 +268,9 @@ export default function RoomsPage() {
                       </Badge>
                     );
                   })}
-                  {room.amenities?.length > 4 && (
-                    <Badge variant="secondary" className="text-sm">+{room.amenities.length - 4}</Badge>
+                  {room.amenities?.length > 5 && (
+                    <Badge variant="secondary" className="text-sm">+{room.amenities.length - 5}</Badge>
                   )}
-                </div>
-                <div className="mt-auto pt-3">
-                  <Button variant="outline" size="sm" asChild className="w-full">
-                    <Link href={`/manager/rooms/${room.id}`}>Edit Room</Link>
-                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -343,7 +341,7 @@ export default function RoomsPage() {
                     </TableCell>
                     <TableCell className="text-right hidden lg:table-cell" onClick={(e) => e.stopPropagation()}>
                       <Button variant="outline" size="sm" asChild>
-                        <Link href={`/manager/rooms/${room.id}`}>Edit</Link>
+                        <Link href={`/manager/rooms/${room.id}`}>{t("rooms.edit")}</Link>
                       </Button>
                     </TableCell>
                   </TableRow>
