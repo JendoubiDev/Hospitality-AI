@@ -224,7 +224,7 @@ export default function CalendarPage() {
 
   if (loading) {
     return (
-      <div className="p-4 space-y-4">
+      <div className="p-4 lg:p-0 space-y-4">
         <div className="flex items-center justify-between"><Skeleton className="h-6 w-32" /><Skeleton className="h-9 w-40" /></div>
         <Skeleton className="h-8 w-48" />
         <Card><CardContent className="p-4 space-y-2">
@@ -240,7 +240,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="p-4 lg:p-0 space-y-4">
       <Tabs defaultValue="week">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
@@ -299,7 +299,10 @@ export default function CalendarPage() {
                               onExtend={openExtendDialog}
                               onViewDetails={(id) => router.push(`/manager/bookings/${id}`)}
                             >
-                              <button className={cn("rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors", bookedCellClass)}>
+                              <button
+                                aria-label={`${booking.guests?.name || "Guest"}, ${booking.check_in} to ${booking.check_out}`}
+                                className={cn("rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors", bookedCellClass)}
+                              >
                                 <span className="truncate px-1">{booking.guests?.name?.split(" ")[0]}</span>
                               </button>
                             </BookingPopover>
@@ -308,6 +311,7 @@ export default function CalendarPage() {
 
                         return (
                           <button key={i} onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                            aria-label={`Available, create booking for ${dateStr}`}
                             className={cn("rounded-lg h-14 flex items-center justify-center text-xs font-medium cursor-pointer transition-colors", emptyCellClass)} />
                         );
                       })}
@@ -356,6 +360,7 @@ export default function CalendarPage() {
                         {/* Day number — click to create new booking */}
                         <button
                           onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}
+                          aria-label={`${isToday ? "Today, " : ""}${dateStr}, ${hasBookings ? dayBookings.length + " booking" + (dayBookings.length > 1 ? "s" : "") : "available"}`}
                           className={cn(
                             "text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full shrink-0 transition-colors hover:bg-muted",
                             isToday ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-foreground"
@@ -379,7 +384,10 @@ export default function CalendarPage() {
                               onExtend={openExtendDialog}
                               onViewDetails={(id) => router.push(`/manager/bookings/${id}`)}
                             >
-                              <button className={cn("w-full rounded px-1 py-0.5 text-xs font-medium truncate leading-tight transition-colors", bookedCellClass)}>
+                              <button
+                                aria-label={`${b.guests?.name || "Guest"}, ${b.check_in} to ${b.check_out}`}
+                                className={cn("w-full rounded px-1 py-0.5 text-xs font-medium truncate leading-tight transition-colors", bookedCellClass)}
+                              >
                                 {b.guests?.name?.split(" ")[0] || "Guest"}
                               </button>
                             </BookingPopover>
