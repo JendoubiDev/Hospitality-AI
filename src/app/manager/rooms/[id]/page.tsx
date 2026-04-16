@@ -191,25 +191,28 @@ export default function EditRoomPage() {
         <div className="lg:col-span-3 space-y-6">
           <RoomForm room={room} />
 
-          <Separator />
+          {/* Channel Sync */}
+          <Card>
+            <CardContent className="p-5 space-y-4">
+              <h3 className="font-semibold text-foreground">Channel Sync</h3>
+              <ChannelSync roomId={params.id as string} />
+            </CardContent>
+          </Card>
 
           {/* Danger zone */}
-          <div className="flex items-center justify-between py-2">
-            <div>
-              <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
-              <div className="text-sm text-muted-foreground">{t("editRoom.deleteDesc")}</div>
-            </div>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
-              <Trash2 size={14} /> {t("common.delete")}
-            </Button>
-          </div>
+          <Card className="border-destructive/20">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
+                <div className="text-xs text-muted-foreground">{t("editRoom.deleteDesc")}</div>
+              </div>
+              <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
+                <Trash2 size={14} /> {t("common.delete")}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
-
-      {/* Channel Sync */}
-      <Separator className="my-6" />
-      <h3 className="text-lg font-semibold text-foreground mb-4">Channel Sync</h3>
-      <ChannelSync roomId={params.id as string} />
 
       {/* Delete dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

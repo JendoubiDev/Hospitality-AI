@@ -66,7 +66,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   };
 
   return (
-    <Card className={cn("lg:max-w-xl", onSuccess && "border-0 shadow-none")}>
+    <Card className={cn(onSuccess && "border-0 shadow-none")}>
       <CardContent className="p-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Photos */}
