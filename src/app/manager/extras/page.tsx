@@ -47,6 +47,17 @@ const emptyForm: FormData = { name: "", price: "", unit: "flat", icon: "" };
 
 export default function ExtrasPage() {
   const { t } = useI18n();
+
+  const unitLabel = (unit: string) => {
+    const map: Record<string, string> = {
+      "person/night": t("extras.perPersonNight"),
+      "night": t("extras.perNight"),
+      "one-way": t("extras.oneWay"),
+      "flat": t("extras.flatFee"),
+    };
+    return map[unit] || unit;
+  };
+
   const [extras, setExtras] = useState<Extra[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -177,10 +188,9 @@ export default function ExtrasPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <Gift size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">No extras yet</h3>
-            <p className="text-base text-muted-foreground max-w-xs">
-              Add extras like breakfast, parking, or airport transfer to offer
-              guests more options.
+            <h3 className="font-semibold text-foreground">{t("extras.noExtras")}</h3>
+            <p className="text-sm text-muted-foreground max-w-xs">
+              {t("extras.noExtrasDesc")}
             </p>
             <Button size="sm" className="mt-2" onClick={openAdd}>
               <Plus size={16} /> {t("extras.addExtra")}
@@ -188,29 +198,33 @@ export default function ExtrasPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <Card>
+          <CardContent className="p-0 divide-y divide-border">
           {extras.map((extra) => (
-            <Card
-              key={extra.id}
-              className={cn(!extra.active && "opacity-60")}
-            >
-              <CardContent className="p-5 flex items-center gap-4">
+              <div
+                key={extra.id}
+                className={cn("flex items-center gap-4 px-5 py-4", !extra.active && "opacity-50")}
+              >
                 {/* Icon */}
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-lg" aria-hidden="true">
+                <div className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center shrink-0 text-base" aria-hidden="true">
                   {extra.icon || "🎁"}
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-foreground">{extra.name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    &euro;{extra.price} &middot;{" "}
-                    {UNITS.find((u) => u.value === extra.unit)?.label || extra.unit}
+                  <div className="text-sm font-medium text-foreground">{extra.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {unitLabel(extra.unit)}
                   </div>
                 </div>
 
+                {/* Price */}
+                <div className="text-sm font-bold text-primary shrink-0">
+                  &euro;{extra.price}
+                </div>
+
                 {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   <Switch
                     checked={extra.active}
                     onCheckedChange={() => handleToggle(extra)}
@@ -221,25 +235,27 @@ export default function ExtrasPage() {
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => openEdit(extra)}
+                    aria-label={`Edit ${extra.name}`}
                   >
                     <Pencil size={14} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     onClick={() => {
                       setDeletingId(extra.id);
                       setDeleteDialogOpen(true);
                     }}
+                    aria-label={`Delete ${extra.name}`}
                   >
                     <Trash2 size={14} />
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
           ))}
-        </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Add / Edit Dialog */}

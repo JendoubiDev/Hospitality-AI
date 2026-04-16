@@ -151,6 +151,12 @@ const translations = {
   // Extras
   "extras.title": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
   "extras.addExtra": { en: "Add Extra", it: "Aggiungi extra", de: "Extra hinzufügen", fr: "Ajouter extra" },
+  "extras.perPersonNight": { en: "Per person / night", it: "Per persona / notte", de: "Pro Person / Nacht", fr: "Par personne / nuit" },
+  "extras.perNight": { en: "Per night", it: "Per notte", de: "Pro Nacht", fr: "Par nuit" },
+  "extras.oneWay": { en: "One-way", it: "Solo andata", de: "Einfach", fr: "Aller simple" },
+  "extras.flatFee": { en: "Flat fee", it: "Tariffa fissa", de: "Pauschal", fr: "Forfait" },
+  "extras.noExtras": { en: "No extras yet", it: "Nessun extra", de: "Noch keine Extras", fr: "Aucun extra" },
+  "extras.noExtrasDesc": { en: "Add extras like breakfast, parking, or airport transfer.", it: "Aggiungi extra come colazione, parcheggio o trasferimento aeroporto.", de: "F\u00fcgen Sie Extras wie Fr\u00fchst\u00fcck, Parken oder Flughafentransfer hinzu.", fr: "Ajoutez des extras comme le petit-d\u00e9jeuner, le parking ou le transfert a\u00e9roport." },
 
   // Notifications
   "notifications.title": { en: "Notifications", it: "Notifiche", de: "Benachrichtigungen", fr: "Notifications" },
