@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { BrowserMockup } from "@/components/ui/device-mockup";
 import { cn } from "@/lib/utils";
-import { Check, Globe, Paintbrush, Rocket, Zap, Image, FileCode, Send } from "lucide-react";
+import { Check, Globe, Paintbrush, Rocket, Zap, Image as ImageIcon, FileCode, Send } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
 
@@ -436,7 +437,7 @@ const problemIcons = [
 
 const stepIcons = [
   <Paintbrush key="s1" size={20} className="text-primary" />,
-  <Image key="s2" size={20} className="text-primary" />,
+  <ImageIcon key="s2" size={20} className="text-primary" />,
   <FileCode key="s3" size={20} className="text-primary" />,
   <Send key="s4" size={20} className="text-primary" />,
 ];
@@ -503,10 +504,13 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
             <div className="bg-background">
               {/* Hero */}
               <div className="relative h-36 overflow-hidden">
-                <img
+                <Image
                   src="/images/mission-property.jpg"
                   alt="Casa Galati"
-                  className="w-full h-full object-cover"
+                  fill
+                  className="object-cover"
+                  sizes="400px"
+                  loading="lazy"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute bottom-3 left-4 text-white">
@@ -524,7 +528,7 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
                     { name: "Rosemary Loft", price: "€115", img: "/images/room-rosemary.jpg" },
                   ].map((room) => (
                     <div key={room.name} className="rounded-lg border border-border overflow-hidden">
-                      <img src={room.img} alt={room.name} className="w-full h-16 object-cover" />
+                      <Image src={room.img} alt={room.name} width={200} height={64} className="w-full h-16 object-cover" loading="lazy" />
                       <div className="p-1.5">
                         <div className="text-[10px] font-medium text-foreground truncate">{room.name}</div>
                         <div className="text-[10px] text-primary font-semibold">{room.price}/n</div>

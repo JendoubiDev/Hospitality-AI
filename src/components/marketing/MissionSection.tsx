@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { FadeIn } from "./FadeIn";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -22,10 +23,13 @@ export function MissionSection({ eyebrow, title, paragraphs, quote, image, stats
           {/* Left — image with quote overlay */}
           <FadeIn>
             <div className="relative rounded-2xl overflow-hidden h-[320px] sm:h-[400px] lg:h-full lg:min-h-[480px]">
-              <img
+              <Image
                 src={image}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover"
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 50vw"
+                loading="lazy"
               />
               <div className="absolute inset-0 bg-foreground/60" />
               <div className="absolute bottom-0 left-0 right-0 p-8">

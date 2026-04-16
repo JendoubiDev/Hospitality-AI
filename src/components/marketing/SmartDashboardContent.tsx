@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
@@ -331,10 +332,13 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
         visual={
           <PhoneMockup>
             <div className="bg-background h-full">
-              <img
+              <Image
                 src="/app-screenshot-mobile.png"
                 alt={t.hero.imgAlt}
+                width={320}
+                height={600}
                 className="w-full object-cover object-top"
+                priority
               />
             </div>
           </PhoneMockup>

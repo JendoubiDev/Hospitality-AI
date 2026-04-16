@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -167,11 +168,14 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
 
         {/* Full-width hero image */}
         <div className="mx-auto max-w-6xl px-6">
-          <div className="rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
-            <img
+          <div className="relative rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
+            <Image
               src="/images/hero-property.jpg"
               alt="B&B host welcoming guests at a charming boutique property"
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 1152px"
+              priority
             />
           </div>
         </div>
@@ -199,11 +203,16 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           `${t.aiCoHost.setupLabel} ${t.aiCoHost.setupDesc}`,
         ]}
         visual={
-          <img
-            src="/images/host-managing.jpg"
-            alt="Host smiling while managing their property effortlessly"
-            className="w-full rounded-xl shadow-xl ring-1 ring-border object-cover h-[400px]"
-          />
+          <div className="relative w-full h-[400px] rounded-xl shadow-xl ring-1 ring-border overflow-hidden">
+            <Image
+              src="/images/host-managing.jpg"
+              alt="Host smiling while managing their property effortlessly"
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 50vw"
+              loading="lazy"
+            />
+          </div>
         }
         className="bg-muted/50"
       />
@@ -233,10 +242,13 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         visual={
           <PhoneMockup>
             <div className="bg-background h-full">
-              <img
+              <Image
                 src="/app-screenshot-mobile.png"
                 alt="Bedly mobile dashboard showing bookings, check-ins, and occupancy for a B&B"
+                width={320}
+                height={600}
                 className="w-full object-cover object-top"
+                loading="lazy"
               />
             </div>
           </PhoneMockup>
@@ -284,7 +296,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">&ldquo;{te.text}&rdquo;</p>
                   <div className="flex items-center gap-3">
-                    <img src={AVATARS[i] || AVATARS[0]} alt={te.name} className="w-10 h-10 rounded-full object-cover" />
+                    <Image src={AVATARS[i] || AVATARS[0]} alt={te.name} width={40} height={40} className="rounded-full object-cover" loading="lazy" />
                     <div>
                       <div className="font-semibold text-foreground">{te.name}</div>
                       <div className="text-sm text-muted-foreground">{te.role}</div>

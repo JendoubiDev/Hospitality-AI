@@ -1,8 +1,13 @@
-import posthog from "posthog-js";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-export function initPostHog() {
-  if (typeof window === "undefined") return;
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+let posthogInstance: any = null;
+
+export async function initPostHog() {
+  if (typeof window === "undefined") return null;
+  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return null;
+  if (posthogInstance) return posthogInstance;
+
+  const posthog = (await import("posthog-js")).default;
 
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
     api_host: "https://eu.i.posthog.com",
@@ -18,12 +23,25 @@ export function initPostHog() {
       },
     },
     persistence: "localStorage+cookie",
-    loaded: (ph) => {
+    loaded: (ph: any) => {
       if (process.env.NODE_ENV === "development") {
         ph.debug();
       }
     },
   });
+
+  posthogInstance = posthog;
+  return posthog;
 }
 
-export { posthog };
+export function getPostHog(): any {
+  return posthogInstance;
+}
+
+// Backward compat — lazy proxy for code that imports posthog directly
+export const posthog: any = new Proxy({}, {
+  get(_target, prop) {
+    if (!posthogInstance) return prop === "__loaded" ? false : () => {};
+    return posthogInstance[prop as string];
+  },
+});

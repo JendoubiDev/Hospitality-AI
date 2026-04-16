@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { initPostHog, posthog } from "@/lib/analytics/posthog";
+import { initPostHog, getPostHog } from "@/lib/analytics/posthog";
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -14,12 +14,13 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
 
   // Track page views on route change
   useEffect(() => {
-    if (pathname && posthog.__loaded) {
+    const ph = getPostHog();
+    if (pathname && ph) {
       let url = window.origin + pathname;
       if (searchParams.toString()) {
         url = url + "?" + searchParams.toString();
       }
-      posthog.capture("$pageview", { $current_url: url });
+      ph.capture("$pageview", { $current_url: url });
     }
   }, [pathname, searchParams]);
 
