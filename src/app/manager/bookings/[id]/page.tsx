@@ -121,7 +121,7 @@ export default function BookingDetailPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>
-              <h2 className="text-xl font-bold text-foreground">#{booking.booking_ref}</h2>
+              <h2 className="text-lg font-semibold text-foreground">#{booking.booking_ref}</h2>
             </div>
             <StatusBadge status={booking.status} />
           </div>

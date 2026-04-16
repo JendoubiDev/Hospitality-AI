@@ -334,7 +334,7 @@ export default function BookingsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <BookOpen size={20} className="text-primary" />
+            <BookOpen size={18} className="text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h2>
             <Badge variant="secondary" className="ml-1">{bookings.length}</Badge>
           </div>

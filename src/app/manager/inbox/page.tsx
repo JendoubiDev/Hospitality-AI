@@ -238,7 +238,7 @@ export default function InboxPage() {
         selectedId ? "hidden lg:flex" : "flex"
       )}>
         <div className="p-4 space-y-2">
-          <h2 className="text-lg font-bold text-foreground px-1">{t("inbox.title")}</h2>
+          <h2 className="text-lg font-semibold text-foreground px-1">{t("inbox.title")}</h2>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input

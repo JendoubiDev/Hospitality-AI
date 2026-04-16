@@ -150,7 +150,7 @@ export default function ExtrasPage() {
     <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Gift size={20} className="text-primary" />
+          <Gift size={18} className="text-primary" />
           <h2 className="text-lg font-semibold text-foreground">{t("extras.title")}</h2>
           <Badge variant="secondary" className="ml-1">
             {extras.length}

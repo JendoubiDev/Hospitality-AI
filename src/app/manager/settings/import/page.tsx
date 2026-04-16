@@ -9,6 +9,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Upload, Download, CheckCircle2, AlertTriangle, Users, BookOpen, BedDouble, ArrowRight, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -270,25 +271,25 @@ export default function ImportPage() {
               </div>
 
               {/* Preview */}
-              <div className="rounded-lg border border-border overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-muted/50">
+              <div className="rounded-lg border border-border overflow-x-auto text-xs">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
                       {parsed.headers.map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                        <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {parsed.rows.slice(0, 3).map((row, i) => (
-                      <tr key={i} className="border-t border-border">
+                      <TableRow key={i}>
                         {parsed.headers.map((h) => (
-                          <td key={h} className="px-3 py-2 text-foreground whitespace-nowrap">{row[h] || ""}</td>
+                          <TableCell key={h} className="whitespace-nowrap">{row[h] || ""}</TableCell>
                         ))}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
                 {parsed.totalRows > 3 && (
                   <div className="px-3 py-2 text-xs text-muted-foreground bg-muted/30">
                     ...{parsed.totalRows - 3} {t("import.moreRows")}

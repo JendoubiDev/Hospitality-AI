@@ -35,7 +35,7 @@ export function FeatureGate({ feature, children, title }: FeatureGateProps) {
           <Lock size={20} className="text-muted-foreground" />
         </div>
         <div>
-          <h3 className="font-semibold text-foreground text-lg">
+          <h3 className="font-semibold text-foreground">
             {title || t("featureGate.upgradeToUnlock")}
           </h3>
           <p className="text-sm text-muted-foreground mt-1">

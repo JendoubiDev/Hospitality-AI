@@ -97,7 +97,7 @@ export default function GuestsPage() {
     <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Users size={20} className="text-primary" />
+          <Users size={18} className="text-primary" />
           <h2 className="text-lg font-semibold text-foreground">{t("guests.title")}</h2>
           <Badge variant="secondary" className="ml-1">
             {guests.length}

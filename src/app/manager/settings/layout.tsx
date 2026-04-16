@@ -33,7 +33,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   return (
     <div className="p-4 lg:p-0 space-y-6">
       <div className="flex items-center gap-2">
-        <Settings size={20} className="text-primary" />
+        <Settings size={18} className="text-primary" />
         <h2 className="text-lg font-semibold text-foreground">{t("settings.title")}</h2>
       </div>
 

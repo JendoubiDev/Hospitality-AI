@@ -119,7 +119,7 @@ export default function EditRoomPage() {
 
       {/* Title + Status */}
       <div className="flex items-center gap-3">
-        <h2 className="text-lg font-bold text-foreground">{room.name}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{room.name}</h2>
         <Badge variant={room.active ? "success" : "secondary"}>
           {room.active ? t("rooms.active") : t("rooms.inactive")}
         </Badge>

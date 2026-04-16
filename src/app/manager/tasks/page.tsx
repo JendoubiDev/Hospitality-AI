@@ -274,7 +274,7 @@ export default function TasksPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ClipboardList size={20} className="text-primary" />
+          <ClipboardList size={18} className="text-primary" />
           <h2 className="text-lg font-semibold text-foreground">{t("nav.tasks")}</h2>
           <Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>
         </div>
