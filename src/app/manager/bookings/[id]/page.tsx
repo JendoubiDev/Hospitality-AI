@@ -21,6 +21,7 @@ import {
 import { ChevronRight, Shield, Send, FileCheck, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { InfoPopover } from "@/components/manager/InfoPopover";
 import Link from "next/link";
 
 function formatDate(dateStr: string): string {
@@ -184,6 +185,16 @@ export default function BookingDetailPage() {
               <div className="flex items-center gap-2">
                 <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
+                <InfoPopover
+                  title="How ID verification works"
+                  steps={[
+                    "Click 'Send verification link' — guest receives an email",
+                    "Guest uploads front and back of their ID or passport",
+                    "AI verifies the document and extracts data",
+                    "You can review the document in the booking detail",
+                  ]}
+                  note="Required for compliance in some countries (e.g. Italy's Alloggiati Web)."
+                />
                 {!verificationStatus?.verified_at && !verificationSent && (
                   <Badge variant="secondary" className="text-[10px]">Not verified</Badge>
                 )}

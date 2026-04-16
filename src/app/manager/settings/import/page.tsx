@@ -26,6 +26,7 @@ import {
 } from "@/lib/import/csv-parser";
 
 import { useI18n } from "@/lib/i18n/context";
+import { InfoPopover } from "@/components/manager/InfoPopover";
 
 type ImportType = "guests" | "bookings" | "rooms";
 type Step = "choose" | "upload" | "map" | "result";
@@ -96,7 +97,19 @@ export default function ImportPage() {
   return (
     <div className="p-4 lg:p-0 space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Import Data</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-foreground">Import Data</h2>
+          <InfoPopover
+            title="How to import your data"
+            steps={[
+              "Export CSV from your current PMS (Settings → Export)",
+              "Import in this order: 1) Rooms, 2) Guests, 3) Bookings",
+              "Upload the CSV file and map columns",
+              "Preview and confirm the import",
+            ]}
+            note="Supported formats: CSV (.csv). Column names are auto-detected in EN, IT, DE, FR."
+          />
+        </div>
         <p className="text-sm text-muted-foreground mt-1">
           Import guests, bookings, and rooms from CSV files exported from your previous system.
         </p>

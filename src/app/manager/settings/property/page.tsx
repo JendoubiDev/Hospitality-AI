@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
+import { InfoPopover } from "@/components/manager/InfoPopover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -299,7 +300,19 @@ export default function PropertySettingsPage() {
       {/* Cancellation Policy */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Cancellation Policy</h3>
+          <div className="flex items-center gap-2 mb-3">
+            <h3 className="font-semibold text-foreground">Cancellation Policy</h3>
+            <InfoPopover
+              title="How cancellation works"
+              steps={[
+                "Set the free cancellation window (e.g. 48 hours before check-in)",
+                "Guests can self-cancel via a link in their confirmation email",
+                "If within the free window, Stripe refunds automatically",
+                "After the window, no refund is issued",
+              ]}
+              note="The policy is shown to guests during booking."
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="cancellation-policy">Policy</Label>
             <select
@@ -374,7 +387,19 @@ export default function PropertySettingsPage() {
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center gap-2">
             <ExternalLink size={18} className="text-primary" />
-            <h3 className="font-semibold text-foreground">Google Business Profile</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-foreground">Google Business Profile</h3>
+              <InfoPopover
+                title="Why connect Google Business?"
+                steps={[
+                  "Guests searching on Google Maps can find your property",
+                  "Add your Bedly booking link so they book directly (no OTA fees)",
+                  "Responding to reviews improves your ranking",
+                  "Use the AI response tool to reply in seconds",
+                ]}
+                note="Search your property on Google Maps → Click 'Write a review' → Copy the URL for the review link field."
+              />
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             Add your Bedly booking link to your Google Business profile so guests can book directly from Google Maps.
@@ -450,7 +475,19 @@ export default function PropertySettingsPage() {
       {/* AI Concierge Knowledge Base */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">AI Concierge FAQ</h3>
+          <div className="flex items-center gap-2 mb-3">
+            <h3 className="font-semibold text-foreground">AI Concierge FAQ</h3>
+            <InfoPopover
+              title="How the AI Concierge uses FAQ"
+              steps={[
+                "Add common questions guests ask (Wi-Fi, breakfast, parking...)",
+                "The AI reads these and answers guests accurately",
+                "Write answers with specifics: prices, times, distances",
+                "Update seasonally (e.g. pool hours in summer)",
+              ]}
+              note="The more FAQ you add, the fewer questions reach you directly."
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             Add frequently asked questions and answers. The AI concierge will use these to respond to guests accurately.
           </p>

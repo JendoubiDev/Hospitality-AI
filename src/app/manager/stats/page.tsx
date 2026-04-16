@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { InfoPopover } from "@/components/manager/InfoPopover";
 import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -74,7 +75,19 @@ export default function StatsPage() {
   if (error) {
     return (
       <div className="p-4 lg:p-0 space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+          <InfoPopover
+            title="Understanding your stats"
+            steps={[
+              "Revenue: total income from confirmed bookings in the period",
+              "Occupancy: % of room-nights booked vs available",
+              "ADR (Average Daily Rate): revenue ÷ nights sold",
+              "Avg Stay: average number of nights per booking",
+            ]}
+            note="Data updates in real-time from your bookings."
+          />
+        </div>
         <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>
       </div>
     );
@@ -83,7 +96,19 @@ export default function StatsPage() {
   if (!data || data.totalBookings === 0) {
     return (
       <div className="p-4 lg:p-0 space-y-6">
-        <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+          <InfoPopover
+            title="Understanding your stats"
+            steps={[
+              "Revenue: total income from confirmed bookings in the period",
+              "Occupancy: % of room-nights booked vs available",
+              "ADR (Average Daily Rate): revenue ÷ nights sold",
+              "Avg Stay: average number of nights per booking",
+            ]}
+            note="Data updates in real-time from your bookings."
+          />
+        </div>
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-4">
             <BarChart3 size={40} className="text-muted-foreground" />
