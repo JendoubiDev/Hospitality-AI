@@ -32,9 +32,9 @@ type ImportType = "guests" | "bookings" | "rooms";
 type Step = "choose" | "upload" | "map" | "result";
 
 const TYPE_CONFIG = {
-  guests: { label: "Guests", icon: Users, fields: GUEST_FIELDS, template: "/templates/guests-template.csv" },
-  bookings: { label: "Bookings", icon: BookOpen, fields: BOOKING_FIELDS, template: "/templates/bookings-template.csv" },
-  rooms: { label: "Rooms", icon: BedDouble, fields: ROOM_FIELDS, template: "/templates/rooms-template.csv" },
+  guests: { labelKey: "import.guests" as const, descKey: "import.guestsDesc" as const, icon: Users, fields: GUEST_FIELDS, template: "/templates/guests-template.csv" },
+  bookings: { labelKey: "import.bookings" as const, descKey: "import.bookingsDesc" as const, icon: BookOpen, fields: BOOKING_FIELDS, template: "/templates/bookings-template.csv" },
+  rooms: { labelKey: "import.rooms" as const, descKey: "import.roomsDesc" as const, icon: BedDouble, fields: ROOM_FIELDS, template: "/templates/rooms-template.csv" },
 };
 
 export default function ImportPage() {
@@ -79,7 +79,7 @@ export default function ImportPage() {
       setResult(data);
       setStep("result");
       if (data.imported > 0 || data.updated > 0) {
-        toast.success(`Imported ${data.imported}, updated ${data.updated}`);
+        toast.success(`${t("import.imported")} ${data.imported}, ${t("import.updated").toLowerCase()} ${data.updated}`);
       }
     } catch {
       toast.error("Import failed");
@@ -98,20 +98,20 @@ export default function ImportPage() {
     <div className="p-4 lg:p-0 space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">Import Data</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("import.title")}</h2>
           <InfoPopover
-            title="How to import your data"
+            title={t("import.howTo")}
             steps={[
-              "Export CSV from your current PMS (Settings → Export)",
-              "Import in this order: 1) Rooms, 2) Guests, 3) Bookings",
-              "Upload the CSV file and map columns",
-              "Preview and confirm the import",
+              t("import.howToStep1"),
+              t("import.howToStep2"),
+              t("import.howToStep3"),
+              t("import.howToStep4"),
             ]}
-            note="Supported formats: CSV (.csv). Column names are auto-detected in EN, IT, DE, FR."
+            note={t("import.howToNote")}
           />
         </div>
         <p className="text-sm text-muted-foreground mt-1">
-          Import guests, bookings, and rooms from CSV files exported from your previous system.
+          {t("import.subtitle")}
         </p>
       </div>
 
@@ -132,11 +132,9 @@ export default function ImportPage() {
                   )}
                 >
                   <Icon size={24} className={cn(importType === key ? "text-primary" : "text-muted-foreground")} />
-                  <h3 className="font-semibold text-foreground mt-3">{cfg.label}</h3>
+                  <h3 className="font-semibold text-foreground mt-3">{t(cfg.labelKey)}</h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {key === "guests" && "Import guest names, emails, phones"}
-                    {key === "bookings" && "Import past and future bookings"}
-                    {key === "rooms" && "Import rooms with prices and amenities"}
+                    {t(cfg.descKey)}
                   </p>
                 </button>
               );
@@ -145,11 +143,11 @@ export default function ImportPage() {
 
           <div className="flex items-center gap-4">
             <Button onClick={() => setStep("upload")}>
-              Continue <ArrowRight size={14} />
+              {t("import.continue")} <ArrowRight size={14} />
             </Button>
             <Button variant="ghost" size="sm" asChild>
               <a href={config.template} download>
-                <Download size={14} className="mr-1" /> Download CSV template
+                <Download size={14} className="mr-1" /> {t("import.downloadTemplate")}
               </a>
             </Button>
           </div>
@@ -166,9 +164,9 @@ export default function ImportPage() {
         <Card>
           <CardContent className="p-6 text-center space-y-4">
             <Upload size={40} className="text-muted-foreground mx-auto" />
-            <h3 className="font-semibold text-foreground">Upload {config.label} CSV</h3>
+            <h3 className="font-semibold text-foreground">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
             <p className="text-sm text-muted-foreground">
-              Select a CSV file exported from your previous system.
+              {t("import.uploadDesc")}
             </p>
             <div>
               <input
@@ -179,7 +177,7 @@ export default function ImportPage() {
               />
             </div>
             <Button variant="ghost" size="sm" onClick={() => setStep("choose")}>
-              Back
+              {t("import.back")}
             </Button>
           </CardContent>
         </Card>
@@ -191,11 +189,11 @@ export default function ImportPage() {
           <Card>
             <CardContent className="p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-foreground">Map columns</h3>
-                <Badge variant="secondary">{parsed.totalRows} rows found</Badge>
+                <h3 className="font-semibold text-foreground">{t("import.mapColumns")}</h3>
+                <Badge variant="secondary">{parsed.totalRows} {t("import.rowsFound")}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Match your CSV columns to Bedly fields. We auto-detected what we could.
+                {t("import.mapDesc")}
               </p>
 
               <div className="space-y-3">
@@ -207,10 +205,10 @@ export default function ImportPage() {
                       onValueChange={(v) => setMapping({ ...mapping, [field.key]: v === "_skip" ? "" : v })}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select column" />
+                        <SelectValue placeholder={t("import.selectColumn")} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="_skip">-- Skip --</SelectItem>
+                        <SelectItem value="_skip">{t("import.skip")}</SelectItem>
                         {parsed.headers.map((h) => (
                           <SelectItem key={h} value={h}>{h}</SelectItem>
                         ))}
@@ -242,7 +240,7 @@ export default function ImportPage() {
                 </table>
                 {parsed.totalRows > 3 && (
                   <div className="px-3 py-2 text-xs text-muted-foreground bg-muted/30">
-                    ...and {parsed.totalRows - 3} more rows
+                    ...{parsed.totalRows - 3} {t("import.moreRows")}
                   </div>
                 )}
               </div>
@@ -251,9 +249,9 @@ export default function ImportPage() {
 
           <div className="flex gap-3">
             <Button onClick={handleImport} disabled={importing}>
-              {importing ? "Importing..." : `Import ${parsed.totalRows} ${config.label.toLowerCase()}`}
+              {importing ? t("import.importing") : `${t("import.importN")} ${parsed.totalRows} ${t(config.labelKey).toLowerCase()}`}
             </Button>
-            <Button variant="ghost" onClick={() => setStep("upload")}>Back</Button>
+            <Button variant="ghost" onClick={() => setStep("upload")}>{t("import.back")}</Button>
           </div>
         </div>
       )}
@@ -264,28 +262,28 @@ export default function ImportPage() {
           <CardContent className="p-6 space-y-4">
             <div className="text-center">
               <CheckCircle2 size={40} className="text-green-500 mx-auto mb-3" />
-              <h3 className="font-semibold text-foreground text-lg">Import Complete</h3>
+              <h3 className="font-semibold text-foreground text-lg">{t("import.complete")}</h3>
             </div>
 
             <div className="grid grid-cols-3 gap-4 text-center">
               <div className="rounded-lg bg-green-50 p-3">
                 <div className="text-2xl font-bold text-green-700">{result.imported}</div>
-                <div className="text-xs text-green-600">Imported</div>
+                <div className="text-xs text-green-600">{t("import.imported")}</div>
               </div>
               <div className="rounded-lg bg-blue-50 p-3">
                 <div className="text-2xl font-bold text-blue-700">{result.updated}</div>
-                <div className="text-xs text-blue-600">Updated</div>
+                <div className="text-xs text-blue-600">{t("import.updated")}</div>
               </div>
               <div className="rounded-lg bg-muted p-3">
                 <div className="text-2xl font-bold text-muted-foreground">{result.skipped}</div>
-                <div className="text-xs text-muted-foreground">Skipped</div>
+                <div className="text-xs text-muted-foreground">{t("import.skipped")}</div>
               </div>
             </div>
 
             {result.errors.length > 0 && (
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                  <AlertTriangle size={12} /> {result.errors.length} issues
+                  <AlertTriangle size={12} /> {result.errors.length} {t("import.issues")}
                 </div>
                 {result.errors.slice(0, 5).map((err, i) => (
                   <p key={i} className="text-xs text-amber-600">{err}</p>
@@ -296,7 +294,7 @@ export default function ImportPage() {
               </div>
             )}
 
-            <Button onClick={reset} className="w-full">Import more data</Button>
+            <Button onClick={reset} className="w-full">{t("import.importMore")}</Button>
           </CardContent>
         </Card>
       )}

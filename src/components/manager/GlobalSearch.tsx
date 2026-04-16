@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BookOpen, Users, BedDouble, Search, Clock, X, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 type SearchResults = {
   bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string }>;
@@ -34,6 +35,7 @@ function clearRecentSearches() {
 }
 
 export default function GlobalSearch() {
+  const { t } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>({ bookings: [], guests: [], rooms: [] });
@@ -139,9 +141,9 @@ export default function GlobalSearch() {
             {query.length < 2 && recentSearches.length > 0 && (
               <div className="p-2">
                 <div className="flex items-center justify-between px-2 py-1">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recent</span>
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("search.recent")}</span>
                   <button onClick={() => { clearRecentSearches(); setRecentSearches([]); }} className="text-xs text-muted-foreground hover:text-foreground">
-                    Clear
+                    {t("search.clear")}
                   </button>
                 </div>
                 {recentSearches.map((q) => (
@@ -159,12 +161,12 @@ export default function GlobalSearch() {
 
             {/* No results */}
             {query.length >= 2 && !hasResults && (
-              <div className="py-8 text-center text-sm text-muted-foreground">No results found</div>
+              <div className="py-8 text-center text-sm text-muted-foreground">{t("search.noResults")}</div>
             )}
 
             {/* Results */}
             {results.bookings.length > 0 && (
-              <ResultGroup title="Bookings" icon={BookOpen}>
+              <ResultGroup title={t("search.bookings")} icon={BookOpen}>
                 {results.bookings.map((b) => (
                   <ResultItem key={b.id} onClick={() => handleSelect(`/manager/bookings/${b.id}`)}>
                     <span className="font-medium">#{b.booking_ref}</span>
@@ -174,7 +176,7 @@ export default function GlobalSearch() {
               </ResultGroup>
             )}
             {results.guests.length > 0 && (
-              <ResultGroup title="Guests" icon={Users}>
+              <ResultGroup title={t("search.guests")} icon={Users}>
                 {results.guests.map((g) => (
                   <ResultItem key={g.id} onClick={() => handleSelect("/manager/guests")}>
                     <span className="font-medium">{g.name}</span>
@@ -184,7 +186,7 @@ export default function GlobalSearch() {
               </ResultGroup>
             )}
             {results.rooms.length > 0 && (
-              <ResultGroup title="Rooms" icon={BedDouble}>
+              <ResultGroup title={t("search.rooms")} icon={BedDouble}>
                 {results.rooms.map((r) => (
                   <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                     <span className="font-medium">{r.name}</span>
@@ -244,7 +246,7 @@ export default function GlobalSearch() {
         )}
 
         {query.length >= 2 && !hasResults && (
-          <div className="py-12 text-center text-sm text-muted-foreground">No results found</div>
+          <div className="py-12 text-center text-sm text-muted-foreground">{t("search.noResults")}</div>
         )}
 
         {results.bookings.length > 0 && (
@@ -287,7 +289,7 @@ export default function GlobalSearch() {
         {/* Placeholder when empty */}
         {query.length < 2 && recentSearches.length === 0 && (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            Search for bookings, guests, or rooms
+            {t("search.emptyHint")}
           </div>
         )}
       </div>

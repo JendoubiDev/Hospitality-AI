@@ -190,7 +190,7 @@ export default function BookingsPage() {
                       <div className="min-w-0">
                         <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                         <div className="text-sm text-muted-foreground truncate">
-                          {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                          {b.rooms?.name} &middot; {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
                         </div>
                       </div>
                     </div>
@@ -250,7 +250,7 @@ export default function BookingsPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                 <div className="text-sm text-muted-foreground mt-0.5">
-                  {b.rooms?.name} &middot; {nights} night{nights !== 1 ? "s" : ""}
+                  {b.rooms?.name} &middot; {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
                 </div>
                 <div className="flex items-center gap-2 mt-1.5">
                   <StatusBadge status={b.status} />
@@ -436,6 +436,7 @@ function CalendarView({
   setWeekStart: (d: Date) => void;
   router: ReturnType<typeof useRouter>;
 }) {
+  const { t } = useI18n();
   const days = getWeekDays(weekStart);
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -512,10 +513,10 @@ function CalendarView({
       {/* Legend */}
       <div className="flex gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" /> Booked
+          <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" /> {t("bookings.booked")}
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 rounded bg-muted/30" /> Available
+          <div className="h-3 w-3 rounded bg-muted/30" /> {t("bookings.available")}
         </div>
       </div>
     </div>

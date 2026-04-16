@@ -78,14 +78,14 @@ export default function StatsPage() {
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
           <InfoPopover
-            title="Understanding your stats"
+            title={t("stats.understandTitle")}
             steps={[
-              "Revenue: total income from confirmed bookings in the period",
-              "Occupancy: % of room-nights booked vs available",
-              "ADR (Average Daily Rate): revenue ÷ nights sold",
-              "Avg Stay: average number of nights per booking",
+              t("stats.understandStep1"),
+              t("stats.understandStep2"),
+              t("stats.understandStep3"),
+              t("stats.understandStep4"),
             ]}
-            note="Data updates in real-time from your bookings."
+            note={t("stats.understandNote")}
           />
         </div>
         <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>
@@ -99,14 +99,14 @@ export default function StatsPage() {
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
           <InfoPopover
-            title="Understanding your stats"
+            title={t("stats.understandTitle")}
             steps={[
-              "Revenue: total income from confirmed bookings in the period",
-              "Occupancy: % of room-nights booked vs available",
-              "ADR (Average Daily Rate): revenue ÷ nights sold",
-              "Avg Stay: average number of nights per booking",
+              t("stats.understandStep1"),
+              t("stats.understandStep2"),
+              t("stats.understandStep3"),
+              t("stats.understandStep4"),
             ]}
-            note="Data updates in real-time from your bookings."
+            note={t("stats.understandNote")}
           />
         </div>
         <Card>
@@ -114,7 +114,7 @@ export default function StatsPage() {
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground">{t("stats.noData")}</h3>
             <p className="text-sm text-muted-foreground max-w-xs">
-              Statistics will appear here once you receive your first booking.
+              {t("stats.noDataDesc")}
             </p>
           </CardContent>
         </Card>
@@ -154,20 +154,20 @@ export default function StatsPage() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <CalendarDays size={14} />
-              <span className="text-xs font-medium">ADR</span>
+              <span className="text-xs font-medium">{t("stats.adr")}</span>
             </div>
             <div className="text-2xl font-bold text-foreground">€{data.adr}</div>
-            <span className="text-xs text-muted-foreground">avg. per night</span>
+            <span className="text-xs text-muted-foreground">{t("stats.avgPerNight")}</span>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Clock size={14} />
-              <span className="text-xs font-medium">Avg. Stay</span>
+              <span className="text-xs font-medium">{t("stats.avgStay")}</span>
             </div>
             <div className="text-2xl font-bold text-foreground">{data.avgStay}</div>
-            <span className="text-xs text-muted-foreground">nights per booking</span>
+            <span className="text-xs text-muted-foreground">{t("stats.nightsPerBooking")}</span>
           </CardContent>
         </Card>
       </div>
@@ -213,13 +213,13 @@ export default function StatsPage() {
                 <DeltaBadge value={data.occupancyChange} suffix="pp" />
               </div>
               <Progress value={data.occupancy} className="h-3" />
-              <p className="text-xs text-muted-foreground mt-1.5">This month · {data.totalBookings} bookings</p>
+              <p className="text-xs text-muted-foreground mt-1.5">{t("stats.thisMonthBookings")} · {data.totalBookings} {t("nav.bookings").toLowerCase()}</p>
             </div>
 
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <XCircle size={14} className="text-muted-foreground" />
-                <span className="text-sm font-medium text-foreground">Cancellation rate</span>
+                <span className="text-sm font-medium text-foreground">{t("stats.cancellationRate")}</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xl font-bold text-foreground">{data.cancellationRate}%</span>
@@ -248,7 +248,7 @@ export default function StatsPage() {
               </div>
             ))}
             {data.channels.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">No channel data yet</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">{t("stats.noChannelData")}</p>
             )}
           </CardContent>
         </Card>
@@ -279,7 +279,7 @@ export default function StatsPage() {
 
       {/* Total revenue footer */}
       <div className="text-center text-sm text-muted-foreground pb-4">
-        Total revenue: <span className="font-semibold text-foreground">€{data.totalRevenue}</span> · {data.totalBookings} bookings
+        {t("stats.totalRevenue")}: <span className="font-semibold text-foreground">€{data.totalRevenue}</span> · {data.totalBookings} {t("nav.bookings").toLowerCase()}
       </div>
     </div>
   );
