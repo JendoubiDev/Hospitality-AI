@@ -18,9 +18,15 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Shield, Send, BedDouble, FileCheck, Eye } from "lucide-react";
+import { ChevronRight, Shield, Send, FileCheck, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import Link from "next/link";
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
 
 type BookingDetail = {
   id: string;
@@ -100,9 +106,13 @@ export default function BookingDetailPage() {
 
   return (
     <div className="p-4 lg:p-0 max-w-2xl space-y-6">
-      <Button variant="ghost" onClick={() => router.push("/manager/bookings")} className="text-primary px-0">
-        <ArrowLeft size={16} /> {t("bookingDetail.backToBookings")}
-      </Button>
+      <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
+        <Link href="/manager/bookings" className="text-muted-foreground hover:text-foreground transition-colors">
+          {t("nav.bookings")}
+        </Link>
+        <ChevronRight size={14} className="text-muted-foreground" />
+        <span className="font-medium text-foreground">#{booking.booking_ref}</span>
+      </nav>
 
       {/* Header: booking ref + status + actions */}
       <Card>
@@ -117,15 +127,9 @@ export default function BookingDetailPage() {
 
           {/* Guest + Room summary in one row */}
           <div className="flex items-center gap-4 py-4 border-y border-border">
-            {booking.rooms?.photos?.[0] ? (
-              <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                <img src={booking.rooms.photos[0]} alt={booking.rooms?.name || "Room"} className="w-full h-full object-cover" />
-              </div>
-            ) : (
-              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                <BedDouble size={18} className="text-muted-foreground" />
-              </div>
-            )}
+            <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
+              {(booking.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
+            </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
               <div className="text-base text-muted-foreground">
@@ -135,10 +139,10 @@ export default function BookingDetailPage() {
                 {booking.guests?.email} · {booking.guests?.phone}
               </div>
             </div>
-            <div className="text-right shrink-0">
+            <div className="text-right shrink-0 space-y-1">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>
-              <Badge variant={Number(booking.paid) >= Number(booking.total) ? "success" : "warning"} className="text-sm">
-                {Number(booking.paid) >= Number(booking.total) ? "Paid" : `€${booking.paid} paid`}
+              <Badge variant={Number(booking.paid) >= Number(booking.total) ? "success" : "warning"}>
+                {Number(booking.paid) >= Number(booking.total) ? t("bookingDetail.paid") : `€${booking.paid} ${t("bookingDetail.paid").toLowerCase()}`}
               </Badge>
             </div>
           </div>
@@ -147,12 +151,12 @@ export default function BookingDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5">
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
-              <div className="font-semibold text-foreground mt-1">{booking.check_in}</div>
+              <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_in)}</div>
               <div className="text-xs text-muted-foreground">after 3:00 PM</div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
-              <div className="font-semibold text-foreground mt-1">{booking.check_out}</div>
+              <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_out)}</div>
               <div className="text-xs text-muted-foreground">before 11:00 AM</div>
             </div>
           </div>
@@ -178,15 +182,18 @@ export default function BookingDetailPage() {
           <div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield size={16} className="text-muted-foreground" />
+                <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
+                {!verificationStatus?.verified_at && !verificationSent && (
+                  <Badge variant="secondary" className="text-[10px]">Not verified</Badge>
+                )}
               </div>
               {verificationStatus?.verified_at ? (
-                <Badge variant="success" className="text-sm">
+                <Badge variant="success">
                   Verified · {verificationStatus.nationality}
                 </Badge>
               ) : verificationSent ? (
-                <Badge variant="secondary" className="text-sm">Link sent</Badge>
+                <Badge variant="secondary">Link sent</Badge>
               ) : (
                 <Button
                   variant="outline"
