@@ -13,7 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
 import { Users, Plus, Edit3, UserX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -37,11 +37,15 @@ export default function TeamSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "collaborator" });
 
+  // Confirmation dialogs
+  const [deactivateDialog, setDeactivateDialog] = useState<TeamMember | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<TeamMember | null>(null);
+
   const fetchTeam = () => {
     fetch("/api/team")
       .then((r) => r.json())
       .then((data) => setTeam(Array.isArray(data) ? data : []))
-      .catch(() => toast.error("Failed to load team"))
+      .catch(() => {})
       .finally(() => setLoading(false));
   };
 
@@ -70,7 +74,7 @@ export default function TeamSettingsPage() {
           body: JSON.stringify({ id: editingMember.id, name: form.name, phone: form.phone, role: form.role }),
         });
         if (!res.ok) throw new Error();
-        toast.success("Member updated");
+        toast.success(t("team.memberUpdated"));
         setDialogOpen(false);
       } else {
         const res = await fetch("/api/team", {
@@ -80,32 +84,35 @@ export default function TeamSettingsPage() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        toast.success("Member created — invite sent via email");
+        toast.success(t("team.inviteSent"));
         analytics.teamMemberInvited();
         setDialogOpen(false);
       }
       fetchTeam();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("common.error"));
     }
     setSaving(false);
   };
 
-  const handleDeactivate = async (id: string) => {
+  const confirmDeactivate = async () => {
+    if (!deactivateDialog) return;
     try {
-      await fetch(`/api/team?id=${id}`, { method: "DELETE" });
-      toast.success("Member deactivated");
+      await fetch(`/api/team?id=${deactivateDialog.id}`, { method: "DELETE" });
+      toast.success(t("team.deactivated"));
       fetchTeam();
-    } catch { toast.error("Failed to deactivate"); }
+    } catch { toast.error(t("common.error")); }
+    setDeactivateDialog(null);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this member permanently? This cannot be undone.")) return;
+  const confirmDelete = async () => {
+    if (!deleteDialog) return;
     try {
-      await fetch(`/api/team?id=${id}&permanent=true`, { method: "DELETE" });
-      toast.success("Member deleted");
+      await fetch(`/api/team?id=${deleteDialog.id}&permanent=true`, { method: "DELETE" });
+      toast.success(t("team.deleted"));
       fetchTeam();
-    } catch { toast.error("Failed to delete"); }
+    } catch { toast.error(t("common.error")); }
+    setDeleteDialog(null);
   };
 
   if (loading) {
@@ -123,26 +130,38 @@ export default function TeamSettingsPage() {
   }
 
   return (
-    <FeatureGate feature="team_management" title="Team Management">
+    <FeatureGate feature="team_management" title={t("team.title")}>
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users size={20} className="text-primary" />
-          <h3 className="font-semibold text-foreground">Team</h3>
-          <Badge variant="secondary">{team.length}</Badge>
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            <Users size={18} className="text-primary" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-foreground text-sm">{t("team.title")}</h3>
+              <Badge variant="secondary" className="text-xs">{team.length}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">{t("team.desc")}</p>
+          </div>
         </div>
         <Button size="sm" onClick={openAdd}>
-          <Plus size={16} className="mr-1" /> Add Member
+          <Plus size={14} className="mr-1" /> {t("team.addMember")}
         </Button>
       </div>
 
+      {/* Team list */}
       <Card>
         <CardContent className="p-0">
           {team.length === 0 ? (
-            <div className="py-12 text-center text-muted-foreground">
-              <Users size={40} className="mx-auto mb-3 text-muted-foreground/30" />
-              <p className="text-base">No team members yet</p>
-              <p className="text-sm">Add collaborators to assign them tasks</p>
+            <div className="py-12 flex flex-col items-center text-center gap-3 px-4">
+              <Users size={40} className="text-muted-foreground" />
+              <h3 className="font-semibold text-foreground">{t("team.emptyTitle")}</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">{t("team.emptyDesc")}</p>
+              <Button size="sm" onClick={openAdd} className="mt-2">
+                <Plus size={14} className="mr-1" /> {t("team.addMember")}
+              </Button>
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -158,15 +177,25 @@ export default function TeamSettingsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 pl-13 sm:pl-0">
-                    <Badge variant={m.role === "manager" ? "default" : "secondary"} className="capitalize">{m.role}</Badge>
-                    <Badge variant={m.active ? "success" : "warning"}>{m.active ? "Active" : "Inactive"}</Badge>
+                    <Badge variant={m.role === "manager" ? "default" : "secondary"} className="capitalize">
+                      {m.role === "manager" ? t("team.manager") : t("team.collaborator")}
+                    </Badge>
+                    <Badge variant={m.active ? "success" : "warning"}>
+                      {m.active ? t("common.active") : t("common.inactive")}
+                    </Badge>
                     <div className="flex gap-1 ml-auto sm:ml-0">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)}><Edit3 size={14} /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)} aria-label={t("common.edit")}>
+                        <Edit3 size={14} />
+                      </Button>
                       {m.active && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Deactivate" onClick={() => handleDeactivate(m.id)}><UserX size={14} /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDeactivateDialog(m)} aria-label={t("team.deactivated")}>
+                          <UserX size={14} />
+                        </Button>
                       )}
                       {!m.active && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete permanently" onClick={() => handleDelete(m.id)}><Trash2 size={14} /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteDialog(m)} aria-label={t("common.delete")}>
+                          <Trash2 size={14} />
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -177,46 +206,83 @@ export default function TeamSettingsPage() {
         </CardContent>
       </Card>
 
+      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editingMember ? t("team.editMember") : t("team.addMember")}</DialogTitle>
           </DialogHeader>
 
-          {(
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Name</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={!!editingMember} />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Phone</Label>
-                  <Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Role</Label>
-                  <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="collaborator">Collaborator</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
-                <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
-                  {saving ? "..." : editingMember ? "Update" : "Create"}
-                </Button>
-              </DialogFooter>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>{t("team.name")}</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
-          )}
+            <div className="space-y-2">
+              <Label>{t("team.email")}</Label>
+              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={!!editingMember} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t("team.phone")}</Label>
+                <Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("team.role")}</Label>
+                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="collaborator">
+                      <div>
+                        <div className="font-medium">{t("team.collaborator")}</div>
+                        <div className="text-xs text-muted-foreground">{t("team.collaboratorDesc")}</div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="manager">
+                      <div>
+                        <div className="font-medium">{t("team.manager")}</div>
+                        <div className="text-xs text-muted-foreground">{t("team.managerDesc")}</div>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
+              <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
+                {saving ? "..." : editingMember ? t("team.update") : t("team.create")}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Deactivate Confirmation Dialog */}
+      <Dialog open={!!deactivateDialog} onOpenChange={(o) => { if (!o) setDeactivateDialog(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("team.deactivateTitle").replace("{name}", deactivateDialog?.name || "")}</DialogTitle>
+            <DialogDescription>{t("team.deactivateDesc")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeactivateDialog(null)}>{t("common.cancel")}</Button>
+            <Button onClick={confirmDeactivate}>{t("team.confirm")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteDialog} onOpenChange={(o) => { if (!o) setDeleteDialog(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("team.deleteTitle").replace("{name}", deleteDialog?.name || "")}</DialogTitle>
+            <DialogDescription>{t("team.deleteDesc")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeleteDialog(null)}>{t("common.cancel")}</Button>
+            <Button variant="destructive" onClick={confirmDelete}>{t("common.delete")}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
