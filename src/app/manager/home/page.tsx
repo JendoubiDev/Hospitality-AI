@@ -259,7 +259,7 @@ export default function HomePage() {
         <button onClick={() => router.push("/manager/inbox")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <MessageCircle size={14} />
-            <span className="text-xs font-medium">Messages</span>
+            <span className="text-xs font-medium">{t("home.messages")}</span>
           </div>
           <div className="text-2xl font-bold text-foreground">{unreadMessages}</div>
         </button>
@@ -279,11 +279,11 @@ export default function HomePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <LogIn size={16} className="text-primary" />
-                <CardTitle className="text-base">Arriving today</CardTitle>
+                <CardTitle className="text-base">{t("home.arrivingToday")}</CardTitle>
                 <Badge variant="secondary">{todayCheckIns.length}</Badge>
               </div>
               <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => router.push("/manager/bookings")}>
-                View all <ChevronRight size={14} />
+                {t("home.viewAll")} <ChevronRight size={14} />
               </Button>
             </div>
           </CardHeader>
@@ -317,7 +317,7 @@ export default function HomePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <LogOut size={16} className="text-primary" />
-                <CardTitle className="text-base">Departing today</CardTitle>
+                <CardTitle className="text-base">{t("home.departingToday")}</CardTitle>
                 <Badge variant="secondary">{todayCheckOuts.length}</Badge>
               </div>
             </div>
@@ -329,7 +329,7 @@ export default function HomePage() {
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
                 className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-6 px-6"
               >
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-sm font-bold text-primary">
+                <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
                 </div>
                 <div className="min-w-0">
@@ -337,7 +337,7 @@ export default function HomePage() {
                   <div className="text-sm text-muted-foreground">{b.rooms?.name || "Room"}</div>
                 </div>
                 <div className="ml-3">
-                  <Badge variant="warning">Check out</Badge>
+                  <Badge variant="warning">{t("home.checkOut")}</Badge>
                 </div>
               </button>
             ))}
@@ -350,7 +350,7 @@ export default function HomePage() {
         <Card>
           <CardContent className="py-8 text-center">
             <CalendarCheck size={32} className="mx-auto text-muted-foreground/30 mb-2" />
-            <p className="text-sm text-muted-foreground">No arrivals or departures today</p>
+            <p className="text-sm text-muted-foreground">{t("home.noArrivals")}</p>
           </CardContent>
         </Card>
       )}
@@ -366,7 +366,7 @@ export default function HomePage() {
                 <CardTitle className="text-base">{t("home.roomStatus")}</CardTitle>
               </div>
               <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => router.push("/manager/rooms")}>
-                Manage <ChevronRight size={14} />
+                {t("home.manage")} <ChevronRight size={14} />
               </Button>
             </div>
           </CardHeader>
@@ -384,9 +384,9 @@ export default function HomePage() {
             </div>
             {/* Legend */}
             <div className="flex gap-4 mt-3 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> Available</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-destructive" /> Occupied</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> Cleaning</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> {t("home.available")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-destructive" /> {t("home.occupied")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> {t("home.cleaning")}</div>
             </div>
           </CardContent>
         </Card>
@@ -405,14 +405,14 @@ export default function HomePage() {
                 )}
               </div>
               <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => router.push("/manager/tasks")}>
-                All tasks <ChevronRight size={14} />
+                {t("home.allTasks")} <ChevronRight size={14} />
               </Button>
             </div>
           </CardHeader>
           <CardContent>
             {overdueTasks.length === 0 && todayTasks.length === 0 ? (
               <div className="py-4 text-center text-sm text-muted-foreground">
-                All caught up! No tasks due today.
+                {t("home.allCaughtUp")}
               </div>
             ) : (
               <div className="space-y-2">
@@ -426,13 +426,18 @@ export default function HomePage() {
                           {task.description}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
-                          {isOverdue && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Overdue</Badge>}
+                          {isOverdue && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">{t("home.overdue")}</Badge>}
                           {task.assignee && <span className="text-xs text-muted-foreground">{task.assignee}</span>}
                         </div>
                       </div>
                     </div>
                   );
                 })}
+                {(overdueTasks.length + todayTasks.length) > 5 && (
+                  <button onClick={() => router.push("/manager/tasks")} className="text-xs text-primary hover:underline pt-1">
+                    {t("home.andMore").replace("{count}", String(overdueTasks.length + todayTasks.length - 5))}
+                  </button>
+                )}
               </div>
             )}
           </CardContent>
