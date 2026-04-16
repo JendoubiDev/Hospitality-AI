@@ -263,7 +263,7 @@ export default function ReviewsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <Star size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">{t("empty.reviewsTitle")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{t("empty.reviewsTitle")}</h3>
             <p className="text-sm text-muted-foreground max-w-xs">{t("empty.reviewsDesc")}</p>
           </CardContent>
         </Card>

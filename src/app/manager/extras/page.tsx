@@ -27,6 +27,7 @@ import { Gift, Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useUndo } from "@/lib/undo/context";
 import type { Extra } from "@/lib/supabase/types";
 
 const UNITS: { value: Extra["unit"]; label: string }[] = [
@@ -47,6 +48,7 @@ const emptyForm: FormData = { name: "", price: "", unit: "flat", icon: "" };
 
 export default function ExtrasPage() {
   const { t } = useI18n();
+  const { pushUndo } = useUndo();
 
   const unitLabel = (unit: string) => {
     const map: Record<string, string> = {
@@ -125,6 +127,7 @@ export default function ExtrasPage() {
 
   const handleDelete = async () => {
     if (!deletingId) return;
+    const deleted = extras.find((e) => e.id === deletingId);
     await fetch("/api/extras/manage", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -132,8 +135,20 @@ export default function ExtrasPage() {
     });
     setDeleteDialogOpen(false);
     setDeletingId(null);
-    toast.success(t("toast.extraDeleted"));
     fetchExtras();
+    if (deleted) {
+      pushUndo({
+        label: t("toast.extraDeleted"),
+        undo: async () => {
+          await fetch("/api/extras/manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: deleted.name, price: deleted.price, unit: deleted.unit, active: deleted.active }),
+          });
+          fetchExtras();
+        },
+      });
+    }
   };
 
   const handleToggle = async (extra: Extra) => {
@@ -188,7 +203,7 @@ export default function ExtrasPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <Gift size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">{t("extras.noExtras")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{t("extras.noExtras")}</h3>
             <p className="text-sm text-muted-foreground max-w-xs">
               {t("extras.noExtrasDesc")}
             </p>

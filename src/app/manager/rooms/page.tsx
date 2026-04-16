@@ -214,7 +214,7 @@ export default function RoomsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BedDouble size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">No rooms yet</h3>
+            <h3 className="font-semibold text-foreground text-sm">{t("rooms.noRooms")}</h3>
             <p className="text-base text-muted-foreground max-w-xs">
               Create your first room to start accepting bookings.
             </p>

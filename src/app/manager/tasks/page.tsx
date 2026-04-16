@@ -152,12 +152,23 @@ export default function TasksPage() {
 
   const handleDelete = async () => {
     if (!deletingTask) return;
+    const deleted = deletingTask;
     try {
-      const res = await fetch(`/api/tasks?id=${deletingTask.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/tasks?id=${deleted.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      toast.success(t("toast.taskDeleted"));
       setDeleteDialogOpen(false);
       fetchTasks();
+      pushUndo({
+        label: t("toast.taskDeleted"),
+        undo: async () => {
+          await fetch("/api/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ description: deleted.description, type: deleted.type, assignee: deleted.assignee, due_date: deleted.due_date, priority: deleted.priority }),
+          });
+          fetchTasks();
+        },
+      });
     } catch {
       toast.error(t("toast.taskDeleteFailed"));
     }
@@ -313,7 +324,7 @@ export default function TasksPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <ClipboardList size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">All done!</h3>
+            <h3 className="font-semibold text-foreground text-sm">{t("tasks.allDone")}</h3>
             <p className="text-sm text-muted-foreground">No pending tasks. Create one to get started.</p>
           </CardContent>
         </Card>

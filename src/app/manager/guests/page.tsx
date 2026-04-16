@@ -186,7 +186,7 @@ export default function GuestsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <Users size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">
+            <h3 className="font-semibold text-foreground text-sm">
               {search ? "No guests found" : "No guests yet"}
             </h3>
             <p className="text-base text-muted-foreground max-w-xs">

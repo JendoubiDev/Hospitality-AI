@@ -98,6 +98,7 @@ const translations = {
   "tasks.guestRequest": { en: "Guest Request", it: "Richiesta ospite", de: "Gästeanfrage", fr: "Demande client" },
   "tasks.custom": { en: "Custom", it: "Personalizzato", de: "Benutzerdefiniert", fr: "Personnalisé" },
   "tasks.saving": { en: "Saving...", it: "Salvando...", de: "Speichern...", fr: "Enregistrement..." },
+  "tasks.allDone": { en: "All done!", it: "Tutto fatto!", de: "Alles erledigt!", fr: "Tout est fait !" },
 
   // Account
   "account.planBilling": { en: "Plan & Billing", it: "Piano e Fatturazione", de: "Plan & Abrechnung", fr: "Plan & Facturation" },

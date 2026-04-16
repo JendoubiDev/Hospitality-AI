@@ -170,7 +170,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <Sparkles size={18} className="text-primary" />
                 <div>
-                  <h3 className="font-semibold text-foreground">{t("home.getStarted")}</h3>
+                  <h3 className="font-semibold text-foreground text-sm">{t("home.getStarted")}</h3>
                   <p className="text-sm text-muted-foreground">{t("home.stepsCompleted").replace("{done}", String(completedSteps)).replace("{total}", String(onboardingSteps.length))}</p>
                 </div>
               </div>

@@ -99,7 +99,7 @@ export default function EditRoomPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-semibold text-foreground">{t("rooms.notFound")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{t("rooms.notFound")}</h3>
           </CardContent>
         </Card>
       </div>
@@ -187,7 +187,7 @@ export default function EditRoomPage() {
           {/* Channel Sync */}
           <Card>
             <CardContent className="p-5 space-y-4">
-              <h3 className="font-semibold text-foreground">{t("rooms.channelSync")}</h3>
+              <h3 className="font-semibold text-foreground text-sm">{t("rooms.channelSync")}</h3>
               <ChannelSync roomId={params.id as string} />
             </CardContent>
           </Card>

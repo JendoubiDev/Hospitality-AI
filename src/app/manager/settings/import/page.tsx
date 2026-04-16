@@ -307,7 +307,7 @@ export default function ImportPage() {
           <CardContent className="p-6 space-y-4">
             <div className="text-center">
               <CheckCircle2 size={40} className="text-primary mx-auto mb-3" />
-              <h3 className="font-semibold text-foreground text-lg">{t("import.complete")}</h3>
+              <h3 className="font-semibold text-foreground text-base">{t("import.complete")}</h3>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">

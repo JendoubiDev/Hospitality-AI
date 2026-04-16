@@ -210,7 +210,7 @@ export default function CalendarPage() {
     <Card>
       <CardContent className="py-12 flex flex-col items-center text-center gap-3">
         <BedDouble size={40} className="text-muted-foreground" />
-        <h3 className="font-semibold text-foreground">{t("calendar.noRooms")}</h3>
+        <h3 className="font-semibold text-foreground text-sm">{t("calendar.noRooms")}</h3>
         <p className="text-sm text-muted-foreground">{t("calendar.noRoomsDesc")}</p>
       </CardContent>
     </Card>

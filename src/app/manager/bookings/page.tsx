@@ -142,7 +142,7 @@ export default function BookingsPage() {
       return (
         <div className="py-12 flex flex-col items-center text-center gap-3">
           <BookOpen size={40} className="text-muted-foreground" />
-          <h3 className="font-semibold text-foreground">{t("empty.bookingsTitle")}</h3>
+          <h3 className="font-semibold text-foreground text-sm">{t("empty.bookingsTitle")}</h3>
           <p className="text-sm text-muted-foreground max-w-xs">{t("empty.bookingsDesc")}</p>
           <Button size="sm" asChild className="mt-2">
             <Link href="/manager/bookings/new">

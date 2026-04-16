@@ -269,7 +269,7 @@ export default function InboxPage() {
                 <p className="text-sm text-muted-foreground">{t("empty.noResultsFor")} &ldquo;{searchQuery}&rdquo;</p>
               ) : (
                 <>
-                  <h3 className="font-semibold text-foreground">{t("empty.inboxTitle")}</h3>
+                  <h3 className="font-semibold text-foreground text-sm">{t("empty.inboxTitle")}</h3>
                   <p className="text-sm text-muted-foreground max-w-xs">{t("empty.inboxDesc")}</p>
                 </>
               )}

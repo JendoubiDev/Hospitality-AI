@@ -157,7 +157,7 @@ export default function TeamSettingsPage() {
           {team.length === 0 ? (
             <div className="py-12 flex flex-col items-center text-center gap-3 px-4">
               <Users size={40} className="text-muted-foreground" />
-              <h3 className="font-semibold text-foreground">{t("team.emptyTitle")}</h3>
+              <h3 className="font-semibold text-foreground text-sm">{t("team.emptyTitle")}</h3>
               <p className="text-sm text-muted-foreground max-w-xs">{t("team.emptyDesc")}</p>
               <Button size="sm" onClick={openAdd} className="mt-2">
                 <Plus size={14} className="mr-1" /> {t("team.addMember")}
