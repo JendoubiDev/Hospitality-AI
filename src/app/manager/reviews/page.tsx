@@ -84,7 +84,7 @@ function ReviewCard({ review }: { review: Review }) {
   };
 
   return (
-    <Card className={cn(isNegative && "border-amber-200")}>
+    <Card className={cn(isNegative && "border-destructive/30")}>
       <CardContent className="p-4 space-y-3">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -227,7 +227,7 @@ export default function ReviewsPage() {
               <Star size={14} className="text-amber-400 fill-amber-400" /> {avgRating} average
             </span>
             {needsAttention > 0 && (
-              <span className="flex items-center gap-1 text-amber-600">
+              <span className="flex items-center gap-1 text-destructive">
                 <AlertTriangle size={14} /> {needsAttention} need attention
               </span>
             )}

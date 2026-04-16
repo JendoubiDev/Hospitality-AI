@@ -27,9 +27,9 @@ const typeIcons = {
 
 const typeColors = {
   booking: "text-primary",
-  message: "text-blue-500",
-  checkin: "text-green-500",
-  task: "text-amber-500",
+  message: "text-primary",
+  checkin: "text-primary",
+  task: "text-muted-foreground",
 };
 
 const typeRoutes: Record<string, string> = {

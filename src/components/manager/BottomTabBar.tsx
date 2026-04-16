@@ -62,7 +62,7 @@ export default function BottomTabBar() {
   // Collaborators don't need "More" — they only see 2 tabs
   if (isCollaborator) {
     return (
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden" aria-label="Mobile navigation">
         <div className="mx-auto flex max-w-lg">
           {collaboratorPrimaryTabs.map((tab) => {
             const active = pathname.startsWith(tab.href);
@@ -71,8 +71,8 @@ export default function BottomTabBar() {
                 "flex-1 flex-col h-auto gap-1 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm",
                 active ? "text-primary font-semibold" : "text-muted-foreground"
               )}>
-                <Link href={tab.href}>
-                  <span>{tab.icon}</span>
+                <Link href={tab.href} aria-current={active ? "page" : undefined}>
+                  <span aria-hidden="true">{tab.icon}</span>
                   <span>{t(tab.labelKey)}</span>
                 </Link>
               </Button>
@@ -86,7 +86,7 @@ export default function BottomTabBar() {
   const isMoreActive = moreTabs.some((tab) => pathname.startsWith(tab.href));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden" aria-label="Mobile navigation">
       <div className="flex">
         {primaryTabs.map((tab) => {
           const active = pathname.startsWith(tab.href);
@@ -95,8 +95,8 @@ export default function BottomTabBar() {
               "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
               active ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
-              <Link href={tab.href}>
-                <span className="relative">
+              <Link href={tab.href} aria-current={active ? "page" : undefined}>
+                <span className="relative" aria-hidden="true">
                   {tab.icon}
                   {tab.href === "/manager/inbox" && unreadCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">

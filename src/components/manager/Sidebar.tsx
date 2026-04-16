@@ -65,11 +65,11 @@ function NavItem({
         active ? "text-primary font-semibold" : "text-muted-foreground"
       )}
     >
-      <Link href={href}>
+      <Link href={href} aria-current={active ? "page" : undefined}>
         {active && (
-          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary" />
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary" aria-hidden="true" />
         )}
-        <Icon size={18} />
+        <Icon size={18} aria-hidden="true" />
         {label}
       </Link>
     </Button>
@@ -123,7 +123,7 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <ScrollArea className="flex-1">
-        <nav className="space-y-1 px-3 py-4">
+        <nav className="space-y-1 px-3 py-4" aria-label="Main navigation">
           <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Menu
           </p>

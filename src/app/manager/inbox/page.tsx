@@ -360,12 +360,12 @@ export default function InboxPage() {
 
                   {/* Translation for guest messages */}
                   {isGuest && translation && (
-                    <div className="mt-1.5 rounded-xl bg-blue-50 border border-blue-100 px-3 py-2">
+                    <div className="mt-1.5 rounded-xl bg-primary/5 border border-primary/20 px-3 py-2" role="region" aria-label="Translation">
                       <div className="flex items-center gap-1.5 mb-1">
-                        <Globe size={11} className="text-blue-500" />
-                        <span className="text-[10px] font-medium text-blue-500">{translation.lang} &rarr; English</span>
+                        <Globe size={11} className="text-primary" />
+                        <span className="text-[10px] font-medium text-primary">{translation.lang} &rarr; English</span>
                       </div>
-                      <p className="text-sm text-blue-900">{translation.text}</p>
+                      <p className="text-sm text-foreground">{translation.text}</p>
                     </div>
                   )}
 
@@ -375,7 +375,7 @@ export default function InboxPage() {
                       type="button"
                       onClick={() => translateMessage(msg.id, msg.text)}
                       disabled={translatingMsg === msg.id}
-                      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-blue-500 transition-colors"
+                      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary transition-colors"
                     >
                       <Globe size={11} />
                       {translatingMsg === msg.id ? "Translating..." : "Translate"}
@@ -442,7 +442,7 @@ export default function InboxPage() {
                 className={cn(
                   "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full transition-colors",
                   translateOnSend
-                    ? "bg-blue-100 text-blue-700"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground bg-muted/50"
                 )}
               >
