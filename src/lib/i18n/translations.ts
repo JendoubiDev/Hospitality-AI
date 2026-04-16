@@ -696,6 +696,9 @@ const translations = {
   "assistant.suggestion1": { en: "Who's checking in today?", it: "Chi arriva oggi?", de: "Wer kommt heute an?", fr: "Qui arrive aujourd'hui ?" },
   "assistant.suggestion2": { en: "How's this month going?", it: "Come va questo mese?", de: "Wie läuft dieser Monat?", fr: "Comment va ce mois ?" },
   "assistant.suggestion3": { en: "Any pending tasks?", it: "Task in sospeso?", de: "Offene Aufgaben?", fr: "Tâches en attente ?" },
+  "assistant.newChat": { en: "New chat", it: "Nuova chat", de: "Neuer Chat", fr: "Nouveau chat" },
+  "assistant.error": { en: "Something went wrong. Please try again.", it: "Qualcosa è andato storto. Riprova.", de: "Etwas ist schiefgelaufen. Bitte erneut versuchen.", fr: "Une erreur s'est produite. Veuillez réessayer." },
+  "assistant.rateLimit": { en: "Too many requests. Please wait a moment.", it: "Troppe richieste. Attendi un momento.", de: "Zu viele Anfragen. Bitte warten Sie einen Moment.", fr: "Trop de requêtes. Veuillez patienter." },
 
   // Inbox quick templates
   "inbox.templateCheckIn": { en: "Check-in", it: "Check-in", de: "Check-in", fr: "Enregistrement" },
