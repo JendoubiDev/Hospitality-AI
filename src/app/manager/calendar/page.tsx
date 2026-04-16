@@ -361,7 +361,7 @@ export default function CalendarPage() {
                 {/* Calendar grid */}
                 <div className="grid grid-cols-7 gap-1">
                   {monthGrid.map((date, idx) => {
-                    if (!date) return <div key={idx} className="min-h-[72px] p-1" />;
+                    if (!date) return <div key={idx} className="min-h-[80px] sm:min-h-[72px] p-1" />;
 
                     const dateStr = date.toISOString().split("T")[0];
                     const isToday = dateStr === todayStr;
@@ -373,7 +373,7 @@ export default function CalendarPage() {
                       <div
                         key={idx}
                         className={cn(
-                          "min-h-[72px] p-1.5 flex flex-col gap-0.5 rounded-lg cursor-pointer transition-colors hover:bg-muted/50",
+                          "min-h-[80px] sm:min-h-[72px] p-1.5 flex flex-col gap-0.5 rounded-lg cursor-pointer transition-colors hover:bg-muted/50",
                           !isCurrentMonth && "opacity-40"
                         )}
                         onClick={() => router.push(`/manager/bookings/new?checkIn=${dateStr}`)}

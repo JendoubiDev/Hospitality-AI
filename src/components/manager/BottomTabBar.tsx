@@ -133,22 +133,30 @@ export default function BottomTabBar() {
             <SheetHeader>
               <SheetTitle className="text-left">{t("nav.menu")}</SheetTitle>
             </SheetHeader>
-            <div className="grid grid-cols-3 gap-3 pt-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-4">
               {moreTabs.map((tab) => {
                 const active = pathname.startsWith(tab.href);
+                const isInbox = tab.href === "/manager/inbox";
                 return (
                   <Button
                     key={tab.href}
                     variant="ghost"
                     asChild
                     className={cn(
-                      "flex-col h-auto gap-2 py-4 rounded-xl",
+                      "flex-col h-auto gap-2 py-4 rounded-xl relative",
                       active ? "text-primary font-semibold bg-primary/5" : "text-muted-foreground"
                     )}
                     onClick={() => setMoreOpen(false)}
                   >
                     <Link href={tab.href}>
-                      {tab.icon}
+                      <span className="relative">
+                        {tab.icon}
+                        {isInbox && unreadCount > 0 && (
+                          <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
+                            {unreadCount}
+                          </Badge>
+                        )}
+                      </span>
                       <span className="text-xs">{t(tab.labelKey)}</span>
                     </Link>
                   </Button>

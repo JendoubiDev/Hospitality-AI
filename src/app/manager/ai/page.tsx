@@ -146,6 +146,17 @@ export default function AIPage() {
     requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
 
+  // Scroll input into view when keyboard opens (mobile)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const handleFocus = () => {
+      setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "end" }), 300);
+    };
+    el.addEventListener("focus", handleFocus);
+    return () => el.removeEventListener("focus", handleFocus);
+  }, []);
+
   // Cmd+J global shortcut to focus input
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

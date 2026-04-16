@@ -17,26 +17,19 @@ export function ManagerHeader() {
           </div>
         </div>
 
-        {/* Mobile: top row (logo + name + icons) */}
-        <div className="lg:hidden flex items-center justify-between py-3">
-          <div className="flex items-center gap-2.5">
-            {propertyLogo ? (
-              <img src={propertyLogo} alt="" className="h-8 w-8 rounded-lg object-cover" />
-            ) : (
-              <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
-                {propertyInitials || "B"}
-              </div>
-            )}
-            <h1 className="text-base font-bold text-foreground">{propertyName || "Bedly"}</h1>
+        {/* Mobile: single row — logo + search + bell */}
+        <div className="lg:hidden flex items-center gap-3 py-2.5">
+          {propertyLogo ? (
+            <img src={propertyLogo} alt="" className="h-8 w-8 rounded-lg object-cover shrink-0" />
+          ) : (
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
+              {propertyInitials || "B"}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <GlobalSearch />
           </div>
-          <div className="flex items-center gap-1">
-            <NotificationBell />
-          </div>
-        </div>
-
-        {/* Mobile: search pill */}
-        <div className="lg:hidden pb-3">
-          <GlobalSearch />
+          <NotificationBell />
         </div>
       </div>
     </header>
