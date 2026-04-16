@@ -12,13 +12,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
-import { CTASection } from "@/components/marketing/CTASection";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
-import { FeatureSteps } from "@/components/ui/feature-steps";
 import { BrowserMockup } from "@/components/ui/device-mockup";
 import { cn } from "@/lib/utils";
-import { Check, Globe, Paintbrush, Rocket, Zap, Image as ImageIcon, FileCode, Send } from "lucide-react";
+import { Check, Globe, Paintbrush,  Zap, Image as ImageIcon, FileCode, Send } from "lucide-react";
 
 type Locale = "en" | "it" | "de" | "fr";
 

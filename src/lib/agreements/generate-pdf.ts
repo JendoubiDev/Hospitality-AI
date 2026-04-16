@@ -39,7 +39,7 @@ export async function generateAgreementPdf(data: AgreementData): Promise<Buffer>
   const fontSize = 10;
 
   // Replace template variables
-  let text = data.agreementText
+  const text = data.agreementText
     .replace(/\{\{property_name\}\}/g, data.propertyName)
     .replace(/\{\{property_address\}\}/g, data.propertyAddress)
     .replace(/\{\{guest_name\}\}/g, data.guestName)

@@ -10,7 +10,6 @@ import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureBuiltFor } from "@/components/ui/feature-built-for";
 import { FeatureComparison } from "@/components/ui/feature-comparison";
-import { FeatureShowcase } from "@/components/ui/feature-showcase";
 import { BrowserMockup } from "@/components/ui/device-mockup";
 import { FeatureStats } from "@/components/ui/feature-stats";
 import {

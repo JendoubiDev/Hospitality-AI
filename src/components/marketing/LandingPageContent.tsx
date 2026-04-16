@@ -15,14 +15,13 @@ import { FeatureStats } from "@/components/ui/feature-stats";
 import { FeatureSplit } from "@/components/ui/feature-split";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { PhoneMockup } from "@/components/ui/device-mockup";
-import { FeatureShowcase } from "@/components/ui/feature-showcase";
 import {
   Check,
   X,
   Star,
-  Bot,
-  MessageCircle,
-  Sparkles,
+
+
+
   Share2,
   CreditCard,
   BedDouble,
@@ -92,7 +91,7 @@ const PLANS_DATA: Array<{
 
 export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
   const t = mt[locale];
-  const [currency, setCurrency] = useState<Currency>(() => getCurrency());
+  const [currency] = useState<Currency>(() => getCurrency());
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
 
   return (

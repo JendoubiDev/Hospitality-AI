@@ -117,14 +117,14 @@ export default function ReviewPage() {
               <>
                 <h1 className="text-2xl font-bold text-foreground">Thank you!</h1>
                 <p className="text-muted-foreground">
-                  We're so glad you enjoyed your stay at {info?.propertyName || "our property"}. We hope to welcome you back!
+                  We&apos;re so glad you enjoyed your stay at {info?.propertyName || "our property"}. We hope to welcome you back!
                 </p>
               </>
             ) : (
               <>
                 <h1 className="text-2xl font-bold text-foreground">Thank you for your feedback</h1>
                 <p className="text-muted-foreground">
-                  We're sorry your stay wasn't perfect. Your feedback has been shared with our team and we'll work to improve. If you'd like to discuss further, please contact us.
+                  We&apos;re sorry your stay wasn&apos;t perfect. Your feedback has been shared with our team and we&apos;ll work to improve. If you&apos;d like to discuss further, please contact us.
                 </p>
               </>
             )}

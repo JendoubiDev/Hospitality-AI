@@ -425,7 +425,7 @@ export default function PropertySettingsPage() {
               onChange={(e) => setGoogleReviewLink(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              When a guest leaves a positive review on Bedly, we'll suggest they also review you on Google.
+              When a guest leaves a positive review on Bedly, we&apos;ll suggest they also review you on Google.
               Find your link: search your property on Google Maps &rarr; click &ldquo;Write a review&rdquo; &rarr; copy the URL.
             </p>
           </div>

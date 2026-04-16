@@ -11,7 +11,6 @@ import { Slider } from "@/components/ui/slider";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
-import { CTASection } from "@/components/marketing/CTASection";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureStats } from "@/components/ui/feature-stats";

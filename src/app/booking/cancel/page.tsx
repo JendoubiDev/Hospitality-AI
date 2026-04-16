@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Suspense, useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -208,7 +209,7 @@ function CancelContent() {
               }
             </Button>
             <Button className="w-full" variant="ghost" asChild>
-              <a href="/">Keep my booking</a>
+              <Link href="/">Keep my booking</Link>
             </Button>
           </div>
         </CardContent>
