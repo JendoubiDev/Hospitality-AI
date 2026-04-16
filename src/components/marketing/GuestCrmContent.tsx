@@ -210,7 +210,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -389,6 +389,6 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
       <MarketingFaq items={t.faq} dark />
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }

@@ -96,7 +96,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       {/* JSON-LD: SoftwareApplication */}
       <script
         type="application/ld+json"
@@ -323,7 +323,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               type="single"
               value={billingPeriod}
               onValueChange={(v) => { if (v) { setBillingPeriod(v as "monthly" | "annual"); analytics.pricingToggle(v as "monthly" | "annual"); } }}
-              className="inline-flex items-center rounded-full border border-border bg-muted/50 p-1.5"
+              className="inline-flex items-center rounded-full border border-border bg-muted p-1.5"
             >
               <ToggleGroupItem
                 value="monthly"
@@ -445,6 +445,6 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
       </div>
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }

@@ -477,7 +477,7 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -713,6 +713,6 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
       <MarketingFaq items={l.faq} dark />
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }

@@ -418,7 +418,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
   const d = t[locale] || t.en;
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -686,6 +686,6 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
       <MarketingFaq items={d.faq} dark />
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }

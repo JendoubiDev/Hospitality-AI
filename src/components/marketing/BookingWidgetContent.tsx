@@ -253,7 +253,7 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
   const s = t[locale];
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -348,6 +348,6 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
       <MarketingFaq items={s.faq} dark />
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }
