@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -139,18 +140,25 @@ export function ChannelSync({ roomId }: { roomId: string }) {
           />
         </div>
 
-        {exportUrl ? (
-          <div className="flex gap-2">
-            <Input value={exportUrl} readOnly className="font-mono text-xs" aria-label="iCal export URL" />
-            <Button variant="outline" size="icon" onClick={copyUrl} aria-label="Copy URL">
-              {copied ? <Check size={16} className="text-primary" /> : <Copy size={16} />}
+        <div className="flex gap-2">
+          <Input
+            value={exportUrl || ""}
+            readOnly
+            placeholder="Click Generate to create your iCal URL"
+            className={cn("font-mono text-xs", !exportUrl && "text-muted-foreground")}
+            aria-label="iCal export URL"
+          />
+          {exportUrl ? (
+            <Button variant="outline" size="sm" onClick={copyUrl} className="shrink-0">
+              {copied ? <Check size={14} className="text-primary" /> : <Copy size={14} />}
+              {copied ? "Copied" : "Copy"}
             </Button>
-          </div>
-        ) : (
-          <Button onClick={createExportFeed} variant="outline" size="sm" disabled={generating}>
-            <Plus size={14} /> {generating ? "Generating..." : "Generate iCal URL"}
-          </Button>
-        )}
+          ) : (
+            <Button variant="default" size="sm" onClick={createExportFeed} disabled={generating} className="shrink-0">
+              {generating ? "Generating..." : "Generate"}
+            </Button>
+          )}
+        </div>
 
         {exportFeed?.last_synced_at && (
           <p className="text-xs text-muted-foreground">
