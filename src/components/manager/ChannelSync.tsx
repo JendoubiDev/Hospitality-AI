@@ -40,12 +40,13 @@ export function ChannelSync({ roomId }: { roomId: string }) {
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://bedly.io";
 
-  const fetchFeeds = () => {
-    fetch(`/api/ical/feeds?roomId=${roomId}`)
-      .then((r) => r.json())
-      .then((data) => { if (Array.isArray(data)) setFeeds(data); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const fetchFeeds = async () => {
+    try {
+      const r = await fetch(`/api/ical/feeds?roomId=${roomId}`);
+      const data = await r.json();
+      if (Array.isArray(data)) setFeeds(data);
+    } catch {}
+    setLoading(false);
   };
 
   useEffect(() => { fetchFeeds(); }, [roomId]);
@@ -68,8 +69,8 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         body: JSON.stringify({ roomId, direction: "export" }),
       });
       if (res.ok) {
-        toast.success(t("toast.copied").replace("clipboard", "iCal URL"));
-        fetchFeeds();
+        await fetchFeeds();
+        toast.success("iCal URL generated — copy it and paste into your OTA.");
       } else {
         const data = await res.json().catch(() => ({}));
         toast.error(data.error || "Could not generate iCal URL. Please try again.");
