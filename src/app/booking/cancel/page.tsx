@@ -36,7 +36,10 @@ function CancelContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!ref) { setLoading(false); return; }
+    if (!ref) {
+      requestAnimationFrame(() => setLoading(false));
+      return;
+    }
     fetch(`/api/booking/cancel-info?ref=${ref}`)
       .then((r) => r.json())
       .then((data) => {
