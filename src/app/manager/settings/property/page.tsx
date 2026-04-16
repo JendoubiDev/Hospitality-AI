@@ -135,17 +135,17 @@ export default function PropertySettingsPage() {
     <div className="space-y-6">
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">General Information</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.generalInfo")}</h3>
           <div className="space-y-2">
-            <Label htmlFor="prop-name">Property Name</Label>
+            <Label htmlFor="prop-name">{t("property.name")}</Label>
             <Input id="prop-name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prop-address">Address</Label>
+            <Label htmlFor="prop-address">{t("property.address")}</Label>
             <Input id="prop-address" value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prop-description">Description</Label>
+            <Label htmlFor="prop-description">{t("property.description")}</Label>
             <Textarea id="prop-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </CardContent>
@@ -154,9 +154,9 @@ export default function PropertySettingsPage() {
       {/* Branding */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Custom Branding</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.branding")}</h3>
           <div className="space-y-2">
-            <Label>Logo</Label>
+            <Label>{t("property.logo")}</Label>
             <div className="flex items-center gap-4">
               {logoUrl ? (
                 <div className="relative">
@@ -176,7 +176,7 @@ export default function PropertySettingsPage() {
               <div className="flex-1">
                 <label className="cursor-pointer">
                   <Button variant="outline" size="sm" asChild disabled={uploadingLogo}>
-                    <span>{uploadingLogo ? "Uploading..." : "Upload logo"}</span>
+                    <span>{uploadingLogo ? t("property.uploading") : t("property.uploadLogo")}</span>
                   </Button>
                   <input
                     type="file"
@@ -216,7 +216,7 @@ export default function PropertySettingsPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="brand-color">Brand Color</Label>
+              <Label htmlFor="brand-color">{t("property.brandColor")}</Label>
               <div className="flex items-center gap-3">
                 <input
                   type="color"
@@ -229,7 +229,7 @@ export default function PropertySettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tagline">Tagline</Label>
+              <Label htmlFor="tagline">{t("property.tagline")}</Label>
               <Input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Boutique Rooms · Toscana" />
             </div>
           </div>
@@ -255,14 +255,14 @@ export default function PropertySettingsPage() {
 
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Check-in &amp; Check-out</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.checkInOut")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="checkin-time">Check-in Time</Label>
+              <Label htmlFor="checkin-time">{t("property.checkInTime")}</Label>
               <Input id="checkin-time" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="checkout-time">Check-out Time</Label>
+              <Label htmlFor="checkout-time">{t("property.checkOutTime")}</Label>
               <Input id="checkout-time" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
             </div>
           </div>
@@ -271,16 +271,16 @@ export default function PropertySettingsPage() {
 
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Tax / VAT</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.taxVat")}</h3>
           <p className="text-sm text-muted-foreground">Prices shown to guests are inclusive of VAT. The VAT breakdown will appear on receipts and confirmation emails.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="vat-rate">VAT Rate (%)</Label>
+              <Label htmlFor="vat-rate">{t("property.vatRate")}</Label>
               <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
               <p className="text-xs text-muted-foreground">Italy: 10% · Switzerland: 3.8% · 0 if exempt</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="vat-number">VAT Number <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
               <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
             </div>
           </div>
@@ -289,9 +289,9 @@ export default function PropertySettingsPage() {
 
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">House Rules</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.houseRules")}</h3>
           <div className="space-y-2">
-            <Label htmlFor="house-rules">Rules (one per line)</Label>
+            <Label htmlFor="house-rules">{t("property.rulesLabel")}</Label>
             <Textarea id="house-rules" rows={6} placeholder={"No smoking indoors\nQuiet hours: 22:00 - 08:00\n..."} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
           </div>
         </CardContent>
@@ -335,7 +335,7 @@ export default function PropertySettingsPage() {
       {/* Marketing */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Marketing</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.marketing")}</h3>
           <div className="flex items-center justify-between">
             <div>
               <Label>Collect marketing consent from guests</Label>
@@ -354,7 +354,7 @@ export default function PropertySettingsPage() {
       {/* Guest Guide */}
       <Card>
         <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground mb-3">Digital Guest Guide</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("property.guestGuide")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="wifi-name">Wi-Fi Network</Label>
@@ -476,7 +476,7 @@ export default function PropertySettingsPage() {
       <Card>
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center gap-2 mb-3">
-            <h3 className="font-semibold text-foreground">AI Concierge FAQ</h3>
+            <h3 className="font-semibold text-foreground">{t("property.aiFaq")}</h3>
             <InfoPopover
               title="How the AI Concierge uses FAQ"
               steps={[

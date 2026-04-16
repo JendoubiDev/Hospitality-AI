@@ -249,9 +249,9 @@ export default function ReviewsPage() {
                 : "text-muted-foreground hover:text-foreground bg-muted/50"
             )}
           >
-            {f === "all" && "All"}
-            {f === "needs-response" && "Needs response"}
-            {f === "month" && "This month"}
+            {f === "all" && t("reviews.all")}
+            {f === "needs-response" && t("reviews.needsResponse")}
+            {f === "month" && t("reviews.thisMonth")}
           </button>
         ))}
       </div>
