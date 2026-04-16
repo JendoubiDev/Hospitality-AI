@@ -124,77 +124,70 @@ export default function ImportPage() {
         </div>
       </div>
 
-      {/* Step indicator */}
-      <div className="flex items-center gap-1">
+      {/* Step dots (minimal) */}
+      <div className="flex items-center gap-1.5">
         {STEPS.map((s, i) => (
-          <div key={s.key} className="flex items-center gap-1 flex-1">
-            <div className={cn(
-              "flex items-center gap-1.5 flex-1",
-            )}>
-              <div className={cn(
-                "h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors",
-                i < stepIndex ? "bg-primary text-primary-foreground" :
-                i === stepIndex ? "bg-foreground text-background" :
-                "bg-muted text-muted-foreground"
-              )}>
-                {i < stepIndex ? <CheckCircle2 size={14} /> : i + 1}
-              </div>
-              <span className={cn(
-                "text-xs font-medium hidden sm:block",
-                i === stepIndex ? "text-foreground" : "text-muted-foreground"
-              )}>
-                {t(s.labelKey as Parameters<typeof t>[0])}
-              </span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div className={cn("h-px flex-1 mx-1", i < stepIndex ? "bg-primary" : "bg-border")} />
-            )}
-          </div>
+          <div key={s.key} className={cn(
+            "h-1.5 rounded-full transition-all",
+            i === stepIndex ? "w-6 bg-foreground" :
+            i < stepIndex ? "w-1.5 bg-primary" :
+            "w-1.5 bg-border"
+          )} />
         ))}
+        <span className="text-xs text-muted-foreground ml-2">
+          {t(STEPS[stepIndex].labelKey as Parameters<typeof t>[0])}
+        </span>
       </div>
 
       {/* Step: Choose type */}
       {step === "choose" && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {(Object.entries(TYPE_CONFIG) as [ImportType, typeof TYPE_CONFIG.guests][]).map(([key, cfg]) => {
-              const Icon = cfg.icon;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setImportType(key)}
-                  className={cn(
-                    "p-4 rounded-xl border text-left transition-all",
-                    importType === key ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
-                  )}
-                >
-                  <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center mb-3", importType === key ? "bg-primary/10" : "bg-muted")}>
-                    <Icon size={18} className={cn(importType === key ? "text-primary" : "text-muted-foreground")} />
-                  </div>
-                  <h4 className="font-semibold text-foreground text-sm">{t(cfg.labelKey)}</h4>
-                  <p className="text-xs text-muted-foreground mt-1">{t(cfg.descKey)}</p>
-                </button>
-              );
-            })}
-          </div>
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <p className="text-xs text-muted-foreground">{t("alert.importTip")}</p>
 
-          <div className="flex items-center gap-4">
-            <Button onClick={() => setStep("upload")}>
-              {t("import.continue")} <ArrowRight size={14} />
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <a href={config.template} download>
-                <Download size={14} className="mr-1" /> {t("import.downloadTemplate")}
-              </a>
-            </Button>
-          </div>
+            {/* Radio-style list */}
+            <div className="space-y-2">
+              {(Object.entries(TYPE_CONFIG) as [ImportType, typeof TYPE_CONFIG.guests][]).map(([key, cfg]) => {
+                const Icon = cfg.icon;
+                const selected = importType === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setImportType(key)}
+                    className={cn(
+                      "w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-all",
+                      selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"
+                    )}
+                  >
+                    <div className={cn(
+                      "h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                      selected ? "border-primary" : "border-muted-foreground/40"
+                    )}>
+                      {selected && <div className="h-2 w-2 rounded-full bg-primary" />}
+                    </div>
+                    <Icon size={16} className={cn(selected ? "text-primary" : "text-muted-foreground", "shrink-0")} />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-medium text-foreground">{t(cfg.labelKey)}</span>
+                      <span className="text-xs text-muted-foreground ml-2">{t(cfg.descKey)}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-          <Alert variant="info">
-            <Info size={16} />
-            <AlertTitle className="text-xs font-normal">{t("alert.importTip")}</AlertTitle>
-          </Alert>
-        </div>
+            <div className="flex items-center justify-between pt-2">
+              <Button onClick={() => setStep("upload")}>
+                {t("import.continue")} <ArrowRight size={14} />
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <a href={config.template} download>
+                  <Download size={14} className="mr-1" /> {t("import.downloadTemplate")}
+                </a>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Step: Upload */}
