@@ -249,14 +249,13 @@ export default function CalendarPage() {
     <div className="p-4 lg:p-0 space-y-4">
       <Tabs defaultValue="week">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
-            {legend}
+          <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
+          <div className="flex items-center gap-2">
+            <TabsList>
+              <TabsTrigger value="week">{t("calendar.week")}</TabsTrigger>
+              <TabsTrigger value="month">{t("calendar.month")}</TabsTrigger>
+            </TabsList>
           </div>
-          <TabsList>
-            <TabsTrigger value="week">{t("calendar.week")}</TabsTrigger>
-            <TabsTrigger value="month">{t("calendar.month")}</TabsTrigger>
-          </TabsList>
         </div>
 
         {/* ══════════════════ WEEK VIEW ══════════════════ */}
@@ -332,6 +331,7 @@ export default function CalendarPage() {
               </CardContent>
             </Card>
           )}
+          {legend}
         </TabsContent>
 
         {/* ══════════════════ MONTH VIEW ══════════════════ */}
@@ -415,6 +415,7 @@ export default function CalendarPage() {
               </CardContent>
             </Card>
           )}
+          {legend}
         </TabsContent>
       </Tabs>
 
