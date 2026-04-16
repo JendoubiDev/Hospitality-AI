@@ -157,7 +157,6 @@ export default function ExtrasPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: extra.id, active: !extra.active }),
     });
-    toast.success(t("toast.extraUpdated"));
     fetchExtras();
   };
 

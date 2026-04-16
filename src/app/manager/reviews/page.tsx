@@ -82,7 +82,6 @@ function ReviewCard({ review }: { review: Review }) {
     navigator.clipboard.writeText(aiResponse);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success(t("toast.copied"));
   };
 
   return (

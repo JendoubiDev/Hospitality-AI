@@ -114,7 +114,6 @@ export function ChannelSync({ roomId }: { roomId: string }) {
       navigator.clipboard.writeText(exportUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      toast.success(t("channelSync.urlCopied"));
     }
   };
 

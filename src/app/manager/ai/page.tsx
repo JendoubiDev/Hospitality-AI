@@ -9,7 +9,6 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Send, Sparkles, RotateCcw, ArrowDown, AlertCircle, Copy, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 
 const SUGGESTIONS: Record<string, string[]> = {
@@ -245,7 +244,7 @@ export default function AIPage() {
 
           {/* Messages */}
           {messages.length > 0 && (
-            <div className="space-y-5">
+            <div className="space-y-8">
               {messages.map((message) => {
                 const text = message.parts
                   ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
@@ -255,43 +254,31 @@ export default function AIPage() {
                 if (!text) return null;
                 const isUser = message.role === "user";
 
-                return (
-                  <div key={message.id} className={cn("group flex gap-3", isUser && "justify-end")}>
-                    {!isUser && (
-                      <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                        <Sparkles size={14} className="text-primary" />
+                if (isUser) {
+                  return (
+                    <div key={message.id} className="flex justify-end">
+                      <div className="bg-foreground text-background rounded-2xl rounded-br-md px-4 py-2.5 text-sm max-w-[80%]">
+                        <div className="whitespace-pre-wrap break-words">{text}</div>
                       </div>
-                    )}
-                    <div className="flex flex-col max-w-[85%]">
-                      <div className={cn(
-                        "text-sm leading-relaxed",
-                        isUser
-                          ? "bg-foreground text-background rounded-2xl rounded-br-md px-4 py-2.5"
-                          : "text-foreground prose prose-sm prose-neutral dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
-                      )}>
-                        {isUser ? (
-                          <div className="whitespace-pre-wrap break-words">{text}</div>
-                        ) : (
-                          <ReactMarkdown>{text}</ReactMarkdown>
-                        )}
-                      </div>
-                      {/* Actions on AI messages */}
-                      {!isUser && status !== "streaming" && (
-                        <MessageActions text={text} messageId={message.id} />
-                      )}
                     </div>
+                  );
+                }
+
+                return (
+                  <div key={message.id} className="group">
+                    <div className="prose prose-neutral dark:prose-invert max-w-none text-[15px] leading-[1.7] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:mb-4 [&_ul]:mb-4 [&_ol]:mb-4 [&_li]:mb-1 [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm [&_code]:text-[13px] [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_pre]:bg-muted [&_pre]:rounded-xl [&_pre]:p-4">
+                      <ReactMarkdown>{text}</ReactMarkdown>
+                    </div>
+                    {status !== "streaming" && (
+                      <MessageActions text={text} messageId={message.id} />
+                    )}
                   </div>
                 );
               })}
 
               {/* Typing indicator */}
               {status === "streaming" && (
-                <div className="flex gap-3">
-                  <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <Sparkles size={14} className="text-primary" />
-                  </div>
-                  <TypingDots />
-                </div>
+                <TypingDots />
               )}
             </div>
           )}

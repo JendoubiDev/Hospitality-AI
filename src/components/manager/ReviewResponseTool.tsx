@@ -53,7 +53,6 @@ export function ReviewResponseTool() {
     navigator.clipboard.writeText(response);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success(t("toast.copied"));
   };
 
   return (
