@@ -2,17 +2,20 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star,
+  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -99,6 +102,77 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
   );
 }
 
+function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; pathname: string }) {
+  const router = useRouter();
+  const [userEmail, setUserEmail] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email) setUserEmail(data.user.email);
+    });
+  }, []);
+
+  const menuItems = [
+    { href: "/manager/settings/property", label: t("settings.property"), icon: Settings },
+    { href: "/manager/settings/team", label: t("settings.team"), icon: Users },
+    { href: "/manager/settings/account", label: t("settings.account"), icon: UserCircle },
+    { href: "/manager/settings/billing", label: t("billing.title"), icon: CreditCard },
+    { href: "/manager/settings/notifications", label: t("notifications.title"), icon: Bell },
+    { href: "/manager/settings/import", label: t("import.title"), icon: Upload },
+  ];
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left">
+          <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center shrink-0">
+            <UserCircle size={18} className="text-muted-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground truncate">
+              {userEmail || "Account"}
+            </p>
+          </div>
+          <ChevronUp size={14} className="text-muted-foreground shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-56 p-1.5" sideOffset={8}>
+        {/* Email header */}
+        <div className="px-2.5 py-2 mb-1">
+          <p className="text-xs text-muted-foreground truncate">{userEmail}</p>
+        </div>
+
+        {/* Settings links */}
+        {menuItems.map((item) => (
+          <button
+            key={item.href}
+            onClick={() => router.push(item.href)}
+            className={cn(
+              "w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm transition-colors text-left",
+              pathname === item.href ? "text-primary font-medium bg-primary/5" : "text-foreground hover:bg-muted/50"
+            )}
+          >
+            <item.icon size={16} className="text-muted-foreground shrink-0" />
+            {item.label}
+          </button>
+        ))}
+
+        <Separator className="my-1.5" />
+
+        {/* Sign out */}
+        <button
+          onClick={() => signOut()}
+          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm text-foreground hover:bg-muted/50 hover:text-destructive transition-colors text-left"
+        >
+          <LogOut size={16} className="text-muted-foreground shrink-0" />
+          {t("nav.signOut")}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useI18n();
@@ -144,7 +218,7 @@ export default function Sidebar() {
 
       <Separator />
 
-      {/* Navigation */}
+      {/* Navigation — only page links, no settings */}
       <ScrollArea className="flex-1">
         <nav className="space-y-5 px-3 py-4" aria-label="Main navigation">
           {isCollaborator ? (
@@ -161,51 +235,8 @@ export default function Sidebar() {
 
       <Separator />
 
-      {/* Settings & Sign Out */}
-      <div className="p-3 space-y-0.5">
-        <NavItem
-          href="/manager/settings"
-          label={t("nav.settings")}
-          icon={Settings}
-          active={pathname.startsWith("/manager/settings")}
-        />
-        {/* Settings sub-links */}
-        {pathname.startsWith("/manager/settings") && (
-          <div className="pl-9 space-y-0.5">
-            {[
-              { href: "/manager/settings/property", label: t("settings.property") },
-              { href: "/manager/settings/team", label: t("settings.team") },
-              { href: "/manager/settings/account", label: t("settings.account") },
-              { href: "/manager/settings/billing", label: t("billing.title") },
-              { href: "/manager/settings/notifications", label: t("notifications.title") },
-              { href: "/manager/settings/import", label: t("import.title") },
-            ].map((sub) => (
-              <Button
-                key={sub.href}
-                variant="ghost"
-                asChild
-                className={cn(
-                  "w-full justify-start h-8 text-sm px-3",
-                  pathname === sub.href ? "text-primary font-medium" : "text-muted-foreground"
-                )}
-              >
-                <Link href={sub.href}>{sub.label}</Link>
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <Separator className="my-2" />
-
-        <Button
-          variant="ghost"
-          className="w-full justify-start gap-3 px-3 text-muted-foreground h-10 hover:text-destructive"
-          onClick={() => signOut()}
-        >
-          <LogOut size={18} />
-          {t("nav.signOut")}
-        </Button>
-      </div>
+      {/* User menu popover — replaces Settings nav + sub-links + Sign Out */}
+      <UserMenuPopover t={t} pathname={pathname} />
     </aside>
   );
 }
