@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -25,6 +26,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Crown,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -61,12 +63,43 @@ function formatCurrency(amount: number, currency: string) {
   return `€${value.toFixed(2)}`;
 }
 
+// Mock data for demo mode
+function getMockBillingData(): BillingData {
+  const now = Math.floor(Date.now() / 1000);
+  const month = 30 * 24 * 60 * 60;
+  return {
+    subscription: {
+      id: "sub_demo_123",
+      status: "active",
+      currentPeriodEnd: now + 14 * 24 * 60 * 60, // 14 days from now
+      cancelAtPeriodEnd: false,
+      plan: "pro",
+      interval: "month",
+      amount: 2900,
+      currency: "eur",
+    },
+    paymentMethod: {
+      brand: "visa",
+      last4: "4242",
+      expMonth: 12,
+      expYear: 2027,
+    },
+    invoices: [
+      { id: "inv_1", date: now - 2 * 24 * 60 * 60, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
+      { id: "inv_2", date: now - month, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
+      { id: "inv_3", date: now - 2 * month, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
+      { id: "inv_4", date: now - 3 * month, amount: 0, currency: "eur", status: "paid", pdfUrl: null },
+    ],
+  };
+}
+
 export default function BillingPage() {
   const { t, locale } = useI18n();
   const { plan } = usePlan();
   const [data, setData] = useState<BillingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
 
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
@@ -74,12 +107,27 @@ export default function BillingPage() {
   useEffect(() => {
     fetch("/api/stripe/billing")
       .then((r) => r.json())
-      .then((json) => { if (!json.error) setData(json); })
-      .catch(() => {})
+      .then((json) => {
+        if (json.error || (!json.subscription && !json.paymentMethod && json.invoices?.length === 0)) {
+          // No real Stripe data — use mock for demo
+          setData(getMockBillingData());
+          setIsDemo(true);
+        } else {
+          setData(json);
+        }
+      })
+      .catch(() => {
+        setData(getMockBillingData());
+        setIsDemo(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
   const openPortal = async () => {
+    if (isDemo) {
+      toast.info(t("demo.banner"));
+      return;
+    }
     setPortalLoading(true);
     try {
       const res = await fetch("/api/stripe/portal", { method: "POST" });
@@ -93,6 +141,10 @@ export default function BillingPage() {
   };
 
   const handleUpgrade = async (targetPlan: "pro" | "business") => {
+    if (isDemo) {
+      toast.info(t("demo.banner"));
+      return;
+    }
     try {
       const res = await fetch("/api/stripe/subscribe", {
         method: "POST",
@@ -124,11 +176,20 @@ export default function BillingPage() {
   const sub = data?.subscription;
   const pm = data?.paymentMethod;
   const invoices = data?.invoices || [];
-  const isFree = plan === "free";
+  const displayPlan = isDemo ? "pro" : plan;
+  const isFree = displayPlan === "free";
   const isCancelling = sub?.cancelAtPeriodEnd === true;
 
   return (
     <div className="space-y-6">
+      {/* Demo banner */}
+      {isDemo && (
+        <Alert variant="info">
+          <Sparkles size={16} />
+          <AlertTitle>{t("demo.banner")}</AlertTitle>
+        </Alert>
+      )}
+
       {/* ── Current Plan ── */}
       <Card>
         <CardContent className="p-5 space-y-4">
@@ -147,9 +208,9 @@ export default function BillingPage() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-foreground">{PLAN_LABELS[plan]}</span>
+                <span className="text-lg font-bold text-foreground">{PLAN_LABELS[displayPlan]}</span>
                 <Badge variant={isFree ? "secondary" : "default"}>
-                  €{PLAN_PRICES[plan]}{t("billing.perMonth")}
+                  €{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}
                 </Badge>
               </div>
               {sub && !isCancelling && (
@@ -180,7 +241,7 @@ export default function BillingPage() {
             </>
           )}
 
-          {plan === "pro" && (
+          {displayPlan === "pro" && (
             <>
               <Separator />
               <div className="flex items-center justify-between">
@@ -266,13 +327,17 @@ export default function BillingPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        {inv.pdfUrl && (
+                        {inv.pdfUrl ? (
                           <Button variant="ghost" size="sm" asChild>
                             <a href={inv.pdfUrl} target="_blank" rel="noopener noreferrer">
                               <FileText size={14} className="mr-1" /> {t("billing.view")}
                             </a>
                           </Button>
-                        )}
+                        ) : isDemo ? (
+                          <Button variant="ghost" size="sm" disabled className="text-muted-foreground">
+                            <FileText size={14} className="mr-1" /> {t("billing.view")}
+                          </Button>
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   ))}
