@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -20,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt } from "lucide-react";
-import { ReviewResponseTool } from "@/components/manager/ReviewResponseTool";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -457,33 +457,62 @@ export default function PropertySettingsPage() {
 
             {/* AI FAQ */}
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-medium text-foreground">{t("property.aiFaq")}</h4>
-                <InfoPopover
-                  title={t("property.faqHowToTitle")}
-                  steps={[t("property.faqStep1"), t("property.faqStep2"), t("property.faqStep3"), t("property.faqStep4")]}
-                  note={t("property.faqNote")}
-                />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-sm font-medium text-foreground">{t("property.aiFaq")}</h4>
+                  <InfoPopover
+                    title={t("property.faqHowToTitle")}
+                    steps={[t("property.faqStep1"), t("property.faqStep2"), t("property.faqStep3"), t("property.faqStep4")]}
+                    note={t("property.faqNote")}
+                  />
+                </div>
+                <Badge variant="secondary" className="text-xs">{conciergeFaq.length} FAQ</Badge>
               </div>
               <p className="text-xs text-muted-foreground">{t("property.faqDesc")}</p>
 
-              {conciergeFaq.map((item, i) => (
-                <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
-                  <div className="flex items-start gap-2">
-                    <div className="flex-1 space-y-2">
-                      <Input placeholder={t("property.faqQuestionPlaceholder")} value={item.q} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], q: e.target.value }; setConciergeFaq(u); }} />
-                      <Textarea placeholder={t("property.faqAnswerPlaceholder")} rows={2} value={item.a} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], a: e.target.value }; setConciergeFaq(u); }} />
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
-                      <X size={14} />
-                    </Button>
-                  </div>
+              {conciergeFaq.length === 0 ? (
+                <div className="rounded-xl border-2 border-dashed border-border py-8 flex flex-col items-center gap-2 text-center">
+                  <p className="text-sm text-muted-foreground">{t("property.faqDesc")}</p>
+                  <Button variant="outline" size="sm" onClick={() => setConciergeFaq([{ q: "", a: "" }])}>
+                    {t("property.addFaq")}
+                  </Button>
                 </div>
-              ))}
+              ) : (
+                <div className="space-y-3">
+                  {conciergeFaq.map((item, i) => (
+                    <div key={i} className="rounded-xl border border-border overflow-hidden">
+                      {/* Header with number + delete */}
+                      <div className="flex items-center justify-between px-4 py-2 bg-muted/40 border-b border-border">
+                        <span className="text-xs font-semibold text-muted-foreground">FAQ #{i + 1}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
+                          <X size={12} />
+                        </Button>
+                      </div>
+                      {/* Q&A fields */}
+                      <div className="p-4 space-y-3">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-primary uppercase">Q</span>
+                            <Label className="text-xs text-muted-foreground">{t("property.faqQuestionPlaceholder")}</Label>
+                          </div>
+                          <Input value={item.q} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], q: e.target.value }; setConciergeFaq(u); }} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-emerald-500 uppercase">A</span>
+                            <Label className="text-xs text-muted-foreground">{t("property.faqAnswerPlaceholder")}</Label>
+                          </div>
+                          <Textarea rows={2} value={item.a} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], a: e.target.value }; setConciergeFaq(u); }} />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
 
-              <Button variant="outline" size="sm" onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}>
-                {t("property.addFaq")}
-              </Button>
+                  <Button variant="outline" size="sm" onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}>
+                    {t("property.addFaq")}
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -569,8 +598,6 @@ export default function PropertySettingsPage() {
           </CardContent>
         </Card>
 
-        {/* AI Review Response */}
-        <ReviewResponseTool />
       </div>
 
       {/* ══════ TAX ══════ */}

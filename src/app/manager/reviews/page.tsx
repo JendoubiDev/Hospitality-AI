@@ -11,6 +11,7 @@ import { Star, AlertTriangle, CheckCircle2, Sparkles, Copy, Check, RefreshCw } f
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { ReviewResponseTool } from "@/components/manager/ReviewResponseTool";
 
 type Review = {
   id: string;
@@ -272,6 +273,9 @@ export default function ReviewsPage() {
           ))}
         </div>
       )}
+
+      {/* AI Review Response Tool */}
+      <ReviewResponseTool />
     </div>
   );
 }
