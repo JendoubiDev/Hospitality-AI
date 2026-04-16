@@ -389,7 +389,7 @@ export default function RoomsPage() {
           <DialogHeader>
             <DialogTitle>Add New Room</DialogTitle>
           </DialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success("Room created"); analytics.roomAdded(); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(t("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
         </DialogContent>
       </Dialog>
     </div>

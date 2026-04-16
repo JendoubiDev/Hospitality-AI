@@ -123,6 +123,17 @@ export const analytics = {
   subscriptionCancelled: (plan: string) =>
     posthog.capture("subscription_cancelled", { plan }),
 
+  // ─── ACTIVATION MILESTONES ───
+
+  firstRoomCreated: () =>
+    posthog.capture("first_room_created"),
+
+  firstBookingReceived: (bookingRef: string) =>
+    posthog.capture("first_booking_received", { booking_ref: bookingRef }),
+
+  onboardingCompleted: () =>
+    posthog.capture("onboarding_completed"),
+
   // ─── USER IDENTITY ───
 
   identify: (userId: string, properties?: Record<string, unknown>) =>

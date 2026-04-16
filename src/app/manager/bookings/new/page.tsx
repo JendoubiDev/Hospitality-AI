@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { analytics } from "@/lib/analytics/events";
 import {
   Select,
   SelectContent,
@@ -99,6 +100,7 @@ function NewBookingForm() {
 
       const booking = await res.json();
       toast.success(`Booking ${booking.booking_ref} created`);
+      analytics.bookingCreated(channel);
       router.push("/manager/bookings");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

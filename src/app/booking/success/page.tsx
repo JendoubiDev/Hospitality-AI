@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { CheckCircle2, CalendarPlus, Share2, MapPin, Mail } from "lucide-react";
+import { analytics } from "@/lib/analytics/events";
 
 interface BookingDetails {
   booking_ref: string;
@@ -52,6 +53,11 @@ function SuccessContent() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+
+    // Track successful payment
+    if (ref && ref !== "pending") {
+      requestAnimationFrame(() => analytics.bookingPaymentCompleted(0, ref));
+    }
   }, [ref, sessionId]);
 
   const bookingRef = booking?.booking_ref || ref || "—";
