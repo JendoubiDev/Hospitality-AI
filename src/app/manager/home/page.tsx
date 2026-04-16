@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DemoBanner } from "@/components/manager/DemoBanner";
 import { CountUp } from "@/components/manager/CountUp";
+import { Confetti } from "@/components/manager/Confetti";
 
 type Booking = {
   id: string;
@@ -140,6 +141,18 @@ export default function HomePage() {
   const onboardingDismissed = typeof window !== "undefined" && localStorage.getItem("onboarding-dismissed") === "true";
   const showOnboarding = !onboardingComplete && !onboardingDismissed && !loading;
 
+  // Confetti on first onboarding completion
+  const [showConfetti, setShowConfetti] = useState(false);
+  useEffect(() => {
+    if (onboardingComplete && !loading) {
+      const celebrated = localStorage.getItem("onboarding-celebrated");
+      if (!celebrated) {
+        localStorage.setItem("onboarding-celebrated", "true");
+        requestAnimationFrame(() => setShowConfetti(true));
+      }
+    }
+  }, [onboardingComplete, loading]);
+
   if (loading) {
     return (
       <div className="p-4 lg:p-0 space-y-6">
@@ -156,6 +169,7 @@ export default function HomePage() {
   return (
     <div className="p-4 lg:p-0 space-y-6">
       <DemoBanner />
+      <Confetti active={showConfetti} />
 
       {/* Greeting */}
       <div>

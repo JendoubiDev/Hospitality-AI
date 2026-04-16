@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { CheckCircle2, CalendarPlus, Share2, MapPin, Mail } from "lucide-react";
+import { CalendarPlus, Share2, MapPin, Mail } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
+import { SuccessCheck } from "@/components/manager/SuccessCheck";
+import { Confetti } from "@/components/manager/Confetti";
 
 interface BookingDetails {
   booking_ref: string;
@@ -67,11 +69,10 @@ function SuccessContent() {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <Card className="max-w-md w-full">
         <CardContent className="pt-8 pb-6 text-center space-y-5">
-          {/* Success icon */}
+          {/* Success animation */}
+          <Confetti active={!loading} />
           <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center animate-[scale-in_0.4s_ease-out]">
-              <CheckCircle2 size={32} className="text-white" />
-            </div>
+            <SuccessCheck size={72} />
           </div>
 
           <div>
