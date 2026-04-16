@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 
-const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 function getWeekBounds(offset = 0) {
   const now = new Date();
   now.setDate(now.getDate() + offset * 7);
@@ -26,14 +24,29 @@ function getMonthBounds(offset = 0) {
   return { first, last, daysInMonth: last.getDate() };
 }
 
-function fmt(d: Date) { return d.toISOString().split("T")[0]; }
+/** Get period bounds: last N days and the N days before that for comparison */
+function getPeriodBounds(days: number) {
+  const now = new Date();
+  now.setHours(23, 59, 59, 999);
+  const start = new Date(now);
+  start.setDate(now.getDate() - days + 1);
+  start.setHours(0, 0, 0, 0);
+  const prevEnd = new Date(start);
+  prevEnd.setDate(prevEnd.getDate() - 1);
+  prevEnd.setHours(23, 59, 59, 999);
+  const prevStart = new Date(prevEnd);
+  prevStart.setDate(prevEnd.getDate() - days + 1);
+  prevStart.setHours(0, 0, 0, 0);
+  return { start, end: now, prevStart, prevEnd };
+}
 
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
-    const period = request.nextUrl.searchParams.get("period") || "week";
+    const periodParam = request.nextUrl.searchParams.get("period") || "7";
+    const periodDays = parseInt(periodParam, 10) || 7;
 
     const { data: bookings, error } = await supabase
       .from("bookings")
@@ -48,38 +61,44 @@ export async function GET(request: NextRequest) {
       rooms: { name: string } | null;
     }>;
 
-    // --- Current week revenue ---
-    const { monday, sunday } = getWeekBounds(0);
-    const weekRevenue = Array(7).fill(0) as number[];
-    let thisWeekTotal = 0;
+    // --- Period-based revenue ---
+    const { start: periodStart, end: periodEnd, prevStart, prevEnd } = getPeriodBounds(periodDays);
+
+    let periodTotal = 0;
+    let prevPeriodTotal = 0;
 
     for (const b of rows) {
       const checkIn = new Date(b.check_in);
-      if (checkIn >= monday && checkIn <= sunday) {
-        const dayIndex = checkIn.getDay() === 0 ? 6 : checkIn.getDay() - 1;
-        weekRevenue[dayIndex] += b.total ?? 0;
-        thisWeekTotal += b.total ?? 0;
-      }
+      if (checkIn >= periodStart && checkIn <= periodEnd) periodTotal += b.total ?? 0;
+      if (checkIn >= prevStart && checkIn <= prevEnd) prevPeriodTotal += b.total ?? 0;
     }
 
-    // --- Last week revenue (for comparison) ---
-    const { monday: lastMonday, sunday: lastSunday } = getWeekBounds(-1);
-    let lastWeekTotal = 0;
-    for (const b of rows) {
-      const checkIn = new Date(b.check_in);
-      if (checkIn >= lastMonday && checkIn <= lastSunday) {
-        lastWeekTotal += b.total ?? 0;
+    const revenueChange = prevPeriodTotal > 0
+      ? Math.round(((periodTotal - prevPeriodTotal) / prevPeriodTotal) * 100)
+      : periodTotal > 0 ? 100 : 0;
+
+    // --- Daily revenue for chart (last N days) ---
+    const dailyRevenue: number[] = [];
+    const dailyLabels: string[] = [];
+    for (let i = 0; i < periodDays; i++) {
+      const day = new Date(periodStart);
+      day.setDate(periodStart.getDate() + i);
+      const dayStr = day.toISOString().split("T")[0];
+      let dayTotal = 0;
+      for (const b of rows) {
+        if (b.check_in === dayStr) dayTotal += b.total ?? 0;
       }
+      dailyRevenue.push(dayTotal);
+      dailyLabels.push(dayStr);
     }
 
-    const revenueChange = lastWeekTotal > 0
-      ? Math.round(((thisWeekTotal - lastWeekTotal) / lastWeekTotal) * 100)
-      : thisWeekTotal > 0 ? 100 : 0;
+    // --- Sparkline data: daily revenue for the period (for KPI cards) ---
+    const sparkRevenue = dailyRevenue;
 
     // --- Total revenue ---
     const totalRevenue = rows.reduce((sum, b) => sum + (b.total ?? 0), 0);
 
-    // --- Occupancy (this month) ---
+    // --- Occupancy ---
     const { first, last, daysInMonth } = getMonthBounds(0);
     const { first: lastFirst, last: lastLast, daysInMonth: lastDaysInMonth } = getMonthBounds(-1);
 
@@ -90,17 +109,17 @@ export async function GET(request: NextRequest) {
 
     const totalRooms = roomCount ?? 0;
 
-    function calcOccupancy(bookingRows: typeof rows, periodFirst: Date, periodLast: Date, periodDays: number) {
+    function calcOccupancy(bookingRows: typeof rows, periodFirst: Date, periodLast: Date, pDays: number) {
       if (totalRooms === 0) return 0;
       let bookedNights = 0;
       for (const b of bookingRows) {
         const checkIn = new Date(b.check_in);
         const checkOut = new Date(b.check_out);
-        const start = checkIn < periodFirst ? periodFirst : checkIn;
-        const end = checkOut > periodLast ? periodLast : checkOut;
-        if (end > start) bookedNights += Math.round((end.getTime() - start.getTime()) / 86400000);
+        const s = checkIn < periodFirst ? periodFirst : checkIn;
+        const e = checkOut > periodLast ? periodLast : checkOut;
+        if (e > s) bookedNights += Math.round((e.getTime() - s.getTime()) / 86400000);
       }
-      return Math.round((bookedNights / (totalRooms * periodDays)) * 100);
+      return Math.round((bookedNights / (totalRooms * pDays)) * 100);
     }
 
     const occupancy = calcOccupancy(rows, first, last, daysInMonth);
@@ -109,17 +128,15 @@ export async function GET(request: NextRequest) {
       ? occupancy - lastOccupancy
       : occupancy > 0 ? occupancy : 0;
 
-    // --- ADR (Average Daily Rate) ---
+    // --- ADR ---
     const totalNights = rows.reduce((sum, b) => {
       const nights = Math.round((new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000);
       return sum + Math.max(nights, 1);
     }, 0);
     const adr = totalNights > 0 ? Math.round(totalRevenue / totalNights) : 0;
 
-    // --- Average stay duration ---
-    const avgStay = rows.length > 0
-      ? +(totalNights / rows.length).toFixed(1)
-      : 0;
+    // --- Average stay ---
+    const avgStay = rows.length > 0 ? +(totalNights / rows.length).toFixed(1) : 0;
 
     // --- Cancellation rate ---
     const { count: cancelledCount } = await supabase
@@ -159,10 +176,11 @@ export async function GET(request: NextRequest) {
       .slice(0, 5);
 
     return NextResponse.json({
-      weekRevenue,
-      weekLabels: WEEK_LABELS,
-      thisWeekTotal,
-      lastWeekTotal,
+      dailyRevenue,
+      dailyLabels,
+      sparkRevenue,
+      periodTotal,
+      prevPeriodTotal,
       revenueChange,
       totalRevenue,
       occupancy,

@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { InfoPopover } from "@/components/manager/InfoPopover";
-import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle } from "lucide-react";
+import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -24,10 +23,11 @@ const CHANNEL_COLORS: Record<string, string> = {
 const DEFAULT_CHANNEL_COLOR = "bg-muted-foreground";
 
 type StatsData = {
-  weekRevenue: number[];
-  weekLabels: string[];
-  thisWeekTotal: number;
-  lastWeekTotal: number;
+  dailyRevenue: number[];
+  dailyLabels: string[];
+  sparkRevenue: number[];
+  periodTotal: number;
+  prevPeriodTotal: number;
   revenueChange: number;
   totalRevenue: number;
   occupancy: number;
@@ -40,6 +40,8 @@ type StatsData = {
   topRooms: { name: string; revenue: number; bookings: number; id: string }[];
 };
 
+type Period = 7 | 30 | 90;
+
 function DeltaBadge({ value, unit = "%", context }: { value: number; unit?: string; context?: string }) {
   if (value === 0) return null;
   const positive = value > 0;
@@ -51,31 +53,81 @@ function DeltaBadge({ value, unit = "%", context }: { value: number; unit?: stri
   );
 }
 
+/** Tiny inline SVG sparkline */
+function Sparkline({ data, className }: { data: number[]; className?: string }) {
+  if (!data || data.length < 2) return null;
+  const max = Math.max(...data, 1);
+  const w = 60;
+  const h = 20;
+  const points = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - (v / max) * (h - 2) - 1;
+    return `${x},${y}`;
+  }).join(" ");
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={cn("shrink-0", className)}>
+      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function StatsPage() {
   const { t } = useI18n();
   const router = useRouter();
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>(7);
 
-  useEffect(() => {
-    analytics.statsViewed();
-    fetch("/api/stats")
+  const fetchStats = useCallback((p: Period) => {
+    setLoading(true);
+    fetch(`/api/stats?period=${p}`)
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
       .then((json) => { if (json.error) throw new Error(json.error); setData(json); })
       .catch((err) => setError(err.message ?? "Failed to load"))
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
+  useEffect(() => {
+    analytics.statsViewed();
+    fetchStats(period);
+  }, [period, fetchStats]);
+
+  const infoPopover = (
+    <InfoPopover
+      title={t("stats.understandTitle")}
+      steps={[t("stats.understandStep1"), t("stats.understandStep2"), t("stats.understandStep3"), t("stats.understandStep4")]}
+      note={t("stats.understandNote")}
+    />
+  );
+
+  const periodSelector = (
+    <div className="flex gap-1 bg-muted/50 rounded-full p-0.5">
+      {([7, 30, 90] as Period[]).map((p) => (
+        <button
+          key={p}
+          type="button"
+          onClick={() => setPeriod(p)}
+          className={cn(
+            "px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap",
+            period === p ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {t(`stats.period${p}` as Parameters<typeof t>[0])}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (loading && !data) {
     return (
       <div className="p-4 lg:p-0 space-y-6">
         <Skeleton className="h-7 w-32" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
-        <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-4 lg:space-y-0">
-          <Skeleton className="h-56 rounded-xl" />
+        <div className="lg:grid lg:grid-cols-3 lg:gap-4 space-y-4 lg:space-y-0">
+          <Skeleton className="h-56 rounded-xl lg:col-span-2" />
           <Skeleton className="h-56 rounded-xl" />
         </div>
       </div>
@@ -87,16 +139,7 @@ export default function StatsPage() {
       <div className="p-4 lg:p-0 space-y-4">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-          <InfoPopover
-            title={t("stats.understandTitle")}
-            steps={[
-              t("stats.understandStep1"),
-              t("stats.understandStep2"),
-              t("stats.understandStep3"),
-              t("stats.understandStep4"),
-            ]}
-            note={t("stats.understandNote")}
-          />
+          {infoPopover}
         </div>
         <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>
       </div>
@@ -108,54 +151,76 @@ export default function StatsPage() {
       <div className="p-4 lg:p-0 space-y-6">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-          <InfoPopover
-            title={t("stats.understandTitle")}
-            steps={[
-              t("stats.understandStep1"),
-              t("stats.understandStep2"),
-              t("stats.understandStep3"),
-              t("stats.understandStep4"),
-            ]}
-            note={t("stats.understandNote")}
-          />
+          {infoPopover}
         </div>
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-4">
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground">{t("stats.noData")}</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">
-              {t("stats.noDataDesc")}
-            </p>
+            <p className="text-sm text-muted-foreground max-w-xs">{t("stats.noDataDesc")}</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  const maxRevenue = Math.max(...data.weekRevenue, 1);
-  const weekDays = t("calendar.weekDays").split(",");
+  const maxRevenue = Math.max(...data.dailyRevenue, 1);
+  const maxRoomRevenue = data.topRooms.length > 0 ? Math.max(...data.topRooms.map((r) => r.revenue), 1) : 1;
+
+  // For the chart, aggregate into 7 buckets when period > 7
+  const chartBuckets = (() => {
+    if (period === 7) {
+      const weekDays = t("calendar.weekDays").split(",");
+      return data.dailyRevenue.map((val, i) => ({ val, label: weekDays[i] || "" }));
+    }
+    // Aggregate into ~7-10 buckets
+    const bucketSize = Math.ceil(data.dailyRevenue.length / 7);
+    const buckets: { val: number; label: string }[] = [];
+    for (let i = 0; i < data.dailyRevenue.length; i += bucketSize) {
+      const slice = data.dailyRevenue.slice(i, i + bucketSize);
+      const sum = slice.reduce((a, b) => a + b, 0);
+      const dateStr = data.dailyLabels[i];
+      const d = new Date(dateStr + "T00:00:00");
+      const label = `${d.getDate()}/${d.getMonth() + 1}`;
+      buckets.push({ val: sum, label });
+    }
+    return buckets;
+  })();
+  const chartMax = Math.max(...chartBuckets.map((b) => b.val), 1);
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
-      <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+    <div className={cn("p-4 lg:p-0 space-y-6", loading && "opacity-60 pointer-events-none")}>
+      {/* Header with period selector */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
+          {infoPopover}
+        </div>
+        {periodSelector}
+      </div>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* KPI row — 5 cards including total revenue */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Euro size={14} />
-              <span className="text-xs font-medium">{t("stats.thisWeek")}</span>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Euro size={14} />
+                <span className="text-xs font-medium">{t("stats.revenue")}</span>
+              </div>
+              <Sparkline data={data.sparkRevenue} className="text-primary" />
             </div>
-            <div className="text-2xl font-bold text-foreground">€{data.thisWeekTotal}</div>
-            <DeltaBadge value={data.revenueChange} unit="%" context={t("stats.vsLastWeek")} />
+            <div className="text-2xl font-bold text-foreground">€{data.periodTotal}</div>
+            <DeltaBadge value={data.revenueChange} unit="%" context={t("stats.vsLastPeriod")} />
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Percent size={14} />
-              <span className="text-xs font-medium">{t("stats.occupancyRate")}</span>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Percent size={14} />
+                <span className="text-xs font-medium">{t("stats.occupancyRate")}</span>
+              </div>
             </div>
             <div className="text-2xl font-bold text-foreground">{data.occupancy}%</div>
             <DeltaBadge value={data.occupancyChange} unit="pp" context={t("stats.vsLastMonth")} />
@@ -181,42 +246,53 @@ export default function StatsPage() {
             <span className="text-xs text-muted-foreground">{t("stats.nightsPerBooking")}</span>
           </CardContent>
         </Card>
+        {/* Total revenue — was hidden in footer */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Wallet size={14} />
+              <span className="text-xs font-medium">{t("stats.totalRevenue")}</span>
+            </div>
+            <div className="text-2xl font-bold text-foreground">€{data.totalRevenue}</div>
+            <span className="text-xs text-muted-foreground">{data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</span>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Charts row */}
       <div className="lg:grid lg:grid-cols-3 lg:gap-4 space-y-4 lg:space-y-0">
-        {/* Weekly Revenue */}
+        {/* Revenue chart */}
         <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">{t("stats.weeklyRevenue")}</CardTitle>
-              <span className="text-lg font-bold text-primary">€{data.thisWeekTotal}</span>
+              <CardTitle className="text-base">{t("stats.revenue")}</CardTitle>
+              <span className="text-lg font-bold text-primary">€{data.periodTotal}</span>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-end gap-2 h-40">
-              {data.weekRevenue.map((val, i) => (
+            <div className="flex items-end gap-1.5 h-40">
+              {chartBuckets.map((bucket, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <span className={cn("text-xs font-medium transition-opacity", val > 0 ? "text-foreground" : "text-muted-foreground")}>
-                    €{val}
+                  <span className={cn("text-xs font-medium transition-opacity", bucket.val > 0 ? "text-foreground" : "text-muted-foreground")}>
+                    €{bucket.val}
                   </span>
                   <div
                     className="w-full rounded-t-lg bg-primary transition-all cursor-default min-h-[4px]"
-                    style={{ height: maxRevenue > 0 && val > 0 ? `${Math.max((val / maxRevenue) * 100, 8)}%` : "4px" }}
+                    style={{ height: chartMax > 0 && bucket.val > 0 ? `${Math.max((bucket.val / chartMax) * 100, 8)}%` : "4px" }}
                   />
-                  <span className="text-xs text-muted-foreground">{weekDays[i]}</span>
+                  <span className="text-xs text-muted-foreground">{bucket.label}</span>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        {/* Occupancy — standalone */}
+        {/* Occupancy + cancellation */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("stats.occupancyRate")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-3xl font-bold text-foreground">{data.occupancy}%</span>
@@ -225,21 +301,15 @@ export default function StatsPage() {
               <Progress value={data.occupancy} className="h-3" />
               <p className="text-xs text-muted-foreground mt-1.5">{t("stats.thisMonthBookings")} · {data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Cancellation rate — separate card */}
-      <div className="lg:grid lg:grid-cols-3 lg:gap-4 space-y-4 lg:space-y-0">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-2">
-              <XCircle size={14} />
-              <span className="text-xs font-medium">{t("stats.cancellationRate")}</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-bold text-foreground">{data.cancellationRate}%</span>
-              <Progress value={data.cancellationRate} className="flex-1 h-2" />
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <XCircle size={14} className="text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">{t("stats.cancellationRate")}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xl font-bold text-foreground">{data.cancellationRate}%</span>
+                <Progress value={data.cancellationRate} className="flex-1 h-2" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -247,7 +317,7 @@ export default function StatsPage() {
 
       {/* Bottom row */}
       <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-4 lg:space-y-0">
-        {/* Channels */}
+        {/* Channels — with brand colors + min width */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("stats.channels")}</CardTitle>
@@ -262,7 +332,7 @@ export default function StatsPage() {
                     <span className="text-muted-foreground">€{ch.revenue} ({ch.pct}%)</span>
                   </div>
                   <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${ch.pct}%` }} />
+                    <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${Math.max(ch.pct, 4)}%` }} />
                   </div>
                 </div>
               );
@@ -273,7 +343,7 @@ export default function StatsPage() {
           </CardContent>
         </Card>
 
-        {/* Top Rooms — clickable */}
+        {/* Top Rooms — with revenue bar */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("stats.topRooms")}</CardTitle>
@@ -283,23 +353,23 @@ export default function StatsPage() {
               <button
                 key={room.id}
                 onClick={() => router.push(`/manager/rooms/${room.id}`)}
-                className="w-full flex items-center gap-3 py-2 px-1 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                className="w-full flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-muted/50 transition-colors text-left relative overflow-hidden"
               >
-                <span className="text-sm font-bold text-muted-foreground w-5">{i + 1}</span>
-                <div className="flex-1 min-w-0">
+                {/* Background revenue bar */}
+                <div
+                  className="absolute inset-y-0 left-0 bg-primary/8 rounded-lg transition-all"
+                  style={{ width: `${(room.revenue / maxRoomRevenue) * 100}%` }}
+                />
+                <span className="text-sm font-bold text-muted-foreground w-5 relative">{i + 1}</span>
+                <div className="flex-1 min-w-0 relative">
                   <div className="text-sm font-medium text-foreground">{room.name}</div>
                   <div className="text-xs text-muted-foreground">{room.bookings} {room.bookings === 1 ? t("stats.booking") : t("stats.bookings")}</div>
                 </div>
-                <span className="font-bold text-foreground">€{room.revenue}</span>
+                <span className="font-bold text-foreground relative">€{room.revenue}</span>
               </button>
             ))}
           </CardContent>
         </Card>
-      </div>
-
-      {/* Total revenue footer */}
-      <div className="text-center text-sm text-muted-foreground pb-4">
-        {t("stats.totalRevenue")}: <span className="font-semibold text-foreground">€{data.totalRevenue}</span> · {data.totalBookings} {t("nav.bookings").toLowerCase()}
       </div>
     </div>
   );
