@@ -13,13 +13,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAmenityIcon } from "@/lib/amenities";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import { ChevronRight, Trash2, BedDouble, Users, Maximize } from "lucide-react";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Link from "next/link";
@@ -208,24 +208,24 @@ export default function EditRoomPage() {
       </div>
 
       {/* Delete dialog */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("rooms.deleteConfirmTitle").replace("{name}", room.name)}</DialogTitle>
-            <DialogDescription>
+      <ResponsiveDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("rooms.deleteConfirmTitle").replace("{name}", room.name)}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {t("rooms.deleteConfirmDesc")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
               {deleting ? "..." : t("editRoom.deleteConfirm")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }

@@ -8,8 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
+  ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle, ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift } from "lucide-react";
 import { toast } from "sonner";
@@ -430,11 +430,11 @@ export default function CalendarPage() {
       </Tabs>
 
       {/* ── Extend/Shorten Confirmation Dialog ── */}
-      <Dialog open={!!extendDialog} onOpenChange={(open) => { if (!open) setExtendDialog(null); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{extendDialog && extendDialog.days > 0 ? t("calendar.extend") : t("calendar.shorten")}</DialogTitle>
-          </DialogHeader>
+      <ResponsiveDialog open={!!extendDialog} onOpenChange={(open) => { if (!open) setExtendDialog(null); }}>
+        <ResponsiveDialogContent className="max-w-sm">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{extendDialog && extendDialog.days > 0 ? t("calendar.extend") : t("calendar.shorten")}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
           {extendDialog && (() => {
             const newDate = new Date(extendDialog.checkOut);
             newDate.setDate(newDate.getDate() + extendDialog.days);
@@ -484,15 +484,15 @@ export default function CalendarPage() {
                     ))}
                   </div>
                 )}
-                <DialogFooter className="gap-2">
+                <ResponsiveDialogFooter className="gap-2">
                   <Button variant="outline" onClick={() => setExtendDialog(null)}>{t("common.cancel")}</Button>
                   <Button onClick={confirmExtend} disabled={extendLoading}>{extendLoading ? "..." : isExtending ? t("calendar.confirmExtension") : t("calendar.confirmChange")}</Button>
-                </DialogFooter>
+                </ResponsiveDialogFooter>
               </div>
             );
           })()}
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }

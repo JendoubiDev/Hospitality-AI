@@ -11,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import { ChevronRight, Shield, Send, FileCheck, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -254,11 +254,11 @@ export default function BookingDetailPage() {
           </div>
 
           {/* Document preview dialog */}
-          <Dialog open={showDocPreview} onOpenChange={setShowDocPreview}>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>{t("bookingDetail.idDocument")}</DialogTitle>
-              </DialogHeader>
+          <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
+            <ResponsiveDialogContent className="max-w-lg">
+              <ResponsiveDialogHeader>
+                <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
+              </ResponsiveDialogHeader>
               <div className="space-y-4">
                 {verificationStatus?.front_photo && (
                   <div>
@@ -299,8 +299,8 @@ export default function BookingDetailPage() {
                   </div>
                 </div>
               </div>
-            </DialogContent>
-          </Dialog>
+            </ResponsiveDialogContent>
+          </ResponsiveDialog>
 
           {/* Rental Agreement */}
           <Separator className="my-4" />
@@ -342,15 +342,15 @@ export default function BookingDetailPage() {
       </Card>
 
       {/* Cancel confirmation dialog */}
-      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("bookingDetail.cancelConfirm")}</DialogTitle>
-            <DialogDescription>
+      <ResponsiveDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("bookingDetail.cancelConfirm")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {t("bookingDetail.cancelDesc")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
               {t("bookingDetail.keepBooking")}
             </Button>
@@ -364,20 +364,20 @@ export default function BookingDetailPage() {
             >
               {t("bookingDetail.cancelBooking")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* Check-in confirmation dialog */}
-      <Dialog open={checkinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("bookingDetail.confirmCheckIn").replace("{name}", booking.guests?.name || "")}</DialogTitle>
-            <DialogDescription>
+      <ResponsiveDialog open={checkinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("bookingDetail.confirmCheckIn").replace("{name}", booking.guests?.name || "")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {t("bookingDetail.willBeCheckedIn")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCheckinDialogOpen(false)}>
               {t("common.cancel")}
             </Button>
@@ -390,20 +390,20 @@ export default function BookingDetailPage() {
             >
               {t("bookingDetail.checkInGuest")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* Check-out confirmation dialog */}
-      <Dialog open={checkoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("bookingDetail.confirmCheckOut").replace("{name}", booking.guests?.name || "")}</DialogTitle>
-            <DialogDescription>
+      <ResponsiveDialog open={checkoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("bookingDetail.confirmCheckOut").replace("{name}", booking.guests?.name || "")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {t("bookingDetail.willBeCheckedOut")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCheckoutDialogOpen(false)}>
               {t("common.cancel")}
             </Button>
@@ -416,9 +416,9 @@ export default function BookingDetailPage() {
             >
               {t("bookingDetail.checkOutGuest")}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }

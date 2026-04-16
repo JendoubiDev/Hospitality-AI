@@ -13,8 +13,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from "@/components/ui/dialog";
+  ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle, ResponsiveDialogDescription, ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import { Users, Plus, Edit3, UserX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/manager/FeatureGate";
@@ -207,11 +207,11 @@ export default function TeamSettingsPage() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingMember ? t("team.editMember") : t("team.addMember")}</DialogTitle>
-          </DialogHeader>
+      <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{editingMember ? t("team.editMember") : t("team.addMember")}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
@@ -248,43 +248,43 @@ export default function TeamSettingsPage() {
                 </Select>
               </div>
             </div>
-            <DialogFooter>
+            <ResponsiveDialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
               <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
                 {saving ? "..." : editingMember ? t("team.update") : t("team.create")}
               </Button>
-            </DialogFooter>
+            </ResponsiveDialogFooter>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* Deactivate Confirmation Dialog */}
-      <Dialog open={!!deactivateDialog} onOpenChange={(o) => { if (!o) setDeactivateDialog(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("team.deactivateTitle").replace("{name}", deactivateDialog?.name || "")}</DialogTitle>
-            <DialogDescription>{t("team.deactivateDesc")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+      <ResponsiveDialog open={!!deactivateDialog} onOpenChange={(o) => { if (!o) setDeactivateDialog(null); }}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("team.deactivateTitle").replace("{name}", deactivateDialog?.name || "")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t("team.deactivateDesc")}</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setDeactivateDialog(null)}>{t("common.cancel")}</Button>
             <Button onClick={confirmDeactivate}>{t("team.confirm")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteDialog} onOpenChange={(o) => { if (!o) setDeleteDialog(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("team.deleteTitle").replace("{name}", deleteDialog?.name || "")}</DialogTitle>
-            <DialogDescription>{t("team.deleteDesc")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+      <ResponsiveDialog open={!!deleteDialog} onOpenChange={(o) => { if (!o) setDeleteDialog(null); }}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("team.deleteTitle").replace("{name}", deleteDialog?.name || "")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t("team.deleteDesc")}</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setDeleteDialog(null)}>{t("common.cancel")}</Button>
             <Button variant="destructive" onClick={confirmDelete}>{t("common.delete")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
     </FeatureGate>
   );
