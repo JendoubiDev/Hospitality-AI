@@ -1,30 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Upload, Download, CheckCircle2, AlertTriangle, Users, BookOpen, BedDouble, ArrowRight, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
-  parseCSV,
-  autoMapColumns,
-  GUEST_FIELDS,
-  BOOKING_FIELDS,
-  ROOM_FIELDS,
-  type ParseResult,
+  parseCSV, autoMapColumns, GUEST_FIELDS, BOOKING_FIELDS, ROOM_FIELDS, type ParseResult,
 } from "@/lib/import/csv-parser";
-
 import { useI18n } from "@/lib/i18n/context";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 
@@ -37,6 +27,13 @@ const TYPE_CONFIG = {
   rooms: { labelKey: "import.rooms" as const, descKey: "import.roomsDesc" as const, icon: BedDouble, fields: ROOM_FIELDS, template: "/templates/rooms-template.csv" },
 };
 
+const STEPS: { key: Step; labelKey: string }[] = [
+  { key: "choose", labelKey: "import.step1" },
+  { key: "upload", labelKey: "import.step2" },
+  { key: "map", labelKey: "import.step3" },
+  { key: "result", labelKey: "import.step4" },
+];
+
 export default function ImportPage() {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>("choose");
@@ -45,25 +42,37 @@ export default function ImportPage() {
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{ imported: number; updated: number; skipped: number; errors: string[] } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const config = TYPE_CONFIG[importType];
+  const stepIndex = STEPS.findIndex((s) => s.key === step);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = (event) => {
       const text = event.target?.result as string;
-      const result = parseCSV(text);
-      setParsed(result);
-
-      // Auto-map columns
-      const autoMapping = autoMapColumns(result.headers, config.fields);
+      const res = parseCSV(text);
+      setParsed(res);
+      const autoMapping = autoMapColumns(res.headers, config.fields);
       setMapping(autoMapping);
       setStep("map");
     };
     reader.readAsText(file);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && (file.name.endsWith(".csv") || file.name.endsWith(".txt"))) {
+      processFile(file);
+    }
   };
 
   const handleImport = async () => {
@@ -82,7 +91,7 @@ export default function ImportPage() {
         toast.success(`${t("import.imported")} ${data.imported}, ${t("import.updated").toLowerCase()} ${data.updated}`);
       }
     } catch {
-      toast.error("Import failed");
+      toast.error(t("import.failed"));
     }
     setImporting(false);
   };
@@ -95,47 +104,75 @@ export default function ImportPage() {
   };
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">{t("import.title")}</h2>
-          <InfoPopover
-            title={t("import.howTo")}
-            steps={[
-              t("import.howToStep1"),
-              t("import.howToStep2"),
-              t("import.howToStep3"),
-              t("import.howToStep4"),
-            ]}
-            note={t("import.howToNote")}
-          />
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+          <Upload size={18} className="text-emerald-500" />
         </div>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("import.subtitle")}
-        </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-foreground text-sm">{t("import.title")}</h3>
+            <InfoPopover
+              title={t("import.howTo")}
+              steps={[t("import.howToStep1"), t("import.howToStep2"), t("import.howToStep3"), t("import.howToStep4")]}
+              note={t("import.howToNote")}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t("import.subtitle")}</p>
+        </div>
+      </div>
+
+      {/* Step indicator */}
+      <div className="flex items-center gap-1">
+        {STEPS.map((s, i) => (
+          <div key={s.key} className="flex items-center gap-1 flex-1">
+            <div className={cn(
+              "flex items-center gap-1.5 flex-1",
+            )}>
+              <div className={cn(
+                "h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors",
+                i < stepIndex ? "bg-primary text-primary-foreground" :
+                i === stepIndex ? "bg-foreground text-background" :
+                "bg-muted text-muted-foreground"
+              )}>
+                {i < stepIndex ? <CheckCircle2 size={14} /> : i + 1}
+              </div>
+              <span className={cn(
+                "text-xs font-medium hidden sm:block",
+                i === stepIndex ? "text-foreground" : "text-muted-foreground"
+              )}>
+                {t(s.labelKey as Parameters<typeof t>[0])}
+              </span>
+            </div>
+            {i < STEPS.length - 1 && (
+              <div className={cn("h-px flex-1 mx-1", i < stepIndex ? "bg-primary" : "bg-border")} />
+            )}
+          </div>
+        ))}
       </div>
 
       {/* Step: Choose type */}
       {step === "choose" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {(Object.entries(TYPE_CONFIG) as [ImportType, typeof TYPE_CONFIG.guests][]).map(([key, cfg]) => {
               const Icon = cfg.icon;
               return (
                 <button
                   key={key}
                   type="button"
-                  onClick={() => { setImportType(key); }}
+                  onClick={() => setImportType(key)}
                   className={cn(
-                    "p-5 rounded-xl border text-left transition-all",
+                    "p-4 rounded-xl border text-left transition-all",
                     importType === key ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
                   )}
                 >
-                  <Icon size={24} className={cn(importType === key ? "text-primary" : "text-muted-foreground")} />
-                  <h3 className="font-semibold text-foreground mt-3">{t(cfg.labelKey)}</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t(cfg.descKey)}
-                  </p>
+                  <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center mb-3", importType === key ? "bg-primary/10" : "bg-muted")}>
+                    <Icon size={18} className={cn(importType === key ? "text-primary" : "text-muted-foreground")} />
+                  </div>
+                  <h4 className="font-semibold text-foreground text-sm">{t(cfg.labelKey)}</h4>
+                  <p className="text-xs text-muted-foreground mt-1">{t(cfg.descKey)}</p>
                 </button>
               );
             })}
@@ -162,23 +199,39 @@ export default function ImportPage() {
       {/* Step: Upload */}
       {step === "upload" && (
         <Card>
-          <CardContent className="p-6 text-center space-y-4">
-            <Upload size={40} className="text-muted-foreground mx-auto" />
-            <h3 className="font-semibold text-foreground">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t("import.uploadDesc")}
-            </p>
-            <div>
+          <CardContent className="p-6 space-y-4">
+            <h3 className="font-semibold text-foreground text-center">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
+
+            {/* Drag & drop area */}
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                "border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors",
+                dragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+              )}
+            >
+              <Upload size={32} className={cn("mx-auto mb-3", dragging ? "text-primary" : "text-muted-foreground")} />
+              <p className="text-sm text-muted-foreground">
+                {t("import.dragDrop")} <span className="text-primary font-medium underline">{t("import.browse")}</span>
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">CSV, TXT</p>
               <input
+                ref={fileInputRef}
                 type="file"
                 accept=".csv,.txt"
                 onChange={handleFileUpload}
-                className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+                className="hidden"
               />
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setStep("choose")}>
-              {t("import.back")}
-            </Button>
+
+            <div className="text-center">
+              <Button variant="ghost" size="sm" onClick={() => setStep("choose")}>
+                {t("import.back")}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -192,9 +245,7 @@ export default function ImportPage() {
                 <h3 className="font-semibold text-foreground">{t("import.mapColumns")}</h3>
                 <Badge variant="secondary">{parsed.totalRows} {t("import.rowsFound")}</Badge>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("import.mapDesc")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("import.mapDesc")}</p>
 
               <div className="space-y-3">
                 {config.fields.map((field) => (
@@ -251,7 +302,7 @@ export default function ImportPage() {
             <Button onClick={handleImport} disabled={importing}>
               {importing ? t("import.importing") : `${t("import.importN")} ${parsed.totalRows} ${t(config.labelKey).toLowerCase()}`}
             </Button>
-            <Button variant="ghost" onClick={() => setStep("upload")}>{t("import.back")}</Button>
+            <Button variant="ghost" onClick={() => setStep("choose")}>{t("import.back")}</Button>
           </div>
         </div>
       )}
@@ -261,37 +312,38 @@ export default function ImportPage() {
         <Card>
           <CardContent className="p-6 space-y-4">
             <div className="text-center">
-              <CheckCircle2 size={40} className="text-green-500 mx-auto mb-3" />
+              <CheckCircle2 size={40} className="text-primary mx-auto mb-3" />
               <h3 className="font-semibold text-foreground text-lg">{t("import.complete")}</h3>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div className="rounded-lg bg-green-50 p-3">
-                <div className="text-2xl font-bold text-green-700">{result.imported}</div>
-                <div className="text-xs text-green-600">{t("import.imported")}</div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl bg-primary/5 border border-primary/10 p-3">
+                <div className="text-2xl font-bold text-foreground">{result.imported}</div>
+                <div className="text-xs text-muted-foreground">{t("import.imported")}</div>
               </div>
-              <div className="rounded-lg bg-blue-50 p-3">
-                <div className="text-2xl font-bold text-blue-700">{result.updated}</div>
-                <div className="text-xs text-blue-600">{t("import.updated")}</div>
+              <div className="rounded-xl bg-muted/50 border border-border p-3">
+                <div className="text-2xl font-bold text-foreground">{result.updated}</div>
+                <div className="text-xs text-muted-foreground">{t("import.updated")}</div>
               </div>
-              <div className="rounded-lg bg-muted p-3">
+              <div className="rounded-xl bg-muted/50 border border-border p-3">
                 <div className="text-2xl font-bold text-muted-foreground">{result.skipped}</div>
                 <div className="text-xs text-muted-foreground">{t("import.skipped")}</div>
               </div>
             </div>
 
             {result.errors.length > 0 && (
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                  <AlertTriangle size={12} /> {result.errors.length} {t("import.issues")}
+              <Alert variant="warning">
+                <AlertTriangle size={16} />
+                <AlertTitle className="text-xs">{result.errors.length} {t("import.issues")}</AlertTitle>
+                <div className="mt-2 space-y-1">
+                  {result.errors.slice(0, 5).map((err, i) => (
+                    <p key={i} className="text-xs text-muted-foreground">{err}</p>
+                  ))}
+                  {result.errors.length > 5 && (
+                    <p className="text-xs text-muted-foreground">{t("import.andMore").replace("{count}", String(result.errors.length - 5))}</p>
+                  )}
                 </div>
-                {result.errors.slice(0, 5).map((err, i) => (
-                  <p key={i} className="text-xs text-amber-600">{err}</p>
-                ))}
-                {result.errors.length > 5 && (
-                  <p className="text-xs text-amber-500">...and {result.errors.length - 5} more</p>
-                )}
-              </div>
+              </Alert>
             )}
 
             <Button onClick={reset} className="w-full">{t("import.importMore")}</Button>
