@@ -61,12 +61,14 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
   if (!agreement) {
     return (
       <Card>
-        <CardContent className="p-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <FileText size={20} className="text-muted-foreground" />
+        <CardContent className="p-5 space-y-3">
+          <div className="flex items-start gap-3">
+            <FileText size={20} className="text-muted-foreground shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-medium text-foreground">Rental Agreement</p>
-              <p className="text-xs text-muted-foreground">Not yet generated — will be created automatically after payment, or generate manually</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Not yet generated — will be created automatically after payment.
+              </p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={generate} disabled={generating}>
