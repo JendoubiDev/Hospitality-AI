@@ -748,6 +748,13 @@ const translations = {
   "billing.cancelledDesc": { en: "Your plan will be cancelled at the end of the billing period. You can reactivate anytime.", it: "Il tuo piano verrà cancellato alla fine del periodo di fatturazione. Puoi riattivare in qualsiasi momento.", de: "Ihr Plan wird am Ende des Abrechnungszeitraums gekündigt. Sie können jederzeit reaktivieren.", fr: "Votre plan sera annulé à la fin de la période de facturation. Vous pouvez réactiver à tout moment." },
   "billing.reactivate": { en: "Reactivate", it: "Riattiva", de: "Reaktivieren", fr: "Réactiver" },
   "billing.freeDesc": { en: "You're on the Free plan. Upgrade to unlock more features.", it: "Sei sul piano Free. Aggiorna per sbloccare più funzionalità.", de: "Sie nutzen den Free-Plan. Upgraden Sie für mehr Funktionen.", fr: "Vous êtes sur le plan Gratuit. Passez à un plan supérieur pour plus de fonctionnalités." },
+  "billing.proDesc": { en: "5 rooms, AI features, 0% booking fees", it: "5 camere, funzionalità AI, 0% commissioni", de: "5 Zimmer, KI-Funktionen, 0% Buchungsgebühren", fr: "5 chambres, fonctionnalités IA, 0% de frais" },
+  "billing.businessDesc": { en: "10 rooms, multi-property, white-label, priority support", it: "10 camere, multi-proprietà, white-label, supporto prioritario", de: "10 Zimmer, Multi-Property, White-Label, Prioritäts-Support", fr: "10 chambres, multi-propriété, white-label, support prioritaire" },
+  "billing.expires": { en: "Expires", it: "Scade", de: "Läuft ab", fr: "Expire" },
+  "billing.portalError": { en: "Failed to open billing portal", it: "Impossibile aprire il portale di fatturazione", de: "Abrechnungsportal konnte nicht geöffnet werden", fr: "Impossible d'ouvrir le portail de facturation" },
+  "billing.checkoutError": { en: "Failed to start checkout", it: "Impossibile avviare il checkout", de: "Checkout konnte nicht gestartet werden", fr: "Impossible de démarrer le paiement" },
+  "billing.planPayment": { en: "Plan & Payment", it: "Piano e pagamento", de: "Plan & Zahlung", fr: "Plan & Paiement" },
+  "billing.planPaymentDesc": { en: "Manage your subscription and payment method.", it: "Gestisci il tuo abbonamento e metodo di pagamento.", de: "Verwalten Sie Ihr Abonnement und Ihre Zahlungsmethode.", fr: "Gérez votre abonnement et votre moyen de paiement." },
   "billing.perMonth": { en: "/month", it: "/mese", de: "/Monat", fr: "/mois" },
 
   // Stats (delta suffixes)

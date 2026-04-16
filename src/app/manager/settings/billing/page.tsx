@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   Crown,
   Sparkles,
+  Receipt,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -63,7 +64,6 @@ function formatCurrency(amount: number, currency: string) {
   return `€${value.toFixed(2)}`;
 }
 
-// Mock data for demo mode
 function getMockBillingData(): BillingData {
   const now = Math.floor(Date.now() / 1000);
   const month = 30 * 24 * 60 * 60;
@@ -71,7 +71,7 @@ function getMockBillingData(): BillingData {
     subscription: {
       id: "sub_demo_123",
       status: "active",
-      currentPeriodEnd: now + 14 * 24 * 60 * 60, // 14 days from now
+      currentPeriodEnd: now + 14 * 24 * 60 * 60,
       cancelAtPeriodEnd: false,
       plan: "pro",
       interval: "month",
@@ -109,7 +109,6 @@ export default function BillingPage() {
       .then((r) => r.json())
       .then((json) => {
         if (json.error || (!json.subscription && !json.paymentMethod && json.invoices?.length === 0)) {
-          // No real Stripe data — use mock for demo
           setData(getMockBillingData());
           setIsDemo(true);
         } else {
@@ -124,27 +123,21 @@ export default function BillingPage() {
   }, []);
 
   const openPortal = async () => {
-    if (isDemo) {
-      toast.info(t("demo.banner"));
-      return;
-    }
+    if (isDemo) { toast.info(t("demo.banner")); return; }
     setPortalLoading(true);
     try {
       const res = await fetch("/api/stripe/portal", { method: "POST" });
       const json = await res.json();
       if (json.url) window.location.href = json.url;
-      else toast.error(json.error || "Failed to open billing portal");
+      else toast.error(t("billing.portalError"));
     } catch {
-      toast.error("Failed to open billing portal");
+      toast.error(t("billing.portalError"));
     }
     setPortalLoading(false);
   };
 
   const handleUpgrade = async (targetPlan: "pro" | "business") => {
-    if (isDemo) {
-      toast.info(t("demo.banner"));
-      return;
-    }
+    if (isDemo) { toast.info(t("demo.banner")); return; }
     try {
       const res = await fetch("/api/stripe/subscribe", {
         method: "POST",
@@ -153,9 +146,9 @@ export default function BillingPage() {
       });
       const json = await res.json();
       if (json.url) window.location.href = json.url;
-      else toast.error(json.error || "Failed to start checkout");
+      else toast.error(t("billing.checkoutError"));
     } catch {
-      toast.error("Failed to start checkout");
+      toast.error(t("billing.checkoutError"));
     }
   };
 
@@ -165,8 +158,7 @@ export default function BillingPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-20 rounded-xl" />
+        <Skeleton className="h-32 rounded-xl" />
         <Skeleton className="h-48 rounded-xl" />
         <Skeleton className="h-20 rounded-xl" />
       </div>
@@ -179,6 +171,7 @@ export default function BillingPage() {
   const displayPlan = isDemo ? "pro" : plan;
   const isFree = displayPlan === "free";
   const isCancelling = sub?.cancelAtPeriodEnd === true;
+  const planDesc = displayPlan === "pro" ? t("billing.proDesc") : displayPlan === "business" ? t("billing.businessDesc") : null;
 
   return (
     <div className="space-y-6">
@@ -190,115 +183,132 @@ export default function BillingPage() {
         </Alert>
       )}
 
-      {/* ── Current Plan ── */}
+      {/* ══════ PLAN & PAYMENT ══════ */}
       <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-foreground">{t("billing.currentPlan")}</h3>
-            {!isFree && (
-              <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                {t("billing.changePlan")} <ExternalLink size={12} className="ml-1" />
-              </Button>
+        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            <Crown size={18} className="text-primary" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-foreground text-sm">{t("billing.planPayment")}</h3>
+            <p className="text-xs text-muted-foreground">{t("billing.planPaymentDesc")}</p>
+          </div>
+        </div>
+        <CardContent className="px-5 pb-5 pt-2 space-y-6">
+          {/* Current Plan */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium text-foreground">{t("billing.currentPlan")}</h4>
+              {!isFree && (
+                <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
+                  {t("billing.changePlan")} <ExternalLink size={12} className="ml-1" />
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-4 rounded-xl bg-muted/30 p-4">
+              <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <Crown size={20} className="text-primary" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-bold text-foreground">{PLAN_LABELS[displayPlan]}</span>
+                  <Badge variant={isFree ? "secondary" : "default"}>
+                    €{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}
+                  </Badge>
+                </div>
+                {sub && !isCancelling && (
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t("billing.renewsOn")} {formatDate(sub.currentPeriodEnd)}
+                  </p>
+                )}
+                {sub && isCancelling && (
+                  <p className="text-xs text-destructive mt-0.5">
+                    {t("billing.cancelsOn")} {formatDate(sub.currentPeriodEnd)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {isFree && (
+              <>
+                <p className="text-sm text-muted-foreground">{t("billing.freeDesc")}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => handleUpgrade("pro")}>
+                    {t("billing.upgrade")} Pro <ArrowRight size={14} />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
+                    {t("billing.upgrade")} Business <ArrowRight size={14} />
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {planDesc && !isFree && (
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">{planDesc}</p>
+                {displayPlan === "pro" && (
+                  <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
+                    {t("billing.upgrade")} Business <ArrowRight size={14} />
+                  </Button>
+                )}
+              </div>
             )}
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Crown size={22} className="text-primary" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-foreground">{PLAN_LABELS[displayPlan]}</span>
-                <Badge variant={isFree ? "secondary" : "default"}>
-                  €{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}
-                </Badge>
+          <Separator />
+
+          {/* Payment Method */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-foreground">{t("billing.payment")}</h4>
+
+            {pm ? (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-14 rounded-lg border border-border flex items-center justify-center bg-muted/30">
+                    <CreditCard size={20} className="text-muted-foreground" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-foreground capitalize">
+                      {pm.brand} ····{pm.last4}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t("billing.expires")} {String(pm.expMonth).padStart(2, "0")}/{pm.expYear}
+                    </div>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
+                  {t("billing.updateCard")}
+                </Button>
               </div>
-              {sub && !isCancelling && (
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {t("billing.renewsOn")} {formatDate(sub.currentPeriodEnd)}
-                </p>
-              )}
-              {sub && isCancelling && (
-                <p className="text-sm text-destructive mt-0.5">
-                  {t("billing.cancelsOn")} {formatDate(sub.currentPeriodEnd)}
-                </p>
-              )}
+            ) : (
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">{t("billing.noPaymentMethod")}</p>
+                {!isFree && (
+                  <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
+                    {t("billing.addPaymentMethod")}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ══════ INVOICES ══════ */}
+      <Card>
+        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+            <Receipt size={18} className="text-emerald-500" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-foreground text-sm">{t("billing.invoices")}</h3>
+              <Badge variant="secondary" className="text-xs">{invoices.length}</Badge>
             </div>
           </div>
-
-          {isFree && (
-            <>
-              <Separator />
-              <p className="text-sm text-muted-foreground">{t("billing.freeDesc")}</p>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => handleUpgrade("pro")}>
-                  {t("billing.upgrade")} Pro <ArrowRight size={14} />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                  {t("billing.upgrade")} Business <ArrowRight size={14} />
-                </Button>
-              </div>
-            </>
-          )}
-
-          {displayPlan === "pro" && (
-            <>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
-                  5 rooms, AI features, 0% fees
-                </p>
-                <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                  {t("billing.upgrade")} Business <ArrowRight size={14} />
-                </Button>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Payment Method ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("billing.payment")}</h3>
-
-          {pm ? (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-14 rounded-lg border border-border flex items-center justify-center bg-muted/30">
-                  <CreditCard size={20} className="text-muted-foreground" />
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-foreground capitalize">
-                    {pm.brand} ····{pm.last4}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {String(pm.expMonth).padStart(2, "0")}/{pm.expYear}
-                  </div>
-                </div>
-              </div>
-              <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                {t("billing.updateCard")}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">{t("billing.noPaymentMethod")}</p>
-              {!isFree && (
-                <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                  {t("billing.addPaymentMethod")}
-                </Button>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Invoices ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("billing.invoices")}</h3>
-
+        </div>
+        <CardContent className="px-5 pb-5 pt-2">
           {invoices.length > 0 ? (
             <div className="rounded-lg border border-border overflow-hidden">
               <Table>
@@ -350,24 +360,25 @@ export default function BillingPage() {
         </CardContent>
       </Card>
 
-      {/* ── Cancellation ── */}
+      {/* ══════ CANCELLATION ══════ */}
       {!isFree && (
         <Card className="border-destructive/20">
-          <CardContent className="p-5 space-y-3">
-            <h3 className="font-semibold text-foreground">{t("billing.cancellation")}</h3>
-
+          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+            <div className="h-9 w-9 rounded-lg bg-destructive/10 flex items-center justify-center shrink-0">
+              <AlertTriangle size={18} className="text-destructive" />
+            </div>
+            <h3 className="font-semibold text-foreground text-sm">{t("billing.cancellation")}</h3>
+          </div>
+          <CardContent className="px-5 pb-5 pt-2">
             {isCancelling ? (
-              <>
-                <div className="flex items-start gap-2">
-                  <AlertTriangle size={16} className="text-destructive shrink-0 mt-0.5" />
-                  <p className="text-sm text-muted-foreground">{t("billing.cancelledDesc")}</p>
-                </div>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t("billing.cancelledDesc")}</p>
                 <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
                   {t("billing.reactivate")}
                 </Button>
-              </>
+              </div>
             ) : (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-muted-foreground">{t("billing.cancelDesc")}</p>
                 <Button
                   variant="outline"
