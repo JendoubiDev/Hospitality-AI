@@ -6,11 +6,13 @@ import WelcomeTour from "@/components/manager/WelcomeTour";
 import { I18nProvider } from "@/lib/i18n/context";
 import { PlanProvider } from "@/lib/plans/context";
 import { AssistantButton } from "@/components/manager/AssistantButton";
+import { UndoWrapper } from "./undo-wrapper";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
     <I18nProvider>
     <PlanProvider>
+    <UndoWrapper>
       <div className="min-h-screen bg-muted/30">
         <Sidebar />
         <div className="lg:pl-64">
@@ -22,6 +24,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
         <Toaster />
         <WelcomeTour />
       </div>
+    </UndoWrapper>
     </PlanProvider>
     </I18nProvider>
   );

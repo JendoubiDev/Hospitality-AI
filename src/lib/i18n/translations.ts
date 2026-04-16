@@ -508,6 +508,7 @@ const translations = {
   "search.emptyHint": { en: "Search for bookings, guests, or rooms", it: "Cerca prenotazioni, ospiti o camere", de: "Suche nach Buchungen, Gästen oder Zimmern", fr: "Recherchez des réservations, clients ou chambres" },
 
   // Common (additional)
+  "common.undo": { en: "Undo", it: "Annulla", de: "Rückgängig", fr: "Annuler" },
   "common.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
   "common.search": { en: "Search", it: "Cerca", de: "Suche", fr: "Recherche" },
   "common.perNight": { en: "/night", it: "/notte", de: "/Nacht", fr: "/nuit" },

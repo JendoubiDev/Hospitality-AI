@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
+import { useUndo } from "@/lib/undo/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ function getInitials(name: string | undefined) {
 
 export default function BookingsPage() {
   const { t } = useI18n();
+  const { pushUndo } = useUndo();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -104,6 +106,7 @@ export default function BookingsPage() {
   async function handleStatusAction(e: React.MouseEvent, bookingId: string, newStatus: BookingStatus, label: string) {
     e.stopPropagation();
     setActionLoading(bookingId);
+    const oldStatus = bookings.find((b) => b.id === bookingId)?.status;
     setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: newStatus } : b));
     try {
       const res = await fetch("/api/bookings/status", {
@@ -112,10 +115,23 @@ export default function BookingsPage() {
         body: JSON.stringify({ id: bookingId, status: newStatus }),
       });
       if (!res.ok) throw new Error();
-      toast.success(`${label} successful`);
       analytics.bookingStatusChanged(label, newStatus);
+
+      if (oldStatus) {
+        pushUndo({
+          label,
+          undo: async () => {
+            setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: oldStatus } : b));
+            await fetch("/api/bookings/status", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: bookingId, status: oldStatus }),
+            });
+          },
+        });
+      }
     } catch {
-      setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: b.status } : b));
+      setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: oldStatus || b.status } : b));
       toast.error(`${label} failed`);
     }
     setActionLoading(null);

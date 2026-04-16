@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
+import { useUndo } from "@/lib/undo/context";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,7 @@ const priorityDot: Record<string, string> = {
 
 export default function TasksPage() {
   const { t } = useI18n();
+  const { pushUndo } = useUndo();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -163,6 +165,7 @@ export default function TasksPage() {
 
   const toggleStatus = async (task: Task) => {
     const newStatus = task.status === "done" ? "pending" : "done";
+    const oldStatus = task.status;
     setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: newStatus } : t));
     try {
       const res = await fetch("/api/tasks", {
@@ -172,8 +175,20 @@ export default function TasksPage() {
       });
       if (!res.ok) throw new Error();
       if (newStatus === "done") analytics.taskCompleted();
+
+      pushUndo({
+        label: newStatus === "done" ? t("toast.taskCompleted") : t("toast.taskReopened"),
+        undo: async () => {
+          setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: oldStatus } : t));
+          await fetch("/api/tasks", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: task.id, status: oldStatus }),
+          });
+        },
+      });
     } catch {
-      setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: task.status } : t));
+      setTasks((prev) => prev.map((t) => t.id === task.id ? { ...t, status: oldStatus } : t));
       toast.error("Failed to update task");
     }
   };
