@@ -35,7 +35,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing roomId or direction" }, { status: 400 });
   }
 
-  const propertyId = await getPropertyId();
+  const { supabase } = auth;
+  const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
+  const propertyId = prop?.id;
+  if (!propertyId) {
+    return NextResponse.json({ error: "No property found" }, { status: 404 });
+  }
   const admin = createAdminClient();
 
   if (direction === "export") {
