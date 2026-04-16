@@ -440,7 +440,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         badge={d.hero.badge}
         title={d.hero.title}
         subtitle={d.hero.subtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/builtfor-team.jpg"
         imageAlt={d.hero.imgAlt}
       >
         <Button size="lg" asChild>
@@ -666,7 +666,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
         badge={d.builtFor.badge}
         title={d.builtFor.title}
         subtitle={d.builtFor.subtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/builtfor-team.jpg"
         imageAlt={d.builtFor.imgAlt}
         items={d.builtFor.items.map((item, i) => ({
           icon: builtForIcons[i],

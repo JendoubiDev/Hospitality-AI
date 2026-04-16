@@ -34,9 +34,9 @@ import { analytics } from "@/lib/analytics/events";
 /* ─── DATA ─── */
 
 const AVATARS = [
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80&auto=format&fit=crop&crop=face",
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80&auto=format&fit=crop&crop=face",
-  "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80&auto=format&fit=crop&crop=face",
+  "/images/avatar-1.jpg",
+  "/images/avatar-2.jpg",
+  "/images/avatar-3.jpg",
 ];
 
 type PricingFeatureKey = keyof typeof mt.en.pricingFeatures;
@@ -169,7 +169,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         <div className="mx-auto max-w-6xl px-6">
           <div className="rounded-2xl overflow-hidden h-[300px] md:h-[440px] lg:h-[520px]">
             <img
-              src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1400&q=80&auto=format&fit=crop"
+              src="/images/hero-property.jpg"
               alt="B&B host welcoming guests at a charming boutique property"
               className="w-full h-full object-cover"
             />
@@ -200,7 +200,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
         ]}
         visual={
           <img
-            src="https://images.unsplash.com/photo-1573497620053-ea5300f94f21?w=900&q=80&auto=format&fit=crop"
+            src="/images/host-managing.jpg"
             alt="Host smiling while managing their property effortlessly"
             className="w-full rounded-xl shadow-xl ring-1 ring-border object-cover h-[400px]"
           />
@@ -261,7 +261,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
           name: t.founder.name,
           role: t.founder.role,
         }}
-        image="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900&q=80&auto=format&fit=crop"
+        image="/images/mission-property.jpg"
         background="muted"
       />
 

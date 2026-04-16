@@ -354,7 +354,7 @@ export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.builtFor.badge}
         title={t.builtFor.title}
         subtitle={t.builtFor.subtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/builtfor-host.jpg"
         imageAlt={t.builtFor.imgAlt}
         className="bg-transparent"
         items={t.builtFor.items.map((item, i) => ({

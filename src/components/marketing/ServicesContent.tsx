@@ -504,7 +504,7 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
               {/* Hero */}
               <div className="relative h-36 overflow-hidden">
                 <img
-                  src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80&auto=format&fit=crop"
+                  src="/images/mission-property.jpg"
                   alt="Casa Galati"
                   className="w-full h-full object-cover"
                 />
@@ -519,9 +519,9 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
                 <div className="text-xs font-semibold text-foreground">{locale === "it" ? "Le nostre camere" : locale === "de" ? "Unsere Zimmer" : locale === "fr" ? "Nos chambres" : "Our rooms"}</div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { name: "Olive Suite", price: "€89", img: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=300&q=80&auto=format&fit=crop" },
-                    { name: "Lavender Room", price: "€72", img: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=300&q=80&auto=format&fit=crop" },
-                    { name: "Rosemary Loft", price: "€115", img: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=300&q=80&auto=format&fit=crop" },
+                    { name: "Olive Suite", price: "€89", img: "/images/room-olive.jpg" },
+                    { name: "Lavender Room", price: "€72", img: "/images/room-lavender.jpg" },
+                    { name: "Rosemary Loft", price: "€115", img: "/images/room-rosemary.jpg" },
                   ].map((room) => (
                     <div key={room.name} className="rounded-lg border border-border overflow-hidden">
                       <img src={room.img} alt={room.name} className="w-full h-16 object-cover" />

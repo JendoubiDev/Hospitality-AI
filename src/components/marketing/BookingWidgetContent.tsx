@@ -329,7 +329,7 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
         badge={s.guestEyebrow}
         title={s.guestTitle}
         subtitle={s.guestSubtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/builtfor-host.jpg"
         imageAlt={s.guestImageAlt}
         items={s.guestSteps.map((item, i) => ({
           icon: guestStepIcons[i],

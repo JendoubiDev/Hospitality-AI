@@ -382,7 +382,7 @@ export function SmartDashboardContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.mobile.badge}
         title={t.mobile.title}
         subtitle={t.mobile.subtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/builtfor-mobile.jpg"
         imageAlt={t.mobile.imgAlt}
         items={t.mobile.items.map((item, i) => ({
           icon: mobileIcons[i],

@@ -404,7 +404,7 @@ export function AIConciergeContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.builtFor.badge}
         title={t.builtFor.title}
         subtitle={t.builtFor.subtitle}
-        image="/images/guest-experience.jpg"
+        image="/images/mission-property.jpg"
         imageAlt={t.builtFor.imgAlt}
         items={t.builtFor.items.map((item, i) => ({
           icon: builtForIcons[i],
