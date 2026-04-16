@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Send, Sparkles, RotateCcw, ArrowDown, AlertCircle } from "lucide-react";
+import { Send, Sparkles, RotateCcw, ArrowDown, AlertCircle, Copy, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 
 const SUGGESTIONS: Record<string, string[]> = {
@@ -46,6 +46,71 @@ const PLACEHOLDERS: Record<string, string> = {
   fr: "Demandez ce que vous voulez...",
 };
 
+/** Animated 3-dot typing indicator */
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 py-2 px-1">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-2 w-2 rounded-full bg-muted-foreground/40"
+          style={{
+            animation: "typing-dot 1.2s ease-in-out infinite",
+            animationDelay: `${i * 0.2}s`,
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes typing-dot {
+          0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+          30% { opacity: 1; transform: scale(1); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/** Copy + Feedback buttons on AI messages */
+function MessageActions({ text, messageId }: { text: string; messageId: string }) {
+  const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleFeedback = (type: "up" | "down") => {
+    setFeedback(type);
+    // Could send to analytics/API in the future
+  };
+
+  return (
+    <div className="flex items-center gap-0.5 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={handleCopy}>
+        {copied ? <Check size={13} className="text-primary" /> : <Copy size={13} />}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn("h-7 w-7", feedback === "up" ? "text-primary" : "text-muted-foreground")}
+        onClick={() => handleFeedback("up")}
+      >
+        <ThumbsUp size={13} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn("h-7 w-7", feedback === "down" ? "text-destructive" : "text-muted-foreground")}
+        onClick={() => handleFeedback("down")}
+      >
+        <ThumbsDown size={13} />
+      </Button>
+    </div>
+  );
+}
+
 export default function AIPage() {
   const { t, locale } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -69,11 +134,29 @@ export default function AIPage() {
   const suggestions = SUGGESTIONS[locale] || SUGGESTIONS.en;
   const placeholder = PLACEHOLDERS[locale] || PLACEHOLDERS.en;
 
+  // Auto-scroll on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Auto-focus input on mount
+  useEffect(() => {
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, []);
+
+  // Cmd+J global shortcut to focus input
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "j") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, []);
 
   const handleScroll = () => {
     if (!scrollRef.current) return;
@@ -85,16 +168,15 @@ export default function AIPage() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || status !== "ready") return;
     setError(null);
     sendMessage({ text: input });
     setInput("");
-    // Reset textarea height
     if (inputRef.current) inputRef.current.style.height = "auto";
     inputRef.current?.focus();
-  };
+  }, [input, status, sendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -143,12 +225,16 @@ export default function AIPage() {
                   </button>
                 ))}
               </div>
+
+              <p className="text-[10px] text-muted-foreground">
+                Cmd+J
+              </p>
             </div>
           )}
 
           {/* Messages */}
           {messages.length > 0 && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {messages.map((message) => {
                 const text = message.parts
                   ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
@@ -159,36 +245,41 @@ export default function AIPage() {
                 const isUser = message.role === "user";
 
                 return (
-                  <div key={message.id} className={cn("flex gap-3", isUser && "justify-end")}>
+                  <div key={message.id} className={cn("group flex gap-3", isUser && "justify-end")}>
                     {!isUser && (
                       <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-1">
                         <Sparkles size={14} className="text-primary" />
                       </div>
                     )}
-                    <div className={cn(
-                      "text-sm leading-relaxed max-w-[85%]",
-                      isUser
-                        ? "bg-foreground text-background rounded-2xl rounded-br-md px-4 py-2.5"
-                        : "text-foreground prose prose-sm prose-neutral dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
-                    )}>
-                      {isUser ? (
-                        <div className="whitespace-pre-wrap break-words">{text}</div>
-                      ) : (
-                        <ReactMarkdown>{text}</ReactMarkdown>
+                    <div className="flex flex-col max-w-[85%]">
+                      <div className={cn(
+                        "text-sm leading-relaxed",
+                        isUser
+                          ? "bg-foreground text-background rounded-2xl rounded-br-md px-4 py-2.5"
+                          : "text-foreground prose prose-sm prose-neutral dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                      )}>
+                        {isUser ? (
+                          <div className="whitespace-pre-wrap break-words">{text}</div>
+                        ) : (
+                          <ReactMarkdown>{text}</ReactMarkdown>
+                        )}
+                      </div>
+                      {/* Actions on AI messages */}
+                      {!isUser && status !== "streaming" && (
+                        <MessageActions text={text} messageId={message.id} />
                       )}
                     </div>
                   </div>
                 );
               })}
 
+              {/* Typing indicator */}
               {status === "streaming" && (
                 <div className="flex gap-3">
                   <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                     <Sparkles size={14} className="text-primary" />
                   </div>
-                  <div className="flex items-center gap-2 py-2">
-                    <Spinner className="h-4 w-4" />
-                  </div>
+                  <TypingDots />
                 </div>
               )}
             </div>
@@ -234,7 +325,6 @@ export default function AIPage() {
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
-                // Auto-resize
                 const el = e.target;
                 el.style.height = "auto";
                 el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
