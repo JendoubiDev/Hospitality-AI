@@ -199,7 +199,7 @@ export default function AccountSettingsPage() {
             <h3 className="font-semibold text-foreground">Two-Factor Authentication</h3>
             {!mfaLoading && (
               <Badge variant={mfaEnabled ? "success" : "secondary"}>
-                {mfaEnabled ? "Enabled" : "Disabled"}
+                {mfaEnabled ? t("account.enabled") : t("account.disabled")}
               </Badge>
             )}
           </div>
@@ -306,7 +306,7 @@ export default function AccountSettingsPage() {
                   setEmailSaving(false);
                 }}
               >
-                {emailSaving ? "..." : "Update Email"}
+                {emailSaving ? "..." : t("account.updateEmail")}
               </Button>
             </>
           )}
@@ -356,7 +356,7 @@ export default function AccountSettingsPage() {
             <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           </div>
           <Button onClick={handleChangePassword} disabled={saving || !currentPassword || !newPassword}>
-            {saving ? "..." : "Update Password"}
+            {saving ? "..." : t("account.updatePassword")}
           </Button>
         </CardContent>
       </Card>

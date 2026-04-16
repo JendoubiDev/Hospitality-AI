@@ -57,11 +57,11 @@ type Task = {
   due_date?: string;
 };
 
-function getGreeting(): string {
+function getGreetingKey(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "home.goodMorning";
+  if (hour < 18) return "home.goodAfternoon";
+  return "home.goodEvening";
 }
 
 function formatToday(): string {
@@ -159,7 +159,7 @@ export default function HomePage() {
 
       {/* Greeting */}
       <div>
-        <h1 className="text-xl font-bold text-foreground">{getGreeting()} 👋</h1>
+        <h1 className="text-xl font-bold text-foreground">{t(getGreetingKey() as Parameters<typeof t>[0])} 👋</h1>
         <p className="text-sm text-muted-foreground">{formatToday()}</p>
       </div>
 
@@ -171,7 +171,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <Sparkles size={18} className="text-primary" />
                 <div>
-                  <h3 className="font-semibold text-foreground">Get started</h3>
+                  <h3 className="font-semibold text-foreground">{t("home.getStarted")}</h3>
                   <p className="text-sm text-muted-foreground">{completedSteps} of {onboardingSteps.length} completed</p>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export default function HomePage() {
                 className="text-xs text-muted-foreground"
                 onClick={() => { localStorage.setItem("onboarding-dismissed", "true"); window.location.reload(); }}
               >
-                Dismiss
+                {t("home.dismiss")}
               </Button>
             </div>
 

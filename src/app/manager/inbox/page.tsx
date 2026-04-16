@@ -379,7 +379,7 @@ export default function InboxPage() {
                       className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary transition-colors"
                     >
                       <Globe size={11} />
-                      {translatingMsg === msg.id ? "Translating..." : "Translate"}
+                      {translatingMsg === msg.id ? t("inbox.translating") : t("inbox.translate")}
                     </button>
                   )}
 
@@ -448,7 +448,7 @@ export default function InboxPage() {
                 )}
               >
                 <Globe size={12} />
-                {translateOnSend ? "Auto-translate ON" : "Auto-translate"}
+                {translateOnSend ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
               </button>
               {translateOnSend && (
                 <span className="text-[10px] text-muted-foreground">

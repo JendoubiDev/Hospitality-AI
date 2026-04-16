@@ -50,13 +50,7 @@ const priorityDot: Record<string, string> = {
   low: "bg-muted-foreground/40",
 };
 
-const typeBadgeLabel: Record<string, string> = {
-  cleaning: "Cleaning",
-  maintenance: "Maintenance",
-  supplies: "Supplies",
-  "guest-request": "Guest Request",
-  custom: "Custom",
-};
+// typeBadgeLabel moved inside component for i18n access
 
 export default function TasksPage() {
   const { t } = useI18n();
@@ -68,6 +62,14 @@ export default function TasksPage() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [saving, setSaving] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
+
+  const typeBadgeLabel: Record<string, string> = {
+    cleaning: t("tasks.cleaning"),
+    maintenance: t("tasks.maintenance"),
+    supplies: t("tasks.supplies"),
+    "guest-request": t("tasks.guestRequest"),
+    custom: t("tasks.custom"),
+  };
 
   // Form state
   const [form, setForm] = useState({
@@ -277,18 +279,18 @@ export default function TasksPage() {
       )}
 
       {/* Sections */}
-      {renderSection("Overdue", overdue, "destructive")}
-      {renderSection("Today", today)}
-      {renderSection("Upcoming", upcoming)}
-      {noDate.length > 0 && renderSection("No date", noDate)}
+      {renderSection(t("tasks.overdue"), overdue, "destructive")}
+      {renderSection(t("tasks.today"), today)}
+      {renderSection(t("tasks.upcoming"), upcoming)}
+      {noDate.length > 0 && renderSection(t("tasks.noDate"), noDate)}
 
       {/* Completed */}
       {completed.length > 0 && (
         <div>
           <Button variant="ghost" size="sm" className="text-muted-foreground mb-2" onClick={() => setShowCompleted(!showCompleted)}>
-            {showCompleted ? "Hide" : "Show"} completed ({completed.length})
+            {showCompleted ? t("tasks.hide") : t("tasks.show")} {t("tasks.completed").toLowerCase()} ({completed.length})
           </Button>
-          {showCompleted && renderSection("Completed", completed)}
+          {showCompleted && renderSection(t("tasks.completed"), completed)}
         </div>
       )}
 
@@ -306,7 +308,7 @@ export default function TasksPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingTask ? "Edit Task" : "New Task"}</DialogTitle>
+            <DialogTitle>{editingTask ? t("tasks.editTask") : t("tasks.newTask")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -347,7 +349,7 @@ export default function TasksPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
             <Button onClick={handleSave} disabled={saving || !form.description.trim()}>
-              {saving ? "Saving..." : editingTask ? "Update" : "Create"}
+              {saving ? t("tasks.saving") : editingTask ? t("toast.taskUpdated") : t("toast.taskCreated")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -180,7 +180,7 @@ export default function TeamSettingsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingMember ? "Edit Member" : "Add Member"}</DialogTitle>
+            <DialogTitle>{editingMember ? t("team.editMember") : t("team.addMember")}</DialogTitle>
           </DialogHeader>
 
           {(

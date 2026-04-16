@@ -23,7 +23,12 @@ const translations = {
   "nav.signOut": { en: "Sign Out", it: "Esci", de: "Abmelden", fr: "Déconnexion" },
 
   // Home
-  "home.welcome": { en: "Welcome back", it: "Bentornato", de: "Willkommen zurück", fr: "Bienvenue" },
+  "home.welcome": { en: "Welcome back", it: "Bentornato", de: "Willkommen zur\u00fcck", fr: "Bienvenue" },
+  "home.goodMorning": { en: "Good morning", it: "Buongiorno", de: "Guten Morgen", fr: "Bonjour" },
+  "home.goodAfternoon": { en: "Good afternoon", it: "Buon pomeriggio", de: "Guten Nachmittag", fr: "Bon apr\u00e8s-midi" },
+  "home.goodEvening": { en: "Good evening", it: "Buonasera", de: "Guten Abend", fr: "Bonsoir" },
+  "home.getStarted": { en: "Get started", it: "Inizia", de: "Loslegen", fr: "Commencer" },
+  "home.dismiss": { en: "Dismiss", it: "Chiudi", de: "Schlie\u00dfen", fr: "Fermer" },
   "home.subtitle": { en: "Here's what's happening today", it: "Ecco cosa succede oggi", de: "Das passiert heute", fr: "Voici ce qui se passe aujourd'hui" },
   "home.revenue": { en: "Revenue", it: "Ricavo", de: "Umsatz", fr: "Revenu" },
   "home.occupancy": { en: "Occupancy", it: "Occupazione", de: "Auslastung", fr: "Occupation" },
@@ -49,6 +54,44 @@ const translations = {
   "home.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
   "home.overdue": { en: "Overdue", it: "Scaduta", de: "Überfällig", fr: "En retard" },
   "home.checkOut": { en: "Check out", it: "Check-out", de: "Abreise", fr: "Départ" },
+
+  // Tasks sections
+  "tasks.overdue": { en: "Overdue", it: "Scadute", de: "Überfällig", fr: "En retard" },
+  "tasks.today": { en: "Today", it: "Oggi", de: "Heute", fr: "Aujourd'hui" },
+  "tasks.upcoming": { en: "Upcoming", it: "In arrivo", de: "Bevorstehend", fr: "À venir" },
+  "tasks.noDate": { en: "No date", it: "Senza data", de: "Ohne Datum", fr: "Sans date" },
+  "tasks.completed": { en: "Completed", it: "Completate", de: "Erledigt", fr: "Terminées" },
+  "tasks.show": { en: "Show", it: "Mostra", de: "Anzeigen", fr: "Afficher" },
+  "tasks.hide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
+  "tasks.newTask": { en: "New Task", it: "Nuova attività", de: "Neue Aufgabe", fr: "Nouvelle tâche" },
+  "tasks.editTask": { en: "Edit Task", it: "Modifica attività", de: "Aufgabe bearbeiten", fr: "Modifier la tâche" },
+  "tasks.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
+  "tasks.maintenance": { en: "Maintenance", it: "Manutenzione", de: "Wartung", fr: "Maintenance" },
+  "tasks.supplies": { en: "Supplies", it: "Forniture", de: "Vorräte", fr: "Fournitures" },
+  "tasks.guestRequest": { en: "Guest Request", it: "Richiesta ospite", de: "Gästeanfrage", fr: "Demande client" },
+  "tasks.custom": { en: "Custom", it: "Personalizzato", de: "Benutzerdefiniert", fr: "Personnalisé" },
+  "tasks.saving": { en: "Saving...", it: "Salvando...", de: "Speichern...", fr: "Enregistrement..." },
+
+  // Account
+  "account.planBilling": { en: "Plan & Billing", it: "Piano e Fatturazione", de: "Plan & Abrechnung", fr: "Plan & Facturation" },
+  "account.twoFactor": { en: "Two-Factor Authentication", it: "Autenticazione a due fattori", de: "Zwei-Faktor-Authentifizierung", fr: "Authentification à deux facteurs" },
+  "account.enabled": { en: "Enabled", it: "Attiva", de: "Aktiviert", fr: "Activée" },
+  "account.disabled": { en: "Disabled", it: "Disattivata", de: "Deaktiviert", fr: "Désactivée" },
+  "account.changeEmail": { en: "Change Email", it: "Cambia Email", de: "E-Mail ändern", fr: "Changer l'email" },
+  "account.changePassword": { en: "Change Password", it: "Cambia Password", de: "Passwort ändern", fr: "Changer le mot de passe" },
+  "account.updateEmail": { en: "Update Email", it: "Aggiorna Email", de: "E-Mail aktualisieren", fr: "Mettre à jour l'email" },
+  "account.updatePassword": { en: "Update Password", it: "Aggiorna Password", de: "Passwort aktualisieren", fr: "Mot de passe mis à jour" },
+
+  // Team
+  "team.addMember": { en: "Add Member", it: "Aggiungi membro", de: "Mitglied hinzufügen", fr: "Ajouter membre" },
+  "team.editMember": { en: "Edit Member", it: "Modifica membro", de: "Mitglied bearbeiten", fr: "Modifier membre" },
+
+  // Inbox
+  "inbox.translate": { en: "Translate", it: "Traduci", de: "Übersetzen", fr: "Traduire" },
+  "inbox.translating": { en: "Translating...", it: "Traduzione...", de: "Übersetzung...", fr: "Traduction..." },
+  "inbox.autoTranslate": { en: "Auto-translate", it: "Traduzione auto", de: "Auto-Übersetzung", fr: "Traduction auto" },
+  "inbox.autoTranslateOn": { en: "Auto-translate ON", it: "Traduzione auto ON", de: "Auto-Übersetzung AN", fr: "Traduction auto ON" },
+  "inbox.quickReplies": { en: "Quick replies", it: "Risposte rapide", de: "Schnellantworten", fr: "Réponses rapides" },
 
   // Bookings
   "bookings.title": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
