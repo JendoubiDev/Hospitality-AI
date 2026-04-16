@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Star, Settings, LogOut } from "lucide-react";
+import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Star, Settings, LogOut, Sparkles } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { signOut } from "@/lib/actions/auth";
 import type { ReactNode } from "react";
@@ -21,12 +21,13 @@ type Tab = { href: string; labelKey: TranslationKey; icon: ReactNode };
 const primaryTabs: Tab[] = [
   { href: "/manager/home", labelKey: "nav.home", icon: <Home size={20} /> },
   { href: "/manager/bookings", labelKey: "nav.bookings", icon: <BookOpen size={20} /> },
+  { href: "/manager/ai", labelKey: "nav.ai", icon: <Sparkles size={20} /> },
   { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
-  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
 ];
 
 // Secondary tabs shown in "More" sheet
 const moreTabs: Tab[] = [
+  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
   { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
   { href: "/manager/guests", labelKey: "nav.guests", icon: <Users size={20} /> },
   { href: "/manager/rooms", labelKey: "nav.rooms", icon: <BedDouble size={20} /> },

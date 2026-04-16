@@ -20,6 +20,7 @@ const translations = {
   "nav.tasks": { en: "Tasks", it: "Attività", de: "Aufgaben", fr: "Tâches" },
   "nav.reviews": { en: "Reviews", it: "Recensioni", de: "Bewertungen", fr: "Avis" },
   "nav.settings": { en: "Settings", it: "Impostazioni", de: "Einstellungen", fr: "Paramètres" },
+  "nav.ai": { en: "Bedly AI", it: "Bedly AI", de: "Bedly AI", fr: "Bedly AI" },
   "nav.signOut": { en: "Sign Out", it: "Esci", de: "Abmelden", fr: "Déconnexion" },
 
   // Home

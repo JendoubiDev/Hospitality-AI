@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
-  Gift, Users, Settings, LogOut, CheckSquare, Star,
+  Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
   CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -27,6 +27,7 @@ const mainNav: NavItemDef[] = [
   { href: "/manager/home", labelKey: "nav.home", icon: Home },
   { href: "/manager/bookings", labelKey: "nav.bookings", icon: BookOpen },
   { href: "/manager/calendar", labelKey: "nav.calendar", icon: Calendar },
+  { href: "/manager/ai", labelKey: "nav.ai", icon: Sparkles },
 ];
 
 const manageNav: NavItemDef[] = [
