@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DemoBanner } from "@/components/manager/DemoBanner";
+import { CountUp } from "@/components/manager/CountUp";
 
 type Booking = {
   id: string;
@@ -246,28 +247,28 @@ export default function HomePage() {
             <LogIn size={14} />
             <span className="text-xs font-medium">{t("home.checkIns")}</span>
           </div>
-          <div className="text-2xl font-bold text-foreground">{todayCheckIns.length}</div>
+          <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckIns.length} /></div>
         </button>
         <button onClick={() => router.push("/manager/bookings")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <LogOut size={14} />
             <span className="text-xs font-medium">{t("home.checkOuts")}</span>
           </div>
-          <div className="text-2xl font-bold text-foreground">{todayCheckOuts.length}</div>
+          <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckOuts.length} /></div>
         </button>
         <button onClick={() => router.push("/manager/inbox")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <MessageCircle size={14} />
             <span className="text-xs font-medium">{t("home.messages")}</span>
           </div>
-          <div className="text-2xl font-bold text-foreground">{unreadMessages}</div>
+          <div className="text-2xl font-bold text-foreground"><CountUp value={unreadMessages} /></div>
         </button>
         <button onClick={() => router.push("/manager/stats")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <TrendingUp size={14} />
             <span className="text-xs font-medium">{t("home.occupancy")}</span>
           </div>
-          <div className="text-2xl font-bold text-foreground">{occupancy}%</div>
+          <div className="text-2xl font-bold text-foreground"><CountUp value={occupancy} suffix="%" /></div>
         </button>
       </div>
 

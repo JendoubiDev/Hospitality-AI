@@ -13,6 +13,7 @@ import { BarChart3, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import Link from "next/link";
+import { CountUp } from "@/components/manager/CountUp";
 
 // Channel brand colors
 const CHANNEL_COLORS: Record<string, string> = {
@@ -214,7 +215,7 @@ export default function StatsPage() {
               </div>
               <Sparkline data={data.sparkRevenue} className="text-primary" />
             </div>
-            <div className="text-2xl font-bold text-foreground">€{data.periodTotal}</div>
+            <div className="text-2xl font-bold text-foreground"><CountUp value={data.periodTotal} prefix="€" /></div>
             <DeltaBadge value={data.revenueChange} unit="%" context={t("stats.vsLastPeriod")} />
           </CardContent>
         </Card>
@@ -226,7 +227,7 @@ export default function StatsPage() {
                 <span className="text-xs font-medium">{t("stats.occupancyRate")}</span>
               </div>
             </div>
-            <div className="text-2xl font-bold text-foreground">{data.occupancy}%</div>
+            <div className="text-2xl font-bold text-foreground"><CountUp value={data.occupancy} suffix="%" /></div>
             <DeltaBadge value={data.occupancyChange} unit="pp" context={t("stats.vsLastMonth")} />
           </CardContent>
         </Card>
@@ -236,7 +237,7 @@ export default function StatsPage() {
               <CalendarDays size={14} />
               <span className="text-xs font-medium">{t("stats.adr")}</span>
             </div>
-            <div className="text-2xl font-bold text-foreground">€{data.adr}</div>
+            <div className="text-2xl font-bold text-foreground"><CountUp value={data.adr} prefix="€" /></div>
             <span className="text-xs text-muted-foreground">{t("stats.avgPerNight")}</span>
           </CardContent>
         </Card>
@@ -246,7 +247,7 @@ export default function StatsPage() {
               <Clock size={14} />
               <span className="text-xs font-medium">{t("stats.avgStay")}</span>
             </div>
-            <div className="text-2xl font-bold text-foreground">{data.avgStay}</div>
+            <div className="text-2xl font-bold text-foreground"><CountUp value={data.avgStay} decimals={1} /></div>
             <span className="text-xs text-muted-foreground">{t("stats.nightsPerBooking")}</span>
           </CardContent>
         </Card>
@@ -257,7 +258,7 @@ export default function StatsPage() {
               <Wallet size={14} />
               <span className="text-xs font-medium">{t("stats.totalRevenue")}</span>
             </div>
-            <div className="text-2xl font-bold text-foreground">€{data.totalRevenue}</div>
+            <div className="text-2xl font-bold text-foreground"><CountUp value={data.totalRevenue} prefix="€" /></div>
             <span className="text-xs text-muted-foreground">{data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</span>
           </CardContent>
         </Card>
