@@ -253,6 +253,7 @@ export default function InboxPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("inbox.search")}
               className="pl-9 h-8 text-sm"
+              aria-label="Search conversations"
             />
           </div>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>

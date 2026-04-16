@@ -194,7 +194,7 @@ export default function ExtrasPage() {
             >
               <CardContent className="p-5 flex items-center gap-4">
                 {/* Icon */}
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-lg">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-lg" aria-hidden="true">
                   {extra.icon || "🎁"}
                 </div>
 
