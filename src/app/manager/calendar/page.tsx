@@ -99,14 +99,16 @@ function CalendarNav({ label, onPrev, onNext, onToday, todayLabel }: { label: st
 // ── Booking Popover (shared between week and month) ──
 function BookingPopover({
   guest, checkIn, checkOut, nights, bookingId, roomId,
-  onExtend, onViewDetails, children,
+  onExtend, onViewDetails, children, labels,
 }: {
   guest: string; checkIn: string; checkOut: string; nights: number;
   bookingId: string; roomId: string;
   onExtend: (bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, days: number) => void;
   onViewDetails: (bookingId: string) => void;
   children: React.ReactNode;
+  labels: { night: string; nights: string; viewDetails: string };
 }) {
+  const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return (
     <Popover>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
@@ -114,21 +116,21 @@ function BookingPopover({
         <div className="space-y-3">
           <div>
             <div className="font-medium text-foreground text-sm">{guest}</div>
-            <div className="text-xs text-muted-foreground mt-1">{checkIn} → {checkOut}</div>
-            <Badge variant="secondary" className="mt-1.5 text-xs">{nights} night{nights !== 1 ? "s" : ""}</Badge>
+            <div className="text-xs text-muted-foreground mt-1">{fmtDate(checkIn)} → {fmtDate(checkOut)}</div>
+            <Badge variant="secondary" className="mt-1.5 text-xs">{nights} {nights !== 1 ? labels.nights : labels.night}</Badge>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1 h-9 text-xs" disabled={nights <= 1}
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, -1)}>
-              <Minus size={12} /> 1 night
+              <Minus size={12} /> 1 {labels.night}
             </Button>
             <Button variant="outline" size="sm" className="flex-1 h-9 text-xs"
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, 1)}>
-              <Plus size={12} /> 1 night
+              <Plus size={12} /> 1 {labels.night}
             </Button>
           </div>
           <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={() => onViewDetails(bookingId)}>
-            View details
+            {labels.viewDetails}
           </Button>
         </div>
       </PopoverContent>
@@ -141,6 +143,8 @@ export default function CalendarPage() {
   const { t, locale } = useI18n();
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
+  const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
+  const popoverLabels = { night: t("calendar.night"), nights: t("calendar.nights"), viewDetails: t("calendar.viewDetails") };
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
 
@@ -195,7 +199,7 @@ export default function CalendarPage() {
       toast.success(`${action} ${Math.abs(extendDialog.days)} night${payLabel}`);
     } catch {
       setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: extendDialog.checkOut } : b));
-      toast.error("Failed to update");
+      toast.error(t("toast.calendarError"));
     }
     setExtendLoading(false);
     setExtendDialog(null);
@@ -209,8 +213,8 @@ export default function CalendarPage() {
     <Card>
       <CardContent className="py-12 flex flex-col items-center text-center gap-3">
         <BedDouble size={40} className="text-muted-foreground" />
-        <h3 className="font-semibold text-foreground">No rooms added yet</h3>
-        <p className="text-sm text-muted-foreground">Add rooms to see the calendar.</p>
+        <h3 className="font-semibold text-foreground">{t("calendar.noRooms")}</h3>
+        <p className="text-sm text-muted-foreground">{t("calendar.noRoomsDesc")}</p>
       </CardContent>
     </Card>
   );
@@ -308,6 +312,7 @@ export default function CalendarPage() {
                               roomId={booking.room_id}
                               onExtend={openExtendDialog}
                               onViewDetails={(id) => router.push(`/manager/bookings/${id}`)}
+                              labels={popoverLabels}
                             >
                               <button
                                 aria-label={`${booking.guests?.name || "Guest"}, ${booking.check_in} to ${booking.check_out}`}
@@ -395,6 +400,7 @@ export default function CalendarPage() {
                               roomId={b.room_id}
                               onExtend={openExtendDialog}
                               onViewDetails={(id) => router.push(`/manager/bookings/${id}`)}
+                              labels={popoverLabels}
                             >
                               <button
                                 aria-label={`${b.guests?.name || "Guest"}, ${b.check_in} to ${b.check_out}`}
@@ -423,7 +429,7 @@ export default function CalendarPage() {
       <Dialog open={!!extendDialog} onOpenChange={(open) => { if (!open) setExtendDialog(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>{extendDialog && extendDialog.days > 0 ? "Extend stay" : "Shorten stay"}</DialogTitle>
+            <DialogTitle>{extendDialog && extendDialog.days > 0 ? t("calendar.extend") : t("calendar.shorten")}</DialogTitle>
           </DialogHeader>
           {extendDialog && (() => {
             const newDate = new Date(extendDialog.checkOut);
@@ -437,24 +443,24 @@ export default function CalendarPage() {
                 <div className="rounded-lg bg-muted/50 p-3 space-y-2 text-sm">
                   <div className="font-medium text-foreground">{extendDialog.guest}</div>
                   <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Current</span><span>{extendDialog.checkIn} → {extendDialog.checkOut} ({extendDialog.nights}n)</span>
+                    <span>{t("calendar.current")}</span><span>{fmtD(extendDialog.checkIn)} → {fmtD(extendDialog.checkOut)} ({extendDialog.nights}n)</span>
                   </div>
                   <div className="flex items-center justify-between font-medium text-foreground">
-                    <span>New</span><span>{extendDialog.checkIn} → {newCheckOut} ({newNights}n)</span>
+                    <span>{t("calendar.new")}</span><span>{fmtD(extendDialog.checkIn)} → {fmtD(newCheckOut)} ({newNights}n)</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-sm text-muted-foreground">{isExtending ? "Extra cost" : "Refund amount"}</span>
+                  <span className="text-sm text-muted-foreground">{isExtending ? t("calendar.extraCost") : t("calendar.refundAmount")}</span>
                   <span className="text-lg font-bold text-foreground">€{extraCost}</span>
                 </div>
                 <Separator />
                 {isExtending && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payment</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("calendar.payment")}</p>
                     {[
-                      { value: "payment-link" as const, label: "Send payment link", desc: "Guest pays online (Stripe)", icon: CreditCard, disabled: true },
-                      { value: "paid-in-person" as const, label: "Paid in person", desc: "Cash or card at property", icon: Banknote, disabled: false },
-                      { value: "courtesy" as const, label: "Courtesy (free)", desc: "No charge for this extension", icon: Gift, disabled: false },
+                      { value: "payment-link" as const, label: t("calendar.sendPaymentLink"), desc: t("calendar.guestPaysOnline"), icon: CreditCard, disabled: true },
+                      { value: "paid-in-person" as const, label: t("calendar.paidInPerson"), desc: t("calendar.paidInPersonDesc"), icon: Banknote, disabled: false },
+                      { value: "courtesy" as const, label: t("calendar.courtesyFree"), desc: t("calendar.courtesyDesc"), icon: Gift, disabled: false },
                     ].map((opt) => (
                       <button key={opt.value} disabled={opt.disabled} onClick={() => setPaymentOption(opt.value)}
                         className={cn("w-full flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all",
@@ -475,8 +481,8 @@ export default function CalendarPage() {
                   </div>
                 )}
                 <DialogFooter className="gap-2">
-                  <Button variant="outline" onClick={() => setExtendDialog(null)}>Cancel</Button>
-                  <Button onClick={confirmExtend} disabled={extendLoading}>{extendLoading ? "..." : isExtending ? "Confirm extension" : "Confirm"}</Button>
+                  <Button variant="outline" onClick={() => setExtendDialog(null)}>{t("common.cancel")}</Button>
+                  <Button onClick={confirmExtend} disabled={extendLoading}>{extendLoading ? "..." : isExtending ? t("calendar.confirmExtension") : t("calendar.confirmChange")}</Button>
                 </DialogFooter>
               </div>
             );
