@@ -89,26 +89,41 @@ export default function PropertySettingsPage() {
     const observers: IntersectionObserver[] = [];
     const entries = new Map<SectionId, boolean>();
 
+    const updateActive = () => {
+      // If scrolled to bottom, activate last section
+      const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 100;
+      if (atBottom) {
+        requestAnimationFrame(() => setActiveSection(sections[sections.length - 1].id));
+        return;
+      }
+      // Otherwise find first visible section
+      for (const s of sections) {
+        if (entries.get(s.id)) {
+          requestAnimationFrame(() => setActiveSection(s.id));
+          break;
+        }
+      }
+    };
+
     for (const section of sections) {
       const el = sectionRefs.current[section.id];
       if (!el) continue;
       const observer = new IntersectionObserver(
         ([entry]) => {
           entries.set(section.id, entry.isIntersecting);
-          // Find first visible section
-          for (const s of sections) {
-            if (entries.get(s.id)) {
-              requestAnimationFrame(() => setActiveSection(s.id));
-              break;
-            }
-          }
+          updateActive();
         },
         { rootMargin: "-20% 0px -70% 0px" }
       );
       observer.observe(el);
       observers.push(observer);
     }
-    return () => observers.forEach((o) => o.disconnect());
+
+    window.addEventListener("scroll", updateActive, { passive: true });
+    return () => {
+      observers.forEach((o) => o.disconnect());
+      window.removeEventListener("scroll", updateActive);
+    };
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scrollToSection = useCallback((id: SectionId) => {
