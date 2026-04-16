@@ -8,10 +8,12 @@ import { analytics } from "@/lib/analytics/events";
 export function RoomToggle({
   id,
   active: initialActive,
+  roomName,
   onToggle,
 }: {
   id: string;
   active: boolean;
+  roomName?: string;
   onToggle?: (active: boolean) => void;
 }) {
   const [active, setActive] = useState(initialActive);
@@ -26,11 +28,13 @@ export function RoomToggle({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, active: checked }),
       });
-      toast.success("Room updated");
+      const name = roomName || "Room";
+      toast.success(checked ? `${name} activated` : `${name} deactivated`);
       analytics.roomToggled(checked);
       onToggle?.(checked);
     } catch {
-      setActive(!checked); // Revert on error
+      setActive(!checked);
+      toast.error("Failed to update room");
     }
     setLoading(false);
   };

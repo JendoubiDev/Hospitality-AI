@@ -248,7 +248,7 @@ export default function RoomsPage() {
                     {room.name}
                   </Link>
                   <div className="flex items-center gap-2 shrink-0">
-                    <RoomToggle id={room.id} active={room.active} />
+                    <RoomToggle id={room.id} active={room.active} roomName={room.name} />
                   </div>
                 </div>
                 <div className="text-sm text-muted-foreground mt-1">
@@ -337,7 +337,7 @@ export default function RoomsPage() {
                       <span className="text-xs text-muted-foreground">/{t("rooms.night")}</span>
                     </TableCell>
                     <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
-                      <RoomToggle id={room.id} active={room.active} />
+                      <RoomToggle id={room.id} active={room.active} roomName={room.name} />
                     </TableCell>
                     <TableCell className="text-right hidden lg:table-cell" onClick={(e) => e.stopPropagation()}>
                       <Button variant="outline" size="sm" asChild>
