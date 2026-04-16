@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoPopover } from "@/components/manager/InfoPopover";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Select,
@@ -21,6 +22,7 @@ import {
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon } from "lucide-react";
 import { ReviewResponseTool } from "@/components/manager/ReviewResponseTool";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 type PropertyData = {
   id: string;
@@ -35,12 +37,15 @@ type PropertyData = {
   };
 };
 
+type SectionId = "general" | "branding" | "operations" | "guest" | "marketing" | "tax";
+
 export default function PropertySettingsPage() {
   const { t } = useI18n();
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionId>("general");
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -65,6 +70,50 @@ export default function PropertySettingsPage() {
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState("");
+
+  const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
+    general: null, branding: null, operations: null, guest: null, marketing: null, tax: null,
+  });
+
+  const sections: { id: SectionId; labelKey: string }[] = [
+    { id: "general", labelKey: "property.sectionGeneral" },
+    { id: "branding", labelKey: "property.sectionBranding" },
+    { id: "operations", labelKey: "property.sectionOperations" },
+    { id: "guest", labelKey: "property.sectionGuest" },
+    { id: "marketing", labelKey: "property.sectionMarketing" },
+    { id: "tax", labelKey: "property.sectionTax" },
+  ];
+
+  // Intersection Observer for active section
+  useEffect(() => {
+    const observers: IntersectionObserver[] = [];
+    const entries = new Map<SectionId, boolean>();
+
+    for (const section of sections) {
+      const el = sectionRefs.current[section.id];
+      if (!el) continue;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          entries.set(section.id, entry.isIntersecting);
+          // Find first visible section
+          for (const s of sections) {
+            if (entries.get(s.id)) {
+              requestAnimationFrame(() => setActiveSection(s.id));
+              break;
+            }
+          }
+        },
+        { rootMargin: "-20% 0px -70% 0px" }
+      );
+      observer.observe(el);
+      observers.push(observer);
+    }
+    return () => observers.forEach((o) => o.disconnect());
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollToSection = useCallback((id: SectionId) => {
+    sectionRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   useEffect(() => {
     fetch("/api/property")
@@ -92,8 +141,7 @@ export default function PropertySettingsPage() {
           setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
-          // Save initial snapshot for dirty detection
-          setSavedSnapshot( JSON.stringify({
+          setSavedSnapshot(JSON.stringify({
             name: data.name || "", address: data.address || "", description: data.description || "",
             checkInTime: data.settings?.checkInTime || "15:00", checkOutTime: data.settings?.checkOutTime || "11:00",
             houseRules: data.settings?.houseRules || "", logoUrl: data.settings?.logoUrl || "",
@@ -142,89 +190,91 @@ export default function PropertySettingsPage() {
   if (loading) {
     return (
       <div className="space-y-6">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-24 rounded-full shrink-0" />)}
+        </div>
         {Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i}>
-            <CardContent className="p-5 space-y-4">
-              <Skeleton className="h-5 w-36" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </CardContent>
-          </Card>
+          <Card key={i}><CardContent className="p-5 space-y-4"><Skeleton className="h-5 w-36" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></CardContent></Card>
         ))}
       </div>
     );
   }
 
   if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>{t("alert.error")}</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
-    );
+    return <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertTitle>{t("alert.error")}</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>;
   }
 
   return (
     <div className="space-y-6">
-      {/* ── General Info ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.generalInfo")}</h3>
-          <div className="space-y-2">
-            <Label htmlFor="prop-name">{t("property.name")}</Label>
-            <Input id="prop-name" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="prop-address">{t("property.address")}</Label>
-            <Input id="prop-address" value={address} onChange={(e) => setAddress(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="prop-description">{t("property.description")}</Label>
-            <Textarea id="prop-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
+      {/* ── Section Nav (mobile: scrollable pills, desktop: sticky sidebar handled by scroll) ── */}
+      <nav className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2 lg:-mx-0 lg:px-0" aria-label="Property sections">
+        {sections.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => scrollToSection(s.id)}
+            className={cn(
+              "px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0",
+              activeSection === s.id
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:text-foreground bg-muted/50"
+            )}
+          >
+            {t(s.labelKey as Parameters<typeof t>[0])}
+          </button>
+        ))}
+      </nav>
 
-      {/* ── Branding ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.branding")}</h3>
-          <div className="space-y-2">
-            <Label>{t("property.logo")}</Label>
-            <div className="flex items-center gap-4">
-              {logoUrl ? (
-                <div className="relative">
-                  <img src={logoUrl} alt="Logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
-                  <button
-                    onClick={() => setLogoUrl("")}
-                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
-                    aria-label={t("common.delete")}
-                  >
-                    <X size={10} />
-                  </button>
-                </div>
-              ) : (
-                <div className="h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center text-muted-foreground">
-                  <Upload size={20} />
-                </div>
-              )}
-              <div className="flex-1">
-                <label className="cursor-pointer">
-                  <Button variant="outline" size="sm" asChild disabled={uploadingLogo}>
-                    <span>{uploadingLogo ? t("property.uploading") : t("property.uploadLogo")}</span>
-                  </Button>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                    className="sr-only"
-                    onChange={async (e) => {
+      {/* ══════ GENERAL ══════ */}
+      <div ref={(el) => { sectionRefs.current.general = el; }} className="scroll-mt-24 space-y-4">
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <h3 className="font-semibold text-foreground">{t("property.generalInfo")}</h3>
+            <div className="space-y-2">
+              <Label htmlFor="prop-name">{t("property.name")}</Label>
+              <Input id="prop-name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="prop-address">{t("property.address")}</Label>
+              <Input id="prop-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="prop-description">{t("property.description")}</Label>
+              <Textarea id="prop-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ══════ BRANDING ══════ */}
+      <div ref={(el) => { sectionRefs.current.branding = el; }} className="scroll-mt-24 space-y-4">
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <h3 className="font-semibold text-foreground">{t("property.branding")}</h3>
+            <div className="space-y-2">
+              <Label>{t("property.logo")}</Label>
+              <div className="flex items-center gap-4">
+                {logoUrl ? (
+                  <div className="relative">
+                    <img src={logoUrl} alt="Logo" className="h-16 w-16 rounded-xl object-cover border border-border" />
+                    <button onClick={() => setLogoUrl("")} className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center" aria-label={t("common.delete")}>
+                      <X size={10} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="h-16 w-16 rounded-xl border-2 border-dashed border-border flex items-center justify-center text-muted-foreground">
+                    <Upload size={20} />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <label className="cursor-pointer">
+                    <Button variant="outline" size="sm" asChild disabled={uploadingLogo}>
+                      <span>{uploadingLogo ? t("property.uploading") : t("property.uploadLogo")}</span>
+                    </Button>
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      if (file.size > 5 * 1024 * 1024) {
-                        toast.error(t("property.fileTooLarge"));
-                        return;
-                      }
+                      if (file.size > 5 * 1024 * 1024) { toast.error(t("property.fileTooLarge")); return; }
                       setUploadingLogo(true);
                       try {
                         const formData = new FormData();
@@ -232,323 +282,276 @@ export default function PropertySettingsPage() {
                         formData.append("roomId", "branding");
                         const res = await fetch("/api/upload", { method: "POST", body: formData });
                         const data = await res.json();
-                        if (data.url) {
-                          setLogoUrl(data.url);
-                          toast.success(t("property.logoUploaded"));
-                        } else {
-                          toast.error(t("property.uploadFailed"));
-                        }
-                      } catch {
-                        toast.error(t("property.uploadFailed"));
-                      }
+                        if (data.url) { setLogoUrl(data.url); toast.success(t("property.logoUploaded")); }
+                        else toast.error(t("property.uploadFailed"));
+                      } catch { toast.error(t("property.uploadFailed")); }
                       setUploadingLogo(false);
                       e.target.value = "";
-                    }}
-                  />
-                </label>
-                <p className="text-xs text-muted-foreground mt-1">{t("property.logoFormats")}</p>
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="brand-color">{t("property.brandColor")}</Label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  id="brand-color"
-                  value={brandColor}
-                  onChange={(e) => setBrandColor(e.target.value)}
-                  className="h-10 w-10 rounded-lg border border-input cursor-pointer"
-                />
-                <Input value={brandColor} onChange={(e) => setBrandColor(e.target.value)} className="flex-1 font-mono" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tagline">{t("property.tagline")}</Label>
-              <Input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Boutique Rooms · Toscana" />
-            </div>
-          </div>
-          {/* Preview */}
-          <div className="mt-4 rounded-xl border border-border p-4 bg-muted/30">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("property.preview")}</p>
-            <div className="flex items-center gap-3">
-              {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
-              ) : (
-                <div className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: brandColor }}>
-                  {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "B"}
+                    }} />
+                  </label>
+                  <p className="text-xs text-muted-foreground mt-1">{t("property.logoFormats")}</p>
                 </div>
-              )}
-              <div>
-                <div className="font-bold text-foreground">{name || t("property.propertyName")}</div>
-                <div className="text-xs text-muted-foreground">{tagline || t("property.yourTagline")}</div>
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Check-in/out ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.checkInOut")}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="checkin-time">{t("property.checkInTime")}</Label>
-              <Input id="checkin-time" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="brand-color">{t("property.brandColor")}</Label>
+                <div className="flex items-center gap-3">
+                  <input type="color" id="brand-color" value={brandColor} onChange={(e) => setBrandColor(e.target.value)} className="h-10 w-10 rounded-lg border border-input cursor-pointer" />
+                  <Input value={brandColor} onChange={(e) => setBrandColor(e.target.value)} className="flex-1 font-mono" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="tagline">{t("property.tagline")}</Label>
+                <Input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Boutique Rooms · Toscana" />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="checkout-time">{t("property.checkOutTime")}</Label>
-              <Input id="checkout-time" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+            {/* Preview */}
+            <div className="rounded-xl border border-border p-4 bg-muted/30">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("property.preview")}</p>
+              <div className="flex items-center gap-3">
+                {logoUrl ? (
+                  <img src={logoUrl} alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: brandColor }}>
+                    {name ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "B"}
+                  </div>
+                )}
+                <div>
+                  <div className="font-bold text-foreground">{name || t("property.propertyName")}</div>
+                  <div className="text-xs text-muted-foreground">{tagline || t("property.yourTagline")}</div>
+                </div>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* ── Tax / VAT ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.taxVat")}</h3>
-          <p className="text-sm text-muted-foreground">{t("property.vatDesc")}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="vat-rate">{t("property.vatRate")}</Label>
-              <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
-              <p className="text-xs text-muted-foreground">{t("property.vatHint")}</p>
+      {/* ══════ OPERATIONS ══════ */}
+      <div ref={(el) => { sectionRefs.current.operations = el; }} className="scroll-mt-24 space-y-4">
+        <Card>
+          <CardContent className="p-5 space-y-6">
+            {/* Check-in/out */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">{t("property.checkInOut")}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="checkin-time">{t("property.checkInTime")}</Label>
+                  <Input id="checkin-time" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="checkout-time">{t("property.checkOutTime")}</Label>
+                  <Input id="checkout-time" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+                </div>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
-              <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
+
+            <Separator />
+
+            {/* House Rules */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">{t("property.houseRules")}</h3>
+              <div className="space-y-2">
+                <Label htmlFor="house-rules">{t("property.rulesLabel")}</Label>
+                <Textarea id="house-rules" rows={5} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* ── House Rules ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.houseRules")}</h3>
-          <div className="space-y-2">
-            <Label htmlFor="house-rules">{t("property.rulesLabel")}</Label>
-            <Textarea id="house-rules" rows={6} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
+            <Separator />
 
-      {/* ── Cancellation Policy ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-foreground">{t("property.cancellation")}</h3>
-            <InfoPopover
-              title={t("property.cancellationHowTo")}
-              steps={[t("property.cancellationStep1"), t("property.cancellationStep2"), t("property.cancellationStep3"), t("property.cancellationStep4")]}
-              note={t("property.cancellationNote")}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>{t("property.policyLabel")}</Label>
-            <Select value={cancellationPolicy} onValueChange={setCancellationPolicy}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="flexible-48h">{t("property.flexible48h")}</SelectItem>
-                <SelectItem value="flexible-7d">{t("property.flexible7d")}</SelectItem>
-                <SelectItem value="non-refundable">{t("property.nonRefundable")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">{t("property.cancellationHint")}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Marketing ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.marketing")}</h3>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label>{t("property.marketingConsent")}</Label>
-              <p className="text-xs text-muted-foreground mt-1">{t("property.marketingDesc")}</p>
+            {/* Cancellation */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-foreground">{t("property.cancellation")}</h3>
+                <InfoPopover
+                  title={t("property.cancellationHowTo")}
+                  steps={[t("property.cancellationStep1"), t("property.cancellationStep2"), t("property.cancellationStep3"), t("property.cancellationStep4")]}
+                  note={t("property.cancellationNote")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("property.policyLabel")}</Label>
+                <Select value={cancellationPolicy} onValueChange={setCancellationPolicy}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="flexible-48h">{t("property.flexible48h")}</SelectItem>
+                    <SelectItem value="flexible-7d">{t("property.flexible7d")}</SelectItem>
+                    <SelectItem value="non-refundable">{t("property.nonRefundable")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t("property.cancellationHint")}</p>
+              </div>
             </div>
-            <Switch
-              checked={marketingConsentEnabled}
-              onCheckedChange={setMarketingConsentEnabled}
-            />
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* ── Guest Guide ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <h3 className="font-semibold text-foreground">{t("property.guestGuide")}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="wifi-name">{t("property.wifiNetwork")}</Label>
-              <Input id="wifi-name" value={wifiName} onChange={(e) => setWifiName(e.target.value)} placeholder="CasaGalati-Guest" />
+      {/* ══════ GUEST EXPERIENCE ══════ */}
+      <div ref={(el) => { sectionRefs.current.guest = el; }} className="scroll-mt-24 space-y-4">
+        {/* Guest Guide */}
+        <Card>
+          <CardContent className="p-5 space-y-6">
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">{t("property.guestGuide")}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="wifi-name">{t("property.wifiNetwork")}</Label>
+                  <Input id="wifi-name" value={wifiName} onChange={(e) => setWifiName(e.target.value)} placeholder="CasaGalati-Guest" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="wifi-password">{t("property.wifiPassword")}</Label>
+                  <Input id="wifi-password" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="host-phone">{t("property.hostPhone")}</Label>
+                  <Input id="host-phone" type="tel" value={hostPhone} onChange={(e) => setHostPhone(e.target.value)} placeholder="+39 0577 123 456" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="emergency">{t("property.emergencyContact")}</Label>
+                  <Input id="emergency" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="112" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="local-tips">{t("property.localTips")}</Label>
+                <Textarea id="local-tips" rows={4} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="wifi-password">{t("property.wifiPassword")}</Label>
-              <Input id="wifi-password" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="host-phone">{t("property.hostPhone")}</Label>
-              <Input id="host-phone" type="tel" value={hostPhone} onChange={(e) => setHostPhone(e.target.value)} placeholder="+39 0577 123 456" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="emergency">{t("property.emergencyContact")}</Label>
-              <Input id="emergency" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="112" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="local-tips">{t("property.localTips")}</Label>
-            <Textarea id="local-tips" rows={5} value={localTips} onChange={(e) => setLocalTips(e.target.value)} />
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* ── Google Business Profile ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <ExternalLink size={18} className="text-primary" />
-            <h3 className="font-semibold text-foreground">{t("property.googleBusiness")}</h3>
-            <InfoPopover
-              title={t("property.googleWhyTitle")}
-              steps={[t("property.googleWhyStep1"), t("property.googleWhyStep2"), t("property.googleWhyStep3"), t("property.googleWhyStep4")]}
-              note={t("property.googleWhyNote")}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">{t("property.googleDesc")}</p>
+            <Separator />
 
-          {/* Booking link */}
-          <div className="space-y-2">
-            <Label>{t("property.bookingLink")}</Label>
-            <div className="flex gap-2">
-              <Input
-                readOnly
-                value={property ? `https://bedly.io/book/${property.id}` : ""}
-                className="font-mono text-xs"
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                onClick={() => {
-                  navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`);
-                  setLinkCopied(true);
-                  setTimeout(() => setLinkCopied(false), 2000);
-                }}
-              >
-                {linkCopied ? <CheckIcon size={14} className="text-green-500" /> : <Copy size={14} />}
-              </Button>
-            </div>
-          </div>
+            {/* AI FAQ */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-foreground">{t("property.aiFaq")}</h3>
+                <InfoPopover
+                  title={t("property.faqHowToTitle")}
+                  steps={[t("property.faqStep1"), t("property.faqStep2"), t("property.faqStep3"), t("property.faqStep4")]}
+                  note={t("property.faqNote")}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t("property.faqDesc")}</p>
 
-          {/* Setup guide */}
-          <div className="rounded-xl bg-muted/50 p-4 space-y-3">
-            <p className="text-sm font-medium text-foreground">{t("property.googleHowTo")}</p>
-            <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
-              <li>{t("property.googleStep1")}</li>
-              <li>{t("property.googleStep2")}</li>
-              <li>{t("property.googleStep3")}</li>
-              <li>{t("property.googleStep4")}</li>
-              <li>{t("property.googleStep5")}</li>
-            </ol>
-          </div>
-
-          {/* Google review link */}
-          <div className="space-y-2">
-            <Label>{t("property.googleReviewLink")}</Label>
-            <Input
-              placeholder="https://g.page/r/XXXXX/review"
-              value={googleReviewLink}
-              onChange={(e) => setGoogleReviewLink(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">{t("property.googleReviewDesc")}</p>
-          </div>
-
-          {/* Optimization tips */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">{t("property.optimizationTips")}</p>
-            <div className="space-y-1.5 text-sm text-muted-foreground">
-              {[t("property.tip1"), t("property.tip2"), t("property.tip3"), t("property.tip4"), t("property.tip5")].map((tip, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span className="text-primary shrink-0">{i + 1}.</span> {tip}
+              {conciergeFaq.map((item, i) => (
+                <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1 space-y-2">
+                      <Input placeholder={t("property.faqQuestionPlaceholder")} value={item.q} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], q: e.target.value }; setConciergeFaq(u); }} />
+                      <Textarea placeholder={t("property.faqAnswerPlaceholder")} rows={2} value={item.a} onChange={(e) => { const u = [...conciergeFaq]; u[i] = { ...u[i], a: e.target.value }; setConciergeFaq(u); }} />
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
+                      <X size={14} />
+                    </Button>
+                  </div>
                 </div>
               ))}
+
+              <Button variant="outline" size="sm" onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}>
+                {t("property.addFaq")}
+              </Button>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
-      {/* ── AI Review Response ── */}
-      <ReviewResponseTool />
+      {/* ══════ MARKETING ══════ */}
+      <div ref={(el) => { sectionRefs.current.marketing = el; }} className="scroll-mt-24 space-y-4">
+        {/* Google Business */}
+        <Card>
+          <CardContent className="p-5 space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <ExternalLink size={18} className="text-primary" />
+                <h3 className="font-semibold text-foreground">{t("property.googleBusiness")}</h3>
+                <InfoPopover
+                  title={t("property.googleWhyTitle")}
+                  steps={[t("property.googleWhyStep1"), t("property.googleWhyStep2"), t("property.googleWhyStep3"), t("property.googleWhyStep4")]}
+                  note={t("property.googleWhyNote")}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t("property.googleDesc")}</p>
 
-      {/* ── AI Concierge FAQ ── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-foreground">{t("property.aiFaq")}</h3>
-            <InfoPopover
-              title={t("property.faqHowToTitle")}
-              steps={[t("property.faqStep1"), t("property.faqStep2"), t("property.faqStep3"), t("property.faqStep4")]}
-              note={t("property.faqNote")}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">{t("property.faqDesc")}</p>
-
-          {conciergeFaq.map((item, i) => (
-            <div key={i} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
-              <div className="flex items-start gap-2">
-                <div className="flex-1 space-y-2">
-                  <Input
-                    placeholder={t("property.faqQuestionPlaceholder")}
-                    value={item.q}
-                    onChange={(e) => {
-                      const updated = [...conciergeFaq];
-                      updated[i] = { ...updated[i], q: e.target.value };
-                      setConciergeFaq(updated);
-                    }}
-                  />
-                  <Textarea
-                    placeholder={t("property.faqAnswerPlaceholder")}
-                    rows={2}
-                    value={item.a}
-                    onChange={(e) => {
-                      const updated = [...conciergeFaq];
-                      updated[i] = { ...updated[i], a: e.target.value };
-                      setConciergeFaq(updated);
-                    }}
-                  />
+              <div className="space-y-2">
+                <Label>{t("property.bookingLink")}</Label>
+                <div className="flex gap-2">
+                  <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono text-xs" />
+                  <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>
+                    {linkCopied ? <CheckIcon size={14} className="text-green-500" /> : <Copy size={14} />}
+                  </Button>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0 text-destructive"
-                  onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))}
-                  aria-label={t("common.delete")}
-                >
-                  <X size={14} />
-                </Button>
+              </div>
+
+              <div className="rounded-xl bg-muted/50 p-4 space-y-3">
+                <p className="text-sm font-medium text-foreground">{t("property.googleHowTo")}</p>
+                <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal list-inside">
+                  <li>{t("property.googleStep1")}</li>
+                  <li>{t("property.googleStep2")}</li>
+                  <li>{t("property.googleStep3")}</li>
+                  <li>{t("property.googleStep4")}</li>
+                  <li>{t("property.googleStep5")}</li>
+                </ol>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t("property.googleReviewLink")}</Label>
+                <Input placeholder="https://g.page/r/XXXXX/review" value={googleReviewLink} onChange={(e) => setGoogleReviewLink(e.target.value)} />
+                <p className="text-xs text-muted-foreground">{t("property.googleReviewDesc")}</p>
               </div>
             </div>
-          ))}
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setConciergeFaq([...conciergeFaq, { q: "", a: "" }])}
-          >
-            {t("property.addFaq")}
-          </Button>
-        </CardContent>
-      </Card>
+            <Separator />
+
+            {/* Marketing consent */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">{t("property.marketing")}</h3>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label>{t("property.marketingConsent")}</Label>
+                  <p className="text-xs text-muted-foreground mt-1">{t("property.marketingDesc")}</p>
+                </div>
+                <Switch checked={marketingConsentEnabled} onCheckedChange={setMarketingConsentEnabled} />
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Optimization tips */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">{t("property.optimizationTips")}</p>
+              <div className="space-y-1.5 text-sm text-muted-foreground">
+                {[t("property.tip1"), t("property.tip2"), t("property.tip3"), t("property.tip4"), t("property.tip5")].map((tip, i) => (
+                  <div key={i} className="flex items-start gap-2"><span className="text-primary shrink-0">{i + 1}.</span> {tip}</div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* AI Review Response */}
+        <ReviewResponseTool />
+      </div>
+
+      {/* ══════ TAX ══════ */}
+      <div ref={(el) => { sectionRefs.current.tax = el; }} className="scroll-mt-24 space-y-4">
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <h3 className="font-semibold text-foreground">{t("property.taxVat")}</h3>
+            <p className="text-sm text-muted-foreground">{t("property.vatDesc")}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="vat-rate">{t("property.vatRate")}</Label>
+                <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
+                <p className="text-xs text-muted-foreground">{t("property.vatHint")}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
+                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* ── Sticky Save ── */}
       {isDirty && (
