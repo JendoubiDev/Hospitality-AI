@@ -125,7 +125,7 @@ export default function GlobalSearch() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
-          placeholder="Search"
+          placeholder={t("common.search")}
           className={cn(
             "flex h-10 rounded-full border border-input bg-muted/40 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background focus:bg-background transition-all duration-200",
             focused ? "w-96" : "w-64"
@@ -190,7 +190,7 @@ export default function GlobalSearch() {
                 {results.rooms.map((r) => (
                   <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                     <span className="font-medium">{r.name}</span>
-                    <span className="text-muted-foreground ml-2">€{r.price}/night</span>
+                    <span className="text-muted-foreground ml-2">€{r.price}{t("common.perNight")}</span>
                   </ResultItem>
                 ))}
               </ResultGroup>
@@ -208,7 +208,7 @@ export default function GlobalSearch() {
       className="lg:hidden flex items-center gap-2 w-full rounded-full border border-border bg-background px-4 py-2.5 shadow-sm active:shadow-none active:bg-muted/50 transition-all"
     >
       <Search size={16} className="text-muted-foreground shrink-0" />
-      <span className="text-sm text-muted-foreground">Search...</span>
+      <span className="text-sm text-muted-foreground">{t("common.search")}...</span>
     </button>
   );
 
@@ -220,7 +220,7 @@ export default function GlobalSearch() {
         </Button>
         <div className="flex-1 relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="pl-9 pr-9 focus-visible:ring-0 focus-visible:ring-offset-0" />
+          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${t("common.search")}...`} className="pl-9 pr-9 focus-visible:ring-0 focus-visible:ring-offset-0" />
           {query && (
             <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <X size={16} />
@@ -279,7 +279,7 @@ export default function GlobalSearch() {
               <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                 <div>
                   <div className="text-sm font-medium">{r.name}</div>
-                  <div className="text-xs text-muted-foreground">{r.type} · €{r.price}/night</div>
+                  <div className="text-xs text-muted-foreground">{r.type} · €{r.price}{t("common.perNight")}</div>
                 </div>
               </ResultItem>
             ))}

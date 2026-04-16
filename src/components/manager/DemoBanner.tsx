@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Sparkles } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 export function DemoBanner() {
+  const { t } = useI18n();
   const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export function DemoBanner() {
     <Alert variant="info">
       <Sparkles size={16} />
       <AlertTitle>
-        You&apos;re exploring a demo with sample data. It resets daily.
+        {t("demo.banner")}
       </AlertTitle>
     </Alert>
   );

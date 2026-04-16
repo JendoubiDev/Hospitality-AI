@@ -159,12 +159,12 @@ export default function Sidebar() {
         {pathname.startsWith("/manager/settings") && (
           <div className="pl-9 space-y-0.5">
             {[
-              { href: "/manager/settings/property", label: "Property" },
-              { href: "/manager/settings/team", label: "Team" },
-              { href: "/manager/settings/account", label: "Account" },
-              { href: "/manager/settings/billing", label: "Billing" },
-              { href: "/manager/settings/notifications", label: "Notifications" },
-              { href: "/manager/settings/import", label: "Import Data" },
+              { href: "/manager/settings/property", label: t("settings.property") },
+              { href: "/manager/settings/team", label: t("settings.team") },
+              { href: "/manager/settings/account", label: t("settings.account") },
+              { href: "/manager/settings/billing", label: t("billing.title") },
+              { href: "/manager/settings/notifications", label: t("notifications.title") },
+              { href: "/manager/settings/import", label: t("import.title") },
             ].map((sub) => (
               <Button
                 key={sub.href}

@@ -118,12 +118,12 @@ export default function BottomTabBar() {
               isMoreActive ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <MoreHorizontal size={20} />
-              <span>More</span>
+              <span>{t("nav.more")}</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
             <SheetHeader>
-              <SheetTitle className="text-left">Menu</SheetTitle>
+              <SheetTitle className="text-left">{t("nav.menu")}</SheetTitle>
             </SheetHeader>
             <div className="grid grid-cols-3 gap-3 pt-4">
               {moreTabs.map((tab) => {

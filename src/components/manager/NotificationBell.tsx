@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Separator } from "@/components/ui/separator";
 import { Bell, BookOpen, MessageCircle, LogIn, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 type Notification = {
   id: string;
@@ -40,6 +41,7 @@ const typeRoutes: Record<string, string> = {
 };
 
 export default function NotificationBell() {
+  const { t } = useI18n();
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
@@ -74,13 +76,13 @@ export default function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="px-4 py-3">
-          <h3 className="font-semibold text-foreground text-sm">Notifications</h3>
+          <h3 className="font-semibold text-foreground text-sm">{t("notifications.title")}</h3>
         </div>
         <Separator />
         <div className="max-h-80 overflow-y-auto">
           {notifications.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No new notifications
+              {t("notifications.empty")}
             </div>
           ) : (
             notifications.map((n) => {

@@ -98,8 +98,8 @@ export default function BookingDetailPage() {
     router.push("/manager/bookings");
   };
 
-  if (loading) return <div className="p-4 text-center text-muted-foreground py-20">Loading...</div>;
-  if (!booking) return <div className="p-4 text-center text-muted-foreground py-20">Booking not found</div>;
+  if (loading) return <div className="p-4 text-center text-muted-foreground py-20">{t("common.loading")}</div>;
+  if (!booking) return <div className="p-4 text-center text-muted-foreground py-20">{t("bookingDetail.notFound")}</div>;
 
   const nights = Math.round(
     (new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / 86400000
@@ -134,7 +134,7 @@ export default function BookingDetailPage() {
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
               <div className="text-base text-muted-foreground">
-                {booking.rooms?.name} · {nights} night{nights !== 1 ? "s" : ""} · <span className="capitalize">{booking.channel}</span>
+                {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")} · <span className="capitalize">{booking.channel}</span>
               </div>
               <div className="text-sm text-muted-foreground mt-0.5">
                 {booking.guests?.email} · {booking.guests?.phone}
@@ -153,12 +153,12 @@ export default function BookingDetailPage() {
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
               <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_in)}</div>
-              <div className="text-xs text-muted-foreground">after 3:00 PM</div>
+              <div className="text-xs text-muted-foreground">{t("bookingDetail.afterCheckIn")}</div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
               <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_out)}</div>
-              <div className="text-xs text-muted-foreground">before 11:00 AM</div>
+              <div className="text-xs text-muted-foreground">{t("bookingDetail.beforeCheckOut")}</div>
             </div>
           </div>
 
@@ -186,25 +186,20 @@ export default function BookingDetailPage() {
                 <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
                 <InfoPopover
-                  title="How ID verification works"
-                  steps={[
-                    "Click 'Send verification link' — guest receives an email",
-                    "Guest uploads front and back of their ID or passport",
-                    "AI verifies the document and extracts data",
-                    "You can review the document in the booking detail",
-                  ]}
-                  note="Required for compliance in some countries (e.g. Italy's Alloggiati Web)."
+                  title={t("bookingDetail.howIdWorks")}
+                  steps={[t("bookingDetail.idStep1"), t("bookingDetail.idStep2"), t("bookingDetail.idStep3"), t("bookingDetail.idStep4")]}
+                  note={t("bookingDetail.idNote")}
                 />
                 {!verificationStatus?.verified_at && !verificationSent && (
-                  <Badge variant="secondary" className="text-[10px]">Not verified</Badge>
+                  <Badge variant="secondary" className="text-[10px]">{t("bookingDetail.notVerified")}</Badge>
                 )}
               </div>
               {verificationStatus?.verified_at ? (
                 <Badge variant="success">
-                  Verified · {verificationStatus.nationality}
+                  {t("common.verified")} · {verificationStatus.nationality}
                 </Badge>
               ) : verificationSent ? (
-                <Badge variant="secondary">Link sent</Badge>
+                <Badge variant="secondary">{t("bookingDetail.linkSent")}</Badge>
               ) : (
                 <Button
                   variant="outline"
@@ -225,13 +220,13 @@ export default function BookingDetailPage() {
                   onClick={() => setShowDocPreview(true)}
                   className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
                 >
-                  <img src={verificationStatus.front_photo} alt="ID Document" className="w-full h-full object-cover" />
+                  <img src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} className="w-full h-full object-cover" />
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <FileCheck size={14} className="text-primary shrink-0" />
                     <span className="text-sm font-medium text-foreground capitalize">
-                      {verificationStatus.doc_type?.replace("_", " ") || "Document"}
+                      {verificationStatus.doc_type?.replace("_", " ") || t("bookingDetail.document")}
                     </span>
                   </div>
                   {verificationStatus.doc_number && (
@@ -242,7 +237,7 @@ export default function BookingDetailPage() {
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {verificationStatus.nationality}
                     {verificationStatus.verified_at && (
-                      <> · Verified {new Date(verificationStatus.verified_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</>
+                      <> · {t("common.verified")} {new Date(verificationStatus.verified_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</>
                     )}
                   </div>
                   <Button
@@ -251,7 +246,7 @@ export default function BookingDetailPage() {
                     className="h-7 text-xs mt-1 px-0"
                     onClick={() => setShowDocPreview(true)}
                   >
-                    <Eye size={12} /> View document
+                    <Eye size={12} /> {t("bookingDetail.viewDocument")}
                   </Button>
                 </div>
               </div>
@@ -262,12 +257,12 @@ export default function BookingDetailPage() {
           <Dialog open={showDocPreview} onOpenChange={setShowDocPreview}>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>ID Document</DialogTitle>
+                <DialogTitle>{t("bookingDetail.idDocument")}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
                 {verificationStatus?.front_photo && (
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Front</p>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
                       <img src={verificationStatus.front_photo} alt="Document front" className="w-full" />
                     </div>
@@ -275,7 +270,7 @@ export default function BookingDetailPage() {
                 )}
                 {verificationStatus?.back_photo && (
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Back</p>
+                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
                       <img src={verificationStatus.back_photo} alt="Document back" className="w-full" />
                     </div>
@@ -283,23 +278,23 @@ export default function BookingDetailPage() {
                 )}
                 <div className="rounded-lg bg-muted/30 p-3 space-y-1">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Type</span>
+                    <span className="text-muted-foreground">{t("common.type")}</span>
                     <span className="font-medium text-foreground capitalize">{verificationStatus?.doc_type?.replace("_", " ")}</span>
                   </div>
                   {verificationStatus?.doc_number && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Number</span>
+                      <span className="text-muted-foreground">{t("common.number")}</span>
                       <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Nationality</span>
+                    <span className="text-muted-foreground">{t("common.nationality")}</span>
                     <span className="font-medium text-foreground">{verificationStatus?.nationality}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Status</span>
+                    <span className="text-muted-foreground">{t("billing.status")}</span>
                     <Badge variant={verificationStatus?.verified_at ? "success" : "warning"}>
-                      {verificationStatus?.verified_at ? "Verified" : "Pending review"}
+                      {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
                     </Badge>
                   </div>
                 </div>
@@ -364,10 +359,10 @@ export default function BookingDetailPage() {
               disabled={acting}
               onClick={() => {
                 setCancelDialogOpen(false);
-                handleAction(cancelBooking, "Booking cancelled");
+                handleAction(cancelBooking, t("bookingDetail.bookingCancelled"));
               }}
             >
-              Cancel booking
+              {t("bookingDetail.cancelBooking")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -377,23 +372,23 @@ export default function BookingDetailPage() {
       <Dialog open={checkinDialogOpen} onOpenChange={setCheckinDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Check in {booking.guests?.name}?</DialogTitle>
+            <DialogTitle>{t("bookingDetail.confirmCheckIn").replace("{name}", booking.guests?.name || "")}</DialogTitle>
             <DialogDescription>
-              The guest will be marked as checked in.
+              {t("bookingDetail.willBeCheckedIn")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCheckinDialogOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={acting}
               onClick={() => {
                 setCheckinDialogOpen(false);
-                handleAction(checkInGuest, "Guest checked in");
+                handleAction(checkInGuest, t("bookingDetail.guestCheckedIn"));
               }}
             >
-              Check in
+              {t("bookingDetail.checkInGuest")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -403,23 +398,23 @@ export default function BookingDetailPage() {
       <Dialog open={checkoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Check out {booking.guests?.name}?</DialogTitle>
+            <DialogTitle>{t("bookingDetail.confirmCheckOut").replace("{name}", booking.guests?.name || "")}</DialogTitle>
             <DialogDescription>
-              The guest will be marked as checked out.
+              {t("bookingDetail.willBeCheckedOut")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCheckoutDialogOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={acting}
               onClick={() => {
                 setCheckoutDialogOpen(false);
-                handleAction(checkOutGuest, "Guest checked out");
+                handleAction(checkOutGuest, t("bookingDetail.guestCheckedOut"));
               }}
             >
-              Check out
+              {t("bookingDetail.checkOutGuest")}
             </Button>
           </DialogFooter>
         </DialogContent>

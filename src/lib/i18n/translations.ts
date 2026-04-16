@@ -245,6 +245,9 @@ const translations = {
 
   // Settings
   "settings.title": { en: "Settings", it: "Impostazioni", de: "Einstellungen", fr: "Paramètres" },
+  "settings.property": { en: "Property", it: "Proprietà", de: "Unterkunft", fr: "Propriété" },
+  "settings.team": { en: "Team", it: "Team", de: "Team", fr: "Équipe" },
+  "settings.account": { en: "Account", it: "Account", de: "Konto", fr: "Compte" },
   "settings.save": { en: "Save Changes", it: "Salva modifiche", de: "Änderungen speichern", fr: "Enregistrer" },
   "settings.language": { en: "Language", it: "Lingua", de: "Sprache", fr: "Langue" },
 
@@ -412,6 +415,71 @@ const translations = {
   "search.recent": { en: "Recent", it: "Recenti", de: "Zuletzt", fr: "Récents" },
   "search.clear": { en: "Clear", it: "Cancella", de: "Löschen", fr: "Effacer" },
   "search.emptyHint": { en: "Search for bookings, guests, or rooms", it: "Cerca prenotazioni, ospiti o camere", de: "Suche nach Buchungen, Gästen oder Zimmern", fr: "Recherchez des réservations, clients ou chambres" },
+
+  // Common (additional)
+  "common.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
+  "common.search": { en: "Search", it: "Cerca", de: "Suche", fr: "Recherche" },
+  "common.perNight": { en: "/night", it: "/notte", de: "/Nacht", fr: "/nuit" },
+  "common.notFound": { en: "Not found", it: "Non trovato", de: "Nicht gefunden", fr: "Non trouvé" },
+  "common.type": { en: "Type", it: "Tipo", de: "Typ", fr: "Type" },
+  "common.number": { en: "Number", it: "Numero", de: "Nummer", fr: "Numéro" },
+  "common.nationality": { en: "Nationality", it: "Nazionalità", de: "Nationalität", fr: "Nationalité" },
+  "common.verified": { en: "Verified", it: "Verificato", de: "Verifiziert", fr: "Vérifié" },
+  "common.all": { en: "All", it: "Tutti", de: "Alle", fr: "Tous" },
+  "common.active": { en: "Active", it: "Attivo", de: "Aktiv", fr: "Actif" },
+  "common.inactive": { en: "Inactive", it: "Inattivo", de: "Inaktiv", fr: "Inactif" },
+  "common.showing": { en: "Showing", it: "Mostrando", de: "Zeige", fr: "Affichage" },
+  "common.noData": { en: "No data", it: "Nessun dato", de: "Keine Daten", fr: "Aucune donnée" },
+
+  // Booking Detail
+  "bookingDetail.notFound": { en: "Booking not found", it: "Prenotazione non trovata", de: "Buchung nicht gefunden", fr: "Réservation non trouvée" },
+  "bookingDetail.afterCheckIn": { en: "after 3:00 PM", it: "dopo le 15:00", de: "ab 15:00 Uhr", fr: "après 15h00" },
+  "bookingDetail.beforeCheckOut": { en: "before 11:00 AM", it: "prima delle 11:00", de: "bis 11:00 Uhr", fr: "avant 11h00" },
+  "bookingDetail.howIdWorks": { en: "How ID verification works", it: "Come funziona la verifica ID", de: "So funktioniert die ID-Verifizierung", fr: "Comment fonctionne la vérification d'identité" },
+  "bookingDetail.idStep1": { en: "Click 'Send verification link' — guest receives an email", it: "Clicca 'Invia link di verifica' — l'ospite riceve un'email", de: "Klicken Sie 'Verifizierungslink senden' — der Gast erhält eine E-Mail", fr: "Cliquez 'Envoyer le lien de vérification' — le client reçoit un email" },
+  "bookingDetail.idStep2": { en: "Guest uploads front and back of their ID or passport", it: "L'ospite carica fronte e retro del documento o passaporto", de: "Der Gast lädt Vorder- und Rückseite des Ausweises hoch", fr: "Le client télécharge le recto et verso de sa pièce d'identité" },
+  "bookingDetail.idStep3": { en: "AI verifies the document and extracts data", it: "L'AI verifica il documento ed estrae i dati", de: "KI verifiziert das Dokument und extrahiert Daten", fr: "L'IA vérifie le document et extrait les données" },
+  "bookingDetail.idStep4": { en: "You can review the document in the booking detail", it: "Puoi verificare il documento nel dettaglio della prenotazione", de: "Sie können das Dokument in der Buchungsdetailansicht überprüfen", fr: "Vous pouvez vérifier le document dans le détail de la réservation" },
+  "bookingDetail.idNote": { en: "Required for compliance in some countries (e.g. Italy's Alloggiati Web).", it: "Obbligatorio per conformità in alcuni paesi (es. Alloggiati Web in Italia).", de: "In einigen Ländern gesetzlich vorgeschrieben (z.B. Italiens Alloggiati Web).", fr: "Obligatoire pour la conformité dans certains pays (ex. Alloggiati Web en Italie)." },
+  "bookingDetail.notVerified": { en: "Not verified", it: "Non verificato", de: "Nicht verifiziert", fr: "Non vérifié" },
+  "bookingDetail.linkSent": { en: "Link sent", it: "Link inviato", de: "Link gesendet", fr: "Lien envoyé" },
+  "bookingDetail.document": { en: "Document", it: "Documento", de: "Dokument", fr: "Document" },
+  "bookingDetail.viewDocument": { en: "View document", it: "Visualizza documento", de: "Dokument ansehen", fr: "Voir le document" },
+  "bookingDetail.idDocument": { en: "ID Document", it: "Documento d'identità", de: "Ausweisdokument", fr: "Pièce d'identité" },
+  "bookingDetail.front": { en: "Front", it: "Fronte", de: "Vorderseite", fr: "Recto" },
+  "bookingDetail.back": { en: "Back", it: "Retro", de: "Rückseite", fr: "Verso" },
+  "bookingDetail.pendingReview": { en: "Pending review", it: "In attesa di revisione", de: "Überprüfung ausstehend", fr: "En attente de vérification" },
+  "bookingDetail.bookingCancelled": { en: "Booking cancelled", it: "Prenotazione annullata", de: "Buchung storniert", fr: "Réservation annulée" },
+  "bookingDetail.guestCheckedIn": { en: "Guest checked in", it: "Ospite registrato", de: "Gast eingecheckt", fr: "Client enregistré" },
+  "bookingDetail.guestCheckedOut": { en: "Guest checked out", it: "Ospite partito", de: "Gast ausgecheckt", fr: "Client parti" },
+  "bookingDetail.confirmCheckIn": { en: "Check in {name}?", it: "Check-in {name}?", de: "{name} einchecken?", fr: "Enregistrer {name} ?" },
+  "bookingDetail.confirmCheckOut": { en: "Check out {name}?", it: "Check-out {name}?", de: "{name} auschecken?", fr: "Libérer {name} ?" },
+  "bookingDetail.willBeCheckedIn": { en: "The guest will be marked as checked in.", it: "L'ospite sarà registrato come arrivato.", de: "Der Gast wird als eingecheckt markiert.", fr: "Le client sera marqué comme enregistré." },
+  "bookingDetail.willBeCheckedOut": { en: "The guest will be marked as checked out.", it: "L'ospite sarà registrato come partito.", de: "Der Gast wird als ausgecheckt markiert.", fr: "Le client sera marqué comme parti." },
+
+  // Rooms page
+  "rooms.noRooms": { en: "No rooms yet", it: "Nessuna camera", de: "Noch keine Zimmer", fr: "Aucune chambre" },
+  "rooms.noRoomsDesc": { en: "Create your first room to start accepting bookings.", it: "Crea la tua prima camera per iniziare a ricevere prenotazioni.", de: "Erstellen Sie Ihr erstes Zimmer, um Buchungen zu empfangen.", fr: "Créez votre première chambre pour commencer à accepter des réservations." },
+  "rooms.created": { en: "Room created", it: "Camera creata", de: "Zimmer erstellt", fr: "Chambre créée" },
+  "rooms.size": { en: "Size", it: "Dimensione", de: "Größe", fr: "Surface" },
+  "rooms.max": { en: "Max", it: "Max", de: "Max", fr: "Max" },
+  "rooms.filterType": { en: "Type", it: "Tipo", de: "Typ", fr: "Type" },
+  "rooms.filterStatus": { en: "Status", it: "Stato", de: "Status", fr: "Statut" },
+
+  // Notifications
+  "notifications.empty": { en: "No new notifications", it: "Nessuna nuova notifica", de: "Keine neuen Benachrichtigungen", fr: "Aucune nouvelle notification" },
+
+  // Demo
+  "demo.banner": { en: "You're exploring a demo with sample data. It resets daily.", it: "Stai esplorando una demo con dati di esempio. Si resetta giornalmente.", de: "Sie erkunden eine Demo mit Beispieldaten. Sie wird täglich zurückgesetzt.", fr: "Vous explorez une démo avec des données d'exemple. Elle se réinitialise quotidiennement." },
+
+  // Room toggle
+  "rooms.activated": { en: "activated", it: "attivata", de: "aktiviert", fr: "activée" },
+  "rooms.deactivated": { en: "deactivated", it: "disattivata", de: "deaktiviert", fr: "désactivée" },
+  "rooms.updateFailed": { en: "Failed to update room", it: "Errore nell'aggiornamento camera", de: "Zimmer konnte nicht aktualisiert werden", fr: "Échec de la mise à jour de la chambre" },
+
+  // Bottom tab / Sidebar
+  "nav.more": { en: "More", it: "Altro", de: "Mehr", fr: "Plus" },
+  "nav.menu": { en: "Menu", it: "Menu", de: "Menü", fr: "Menu" },
 
   // Billing
   "billing.title": { en: "Plan & Billing", it: "Piano e fatturazione", de: "Plan & Abrechnung", fr: "Plan & Facturation" },
