@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/pagination";
 import type { BookingStatus } from "@/lib/supabase/types";
 import { BookOpen, Plus, Download, List, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "sonner";

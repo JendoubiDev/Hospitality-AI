@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
@@ -8,7 +8,8 @@ import { ChannelSync } from "@/components/manager/ChannelSync";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAmenityIcon } from "@/lib/amenities";
 import {
@@ -42,7 +43,6 @@ type RoomData = {
 export default function EditRoomPage() {
   const { t } = useI18n();
   const params = useParams();
-  const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);

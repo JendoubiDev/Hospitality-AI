@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

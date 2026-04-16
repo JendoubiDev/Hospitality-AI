@@ -53,9 +53,6 @@ function getMonthGrid(year: number, month: number): (Date | null)[] {
   return cells;
 }
 
-// These are fallbacks — translated versions come from t("calendar.weekDays")
-const WEEK_DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 // ── Shared: get booking info for a cell ──
 function getBookingForCell(roomId: string, date: Date, bookings: Booking[]) {
   const dateStr = date.toISOString().split("T")[0];

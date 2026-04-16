@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { InfoPopover } from "@/components/manager/InfoPopover";
-import { BarChart3, BedDouble, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle, Wallet } from "lucide-react";
+import { BarChart3, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -79,19 +79,17 @@ export default function StatsPage() {
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(7);
 
-  const fetchStats = useCallback((p: Period) => {
-    setLoading(true);
-    fetch(`/api/stats?period=${p}`)
-      .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
-      .then((json) => { if (json.error) throw new Error(json.error); setData(json); })
-      .catch((err) => setError(err.message ?? "Failed to load"))
-      .finally(() => setLoading(false));
-  }, []);
-
   useEffect(() => {
-    analytics.statsViewed();
-    fetchStats(period);
-  }, [period, fetchStats]);
+    requestAnimationFrame(() => analytics.statsViewed());
+    let cancelled = false;
+    requestAnimationFrame(() => { if (!cancelled) setLoading(true); });
+    fetch(`/api/stats?period=${period}`)
+      .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
+      .then((json) => { if (!cancelled) { if (json.error) throw new Error(json.error); setData(json); } })
+      .catch((err) => { if (!cancelled) setError(err.message ?? "Failed to load"); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [period]);
 
   const infoPopover = (
     <InfoPopover
@@ -164,7 +162,6 @@ export default function StatsPage() {
     );
   }
 
-  const maxRevenue = Math.max(...data.dailyRevenue, 1);
   const maxRoomRevenue = data.topRooms.length > 0 ? Math.max(...data.topRooms.map((r) => r.revenue), 1) : 1;
 
   // For the chart, aggregate into 7 buckets when period > 7
