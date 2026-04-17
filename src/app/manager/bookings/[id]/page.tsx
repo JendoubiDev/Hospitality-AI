@@ -6,6 +6,7 @@ import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,7 +99,31 @@ export default function BookingDetailPage() {
     router.push("/manager/bookings");
   };
 
-  if (loading) return <div className="p-4 text-center text-muted-foreground py-20">{t("common.loading")}</div>;
+  if (loading) return (
+    <div className="p-4 lg:p-0 max-w-2xl space-y-6">
+      <Skeleton className="h-4 w-40" />
+      <Card>
+        <CardContent className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-6 w-20 rounded-full" />
+          </div>
+          <div className="flex items-center gap-3 py-4">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-3 w-48" />
+            </div>
+            <Skeleton className="h-6 w-16" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-5 w-28" /></div>
+            <div className="space-y-2"><Skeleton className="h-3 w-16" /><Skeleton className="h-5 w-28" /></div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
   if (!booking) return <div className="p-4 text-center text-muted-foreground py-20">{t("bookingDetail.notFound")}</div>;
 
   const nights = Math.round(
@@ -117,17 +142,17 @@ export default function BookingDetailPage() {
 
       {/* Header: booking ref + status + actions */}
       <Card>
-        <CardContent className="p-5">
-          <div className="flex items-center justify-between mb-4">
+        <CardContent className="p-5 space-y-5">
+          <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>
               <h2 className="text-lg font-semibold text-foreground">#{booking.booking_ref}</h2>
             </div>
             <StatusBadge status={booking.status} />
           </div>
 
-          {/* Guest + Room summary in one row */}
-          <div className="flex items-center gap-4 py-4 border-y border-border">
+          {/* Guest + Room summary */}
+          <div className="flex items-center gap-4 py-5 border-y border-border">
             <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
               {(booking.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
             </div>
@@ -154,14 +179,14 @@ export default function BookingDetailPage() {
           </div>
 
           {/* Dates */}
-          <div className="grid grid-cols-2 gap-4 pt-5">
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
               <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_in)}</div>
               <div className="text-xs text-muted-foreground">{t("bookingDetail.afterCheckIn")}</div>
             </div>
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
+              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
               <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_out)}</div>
               <div className="text-xs text-muted-foreground">{t("bookingDetail.beforeCheckOut")}</div>
             </div>
@@ -170,9 +195,9 @@ export default function BookingDetailPage() {
           {/* Extras */}
           {Array.isArray(booking.extras) && booking.extras.length > 0 && (
             <>
-              <Separator className="my-4" />
+              <Separator />
               <div>
-                <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
+                <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
                 {booking.extras.map((extra) => (
                   <div key={extra.id} className="flex justify-between text-base py-1">
                     <span className="text-foreground">{extra.name}</span>
@@ -184,12 +209,12 @@ export default function BookingDetailPage() {
           )}
 
           {/* Verification */}
-          <Separator className="my-4" />
+          <Separator />
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
+                <span className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
                 <InfoPopover
                   title={t("bookingDetail.howIdWorks")}
                   steps={[t("bookingDetail.idStep1"), t("bookingDetail.idStep2"), t("bookingDetail.idStep3"), t("bookingDetail.idStep4")]}
@@ -308,11 +333,11 @@ export default function BookingDetailPage() {
           </ResponsiveDialog>
 
           {/* Rental Agreement */}
-          <Separator className="my-4" />
+          <Separator />
           <AgreementCard bookingId={params.id as string} />
 
           {/* Actions */}
-          <Separator className="my-4" />
+          <Separator />
           <div className="flex gap-2">
         {booking.status === "confirmed" && (
           <Button
