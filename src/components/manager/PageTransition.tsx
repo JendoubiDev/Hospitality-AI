@@ -1,36 +1,46 @@
 "use client";
 
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+
+const ANIM_CLASS = "page-transitioning";
+const ANIM_DURATION = 350;
 
 /**
- * Page transition — directly manipulates DOM classes
- * to replay CSS animation on route change.
+ * Replays a CSS animation on every route change.
+ * Uses usePathname + DOM class toggle with forced reflow.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const divRef = useRef<HTMLDivElement>(null);
-  const isFirst = useRef(true);
 
   useEffect(() => {
-    // Skip animation on first mount (already applied via className)
-    if (isFirst.current) {
-      isFirst.current = false;
-      return;
-    }
+    const root = document.getElementById("page-root");
+    if (!root) return;
 
-    const el = divRef.current;
-    if (!el) return;
+    // Apply transition: reset opacity, then animate in
+    root.style.opacity = "0";
+    root.style.transform = "translateY(20px)";
+    root.style.transition = "none";
 
-    // Remove class → force reflow → re-add class
-    el.classList.remove("animate-page-in");
-    // Force browser reflow (sync)
-    void el.offsetHeight;
-    el.classList.add("animate-page-in");
+    // Force reflow
+    void root.getBoundingClientRect();
+
+    // Animate in
+    root.style.transition = `opacity ${ANIM_DURATION}ms cubic-bezier(0.32, 0.72, 0, 1), transform ${ANIM_DURATION}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+    root.style.opacity = "1";
+    root.style.transform = "translateY(0)";
+
+    const timer = setTimeout(() => {
+      root.style.transition = "";
+      root.style.transform = "";
+      root.style.opacity = "";
+    }, ANIM_DURATION + 50);
+
+    return () => clearTimeout(timer);
   }, [pathname]);
 
   return (
-    <div ref={divRef} className="animate-page-in">
+    <div id="page-root">
       {children}
     </div>
   );
