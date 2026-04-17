@@ -423,3 +423,13 @@
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
+
+/* ── Mobile readability ──
+   Bump text-xs from 12px to 13px on small screens.
+   Ensures minimum readable font size on mobile devices. */
+@media (max-width: 639px) {
+  .text-xs {
+    font-size: 0.8125rem; /* 13px */
+    line-height: 1.25rem;  /* 20px */
+  }
+}
