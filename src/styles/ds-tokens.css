@@ -444,6 +444,38 @@
   }
 }
 
+/* ── Collapsible Card sections on mobile ──
+   On touch screens, Card sections with .collapsible-section
+   start collapsed and expand on tap via native <details> */
+@media (max-width: 1023px) {
+  .collapsible-section > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .collapsible-section > summary::-webkit-details-marker {
+    display: none;
+  }
+  .collapsible-section > summary::after {
+    content: "";
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center;
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    transition: transform 0.2s ease;
+  }
+  .collapsible-section[open] > summary::after {
+    transform: translateY(-50%) rotate(180deg);
+  }
+  .collapsible-section > summary {
+    position: relative;
+    padding-right: 40px;
+  }
+}
+
 /* ── Mobile readability ──
    Bump text-xs from 12px to 13px on small screens.
    Ensures minimum readable font size on mobile devices. */

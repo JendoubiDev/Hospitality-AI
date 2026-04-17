@@ -20,9 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
 type PropertyData = {
   id: string;
@@ -41,6 +42,7 @@ type SectionId = "general" | "branding" | "operations" | "guest" | "marketing" |
 
 export default function PropertySettingsPage() {
   const { t } = useI18n();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -243,7 +245,8 @@ export default function PropertySettingsPage() {
       {/* ══════ GENERAL ══════ */}
       <div ref={(el) => { sectionRefs.current.general = el; }} className="scroll-mt-24">
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
               <Building2 size={18} className="text-primary" />
             </div>
@@ -251,7 +254,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.generalInfo")}</h3>
               <p className="text-xs text-muted-foreground">{t("home.setupPropertyDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="prop-name">{t("property.name")}</Label>
@@ -266,13 +270,15 @@ export default function PropertySettingsPage() {
               <Textarea id="prop-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
           </CardContent>
+          </details>
         </Card>
       </div>
 
       {/* ══════ BRANDING ══════ */}
       <div ref={(el) => { sectionRefs.current.branding = el; }} className="scroll-mt-24">
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
               <Palette size={18} className="text-violet-500" />
             </div>
@@ -280,7 +286,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.branding")}</h3>
               <p className="text-xs text-muted-foreground">{t("home.uploadLogoDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="space-y-2">
               <Label>{t("property.logo")}</Label>
@@ -355,13 +362,15 @@ export default function PropertySettingsPage() {
               </div>
             </div>
           </CardContent>
+          </details>
         </Card>
       </div>
 
       {/* ══════ OPERATIONS ══════ */}
       <div ref={(el) => { sectionRefs.current.operations = el; }} className="scroll-mt-24">
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
               <Clock size={18} className="text-amber-500" />
             </div>
@@ -369,7 +378,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.sectionOperations")}</h3>
               <p className="text-xs text-muted-foreground">{t("home.setTimesDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             {/* Check-in/out */}
             <div className="space-y-4">
@@ -423,6 +433,7 @@ export default function PropertySettingsPage() {
               </div>
             </div>
           </CardContent>
+          </details>
         </Card>
       </div>
 
@@ -430,7 +441,8 @@ export default function PropertySettingsPage() {
       <div ref={(el) => { sectionRefs.current.guest = el; }} className="scroll-mt-24">
         {/* Guest Guide */}
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
               <Users size={18} className="text-emerald-500" />
             </div>
@@ -438,7 +450,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.sectionGuest")}</h3>
               <p className="text-xs text-muted-foreground">{t("home.setupGuideDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             <div className="space-y-4">
               <h4 className="text-sm font-medium text-foreground">{t("property.guestGuide")}</h4>
@@ -530,6 +543,7 @@ export default function PropertySettingsPage() {
               )}
             </div>
           </CardContent>
+          </details>
         </Card>
       </div>
 
@@ -537,7 +551,8 @@ export default function PropertySettingsPage() {
       <div ref={(el) => { sectionRefs.current.marketing = el; }} className="scroll-mt-24 space-y-4">
         {/* Google Business */}
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
               <Megaphone size={18} className="text-blue-500" />
             </div>
@@ -545,7 +560,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.sectionMarketing")}</h3>
               <p className="text-xs text-muted-foreground">{t("property.googleDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
@@ -611,6 +627,7 @@ export default function PropertySettingsPage() {
               </div>
             </div>
           </CardContent>
+          </details>
         </Card>
 
       </div>
@@ -618,7 +635,8 @@ export default function PropertySettingsPage() {
       {/* ══════ TAX ══════ */}
       <div ref={(el) => { sectionRefs.current.tax = el; }} className="scroll-mt-24">
         <Card>
-          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <details className="group" open={isDesktop || undefined}>
+          <summary className="flex items-center gap-3 px-4 py-4 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
               <Receipt size={18} className="text-orange-500" />
             </div>
@@ -626,7 +644,8 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-sm">{t("property.taxVat")}</h3>
               <p className="text-xs text-muted-foreground">{t("property.vatDesc")}</p>
             </div>
-          </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+          </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -640,6 +659,7 @@ export default function PropertySettingsPage() {
               </div>
             </div>
           </CardContent>
+          </details>
         </Card>
       </div>
 
