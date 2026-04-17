@@ -9,16 +9,20 @@ import {
 } from "../plans/config";
 
 describe("PLAN_LIMITS", () => {
-  it("free plan allows 1 room", () => {
-    expect(PLAN_LIMITS.free.maxRooms).toBe(1);
+  it("free plan allows 3 rooms", () => {
+    expect(PLAN_LIMITS.free.maxRooms).toBe(3);
   });
 
-  it("pro plan allows 5 rooms", () => {
-    expect(PLAN_LIMITS.pro.maxRooms).toBe(5);
+  it("pro plan allows 15 rooms", () => {
+    expect(PLAN_LIMITS.pro.maxRooms).toBe(15);
   });
 
-  it("business plan allows 10 rooms", () => {
-    expect(PLAN_LIMITS.business.maxRooms).toBe(10);
+  it("business plan allows 50 rooms", () => {
+    expect(PLAN_LIMITS.business.maxRooms).toBe(50);
+  });
+
+  it("enterprise plan allows unlimited rooms", () => {
+    expect(PLAN_LIMITS.enterprise.maxRooms).toBe(Infinity);
   });
 
   it("free plan has 10 bookings/month limit", () => {
@@ -27,6 +31,10 @@ describe("PLAN_LIMITS", () => {
 
   it("pro plan has unlimited bookings", () => {
     expect(PLAN_LIMITS.pro.maxBookingsPerMonth).toBe(Infinity);
+  });
+
+  it("business plan allows 3 properties", () => {
+    expect(PLAN_LIMITS.business.maxProperties).toBe(3);
   });
 });
 
@@ -41,6 +49,10 @@ describe("PLAN_PRICES", () => {
 
   it("business is €59", () => {
     expect(PLAN_PRICES.business).toBe(59);
+  });
+
+  it("enterprise is contact us", () => {
+    expect(PLAN_PRICES.enterprise).toBe(-1);
   });
 });
 
@@ -61,10 +73,25 @@ describe("hasFeature", () => {
     expect(hasFeature("pro", "unlimited_properties")).toBe(false);
   });
 
-  it("business has everything", () => {
-    expect(hasFeature("business", "unlimited_properties")).toBe(true);
+  it("business has ai_concierge and multi_property", () => {
     expect(hasFeature("business", "ai_concierge")).toBe(true);
+    expect(hasFeature("business", "multi_property")).toBe(true);
     expect(hasFeature("business", "custom_branding")).toBe(true);
+  });
+
+  it("business does not have enterprise features", () => {
+    expect(hasFeature("business", "api_access")).toBe(false);
+    expect(hasFeature("business", "white_label")).toBe(false);
+    expect(hasFeature("business", "sso_saml")).toBe(false);
+  });
+
+  it("enterprise has everything", () => {
+    expect(hasFeature("enterprise", "unlimited_properties")).toBe(true);
+    expect(hasFeature("enterprise", "api_access")).toBe(true);
+    expect(hasFeature("enterprise", "white_label")).toBe(true);
+    expect(hasFeature("enterprise", "sso_saml")).toBe(true);
+    expect(hasFeature("enterprise", "audit_trail")).toBe(true);
+    expect(hasFeature("enterprise", "sla_guarantee")).toBe(true);
   });
 });
 
@@ -73,20 +100,24 @@ describe("canAddRoom", () => {
     expect(canAddRoom("free", 0)).toBe(true);
   });
 
-  it("free cannot add when 1 room", () => {
-    expect(canAddRoom("free", 1)).toBe(false);
+  it("free cannot add when 3 rooms", () => {
+    expect(canAddRoom("free", 3)).toBe(false);
   });
 
-  it("pro can add when 4 rooms", () => {
-    expect(canAddRoom("pro", 4)).toBe(true);
+  it("pro can add when 14 rooms", () => {
+    expect(canAddRoom("pro", 14)).toBe(true);
   });
 
-  it("pro cannot add when 5 rooms", () => {
-    expect(canAddRoom("pro", 5)).toBe(false);
+  it("pro cannot add when 15 rooms", () => {
+    expect(canAddRoom("pro", 15)).toBe(false);
   });
 
-  it("business can add when 9 rooms", () => {
-    expect(canAddRoom("business", 9)).toBe(true);
+  it("business can add when 49 rooms", () => {
+    expect(canAddRoom("business", 49)).toBe(true);
+  });
+
+  it("enterprise can always add rooms", () => {
+    expect(canAddRoom("enterprise", 1000)).toBe(true);
   });
 });
 
@@ -99,8 +130,12 @@ describe("requiredPlan", () => {
     expect(requiredPlan("ai_replies")).toBe("pro");
   });
 
-  it("unlimited_properties requires business", () => {
-    expect(requiredPlan("unlimited_properties")).toBe("business");
+  it("ai_concierge requires business", () => {
+    expect(requiredPlan("ai_concierge")).toBe("business");
+  });
+
+  it("api_access requires enterprise", () => {
+    expect(requiredPlan("api_access")).toBe("enterprise");
   });
 });
 
@@ -109,5 +144,6 @@ describe("PLAN_LABELS", () => {
     expect(PLAN_LABELS.free).toBe("Free");
     expect(PLAN_LABELS.pro).toBe("Pro");
     expect(PLAN_LABELS.business).toBe("Business");
+    expect(PLAN_LABELS.enterprise).toBe("Enterprise");
   });
 });
