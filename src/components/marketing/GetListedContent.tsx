@@ -816,7 +816,7 @@ export function GetListedContent({ locale }: { locale: Locale }) {
         <ReplacesSection t={t.replaces} />
 
         {/* FAQ */}
-        <MarketingFaq items={t.faq} />
+        <MarketingFaq items={t.faq} dark />
       </main>
       <MarketingFooter locale={locale} />
     </>
