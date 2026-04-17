@@ -295,7 +295,9 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">&ldquo;{te.text}&rdquo;</p>
                   <div className="flex items-center gap-3">
-                    <Image src={AVATARS[i] || AVATARS[0]} alt={te.name} width={40} height={40} className="rounded-full object-cover" loading="lazy" />
+                    <div className="h-10 w-10 rounded-full overflow-hidden shrink-0">
+                      <Image src={AVATARS[i] || AVATARS[0]} alt={te.name} width={40} height={40} className="h-full w-full object-cover" loading="lazy" />
+                    </div>
                     <div>
                       <div className="font-semibold text-foreground">{te.name}</div>
                       <div className="text-sm text-muted-foreground">{te.role}</div>
