@@ -535,7 +535,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       {/* ─── PRICING CARDS ─── */}
       <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 pb-20 lg:pb-28">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory -mx-6 px-6 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible [&>*]:min-w-[280px] [&>*]:snap-center lg:[&>*]:min-w-0">
             {PLANS.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
