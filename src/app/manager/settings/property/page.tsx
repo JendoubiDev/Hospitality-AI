@@ -252,7 +252,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.generalInfo")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.setupPropertyDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="space-y-2">
@@ -284,7 +284,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.branding")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.uploadLogoDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="space-y-2">
@@ -376,7 +376,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionOperations")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.setTimesDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             {/* Check-in/out */}
@@ -448,7 +448,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionGuest")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.setupGuideDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             <div className="space-y-4">
@@ -558,7 +558,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionMarketing")}</h3>
               <p className="text-sm text-muted-foreground">{t("property.googleDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
             <div className="space-y-4">
@@ -642,7 +642,7 @@ export default function PropertySettingsPage() {
               <h3 className="font-semibold text-foreground text-base">{t("property.taxVat")}</h3>
               <p className="text-sm text-muted-foreground">{t("property.vatDesc")}</p>
             </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
