@@ -8,7 +8,7 @@ export function isValidLocale(locale: string): locale is MarketingLocale {
 
 export const mt: Record<MarketingLocale, {
   // Nav
-  nav: { howItWorks: string; pricing: string; partners: string; services: string; signIn: string; getStarted: string };
+  nav: { howItWorks: string; pricing: string; partners: string; services: string; getListed: string; signIn: string; getStarted: string };
   // Hero
   hero: { title: string; subtitle: string; cta: string; demo: string };
   // Stats
@@ -47,7 +47,7 @@ export const mt: Record<MarketingLocale, {
   common: { learnMore: string; perMonth: string; perYear: string; monthly: string; annual: string; savePercent: string; oneTime: string; mostPopular: string; freeForever: string; tryBookingWidget: string };
 }> = {
   en: {
-    nav: { howItWorks: "How it works", pricing: "Pricing", partners: "Partners", services: "Services", signIn: "Sign In", getStarted: "Get started" },
+    nav: { howItWorks: "How it works", pricing: "Pricing", partners: "Partners", services: "Services", getListed: "Get listed", signIn: "Sign In", getStarted: "Get started" },
     hero: { title: "Your AI co-host for direct bookings", subtitle: "Stop giving 15-20% of your revenue to OTAs. Bedly gives you a booking page, smart dashboard, and an AI co-host that handles guest communication, translations, and replies — so you can focus on hosting.", cta: "Set up your booking page", demo: "See it in action" },
     stats: { bookingTime: "Average booking time", commissions: "Booking commissions", setupTime: "Setup time", hostRating: "Host rating" },
     howItWorks: { eyebrow: "How it works", title: "Three steps to your first direct booking", steps: [
@@ -82,7 +82,7 @@ export const mt: Record<MarketingLocale, {
     common: { learnMore: "Learn more", perMonth: "/month", perYear: "/year", monthly: "Monthly", annual: "Annual", savePercent: "Save 20%", oneTime: "one-time", mostPopular: "Most popular", freeForever: "Free forever for 1 room. No credit card required.", tryBookingWidget: "Try our booking widget" },
   },
   it: {
-    nav: { howItWorks: "Come funziona", pricing: "Prezzi", partners: "Partner", services: "Servizi", signIn: "Accedi", getStarted: "Inizia gratis" },
+    nav: { howItWorks: "Come funziona", pricing: "Prezzi", partners: "Partner", services: "Servizi", getListed: "Pubblica", signIn: "Accedi", getStarted: "Inizia gratis" },
     hero: { title: "Il sistema di prenotazione fatto per il tuo B&B", subtitle: "Smetti di pagare il 15-20% alle OTA. Ottieni la tua pagina di prenotazione, dashboard intelligente e concierge AI — il tuo B&B è online in 15 minuti.", cta: "Crea la tua pagina di prenotazione", demo: "Vedi come funziona" },
     stats: { bookingTime: "Tempo medio di prenotazione", commissions: "Commissioni", setupTime: "Tempo di setup", hostRating: "Valutazione host" },
     howItWorks: { eyebrow: "Come funziona", title: "Tre passi per la tua prima prenotazione diretta", steps: [
@@ -117,7 +117,7 @@ export const mt: Record<MarketingLocale, {
     common: { learnMore: "Scopri di più", perMonth: "/mese", perYear: "/anno", monthly: "Mensile", annual: "Annuale", savePercent: "Risparmia 20%", oneTime: "una tantum", mostPopular: "Più popolare", freeForever: "Gratis per sempre per 1 camera. Nessuna carta di credito.", tryBookingWidget: "Prova il widget di prenotazione" },
   },
   de: {
-    nav: { howItWorks: "So funktioniert's", pricing: "Preise", partners: "Partner", services: "Services", signIn: "Anmelden", getStarted: "Jetzt starten" },
+    nav: { howItWorks: "So funktioniert's", pricing: "Preise", partners: "Partner", services: "Services", getListed: "Veröffentlichen", signIn: "Anmelden", getStarted: "Jetzt starten" },
     hero: { title: "Das Buchungssystem für Ihre Pension", subtitle: "Hören Sie auf, 15-20% an OTAs zu zahlen. Erhalten Sie Ihre eigene Buchungsseite, smartes Dashboard und KI-Concierge — in 15 Minuten online.", cta: "Buchungsseite erstellen", demo: "Live-Demo ansehen" },
     stats: { bookingTime: "Durchschn. Buchungszeit", commissions: "Buchungsgebühren", setupTime: "Einrichtungszeit", hostRating: "Host-Bewertung" },
     howItWorks: { eyebrow: "So funktioniert's", title: "Drei Schritte zu Ihrer ersten Direktbuchung", steps: [
@@ -152,7 +152,7 @@ export const mt: Record<MarketingLocale, {
     common: { learnMore: "Mehr erfahren", perMonth: "/Monat", perYear: "/Jahr", monthly: "Monatlich", annual: "Jährlich", savePercent: "20% sparen", oneTime: "einmalig", mostPopular: "Beliebteste", freeForever: "Für immer kostenlos für 1 Zimmer. Keine Kreditkarte.", tryBookingWidget: "Buchungs-Widget testen" },
   },
   fr: {
-    nav: { howItWorks: "Comment ça marche", pricing: "Tarifs", partners: "Partenaires", services: "Services", signIn: "Connexion", getStarted: "Commencer" },
+    nav: { howItWorks: "Comment ça marche", pricing: "Tarifs", partners: "Partenaires", services: "Services", getListed: "Publier", signIn: "Connexion", getStarted: "Commencer" },
     hero: { title: "Le système de réservation fait pour votre B&B", subtitle: "Arrêtez de payer 15-20% aux OTA. Obtenez votre page de réservation, tableau de bord intelligent et concierge IA — en ligne en 15 minutes.", cta: "Créer votre page de réservation", demo: "Voir la démo" },
     stats: { bookingTime: "Temps moyen de réservation", commissions: "Commissions", setupTime: "Temps de mise en place", hostRating: "Note des hôtes" },
     howItWorks: { eyebrow: "Comment ça marche", title: "Trois étapes pour votre première réservation directe", steps: [

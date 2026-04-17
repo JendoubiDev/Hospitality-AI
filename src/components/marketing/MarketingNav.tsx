@@ -146,9 +146,9 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const navLinks = [
     { label: t.howItWorks, href: `${prefix}/how-it-works` },
     { label: t.pricing, href: `${prefix}/pricing` },
+    { label: t.getListed, href: `${prefix}/get-listed` },
     { label: t.partners, href: `${prefix}/partners` },
     { label: t.services, href: `${prefix}/services` },
-    { label: "Blog", href: "/blog" },
   ];
 
   const descriptions = featureDescriptions[locale] || featureDescriptions.en;

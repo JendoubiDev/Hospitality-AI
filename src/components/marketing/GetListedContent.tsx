@@ -59,7 +59,7 @@ const translations: Record<Locale, {
       commission: "Agency commission",
       monthly: "You lose monthly",
       annual: "You lose per year",
-      withBedly: "With Bedly Business (€99/mo)",
+      withBedly: "Bedly cost",
       savings: "You save per year",
       cta: "Keep your money — start free",
     },
@@ -181,7 +181,7 @@ const translations: Record<Locale, {
       commission: "Commissione agenzia",
       monthly: "Perdi al mese",
       annual: "Perdi all'anno",
-      withBedly: "Con Bedly Business (€99/mese)",
+      withBedly: "Costo Bedly",
       savings: "Risparmi all'anno",
       cta: "Tieni i tuoi soldi — inizia gratis",
     },
@@ -303,7 +303,7 @@ const translations: Record<Locale, {
       commission: "Agentur-Provision",
       monthly: "Sie verlieren monatlich",
       annual: "Sie verlieren jährlich",
-      withBedly: "Mit Bedly Business (€99/Monat)",
+      withBedly: "Bedly-Kosten",
       savings: "Sie sparen pro Jahr",
       cta: "Behalten Sie Ihr Geld — kostenlos starten",
     },
@@ -424,7 +424,7 @@ const translations: Record<Locale, {
       commission: "Commission agence",
       monthly: "Vous perdez par mois",
       annual: "Vous perdez par an",
-      withBedly: "Avec Bedly Business (€99/mois)",
+      withBedly: "Coût Bedly",
       savings: "Vous économisez par an",
       cta: "Gardez votre argent — commencez gratuitement",
     },
@@ -548,8 +548,10 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
 
   const annualLoss = Math.round(revenue * (commission / 100));
   const monthlyLoss = Math.round(annualLoss / 12);
-  const bedlyCost = 99 * 12; // Business annual
-  const savings = annualLoss - bedlyCost;
+  const proCost = 59 * 12;
+  const businessCost = 99 * 12;
+  const proSavings = annualLoss - proCost;
+  const businessSavings = annualLoss - businessCost;
 
   return (
     <section className="bg-muted/50">
@@ -592,30 +594,53 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
           </div>
 
           {/* Results */}
-          <Card>
-            <CardContent className="p-6 space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">{calc.monthly}</span>
-                <span className="text-lg font-bold text-destructive">{formatPrice(monthlyLoss, currency)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">{calc.annual}</span>
-                <span className="text-lg font-bold text-destructive">{formatPrice(annualLoss, currency)}</span>
-              </div>
-              <Separator />
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">{calc.withBedly}</span>
-                <span className="text-sm font-medium">{formatPrice(bedlyCost, currency)}/yr</span>
-              </div>
-              <div className="flex justify-between items-center pt-2">
-                <span className="text-sm font-bold text-foreground">{calc.savings}</span>
-                <span className="text-2xl font-extrabold text-primary">{formatPrice(savings > 0 ? savings : 0, currency)}</span>
-              </div>
-              <Button className="w-full mt-2" asChild>
-                <a href="/signup">{calc.cta}</a>
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="space-y-4">
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">{calc.monthly}</span>
+                  <span className="text-lg font-bold text-destructive">{formatPrice(monthlyLoss, currency)}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">{calc.annual}</span>
+                  <span className="text-lg font-bold text-destructive">{formatPrice(annualLoss, currency)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Card>
+                <CardContent className="p-5 space-y-3">
+                  <Badge variant="secondary">Pro — {formatPrice(59, currency)}/mo</Badge>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">{calc.withBedly}</span>
+                    <span className="font-medium">{formatPrice(proCost, currency)}/yr</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-bold">{calc.savings}</span>
+                    <span className="text-xl font-extrabold text-primary">{formatPrice(proSavings > 0 ? proSavings : 0, currency)}</span>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-primary">
+                <CardContent className="p-5 space-y-3">
+                  <Badge>Business — {formatPrice(99, currency)}/mo</Badge>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">{calc.withBedly}</span>
+                    <span className="font-medium">{formatPrice(businessCost, currency)}/yr</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-bold">{calc.savings}</span>
+                    <span className="text-xl font-extrabold text-primary">{formatPrice(businessSavings > 0 ? businessSavings : 0, currency)}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Button className="w-full" asChild>
+              <a href="/signup">{calc.cta}</a>
+            </Button>
+          </div>
         </div>
       </div>
     </section>
@@ -672,7 +697,7 @@ function OptionsSection({ t: opts, currency }: { t: typeof translations.en.optio
                 ))}
               </ul>
               <Button className="w-full mt-8" asChild>
-                <a href="/services">{opts.service.cta}</a>
+                <a href="mailto:hello@bedly.io?subject=Done-for-you%20listing%20service">{opts.service.cta}</a>
               </Button>
             </CardContent>
           </Card>
