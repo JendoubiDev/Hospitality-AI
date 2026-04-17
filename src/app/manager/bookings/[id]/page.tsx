@@ -136,9 +136,14 @@ export default function BookingDetailPage() {
               <div className="text-base text-muted-foreground">
                 {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")} · <span className="capitalize">{booking.channel}</span>
               </div>
-              <div className="text-sm text-muted-foreground mt-0.5">
-                {booking.guests?.email} · {booking.guests?.phone}
+              <div className="text-sm text-muted-foreground mt-0.5 break-all">
+                {booking.guests?.email}
               </div>
+              {booking.guests?.phone && (
+                <div className="text-sm text-muted-foreground">
+                  {booking.guests.phone}
+                </div>
+              )}
             </div>
             <div className="text-right shrink-0 space-y-1">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>
@@ -181,7 +186,7 @@ export default function BookingDetailPage() {
           {/* Verification */}
           <Separator className="my-4" />
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
@@ -350,12 +355,10 @@ export default function BookingDetailPage() {
               {t("bookingDetail.cancelDesc")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>
-              {t("bookingDetail.keepBooking")}
-            </Button>
+          <div className="flex flex-col gap-2 pt-2">
             <Button
               variant="destructive"
+              className="w-full"
               disabled={acting}
               onClick={() => {
                 setCancelDialogOpen(false);
@@ -364,7 +367,10 @@ export default function BookingDetailPage() {
             >
               {t("bookingDetail.cancelBooking")}
             </Button>
-          </ResponsiveDialogFooter>
+            <Button variant="outline" className="w-full" onClick={() => setCancelDialogOpen(false)}>
+              {t("bookingDetail.keepBooking")}
+            </Button>
+          </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
