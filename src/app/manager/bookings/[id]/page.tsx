@@ -154,7 +154,7 @@ export default function BookingDetailPage() {
           </div>
 
           {/* Dates */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5">
+          <div className="grid grid-cols-2 gap-4 pt-5">
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
               <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_in)}</div>

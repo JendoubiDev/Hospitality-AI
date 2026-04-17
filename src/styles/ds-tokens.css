@@ -418,9 +418,16 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  /* Focus visible ring — applies to all interactive elements */
+  /* Focus visible ring — keyboard navigation only */
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Remove focus ring on touch devices (tap should not show ring) */
+  @media (hover: none) and (pointer: coarse) {
+    :focus-visible {
+      @apply ring-0 ring-offset-0;
+    }
   }
 }
 
