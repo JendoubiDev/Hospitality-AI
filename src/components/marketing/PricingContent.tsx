@@ -621,13 +621,8 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
           </div>
 
           {/* ─── COMPARISON TABLE (same section, no gap) ─── */}
-          <FadeIn className="mt-12">
-            <h2 className="text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight mb-8 text-center">
-              {t.comparison.title}
-            </h2>
-          </FadeIn>
-
           {/* Desktop */}
+          <div className="mt-12">
           <div className="hidden md:block">
             <table className="w-full border-collapse">
               <thead className="sticky top-16 z-10">
@@ -660,6 +655,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
 
           {/* Mobile: horizontal scroll */}
