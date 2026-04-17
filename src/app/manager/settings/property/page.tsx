@@ -23,7 +23,6 @@ import {
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
 type PropertyData = {
   id: string;
@@ -42,7 +41,6 @@ type SectionId = "general" | "branding" | "operations" | "guest" | "marketing" |
 
 export default function PropertySettingsPage() {
   const { t } = useI18n();
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -206,7 +204,7 @@ export default function PropertySettingsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-3 lg:space-y-6">
+      <div className="space-y-3">
         <div className="flex gap-2 overflow-x-auto pb-1">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-24 rounded-full shrink-0" />)}
         </div>
@@ -222,9 +220,9 @@ export default function PropertySettingsPage() {
   }
 
   return (
-    <div className="space-y-3 lg:space-y-6">
+    <div className="space-y-3">
       {/* ── Section Nav (mobile: scrollable pills, desktop: sticky sidebar handled by scroll) ── */}
-      <nav className="hidden lg:flex gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2" aria-label="Property sections">
+      <nav className="hidden gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2" aria-label="Property sections">
         {sections.map((s) => (
           <button
             key={s.id}
@@ -245,14 +243,14 @@ export default function PropertySettingsPage() {
       {/* ══════ GENERAL ══════ */}
       <div ref={(el) => { sectionRefs.current.general = el; }} className="scroll-mt-24">
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group" open>
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
               <Building2 size={18} className="text-primary" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.generalInfo")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("home.setupPropertyDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.generalInfo")}</h3>
+              <p className="text-sm text-muted-foreground">{t("home.setupPropertyDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -277,14 +275,14 @@ export default function PropertySettingsPage() {
       {/* ══════ BRANDING ══════ */}
       <div ref={(el) => { sectionRefs.current.branding = el; }} className="scroll-mt-24">
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
               <Palette size={18} className="text-violet-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.branding")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("home.uploadLogoDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.branding")}</h3>
+              <p className="text-sm text-muted-foreground">{t("home.uploadLogoDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -369,14 +367,14 @@ export default function PropertySettingsPage() {
       {/* ══════ OPERATIONS ══════ */}
       <div ref={(el) => { sectionRefs.current.operations = el; }} className="scroll-mt-24">
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
               <Clock size={18} className="text-amber-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.sectionOperations")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("home.setTimesDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.sectionOperations")}</h3>
+              <p className="text-sm text-muted-foreground">{t("home.setTimesDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -429,7 +427,7 @@ export default function PropertySettingsPage() {
                     <SelectItem value="non-refundable">{t("property.nonRefundable")}</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-sm lg:text-xs text-muted-foreground">{t("property.cancellationHint")}</p>
+                <p className="text-sm text-muted-foreground">{t("property.cancellationHint")}</p>
               </div>
             </div>
           </CardContent>
@@ -441,14 +439,14 @@ export default function PropertySettingsPage() {
       <div ref={(el) => { sectionRefs.current.guest = el; }} className="scroll-mt-24">
         {/* Guest Guide */}
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
               <Users size={18} className="text-emerald-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.sectionGuest")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("home.setupGuideDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.sectionGuest")}</h3>
+              <p className="text-sm text-muted-foreground">{t("home.setupGuideDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -496,7 +494,7 @@ export default function PropertySettingsPage() {
                 </div>
                 <Badge variant="secondary" className="text-xs">{conciergeFaq.length} FAQ</Badge>
               </div>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("property.faqDesc")}</p>
+              <p className="text-sm text-muted-foreground">{t("property.faqDesc")}</p>
 
               {conciergeFaq.length === 0 ? (
                 <div className="rounded-xl border-2 border-dashed border-border py-8 flex flex-col items-center gap-2 text-center">
@@ -551,14 +549,14 @@ export default function PropertySettingsPage() {
       <div ref={(el) => { sectionRefs.current.marketing = el; }} className="scroll-mt-24 space-y-4">
         {/* Google Business */}
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
               <Megaphone size={18} className="text-blue-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.sectionMarketing")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("property.googleDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.sectionMarketing")}</h3>
+              <p className="text-sm text-muted-foreground">{t("property.googleDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -597,7 +595,7 @@ export default function PropertySettingsPage() {
               <div className="space-y-2">
                 <Label>{t("property.googleReviewLink")}</Label>
                 <Input placeholder="https://g.page/r/XXXXX/review" value={googleReviewLink} onChange={(e) => setGoogleReviewLink(e.target.value)} />
-                <p className="text-sm lg:text-xs text-muted-foreground">{t("property.googleReviewDesc")}</p>
+                <p className="text-sm text-muted-foreground">{t("property.googleReviewDesc")}</p>
               </div>
             </div>
 
@@ -635,14 +633,14 @@ export default function PropertySettingsPage() {
       {/* ══════ TAX ══════ */}
       <div ref={(el) => { sectionRefs.current.tax = el; }} className="scroll-mt-24">
         <Card>
-          <details className="group" open={isDesktop || undefined}>
-          <summary className="flex items-center gap-3 px-4 py-3 lg:px-5 lg:pt-5 lg:pb-3 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
               <Receipt size={18} className="text-orange-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base lg:text-sm">{t("property.taxVat")}</h3>
-              <p className="text-sm lg:text-xs text-muted-foreground">{t("property.vatDesc")}</p>
+              <h3 className="font-semibold text-foreground text-base">{t("property.taxVat")}</h3>
+              <p className="text-sm text-muted-foreground">{t("property.vatDesc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180 lg:hidden" />
           </summary>
@@ -651,7 +649,7 @@ export default function PropertySettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="vat-rate">{t("property.vatRate")}</Label>
                 <Input id="vat-rate" type="number" min="0" max="30" step="0.1" value={vatRate} onChange={(e) => setVatRate(e.target.value)} placeholder="10" />
-                <p className="text-sm lg:text-xs text-muted-foreground">{t("property.vatHint")}</p>
+                <p className="text-sm text-muted-foreground">{t("property.vatHint")}</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
