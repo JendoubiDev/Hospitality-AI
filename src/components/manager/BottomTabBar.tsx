@@ -66,7 +66,7 @@ function TabItem({ href, label, Icon, active, badge }: {
     >
       <span className={cn(
         "flex items-center justify-center rounded-full transition-all duration-200",
-        active ? "bg-primary/10 px-5 py-1" : "px-2 py-1"
+        active ? "py-1" : "py-1"
       )}>
         <span className="relative">
           <Icon size={22} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 1.8} />
@@ -177,7 +177,7 @@ export default function BottomTabBar() {
               >
                 <span className={cn(
                   "flex items-center justify-center rounded-full transition-all duration-200",
-                  isMoreActive ? "bg-primary/10 px-5 py-1" : "px-2 py-1"
+                  isMoreActive ? "py-1" : "py-1"
                 )}>
                   <span className="relative">
                     <MoreHorizontal size={22} strokeWidth={1.8} />
