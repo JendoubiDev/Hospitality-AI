@@ -348,7 +348,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             </ToggleGroup>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {PLANS_DATA.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
@@ -368,48 +368,50 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                     <Badge>{t.common.mostPopular}</Badge>
                   </div>
                 )}
-                <div className="p-6 lg:p-8 flex flex-col flex-1">
-                  <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
-                  <p className="text-sm text-muted-foreground mb-6">{t.pricing[plan.descKey]}</p>
+                <div className="p-6 flex flex-col flex-1">
+                  <h3 className={cn("text-base font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
+                  <p className="text-sm text-muted-foreground mb-5">{t.pricing[plan.descKey]}</p>
 
                   <div className="flex items-baseline gap-1 mb-1">
-                    <span className="text-5xl font-extrabold text-foreground">{formatPrice(price, currency)}</span>
-                    {plan.monthlyPrice > 0 && <span className="text-muted-foreground">{t.common.perMonth}</span>}
+                    <span className="text-4xl font-extrabold text-foreground">{formatPrice(price, currency)}</span>
+                    {plan.monthlyPrice > 0 && <span className="text-sm text-muted-foreground">{t.common.perMonth}</span>}
                   </div>
                   {billingPeriod === "annual" && plan.monthlyPrice > 0 && (
-                    <p className="text-xs text-muted-foreground mb-5">
+                    <p className="text-xs text-muted-foreground mb-4">
                       {formatPrice(plan.annualPrice * 12, currency)}{t.common.perYear}
                     </p>
                   )}
-                  {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-5" />}
+                  {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-4" />}
 
-                  <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} asChild>
+                  <Button className="w-full" variant={plan.popular ? "default" : "outline"} asChild>
                     <a href={href}>{t.pricing.cta[plan.ctaKey]}</a>
                   </Button>
-
-                  <ul className="space-y-3">
-                    {plan.featureKeys.map((key) => (
-                      <li key={key} className="flex items-start gap-2 text-sm">
-                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{t.pricingFeatures[key]}</span>
-                      </li>
-                    ))}
-                    {plan.limitationKey && (
-                      <li className="flex items-start gap-2 text-sm">
-                        <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{t.pricingFeatures[plan.limitationKey]}</span>
-                      </li>
-                    )}
-                  </ul>
                 </div>
               </a>
               );
             })}
+
+            {/* Enterprise */}
+            <div className="rounded-2xl bg-card border border-border flex flex-col">
+              <div className="p-6 flex flex-col flex-1">
+                <h3 className="text-base font-bold text-foreground mb-1">Enterprise</h3>
+                <p className="text-sm text-muted-foreground mb-5">{t.pricing.enterpriseDesc || "For luxury hotels and chains"}</p>
+
+                <div className="flex items-baseline gap-1 mb-1">
+                  <span className="text-4xl font-extrabold text-foreground">Custom</span>
+                </div>
+                <div className="mb-4" />
+
+                <Button className="w-full" variant="outline" asChild>
+                  <a href="/partners">{t.pricing.cta.contact || "Contact us"}</a>
+                </Button>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-10 text-center">
+          <div className="mt-8 text-center">
             <a href="/pricing" className="text-sm font-medium text-primary hover:underline">
-              See full feature comparison →
+              {t.pricing.compareLink || "See full feature comparison →"}
             </a>
           </div>
         </div>
