@@ -109,7 +109,10 @@ export default function BottomTabBar() {
               active ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <Link href={tab.href} aria-current={active ? "page" : undefined}>
-                <span className={cn("relative transition-transform duration-150", active && "scale-110")} aria-hidden="true">
+                <span className={cn(
+                  "relative flex items-center justify-center transition-all duration-200",
+                  active ? "bg-primary/10 rounded-full px-4 py-1.5" : "py-1.5"
+                )} aria-hidden="true">
                   <TabIcon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
                   {tab.href === "/manager/inbox" && unreadCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-xs px-1 leading-none">
