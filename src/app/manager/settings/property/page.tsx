@@ -222,7 +222,7 @@ export default function PropertySettingsPage() {
   return (
     <div className="space-y-6">
       {/* ── Section Nav (mobile: scrollable pills, desktop: sticky sidebar handled by scroll) ── */}
-      <nav className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2 lg:-mx-0 lg:px-0" aria-label="Property sections">
+      <nav className="hidden lg:flex gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2" aria-label="Property sections">
         {sections.map((s) => (
           <button
             key={s.id}
