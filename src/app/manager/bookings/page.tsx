@@ -259,7 +259,7 @@ export default function BookingsPage() {
           return (
             <div
               key={b.id}
-              className={cn("flex items-start gap-3 py-4 px-3 cursor-pointer active:bg-muted/50", i > 0 && "border-t border-border")}
+              className={cn("flex items-start gap-4 py-5 px-4 cursor-pointer active:bg-muted/50", i > 0 && "border-t border-border")}
               onClick={() => router.push(`/manager/bookings/${b.id}`)}
             >
               {/* Date */}
