@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -386,6 +387,8 @@ export function MigrationContent({ locale }: { locale: Locale }) {
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "Migration", href: "/features/migration" }]} />
+      <FeatureSchema name="Migration" description="Switch from any booking system in minutes." featureList="CSV import, Data migration, Guest import, Booking import" />
       <MarketingNav locale={locale} />
 
       {/* 1. Hero with BrowserMockup — transparent */}

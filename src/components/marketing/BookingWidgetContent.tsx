@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -268,6 +269,8 @@ export function BookingWidgetContent({ locale = "en" }: { locale?: MarketingLoca
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "Booking Widget", href: "/features/booking-widget" }]} />
+      <FeatureSchema name="Booking Widget" description="Beautiful booking page for B&Bs. Guests book in 3 taps." featureList="Direct bookings, Date selection, Room selection, Extras, Payment via Stripe" />
       <MarketingNav locale={locale} />
 
       {/* 1. Hero with live widget iframe — transparent */}

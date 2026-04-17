@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -465,6 +466,8 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "Reviews", href: "/features/reviews" }]} />
+      <FeatureSchema name="Reviews" description="Automated review collection for B&Bs." featureList="Review requests, WhatsApp, Email, Response templates" />
       <MarketingNav locale={locale} />
 
       {/* 1. Hero with PhoneMockup — transparent */}

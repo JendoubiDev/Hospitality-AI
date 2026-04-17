@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -320,6 +321,8 @@ export function AIConciergeContent({ locale = "en" }: { locale?: Locale }) {
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "AI Concierge", href: "/features/ai-concierge" }]} />
+      <FeatureSchema name="AI Concierge" description="24/7 AI guest chat in any language." featureList="AI chat, Multilingual, Auto-translation, Local tips, House rules" />
       <MarketingNav locale={locale} />
 
       <FeatureHero

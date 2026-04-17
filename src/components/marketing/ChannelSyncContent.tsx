@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -278,6 +279,8 @@ export function ChannelSyncContent({ locale = "en" }: { locale?: Locale }) {
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "Channel Sync", href: "/features/channel-sync" }]} />
+      <FeatureSchema name="Channel Sync" description="iCal calendar sync across all platforms." featureList="iCal sync, Booking.com, Airbnb, Google Calendar, No double bookings" />
       <MarketingNav locale={locale} />
 
       <FeatureHero

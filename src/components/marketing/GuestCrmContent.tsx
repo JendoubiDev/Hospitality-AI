@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { CTASection } from "@/components/marketing/CTASection";
+import { BreadcrumbSchema, FeatureSchema } from "@/components/marketing/StructuredData";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureGrid } from "@/components/ui/feature-grid";
 import { FeatureSteps } from "@/components/ui/feature-steps";
@@ -225,6 +226,8 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
           }),
         }}
       />
+      <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Features", href: "/features" }, { name: "Guest CRM", href: "/features/guest-crm" }]} />
+      <FeatureSchema name="Guest CRM" description="Guest profiles auto-created from bookings." featureList="Guest profiles, Visit history, Preferences, CSV export" />
       <MarketingNav locale={locale} />
 
       {/* 1. Hero with BrowserMockup — transparent */}
