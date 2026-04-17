@@ -209,10 +209,10 @@ export default function AIPage() {
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto relative"
       >
-        <div className="mx-auto max-w-2xl px-4 py-6">
+        <div className="mx-auto max-w-2xl px-4 py-4 h-full flex flex-col">
           {/* Empty state */}
           {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] text-center gap-5">
+            <div className="flex flex-col items-center justify-center h-full text-center gap-5">
               <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center">
                 <Sparkles size={28} className="text-primary" />
               </div>
