@@ -1,27 +1,36 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Page transition wrapper.
- * Fades + slides content on every route change.
- * Uses a counter key to force CSS animation replay.
+ * Page transition — directly manipulates DOM classes
+ * to replay CSS animation on route change.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [animKey, setAnimKey] = useState(0);
+  const divRef = useRef<HTMLDivElement>(null);
+  const isFirst = useRef(true);
 
   useEffect(() => {
-    // Increment key on every pathname change to force animation replay
-    requestAnimationFrame(() => setAnimKey((k) => k + 1));
+    // Skip animation on first mount (already applied via className)
+    if (isFirst.current) {
+      isFirst.current = false;
+      return;
+    }
+
+    const el = divRef.current;
+    if (!el) return;
+
+    // Remove class → force reflow → re-add class
+    el.classList.remove("animate-page-in");
+    // Force browser reflow (sync)
+    void el.offsetHeight;
+    el.classList.add("animate-page-in");
   }, [pathname]);
 
   return (
-    <div
-      key={animKey}
-      className="animate-page-in"
-    >
+    <div ref={divRef} className="animate-page-in">
       {children}
     </div>
   );
