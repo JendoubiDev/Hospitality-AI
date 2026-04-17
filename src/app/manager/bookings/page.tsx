@@ -332,7 +332,7 @@ export default function BookingsPage() {
     <div className="p-4 lg:p-0 space-y-6">
       <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-2">
             <BookOpen size={18} className="text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h2>
