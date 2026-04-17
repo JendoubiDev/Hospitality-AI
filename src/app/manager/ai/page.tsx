@@ -236,7 +236,7 @@ export default function AIPage() {
                 ))}
               </div>
 
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[10px] text-muted-foreground hidden lg:block">
                 Cmd+J
               </p>
             </div>
@@ -307,8 +307,8 @@ export default function AIPage() {
       )}
 
       {/* Input area */}
-      <div className="bg-transparent pt-2">
-        <div className="mx-auto max-w-2xl px-4 py-3">
+      <div className="bg-transparent pt-2 pb-2 lg:pb-0">
+        <div className="mx-auto max-w-2xl px-4 pb-1">
           {messages.length > 0 && (
             <div className="flex justify-center mb-2">
               <Button variant="ghost" size="sm" onClick={() => setMessages([])} className="text-xs text-muted-foreground h-7">
@@ -343,7 +343,7 @@ export default function AIPage() {
             </Button>
           </form>
 
-          <p className="text-[10px] text-muted-foreground text-center mt-2">
+          <p className="text-[10px] text-muted-foreground text-center mt-2 hidden lg:block">
             Bedly AI
           </p>
         </div>
