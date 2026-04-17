@@ -12,12 +12,13 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   Sparkles,
-  Globe,
   Copy,
   Check,
   ChevronDown,
+  ChevronRight,
   RefreshCw,
   BookOpen,
+  ArrowLeft,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -28,7 +29,7 @@ import {
   type ListingContent,
 } from "@/lib/listing/templates";
 
-type ViewState = "start" | "generating" | "preview" | "guide";
+type ViewState = "start" | "generating" | "preview";
 
 /* ─── COPY BUTTON ─── */
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -39,6 +40,15 @@ function CopyField({ label, value }: { label: string; value: string }) {
     toast.success(`${label} copied`);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  if (!label) {
+    return (
+      <Button variant="ghost" size="sm" onClick={copy} className="gap-1.5 h-7 text-xs">
+        {copied ? <Check size={12} /> : <Copy size={12} />}
+        {copied ? "Copied" : "Copy"}
+      </Button>
+    );
+  }
 
   return (
     <div className="space-y-2">
@@ -76,11 +86,11 @@ function SectionPreview({ sections }: { sections: { label: string; content: stri
             />
           </button>
           {expanded === i && (
-            <div className="px-4 pb-3">
+            <div className="px-4 pb-3 space-y-2">
               <div className="bg-muted/50 rounded-lg p-3 text-sm whitespace-pre-wrap">
                 {section.content}
               </div>
-              <div className="mt-2 flex justify-end">
+              <div className="flex justify-end">
                 <CopyField label="" value={section.content} />
               </div>
             </div>
@@ -88,6 +98,71 @@ function SectionPreview({ sections }: { sections: { label: string; content: stri
         </div>
       ))}
     </div>
+  );
+}
+
+/* ─── STEP INDICATOR ─── */
+function StepIndicator({ steps, t }: { steps: { labelKey: string }[]; t: (k: TranslationKey) => string }) {
+  return (
+    <div className="flex items-center justify-center gap-2 py-2">
+      {steps.map((step, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+              {i + 1}
+            </span>
+            <span className="text-sm text-muted-foreground">{t(step.labelKey as TranslationKey)}</span>
+          </div>
+          {i < steps.length - 1 && (
+            <ChevronRight size={14} className="text-muted-foreground/40" />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── PLATFORM CARD ─── */
+function PlatformCard({
+  platform,
+  popular,
+  t,
+  onGenerate,
+}: {
+  platform: Platform;
+  popular?: boolean;
+  t: (k: TranslationKey) => string;
+  onGenerate: () => void;
+}) {
+  const rules = PLATFORM_RULES[platform];
+
+  return (
+    <Card className={cn("transition-colors", popular && "border-primary")}>
+      <CardContent className="p-6 flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+            <span className="text-lg font-bold">
+              {platform === "booking" ? "B" : "A"}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-bold text-base">{rules.label}</h3>
+            {popular && (
+              <Badge variant="secondary" className="mt-0.5 text-[11px]">
+                {t("visibility.platforms.popular" as TranslationKey)}
+              </Badge>
+            )}
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t(`visibility.platforms.${platform}.desc` as TranslationKey)}
+        </p>
+        <Button className="w-full gap-2" variant={popular ? "default" : "outline"} onClick={onGenerate}>
+          <Sparkles size={16} />
+          {t("visibility.generate" as TranslationKey)}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -125,79 +200,53 @@ export default function VisibilityPage() {
     }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold">{t("visibility.title" as TranslationKey)}</h1>
-        <p className="text-muted-foreground mt-1">{t("visibility.subtitle" as TranslationKey)}</p>
-      </div>
+  const STEPS = [
+    { labelKey: "visibility.intro.step1" },
+    { labelKey: "visibility.intro.step2" },
+    { labelKey: "visibility.intro.step3" },
+  ];
 
+  return (
+    <div className="space-y-8">
       {/* ─── START VIEW ─── */}
       {view === "start" && (
-        <div className="space-y-6">
+        <>
+          {/* Header */}
+          <div>
+            <h1 className="text-2xl font-bold">{t("visibility.title" as TranslationKey)}</h1>
+            <p className="text-muted-foreground mt-1">{t("visibility.subtitle" as TranslationKey)}</p>
+          </div>
+
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          {/* Intro card */}
+          {/* How it works */}
           <Card>
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                  <Globe size={20} className="text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold">{t("visibility.intro.title" as TranslationKey)}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {t("visibility.intro.desc" as TranslationKey)}
-                  </p>
-                </div>
-              </div>
-              <Separator />
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-2xl font-bold text-primary">1</p>
-                  <p className="text-xs text-muted-foreground mt-1">{t("visibility.intro.step1" as TranslationKey)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-2xl font-bold text-primary">2</p>
-                  <p className="text-xs text-muted-foreground mt-1">{t("visibility.intro.step2" as TranslationKey)}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30">
-                  <p className="text-2xl font-bold text-primary">3</p>
-                  <p className="text-xs text-muted-foreground mt-1">{t("visibility.intro.step3" as TranslationKey)}</p>
-                </div>
-              </div>
+            <CardContent className="p-6">
+              <h2 className="text-sm font-semibold text-foreground mb-4">
+                {t("visibility.intro.title" as TranslationKey)}
+              </h2>
+              <StepIndicator steps={STEPS} t={t} />
+              <p className="text-sm text-muted-foreground text-center mt-3">
+                {t("visibility.intro.desc" as TranslationKey)}
+              </p>
             </CardContent>
           </Card>
 
           {/* Platform selection */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {(["booking", "airbnb"] as Platform[]).map((p) => {
-              const rules = PLATFORM_RULES[p];
-              return (
-                <Card key={p} className="hover:border-primary/50 transition-colors cursor-pointer" onClick={() => generate(p)}>
-                  <CardContent className="p-6 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-base">{rules.label}</h3>
-                      <Badge variant="secondary">{t("visibility.platforms.recommended" as TranslationKey)}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t(`visibility.platforms.${p}.desc` as TranslationKey)}
-                    </p>
-                    <Button className="w-full gap-2" variant="outline">
-                      <Sparkles size={16} />
-                      {t("visibility.generate" as TranslationKey)}
-                    </Button>
-                  </CardContent>
-                </Card>
-              );
-            })}
+          <div>
+            <h2 className="text-sm font-semibold text-foreground mb-3">
+              {t("visibility.choosePlatform" as TranslationKey)}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <PlatformCard platform="booking" popular t={t} onGenerate={() => generate("booking")} />
+              <PlatformCard platform="airbnb" t={t} onGenerate={() => generate("airbnb")} />
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* ─── GENERATING VIEW ─── */}
@@ -215,7 +264,7 @@ export default function VisibilityPage() {
                 </p>
               </div>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3 max-w-md mx-auto">
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-4/5" />
               <Skeleton className="h-4 w-3/5" />
@@ -228,35 +277,39 @@ export default function VisibilityPage() {
 
       {/* ─── PREVIEW VIEW ─── */}
       {view === "preview" && listing && (
-        <div className="space-y-6">
-          {/* Platform tabs */}
+        <>
+          {/* Back + header */}
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={() => setView("start")} className="gap-1.5 -ml-2">
+              <ArrowLeft size={16} />
+              {t("common.back" as TranslationKey)}
+            </Button>
+            <Separator orientation="vertical" className="h-5" />
+            <Badge>{PLATFORM_RULES[platform].label}</Badge>
+          </div>
+
           <Tabs defaultValue="content">
-            <div className="flex items-center justify-between mb-4">
-              <TabsList>
-                <TabsTrigger value="content">
-                  <BookOpen size={14} className="mr-1.5" />
-                  {t("visibility.preview.content" as TranslationKey)}
-                </TabsTrigger>
-                <TabsTrigger value="guide">
-                  {t("visibility.preview.guide" as TranslationKey)}
-                </TabsTrigger>
-              </TabsList>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => generate(platform)} className="gap-1.5">
-                  <RefreshCw size={14} />
-                  {t("visibility.regenerate" as TranslationKey)}
-                </Button>
-              </div>
-            </div>
+            <TabsList className="mb-6">
+              <TabsTrigger value="content">
+                <BookOpen size={14} className="mr-1.5" />
+                {t("visibility.preview.content" as TranslationKey)}
+              </TabsTrigger>
+              <TabsTrigger value="guide">
+                {t("visibility.preview.guide" as TranslationKey)}
+              </TabsTrigger>
+            </TabsList>
 
             <TabsContent value="content" className="space-y-6">
               <Card>
                 <CardContent className="p-6 space-y-5">
-                  <div className="flex items-center gap-2">
-                    <Badge>{PLATFORM_RULES[platform].label}</Badge>
-                    <span className="text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">
                       {t("visibility.preview.ready" as TranslationKey)}
-                    </span>
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={() => generate(platform)} className="gap-1.5 h-7 text-xs">
+                      <RefreshCw size={12} />
+                      {t("visibility.regenerate" as TranslationKey)}
+                    </Button>
                   </div>
 
                   <CopyField label={t("visibility.fields.title" as TranslationKey)} value={listing.title} />
@@ -307,23 +360,13 @@ export default function VisibilityPage() {
                   </div>
                 </CardContent>
               </Card>
-
-              {/* CTA to guide */}
-              <Button className="w-full gap-2" onClick={() => setView("guide")}>
-                {t("visibility.showGuide" as TranslationKey)}
-              </Button>
             </TabsContent>
 
             <TabsContent value="guide">
               <ListingGuide platform={platform} listing={listing} />
             </TabsContent>
           </Tabs>
-
-          {/* Back */}
-          <Button variant="ghost" onClick={() => setView("start")} className="w-full">
-            {t("visibility.generateOther" as TranslationKey)}
-          </Button>
-        </div>
+        </>
       )}
     </div>
   );
