@@ -385,11 +385,11 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               >
                 {plan.popular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge>{t.common.mostPopular}</Badge>
+                    <Badge variant="secondary">{t.common.mostPopular}</Badge>
                   </div>
                 )}
                 <div className="p-6 flex flex-col flex-1">
-                  <h3 className={cn("text-base font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
+                  <h3 className="text-base font-bold text-foreground mb-1">{plan.name}</h3>
                   <p className="text-sm text-muted-foreground mb-5 flex-1">{t.pricing[plan.descKey]}</p>
 
                   <div className="flex items-baseline gap-1 mb-1">

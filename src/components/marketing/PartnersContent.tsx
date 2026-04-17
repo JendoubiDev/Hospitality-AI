@@ -320,7 +320,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
             </Card>
 
             {/* Solution Partner */}
-            <Card className="border-primary">
+            <Card>
               <CardContent className="p-6 flex flex-col h-full">
                 <Badge variant="secondary" className="self-start mb-4">{t.paths.solution.badge}</Badge>
                 <h3 className="text-xl font-bold mb-1">{t.paths.solution.title}</h3>

@@ -246,7 +246,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
                     <Search size={10} />
                     {locale === "it" ? "Cerca..." : locale === "de" ? "Suche..." : locale === "fr" ? "Recherche..." : "Search..."}
                   </div>
-                  <div className="px-2.5 py-1 bg-primary text-primary-foreground rounded-lg text-[10px] font-medium flex items-center gap-1">
+                  <div className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-[10px] font-medium flex items-center gap-1">
                     <Download size={10} /> CSV
                   </div>
                 </div>

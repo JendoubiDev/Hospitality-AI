@@ -507,7 +507,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
           <div className="p-5 pt-10 space-y-4 bg-background h-full">
             {/* Mock booking flow */}
             <div className="text-center pt-2">
-              <div className="text-[11px] text-primary font-semibold uppercase tracking-wider">Bedly</div>
+              <div className="text-[11px] text-foreground font-semibold uppercase tracking-wider">Bedly</div>
               <div className="text-base font-bold text-foreground mt-1">Casa Galati</div>
               <div className="text-[11px] text-muted-foreground">Boutique Rooms · Toscana</div>
             </div>
@@ -606,7 +606,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
                   <div className={i % 2 === 0 ? "text-right" : ""}>
                     {i % 2 === 0 ? (
                       <div className="pr-4">
-                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-2">{step.time}</span>
+                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">{step.time}</span>
                         <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
                         <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                       </div>
@@ -624,7 +624,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
                   <div>
                     {i % 2 !== 0 ? (
                       <div className="pl-4">
-                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-2">{step.time}</span>
+                        <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">{step.time}</span>
                         <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
                         <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                       </div>
@@ -634,7 +634,7 @@ export function HowItWorksContent({ locale }: { locale: Locale }) {
 
                 {/* Mobile content */}
                 <div className="lg:hidden flex-1">
-                  <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">{step.time}</span>
+                  <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">{step.time}</span>
                   <h3 className="text-base font-bold text-foreground mb-1">{step.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>

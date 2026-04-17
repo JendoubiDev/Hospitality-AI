@@ -684,7 +684,7 @@ function OptionsSection({ t: opts, currency }: { t: typeof translations.en.optio
           {/* Done for you */}
           <Card className="border-primary relative">
             <CardContent className="p-8 flex flex-col h-full">
-              <Badge className="self-start mb-4">
+              <Badge variant="secondary" className="self-start mb-4">
                 <Zap size={12} className="mr-1" />
                 48h
               </Badge>

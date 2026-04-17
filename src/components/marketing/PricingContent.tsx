@@ -552,11 +552,11 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                   >
                     {plan.popular && (
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                        <Badge>{t.mostPopular}</Badge>
+                        <Badge variant="secondary">{t.mostPopular}</Badge>
                       </div>
                     )}
                     <div className="p-6 flex flex-col">
-                      <h3 className={cn("text-base font-bold text-foreground mb-1", plan.popular && "text-primary")}>
+                      <h3 className="text-base font-bold text-foreground mb-1">
                         {planT.name}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-5">{planT.desc}</p>

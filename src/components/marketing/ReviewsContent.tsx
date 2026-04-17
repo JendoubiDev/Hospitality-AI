@@ -480,7 +480,7 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
             <div className="p-5 pt-10 space-y-4 bg-background h-full">
               {/* Mock review page */}
               <div className="text-center">
-                <div className="text-[11px] text-primary font-semibold uppercase tracking-wider">Bedly</div>
+                <div className="text-[11px] text-foreground font-semibold uppercase tracking-wider">Bedly</div>
                 <div className="text-base font-bold text-foreground mt-1">{t.reviewPage.title}</div>
                 <div className="text-[11px] text-muted-foreground">{t.reviewPage.subtitle}</div>
               </div>

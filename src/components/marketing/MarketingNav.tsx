@@ -300,7 +300,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                       key={link.href}
                       href={link.href}
                       onClick={() => setOpen(false)}
-                      className="block px-2 py-2.5 text-sm text-foreground hover:text-primary transition-colors"
+                      className="block px-2 py-2.5 text-sm text-foreground hover:text-foreground transition-colors"
                     >
                       {link.label}
                     </Link>

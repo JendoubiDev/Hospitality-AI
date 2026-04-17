@@ -583,12 +583,12 @@ export function ServicesContent({ locale = "en" }: { locale?: Locale }) {
                 >
                   {popular && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge>{l.mostPopular}</Badge>
+                      <Badge variant="secondary">{l.mostPopular}</Badge>
                     </div>
                   )}
                   <CardContent className="p-6 lg:p-8 space-y-6">
                     <div>
-                      <h3 className={cn("text-lg font-bold text-foreground", popular && "text-primary")}>{pkg.name}</h3>
+                      <h3 className="text-lg font-bold text-foreground">{pkg.name}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{pkg.desc}</p>
                     </div>
 
