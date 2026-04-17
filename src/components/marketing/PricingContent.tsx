@@ -535,7 +535,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       {/* ─── PRICING CARDS ─── */}
       <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 pb-20 lg:pb-28">
-          <div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory -mx-6 px-6 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-3 lg:overflow-visible [&>*]:min-w-[280px] [&>*]:snap-center lg:[&>*]:min-w-0">
+          <div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory -mx-6 px-6 [&>*]:min-w-[280px] [&>*]:snap-center">
             {PLANS.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
@@ -602,44 +602,59 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
               );
             })}
 
-          </div>
 
-          {/* Enterprise — full-width card below */}
-          <FadeIn className="mt-8">
-            <div className="rounded-2xl bg-card border border-border p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div className="flex-1">
-                <h3 className="text-xl font-bold text-foreground mb-1">Enterprise</h3>
-                <p className="text-sm text-muted-foreground mb-4 max-w-lg">
-                  {locale === "it" ? "Per hotel di lusso, catene e grandi strutture. Piano custom con features dedicate, SLA e account manager." :
-                   locale === "de" ? "Für Luxushotels, Ketten und große Unterkünfte. Individueller Plan mit dedizierten Features, SLA und Account Manager." :
-                   locale === "fr" ? "Pour hôtels de luxe, chaînes et grandes structures. Plan personnalisé avec fonctionnalités dédiées, SLA et account manager." :
-                   "For luxury hotels, chains and large properties. Custom plan with dedicated features, SLA and account manager."}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  {[
-                    locale === "it" ? "Camere illimitate" : locale === "de" ? "Unbegrenzte Zimmer" : locale === "fr" ? "Chambres illimitées" : "Unlimited rooms",
-                    locale === "it" ? "Multi-proprietà" : locale === "de" ? "Multi-Objekt" : locale === "fr" ? "Multi-propriété" : "Multi-property",
-                    "API",
-                    "White-label",
-                    "SSO / SAML",
-                    "SLA",
-                  ].map((feat) => (
-                    <Badge key={feat} variant="secondary" className="text-xs">{feat}</Badge>
-                  ))}
+            {/* Enterprise card — same style as others */}
+            <FadeIn className="h-full">
+              <div className="rounded-2xl bg-card border border-border flex flex-col h-full min-w-[280px] snap-center">
+                <div className="p-6 lg:p-8 flex flex-col flex-1">
+                  <h3 className="text-lg font-bold text-foreground mb-1">Enterprise</h3>
+                  <p className="text-sm text-muted-foreground mb-6">
+                    {locale === "it" ? "Per hotel di lusso e catene" :
+                     locale === "de" ? "Für Luxushotels und Ketten" :
+                     locale === "fr" ? "Pour hôtels de luxe et chaînes" :
+                     "For luxury hotels and chains"}
+                  </p>
+
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-4xl font-extrabold text-foreground">Custom</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-5">
+                    {locale === "it" ? "Prezzo personalizzato" :
+                     locale === "de" ? "Individuelle Preisgestaltung" :
+                     locale === "fr" ? "Tarification personnalisée" :
+                     "Tailored to your needs"}
+                  </p>
+
+                  <Button className="w-full mb-8" variant="outline" asChild>
+                    <a href="/partners">
+                      {locale === "it" ? "Contattaci" :
+                       locale === "de" ? "Kontakt aufnehmen" :
+                       locale === "fr" ? "Nous contacter" :
+                       "Contact us"}
+                    </a>
+                  </Button>
+
+                  <ul className="space-y-3">
+                    {[
+                      locale === "it" ? "Camere illimitate" : locale === "de" ? "Unbegrenzte Zimmer" : locale === "fr" ? "Chambres illimitées" : "Unlimited rooms",
+                      locale === "it" ? "Proprietà illimitate" : locale === "de" ? "Unbegrenzte Objekte" : locale === "fr" ? "Propriétés illimitées" : "Unlimited properties",
+                      locale === "it" ? "Tutto in Business" : locale === "de" ? "Alles aus Business" : locale === "fr" ? "Tout de Business" : "Everything in Business",
+                      "API & Webhooks",
+                      "White-label",
+                      "SSO / SAML",
+                      "SLA",
+                      locale === "it" ? "Account manager dedicato" : locale === "de" ? "Persönlicher Account Manager" : locale === "fr" ? "Account manager dédié" : "Dedicated account manager",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2 text-sm">
+                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
-              <div className="shrink-0">
-                <Button variant="outline" size="lg" asChild>
-                  <a href="/partners">
-                    {locale === "it" ? "Contattaci" :
-                     locale === "de" ? "Kontakt aufnehmen" :
-                     locale === "fr" ? "Nous contacter" :
-                     "Contact us"}
-                  </a>
-                </Button>
-              </div>
-            </div>
-          </FadeIn>
+            </FadeIn>
+          </div>
         </div>
       </section>
 
