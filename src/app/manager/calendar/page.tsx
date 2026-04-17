@@ -236,7 +236,7 @@ export default function CalendarPage() {
         <Skeleton className="h-8 w-48" />
         <Card><CardContent className="p-4 space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1">
+            <div key={i} className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1">
               <Skeleton className="h-14 w-full" />
               {Array.from({ length: 7 }).map((_, j) => <Skeleton key={j} className="h-14 w-full rounded-lg" />)}
             </div>
@@ -272,9 +272,9 @@ export default function CalendarPage() {
           {rooms.length === 0 ? emptyState : (
             <Card>
               <CardContent className="p-2 sm:p-4 overflow-x-auto lg:overflow-x-visible">
-                <div className="min-w-[380px] sm:min-w-[600px] lg:min-w-0">
+                <div className="min-w-[390px] sm:min-w-[600px] lg:min-w-0">
                   {/* Day headers */}
-                  <div className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+                  <div className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                     <div />
                     {days.map((d, i) => {
                       const isToday = d.toISOString().split("T")[0] === todayStr;
@@ -289,8 +289,8 @@ export default function CalendarPage() {
 
                   {/* Room rows */}
                   {rooms.map((room) => (
-                    <div key={room.id} className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
-                      <div className="flex items-center text-sm font-medium text-card-foreground pr-2">
+                    <div key={room.id} className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
+                      <div className="flex items-center text-xs sm:text-sm font-medium text-card-foreground pr-1">
                         <span className="truncate">{room.name}</span>
                       </div>
                       {days.map((d, i) => {
