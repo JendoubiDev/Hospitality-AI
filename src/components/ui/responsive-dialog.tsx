@@ -64,6 +64,9 @@ function ResponsiveDialogTrigger({ children, ...props }: React.ComponentPropsWit
 function ResponsiveDialogContent({ children, className, ...props }: React.ComponentPropsWithoutRef<typeof DialogContent>) {
   const isDesktop = useMediaQuery("(min-width: 1024px)")
 
+  // Strip max-w-* classes on mobile — Sheet should always be full-width
+  const mobileClassName = (className || "").replace(/max-w-\S+/g, "").trim()
+
   if (isDesktop) {
     return <DialogContent className={className} {...props}>{children}</DialogContent>
   }
@@ -71,7 +74,7 @@ function ResponsiveDialogContent({ children, className, ...props }: React.Compon
   return (
     <SheetContent
       side="bottom"
-      className={`rounded-t-2xl max-h-[85vh] overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] ${className || ""}`}
+      className={`rounded-t-2xl max-h-[85vh] overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] ${mobileClassName}`}
       {...(props as React.ComponentPropsWithoutRef<typeof SheetContent>)}
     >
       {/* Drag handle */}
