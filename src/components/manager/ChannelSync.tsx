@@ -196,9 +196,9 @@ export function ChannelSync({ roomId }: { roomId: string }) {
         )}
 
         {/* Add new import */}
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Select value={newChannel} onValueChange={setNewChannel}>
-            <SelectTrigger className="w-40 shrink-0">
+            <SelectTrigger className="sm:w-40 shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -215,7 +215,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
             className="flex-1"
             aria-label="iCal import URL"
           />
-          <Button onClick={addImportFeed} disabled={!newUrl.trim() || adding} size="sm">
+          <Button onClick={addImportFeed} disabled={!newUrl.trim() || adding} size="sm" className="w-full sm:w-auto">
             <Plus size={14} /> {t("channelSync.add")}
           </Button>
         </div>
