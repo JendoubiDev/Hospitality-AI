@@ -532,23 +532,21 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* ─── PRICING CARDS ─── */}
+      {/* ─── PRICING CARDS (compact — no feature lists) ─── */}
       <section className="bg-background">
-        <div className="mx-auto max-w-6xl px-6 pb-20 lg:pb-28">
-          <div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory -mx-6 px-6 [&>*]:min-w-[280px] [&>*]:snap-center">
+        <div className="mx-auto max-w-6xl px-6 pb-16 lg:pb-20">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {PLANS.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
               const href = `${plan.href}${billingParam}`;
               const planT = t.plans[plan.key];
-              const features = t.features[plan.key];
-              const limitation = t.limitations[plan.key];
 
               return (
-                <FadeIn key={plan.key} className="h-full">
+                <FadeIn key={plan.key}>
                   <a href={href}
                     className={cn(
-                      "rounded-2xl bg-card border flex flex-col h-full",
+                      "rounded-2xl bg-card border flex flex-col",
                       plan.popular ? "border-2 border-primary relative" : "border-border"
                     )}
                   >
@@ -557,58 +555,42 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                         <Badge>{t.mostPopular}</Badge>
                       </div>
                     )}
-                    <div className="p-6 lg:p-8 flex flex-col flex-1">
-                      <h3 className={cn("text-lg font-bold text-foreground mb-1", plan.popular && "text-primary")}>
+                    <div className="p-6 flex flex-col">
+                      <h3 className={cn("text-base font-bold text-foreground mb-1", plan.popular && "text-primary")}>
                         {planT.name}
                       </h3>
-                      <p className="text-sm text-muted-foreground mb-6">{planT.desc}</p>
+                      <p className="text-sm text-muted-foreground mb-5">{planT.desc}</p>
 
                       <div className="flex items-baseline gap-1 mb-1">
-                        <span className="text-5xl font-extrabold text-foreground">
+                        <span className="text-4xl font-extrabold text-foreground">
                           {formatPrice(price, currency)}
                         </span>
                         {plan.monthlyPrice > 0 && (
-                          <span className="text-muted-foreground">{t.perMonth}</span>
+                          <span className="text-sm text-muted-foreground">{t.perMonth}</span>
                         )}
                       </div>
                       {billingPeriod === "annual" && plan.monthlyPrice > 0 && (
-                        <p className="text-xs text-muted-foreground mb-5">
+                        <p className="text-xs text-muted-foreground mb-4">
                           {formatPrice(plan.annualPrice * 12, currency)}{t.perYear}
                         </p>
                       )}
-                      {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-5" />}
+                      {(billingPeriod === "monthly" || plan.monthlyPrice === 0) && <div className="mb-4" />}
 
-                      <Button className="w-full mb-8" variant={plan.popular ? "default" : "outline"} asChild>
+                      <Button className="w-full" variant={plan.popular ? "default" : "outline"} asChild>
                         <a href={href}>{plan.monthlyPrice === 0 ? t.startFree : t.startTrial}</a>
                       </Button>
-
-                      <ul className="space-y-3">
-                        {features.map((feat) => (
-                          <li key={feat} className="flex items-start gap-2 text-sm">
-                            <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                            <span className="text-muted-foreground">{feat}</span>
-                          </li>
-                        ))}
-                        {limitation && (
-                          <li className="flex items-start gap-2 text-sm">
-                            <X size={16} className="text-muted-foreground shrink-0 mt-0.5" />
-                            <span className="text-muted-foreground">{limitation}</span>
-                          </li>
-                        )}
-                      </ul>
                     </div>
                   </a>
                 </FadeIn>
               );
             })}
 
-
-            {/* Enterprise card — same style as others */}
-            <FadeIn className="h-full">
-              <div className="rounded-2xl bg-card border border-border flex flex-col h-full min-w-[280px] snap-center">
-                <div className="p-6 lg:p-8 flex flex-col flex-1">
-                  <h3 className="text-lg font-bold text-foreground mb-1">Enterprise</h3>
-                  <p className="text-sm text-muted-foreground mb-6">
+            {/* Enterprise */}
+            <FadeIn>
+              <div className="rounded-2xl bg-card border border-border flex flex-col">
+                <div className="p-6 flex flex-col">
+                  <h3 className="text-base font-bold text-foreground mb-1">Enterprise</h3>
+                  <p className="text-sm text-muted-foreground mb-5">
                     {locale === "it" ? "Per hotel di lusso e catene" :
                      locale === "de" ? "Für Luxushotels und Ketten" :
                      locale === "fr" ? "Pour hôtels de luxe et chaînes" :
@@ -618,14 +600,14 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                   <div className="flex items-baseline gap-1 mb-1">
                     <span className="text-4xl font-extrabold text-foreground">Custom</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-5">
+                  <p className="text-xs text-muted-foreground mb-4">
                     {locale === "it" ? "Prezzo personalizzato" :
                      locale === "de" ? "Individuelle Preisgestaltung" :
                      locale === "fr" ? "Tarification personnalisée" :
                      "Tailored to your needs"}
                   </p>
 
-                  <Button className="w-full mb-8" variant="outline" asChild>
+                  <Button className="w-full" variant="outline" asChild>
                     <a href="/partners">
                       {locale === "it" ? "Contattaci" :
                        locale === "de" ? "Kontakt aufnehmen" :
@@ -633,24 +615,6 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                        "Contact us"}
                     </a>
                   </Button>
-
-                  <ul className="space-y-3">
-                    {[
-                      locale === "it" ? "Camere illimitate" : locale === "de" ? "Unbegrenzte Zimmer" : locale === "fr" ? "Chambres illimitées" : "Unlimited rooms",
-                      locale === "it" ? "Proprietà illimitate" : locale === "de" ? "Unbegrenzte Objekte" : locale === "fr" ? "Propriétés illimitées" : "Unlimited properties",
-                      locale === "it" ? "Tutto in Business" : locale === "de" ? "Alles aus Business" : locale === "fr" ? "Tout de Business" : "Everything in Business",
-                      "API & Webhooks",
-                      "White-label",
-                      "SSO / SAML",
-                      "SLA",
-                      locale === "it" ? "Account manager dedicato" : locale === "de" ? "Persönlicher Account Manager" : locale === "fr" ? "Account manager dédié" : "Dedicated account manager",
-                    ].map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-sm">
-                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
               </div>
             </FadeIn>
