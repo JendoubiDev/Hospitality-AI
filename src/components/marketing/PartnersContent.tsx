@@ -322,7 +322,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
             {/* Solution Partner */}
             <Card className="border-primary">
               <CardContent className="p-6 flex flex-col h-full">
-                <Badge className="self-start mb-4">{t.paths.solution.badge}</Badge>
+                <Badge variant="secondary" className="self-start mb-4">{t.paths.solution.badge}</Badge>
                 <h3 className="text-xl font-bold mb-1">{t.paths.solution.title}</h3>
                 <p className="text-3xl font-extrabold text-primary mb-3">{t.paths.solution.commission} <span className="text-sm font-medium text-muted-foreground">recurring + bonus</span></p>
                 <p className="text-sm text-muted-foreground mb-6">{t.paths.solution.desc}</p>
@@ -523,7 +523,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
             {/* Solution Partner CTA card */}
             <Card id="solution" className="border-primary scroll-mt-20">
               <CardContent className="p-6 flex flex-col h-full">
-                <Badge className="self-start mb-4">{t.solution.badge}</Badge>
+                <Badge variant="secondary" className="self-start mb-4">{t.solution.badge}</Badge>
                 <h3 className="text-xl font-bold text-foreground mb-1">{t.solution.title}</h3>
                 <p className="text-sm text-muted-foreground mb-6">{t.solution.desc}</p>
 
