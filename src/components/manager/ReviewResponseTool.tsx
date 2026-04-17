@@ -118,7 +118,7 @@ export function ReviewResponseTool() {
         <Button
           onClick={generate}
           disabled={!reviewText.trim() || loading}
-          className="w-full"
+          className="w-auto"
         >
           {loading ? <><Spinner className="h-4 w-4 mr-2" /> {t("reviewTool.generating")}</> : <><Sparkles size={14} className="mr-2" /> {t("reviewTool.generate")}</>}
         </Button>
