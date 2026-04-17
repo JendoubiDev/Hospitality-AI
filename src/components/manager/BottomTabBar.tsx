@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble, Gift, BarChart3, CheckSquare, Star, Settings, LogOut, Sparkles } from "lucide-react";
+import {
+  Home, BookOpen, Calendar, MessageCircle, MoreHorizontal, Users, BedDouble,
+  Gift, BarChart3, CheckSquare, Star, Settings, LogOut, Sparkles,
+} from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { signOut } from "@/lib/actions/auth";
 import type { ReactNode } from "react";
@@ -15,31 +18,35 @@ import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useUserRole } from "@/lib/hooks/useUserRole";
 
-type Tab = { href: string; labelKey: TranslationKey; icon: ReactNode };
+type Tab = {
+  href: string;
+  labelKey: TranslationKey;
+  Icon: React.ComponentType<{ size?: number; className?: string; fill?: string; strokeWidth?: number }>;
+};
 
 // Primary tabs shown in bottom bar (max 5)
 const primaryTabs: Tab[] = [
-  { href: "/manager/home", labelKey: "nav.home", icon: <Home size={20} /> },
-  { href: "/manager/bookings", labelKey: "nav.bookings", icon: <BookOpen size={20} /> },
-  { href: "/manager/ai", labelKey: "nav.ai", icon: <Sparkles size={20} /> },
-  { href: "/manager/calendar", labelKey: "nav.calendar", icon: <Calendar size={20} /> },
+  { href: "/manager/home", labelKey: "nav.home", Icon: Home },
+  { href: "/manager/bookings", labelKey: "nav.bookings", Icon: BookOpen },
+  { href: "/manager/ai", labelKey: "nav.ai", Icon: Sparkles },
+  { href: "/manager/calendar", labelKey: "nav.calendar", Icon: Calendar },
 ];
 
 // Secondary tabs shown in "More" sheet
 const moreTabs: Tab[] = [
-  { href: "/manager/stats", labelKey: "nav.stats", icon: <BarChart3 size={20} /> },
-  { href: "/manager/inbox", labelKey: "nav.inbox", icon: <MessageCircle size={20} /> },
-  { href: "/manager/guests", labelKey: "nav.guests", icon: <Users size={20} /> },
-  { href: "/manager/rooms", labelKey: "nav.rooms", icon: <BedDouble size={20} /> },
-  { href: "/manager/extras", labelKey: "nav.extras", icon: <Gift size={20} /> },
-  { href: "/manager/tasks", labelKey: "nav.tasks", icon: <CheckSquare size={20} /> },
-  { href: "/manager/reviews", labelKey: "nav.reviews", icon: <Star size={20} /> },
-  { href: "/manager/settings", labelKey: "nav.settings", icon: <Settings size={20} /> },
+  { href: "/manager/stats", labelKey: "nav.stats", Icon: BarChart3 },
+  { href: "/manager/inbox", labelKey: "nav.inbox", Icon: MessageCircle },
+  { href: "/manager/guests", labelKey: "nav.guests", Icon: Users },
+  { href: "/manager/rooms", labelKey: "nav.rooms", Icon: BedDouble },
+  { href: "/manager/extras", labelKey: "nav.extras", Icon: Gift },
+  { href: "/manager/tasks", labelKey: "nav.tasks", Icon: CheckSquare },
+  { href: "/manager/reviews", labelKey: "nav.reviews", Icon: Star },
+  { href: "/manager/settings", labelKey: "nav.settings", Icon: Settings },
 ];
 
 const collaboratorPrimaryTabs: Tab[] = [
-  { href: "/manager/tasks", labelKey: "nav.tasks", icon: <CheckSquare size={20} /> },
-  { href: "/manager/settings", labelKey: "nav.settings", icon: <Settings size={20} /> },
+  { href: "/manager/tasks", labelKey: "nav.tasks", Icon: CheckSquare },
+  { href: "/manager/settings", labelKey: "nav.settings", Icon: Settings },
 ];
 
 export default function BottomTabBar() {
@@ -75,7 +82,9 @@ export default function BottomTabBar() {
                 active ? "text-primary font-semibold" : "text-muted-foreground"
               )}>
                 <Link href={tab.href} aria-current={active ? "page" : undefined}>
-                  <span aria-hidden="true">{tab.icon}</span>
+                  <span className={cn("transition-transform duration-150", active && "scale-110")} aria-hidden="true">
+                    <tab.Icon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
+                  </span>
                   <span>{t(tab.labelKey)}</span>
                 </Link>
               </Button>
@@ -93,14 +102,15 @@ export default function BottomTabBar() {
       <div className="flex">
         {primaryTabs.map((tab) => {
           const active = pathname.startsWith(tab.href);
+          const TabIcon = tab.Icon;
           return (
             <Button key={tab.href} variant="ghost" asChild className={cn(
               "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
               active ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <Link href={tab.href} aria-current={active ? "page" : undefined}>
-                <span className="relative" aria-hidden="true">
-                  {tab.icon}
+                <span className={cn("relative transition-transform duration-150", active && "scale-110")} aria-hidden="true">
+                  <TabIcon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
                   {tab.href === "/manager/inbox" && unreadCount > 0 && (
                     <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
                       {unreadCount}
@@ -150,7 +160,7 @@ export default function BottomTabBar() {
                   >
                     <Link href={tab.href}>
                       <span className="relative">
-                        {tab.icon}
+                        <tab.Icon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
                         {isInbox && unreadCount > 0 && (
                           <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
                             {unreadCount}
