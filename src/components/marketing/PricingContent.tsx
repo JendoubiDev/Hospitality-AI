@@ -66,14 +66,14 @@ const translations: Record<Locale, {
     startFree: "Start free",
     startTrial: "Start 14-day free trial",
     plans: {
-      free: { name: "Free", desc: "Perfect to get started with 1 room" },
-      pro: { name: "Pro", desc: "For B&Bs ready to grow" },
-      business: { name: "Business", desc: "For multi-property managers" },
+      free: { name: "Free", desc: "Perfect to try Bedly with up to 3 rooms" },
+      pro: { name: "Pro", desc: "For B&Bs with up to 15 rooms" },
+      business: { name: "Business", desc: "For boutique hotels up to 50 rooms" },
     },
     features: {
-      free: ["1 room", "10 bookings/month", "2 extras", "Booking widget", "Dashboard & calendar", "Guest CRM", "Email confirmations", "iCal export"],
-      pro: ["5 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI concierge", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
-      business: ["10 rooms", "5 team members", "Everything in Pro", "Multi-property", "White-label branding", "Unlimited iCal channels", "Priority support"],
+      free: ["3 rooms", "10 bookings/month", "2 extras", "Booking widget", "Dashboard & calendar", "Guest CRM", "Email confirmations", "iCal export"],
+      pro: ["15 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI concierge", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
+      business: ["50 rooms", "5 team members", "Everything in Pro", "Multi-property", "White-label branding", "Unlimited iCal channels", "Priority support"],
     },
     limitations: { free: "5% booking fee", pro: null, business: null },
     comparison: {
@@ -82,7 +82,7 @@ const translations: Record<Locale, {
         {
           name: "Rooms & Bookings",
           features: [
-            { name: "Rooms", free: "1", pro: "5", business: "10" },
+            { name: "Rooms", free: "3", pro: "15", business: "50" },
             { name: "Bookings per month", free: "10", pro: "Unlimited", business: "Unlimited" },
             { name: "Extras", free: "2", pro: "Unlimited", business: "Unlimited" },
             { name: "Booking fee", free: "5%", pro: "0%", business: "0%" },
@@ -146,7 +146,7 @@ const translations: Record<Locale, {
       title: "Trusted by hosts across Europe",
       items: ["GDPR & nFADP compliant", "Powered by Stripe", "EU data centers"],
     },
-    cta: { title: "Start free. Upgrade when you\u2019re ready.", subtitle: "Free forever for 1 room. No credit card required. Set up in 15 minutes.", cta: "Create your booking page" },
+    cta: { title: "Start free. Upgrade when you\u2019re ready.", subtitle: "Free forever for up to 3 rooms. No credit card required. Set up in 15 minutes.", cta: "Create your booking page" },
   },
   it: {
     badge: "Prezzi",
@@ -166,9 +166,9 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "Per gestori multi-struttura" },
     },
     features: {
-      free: ["1 camera", "10 prenotazioni/mese", "2 extra", "Widget prenotazione", "Dashboard e calendario", "CRM ospiti", "Conferme email", "Esportazione iCal"],
-      pro: ["5 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Concierge AI", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
-      business: ["10 camere", "5 membri del team", "Tutto incluso in Pro", "Multi-struttura", "Branding white-label", "Canali iCal illimitati", "Supporto prioritario"],
+      free: ["3 camere", "10 prenotazioni/mese", "2 extra", "Widget prenotazione", "Dashboard e calendario", "CRM ospiti", "Conferme email", "Esportazione iCal"],
+      pro: ["15 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Concierge AI", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
+      business: ["50 camere", "5 membri del team", "Tutto incluso in Pro", "Multi-struttura", "Branding white-label", "Canali iCal illimitati", "Supporto prioritario"],
     },
     limitations: { free: "5% commissione", pro: null, business: null },
     comparison: {
@@ -177,7 +177,7 @@ const translations: Record<Locale, {
         {
           name: "Camere e Prenotazioni",
           features: [
-            { name: "Camere", free: "1", pro: "5", business: "10" },
+            { name: "Camere", free: "3", pro: "15", business: "50" },
             { name: "Prenotazioni al mese", free: "10", pro: "Illimitate", business: "Illimitate" },
             { name: "Extra", free: "2", pro: "Illimitati", business: "Illimitati" },
             { name: "Commissione", free: "5%", pro: "0%", business: "0%" },
@@ -261,9 +261,9 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "F\u00fcr Multi-Objekt-Manager" },
     },
     features: {
-      free: ["1 Zimmer", "10 Buchungen/Monat", "2 Extras", "Buchungs-Widget", "Dashboard & Kalender", "G\u00e4ste-CRM", "E-Mail-Best\u00e4tigungen", "iCal-Export"],
-      pro: ["5 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Concierge", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
-      business: ["10 Zimmer", "5 Teammitglieder", "Alles aus Pro", "Multi-Objekt", "White-Label-Branding", "Unbegrenzte iCal-Kan\u00e4le", "Priorit\u00e4ts-Support"],
+      free: ["3 Zimmer", "10 Buchungen/Monat", "2 Extras", "Buchungs-Widget", "Dashboard & Kalender", "G\u00e4ste-CRM", "E-Mail-Best\u00e4tigungen", "iCal-Export"],
+      pro: ["15 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Concierge", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
+      business: ["50 Zimmer", "5 Teammitglieder", "Alles aus Pro", "Multi-Objekt", "White-Label-Branding", "Unbegrenzte iCal-Kan\u00e4le", "Priorit\u00e4ts-Support"],
     },
     limitations: { free: "5% Buchungsgeb\u00fchr", pro: null, business: null },
     comparison: {
@@ -272,7 +272,7 @@ const translations: Record<Locale, {
         {
           name: "Zimmer & Buchungen",
           features: [
-            { name: "Zimmer", free: "1", pro: "5", business: "10" },
+            { name: "Zimmer", free: "3", pro: "15", business: "50" },
             { name: "Buchungen pro Monat", free: "10", pro: "Unbegrenzt", business: "Unbegrenzt" },
             { name: "Extras", free: "2", pro: "Unbegrenzt", business: "Unbegrenzt" },
             { name: "Buchungsgeb\u00fchr", free: "5%", pro: "0%", business: "0%" },
@@ -356,9 +356,9 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "Pour les multi-propri\u00e9t\u00e9s" },
     },
     features: {
-      free: ["1 chambre", "10 r\u00e9servations/mois", "2 extras", "Widget de r\u00e9servation", "Tableau de bord et calendrier", "CRM clients", "Confirmations email", "Export iCal"],
-      pro: ["5 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Concierge IA", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
-      business: ["10 chambres", "5 membres d\u2019\u00e9quipe", "Tout inclus dans Pro", "Multi-propri\u00e9t\u00e9", "White-label", "Canaux iCal illimit\u00e9s", "Support prioritaire"],
+      free: ["3 chambres", "10 r\u00e9servations/mois", "2 extras", "Widget de r\u00e9servation", "Tableau de bord et calendrier", "CRM clients", "Confirmations email", "Export iCal"],
+      pro: ["15 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Concierge IA", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
+      business: ["50 chambres", "5 membres d\u2019\u00e9quipe", "Tout inclus dans Pro", "Multi-propri\u00e9t\u00e9", "White-label", "Canaux iCal illimit\u00e9s", "Support prioritaire"],
     },
     limitations: { free: "5% de commission", pro: null, business: null },
     comparison: {
@@ -367,7 +367,7 @@ const translations: Record<Locale, {
         {
           name: "Chambres et R\u00e9servations",
           features: [
-            { name: "Chambres", free: "1", pro: "5", business: "10" },
+            { name: "Chambres", free: "3", pro: "15", business: "50" },
             { name: "R\u00e9servations par mois", free: "10", pro: "Illimit\u00e9es", business: "Illimit\u00e9es" },
             { name: "Extras", free: "2", pro: "Illimit\u00e9s", business: "Illimit\u00e9s" },
             { name: "Commission", free: "5%", pro: "0%", business: "0%" },
@@ -535,7 +535,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       {/* ─── PRICING CARDS ─── */}
       <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 pb-20 lg:pb-28">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {PLANS.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
@@ -601,6 +601,58 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                 </FadeIn>
               );
             })}
+
+            {/* Enterprise card */}
+            <FadeIn className="h-full">
+              <div className="rounded-2xl bg-card border border-border flex flex-col h-full">
+                <div className="p-6 lg:p-8 flex flex-col flex-1">
+                  <h3 className="text-lg font-bold text-foreground mb-1">Enterprise</h3>
+                  <p className="text-sm text-muted-foreground mb-6">
+                    {locale === "it" ? "Per hotel di lusso e catene" :
+                     locale === "de" ? "Für Luxushotels und Ketten" :
+                     locale === "fr" ? "Pour hôtels de luxe et chaînes" :
+                     "For luxury hotels and chains"}
+                  </p>
+
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-3xl font-extrabold text-foreground">Custom</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-5">
+                    {locale === "it" ? "Prezzo personalizzato" :
+                     locale === "de" ? "Individuelle Preisgestaltung" :
+                     locale === "fr" ? "Tarification personnalisée" :
+                     "Tailored to your needs"}
+                  </p>
+
+                  <Button className="w-full mb-8" variant="outline" asChild>
+                    <a href="/partners">
+                      {locale === "it" ? "Contattaci" :
+                       locale === "de" ? "Kontakt aufnehmen" :
+                       locale === "fr" ? "Nous contacter" :
+                       "Contact us"}
+                    </a>
+                  </Button>
+
+                  <ul className="space-y-3">
+                    {[
+                      locale === "it" ? "Camere illimitate" : locale === "de" ? "Unbegrenzte Zimmer" : locale === "fr" ? "Chambres illimitées" : "Unlimited rooms",
+                      locale === "it" ? "Proprietà illimitate" : locale === "de" ? "Unbegrenzte Objekte" : locale === "fr" ? "Propriétés illimitées" : "Unlimited properties",
+                      locale === "it" ? "Tutto in Business" : locale === "de" ? "Alles aus Business" : locale === "fr" ? "Tout de Business" : "Everything in Business",
+                      "API",
+                      "White-label",
+                      "SSO / SAML",
+                      "SLA",
+                      locale === "it" ? "Account manager dedicato" : locale === "de" ? "Persönlicher Account Manager" : locale === "fr" ? "Account manager dédié" : "Dedicated account manager",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2 text-sm">
+                        <Check size={16} className="text-primary shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </FadeIn>
           </div>
         </div>
       </section>
