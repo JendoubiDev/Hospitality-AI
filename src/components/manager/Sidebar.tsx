@@ -150,8 +150,8 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
             key={item.href}
             onClick={() => router.push(item.href)}
             className={cn(
-              "w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm transition-colors text-left",
-              pathname === item.href ? "text-primary font-medium bg-primary/5" : "text-foreground hover:bg-muted/50"
+              "w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm transition-colors text-left outline-none focus:outline-none focus-visible:ring-0",
+              pathname === item.href ? "text-primary font-medium bg-muted" : "text-foreground hover:bg-muted/50"
             )}
           >
             <item.icon size={16} className="text-muted-foreground shrink-0" />
@@ -164,7 +164,7 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
         {/* Sign out */}
         <button
           onClick={() => signOut()}
-          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm text-foreground hover:bg-muted/50 hover:text-destructive transition-colors text-left"
+          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm text-foreground hover:bg-muted/50 hover:text-destructive transition-colors text-left outline-none focus:outline-none focus-visible:ring-0"
         >
           <LogOut size={16} className="text-muted-foreground shrink-0" />
           {t("nav.signOut")}
