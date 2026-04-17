@@ -19,16 +19,17 @@ import {
   ArrowRight, Check, Copy, Share2, DollarSign, Users,
   MessageCircle, Globe, Handshake, Calendar, Link2,
 } from "lucide-react";
+import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 
 type Locale = "en" | "it" | "de" | "fr";
 
 /* ─── TRANSLATIONS ─── */
 const translations: Record<Locale, {
   hero: { badge: string; title: string; subtitle: string; cta: string; ctaBusiness: string };
-  paths: { title: string; referral: { badge: string; title: string; desc: string; commission: string; features: string[]; cta: string }; solution: { badge: string; title: string; desc: string; commission: string; features: string[]; cta: string }; integration: { title: string; desc: string; cta: string } };
+  paths: { badge: string; title: string; referral: { badge: string; title: string; desc: string; commission: string; features: string[]; cta: string }; solution: { badge: string; title: string; desc: string; commission: string; features: string[]; cta: string }; integration: { title: string; desc: string; cta: string } };
   calc: { badge: string; title: string; desc: string; referrals: string; mix: string; mixHint: string; monthly: string; annual: string; perMonth: string; perYear: string; cta: string };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
-  stats: { items: { value: string; label: string }[] };
+  stats: { badge: string; items: { value: string; label: string }[] };
   who: { personas: string[] };
   form: { badge: string; title: string; desc: string; name: string; namePlaceholder: string; email: string; emailPlaceholder: string; website: string; websiteOptional: string; websitePlaceholder: string; submitting: string; submit: string; error: string };
   success: { title: string; desc: string; linkLabel: string; shareLabel: string; whatsapp: string; emailShare: string; whatsappMsg: string; emailSubject: string; emailBody: string; emailSign: string };
@@ -44,6 +45,7 @@ const translations: Record<Locale, {
       ctaBusiness: "Become a solution partner",
     },
     paths: {
+      badge: "Partnership tiers",
       title: "Choose your path",
       referral: {
         badge: "For individuals",
@@ -104,6 +106,7 @@ const translations: Record<Locale, {
       ],
     },
     stats: {
+      badge: "By the numbers",
       items: [
         { value: "25%", label: "Max commission" },
         { value: "12", label: "Months per referral" },
@@ -128,6 +131,7 @@ const translations: Record<Locale, {
   it: {
     hero: { badge: "Programma Partner", title: "Cresci con Bedly", subtitle: "Che tu sia un individuo che consiglia Bedly o un'azienda che lavora con proprietari di strutture — c'è una partnership per te.", cta: "Diventa referral partner", ctaBusiness: "Diventa solution partner" },
     paths: {
+      badge: "Livelli partnership",
       title: "Scegli il tuo percorso",
       referral: { badge: "Per individui", title: "Referral Partner", desc: "Condividi il tuo link, guadagna il 20% di commissione ricorrente per 12 mesi su ogni referral.", commission: "20%", features: ["20% commissione ricorrente per 12 mesi", "Nessun limite ai referral", "Iscrizione self-service — inizia in 2 minuti", "Report guadagni mensili via email", "Condividi via link, WhatsApp, email o di persona", "Iscrizione gratuita, nessun impegno"], cta: "Ottieni il tuo link" },
       solution: { badge: "Per aziende", title: "Solution Partner", desc: "Offri Bedly ai tuoi clienti — imprese di pulizie, commercialisti, fotografi, property manager.", commission: "25%", features: ["25% commissione ricorrente per 12 mesi", "Bonus €100 dopo 10 conversioni", "Codice partner dedicato con tracking", "Materiali marketing co-branded", "Onboarding prioritario per i tuoi clienti", "Partner manager dedicato"], cta: "Prenota una call" },
@@ -135,7 +139,7 @@ const translations: Record<Locale, {
     },
     calc: { badge: "Calcolatore guadagni", title: "Scopri quanto puoi guadagnare", desc: "Regola i cursori per vedere i tuoi guadagni potenziali. Le commissioni vengono pagate mensilmente per 12 mesi.", referrals: "Numero di referral", mix: "Mix Pro e Business", mixHint: "I tuoi referral possono abbonarsi a Pro (€59/mese) o Business (€99/mese).", monthly: "Guadagno mensile", annual: "Guadagno annuale", perMonth: "/mese", perYear: "/anno", cta: "Inizia a guadagnare" },
     howItWorks: { badge: "Come funziona", title: "Tre passi per guadagnare", steps: [{ title: "Iscriviti e ottieni il link", desc: "Compila un breve modulo. Riceverai il tuo link referral unico via email." }, { title: "Condividi con i proprietari", desc: "Consiglia Bedly tramite blog, social media, email, WhatsApp o di persona." }, { title: "Guadagna ogni mese", desc: "Quando un referral si abbona, guadagni una commissione ogni mese per 12 mesi." }] },
-    stats: { items: [{ value: "25%", label: "Commissione massima" }, { value: "12", label: "Mesi per referral" }, { value: "€0", label: "Costo iscrizione" }, { value: "∞", label: "Limite referral" }] },
+    stats: { badge: "I numeri", items: [{ value: "25%", label: "Commissione massima" }, { value: "12", label: "Mesi per referral" }, { value: "€0", label: "Costo iscrizione" }, { value: "∞", label: "Limite referral" }] },
     who: { personas: ["Imprese di pulizie", "Property manager", "Commercialisti", "Fotografi", "Web agency", "Travel blogger", "Agenti immobiliari", "Interior designer", "Enti del turismo", "Consulenti alberghieri"] },
     form: { badge: "Referral Partner", title: "Ottieni il tuo link referral", desc: "Iscrizione gratuita. Nessun impegno.", name: "Il tuo nome *", namePlaceholder: "Maria Rossi", email: "Email *", emailPlaceholder: "tu@esempio.com", website: "Sito web o social", websiteOptional: "(facoltativo)", websitePlaceholder: "https://iltuoblog.com", submitting: "Creazione del link...", submit: "Ottieni il mio link referral", error: "Qualcosa è andato storto" },
     success: { title: "Ci sei!", desc: "Il tuo link referral è pronto. Te lo abbiamo inviato anche via email.", linkLabel: "Il tuo link referral", shareLabel: "Condivisione rapida", whatsapp: "Condividi su WhatsApp", emailShare: "Condividi via Email", whatsappMsg: "Uso Bedly per il mio B&B — perfetto per le prenotazioni dirette. Provalo gratis:", emailSubject: "Scopri Bedly per il tuo B&B", emailBody: "Ciao,\n\nVolevo condividere Bedly con te — un sistema di prenotazione per piccoli B&B.\n\nProvalo gratis:", emailSign: "\n\nA presto" },
@@ -152,6 +156,7 @@ const translations: Record<Locale, {
   de: {
     hero: { badge: "Partnerprogramm", title: "Wachse mit Bedly", subtitle: "Ob Sie Einzelperson sind, die Bedly empfiehlt, oder ein Unternehmen, das mit Gastgebern arbeitet — es gibt eine Partnerschaft für Sie.", cta: "Referral-Partner werden", ctaBusiness: "Solution-Partner werden" },
     paths: {
+      badge: "Partnerschaftsstufen",
       title: "Wählen Sie Ihren Weg",
       referral: { badge: "Für Einzelpersonen", title: "Referral Partner", desc: "Teilen Sie Ihren Link, verdienen Sie 20% wiederkehrende Provision für 12 Monate.", commission: "20%", features: ["20% wiederkehrende Provision für 12 Monate", "Kein Limit bei Empfehlungen", "Self-Service-Anmeldung — in 2 Minuten starten", "Monatliche Verdienstberichte per E-Mail", "Teilen per Link, WhatsApp, E-Mail oder persönlich", "Kostenlos, keine Verpflichtungen"], cta: "Empfehlungslink erhalten" },
       solution: { badge: "Für Unternehmen", title: "Solution Partner", desc: "Bieten Sie Ihren Kunden Bedly an — Reinigungsfirmen, Steuerberater, Fotografen, Property Manager.", commission: "25%", features: ["25% wiederkehrende Provision für 12 Monate", "Bonus €100 nach 10 Conversions", "Dedizierter Partner-Code mit Tracking", "Co-branded Marketingmaterialien", "Prioritäts-Onboarding für Ihre Kunden", "Dedizierter Partner-Manager"], cta: "Gespräch buchen" },
@@ -159,7 +164,7 @@ const translations: Record<Locale, {
     },
     calc: { badge: "Verdienstrechner", title: "Sehen Sie, wie viel Sie verdienen können", desc: "Verschieben Sie die Regler, um Ihre möglichen Einnahmen zu sehen.", referrals: "Anzahl der Empfehlungen", mix: "Pro- und Business-Mix", mixHint: "Ihre Empfehlungen können Pro (€59/Monat) oder Business (€99/Monat) abonnieren.", monthly: "Monatlicher Verdienst", annual: "Jährlicher Verdienst", perMonth: "/Monat", perYear: "/Jahr", cta: "Jetzt verdienen" },
     howItWorks: { badge: "So funktioniert's", title: "In drei Schritten zum Verdienst", steps: [{ title: "Anmelden & Link erhalten", desc: "Füllen Sie ein kurzes Formular aus. Sie erhalten Ihren Empfehlungslink per E-Mail." }, { title: "Mit Gastgebern teilen", desc: "Empfehlen Sie Bedly über Blog, Social Media, E-Mail, WhatsApp oder persönlich." }, { title: "Monatlich verdienen", desc: "Wenn eine Empfehlung abonniert, verdienen Sie jeden Monat für 12 Monate." }] },
-    stats: { items: [{ value: "25%", label: "Max. Provision" }, { value: "12", label: "Monate pro Empfehlung" }, { value: "€0", label: "Anmeldegebühr" }, { value: "∞", label: "Empfehlungslimit" }] },
+    stats: { badge: "In Zahlen", items: [{ value: "25%", label: "Max. Provision" }, { value: "12", label: "Monate pro Empfehlung" }, { value: "€0", label: "Anmeldegebühr" }, { value: "∞", label: "Empfehlungslimit" }] },
     who: { personas: ["Reinigungsfirmen", "Property Manager", "Steuerberater", "Fotografen", "Webagenturen", "Reiseblogger", "Immobilienmakler", "Innenarchitekten", "Tourismusverbände", "Gastgewerbe-Berater"] },
     form: { badge: "Referral Partner", title: "Empfehlungslink erhalten", desc: "Kostenlos. Keine Verpflichtungen.", name: "Ihr Name *", namePlaceholder: "Max Müller", email: "E-Mail *", emailPlaceholder: "sie@beispiel.de", website: "Website oder Social Media", websiteOptional: "(optional)", websitePlaceholder: "https://ihrblog.de", submitting: "Link wird erstellt...", submit: "Empfehlungslink erhalten", error: "Etwas ist schiefgelaufen" },
     success: { title: "Sie sind dabei!", desc: "Ihr Empfehlungslink ist bereit.", linkLabel: "Ihr Empfehlungslink", shareLabel: "Schnell teilen", whatsapp: "Auf WhatsApp teilen", emailShare: "Per E-Mail teilen", whatsappMsg: "Ich nutze Bedly für mein B&B — kostenlos testen:", emailSubject: "Entdecke Bedly für dein B&B", emailBody: "Hallo,\n\nich wollte Bedly mit dir teilen.\n\nKostenlos testen:", emailSign: "\n\nViele Grüße" },
@@ -175,6 +180,7 @@ const translations: Record<Locale, {
   fr: {
     hero: { badge: "Programme Partenaire", title: "Grandissez avec Bedly", subtitle: "Que vous soyez un individu recommandant Bedly ou une entreprise travaillant avec des propriétaires — il y a un partenariat pour vous.", cta: "Devenir referral partner", ctaBusiness: "Devenir solution partner" },
     paths: {
+      badge: "Niveaux de partenariat",
       title: "Choisissez votre voie",
       referral: { badge: "Pour les individus", title: "Referral Partner", desc: "Partagez votre lien, gagnez 20% de commission récurrente pendant 12 mois.", commission: "20%", features: ["20% commission récurrente pendant 12 mois", "Aucune limite de parrainages", "Inscription self-service — démarrez en 2 minutes", "Rapports de revenus mensuels par email", "Partagez par lien, WhatsApp, email ou en personne", "Gratuit, sans engagement"], cta: "Obtenir votre lien" },
       solution: { badge: "Pour les entreprises", title: "Solution Partner", desc: "Offrez Bedly à vos clients — sociétés de nettoyage, comptables, photographes, gestionnaires.", commission: "25%", features: ["25% commission récurrente pendant 12 mois", "Bonus 100€ après 10 conversions", "Code partenaire dédié avec suivi", "Matériaux marketing co-brandés", "Onboarding prioritaire pour vos clients", "Manager partenaire dédié"], cta: "Réserver un appel" },
@@ -182,7 +188,7 @@ const translations: Record<Locale, {
     },
     calc: { badge: "Calculateur de revenus", title: "Découvrez combien vous pouvez gagner", desc: "Ajustez les curseurs pour voir vos revenus potentiels.", referrals: "Nombre de parrainages", mix: "Mix Pro et Business", mixHint: "Vos filleuls peuvent s'abonner à Pro (59€/mois) ou Business (99€/mois).", monthly: "Revenus mensuels", annual: "Revenus annuels", perMonth: "/mois", perYear: "/an", cta: "Commencez à gagner" },
     howItWorks: { badge: "Comment ça marche", title: "Trois étapes pour gagner", steps: [{ title: "Inscrivez-vous", desc: "Remplissez un court formulaire. Vous recevrez votre lien par email." }, { title: "Partagez", desc: "Recommandez Bedly via blog, réseaux sociaux, email, WhatsApp ou en personne." }, { title: "Gagnez chaque mois", desc: "Lorsqu'un filleul souscrit, vous gagnez une commission chaque mois pendant 12 mois." }] },
-    stats: { items: [{ value: "25%", label: "Commission max." }, { value: "12", label: "Mois par parrainage" }, { value: "0€", label: "Frais d'inscription" }, { value: "∞", label: "Limite" }] },
+    stats: { badge: "En chiffres", items: [{ value: "25%", label: "Commission max." }, { value: "12", label: "Mois par parrainage" }, { value: "0€", label: "Frais d'inscription" }, { value: "∞", label: "Limite" }] },
     who: { personas: ["Sociétés de nettoyage", "Gestionnaires", "Comptables", "Photographes", "Agences web", "Blogueurs voyage", "Agents immobiliers", "Architectes d'intérieur", "Offices de tourisme", "Consultants hôteliers"] },
     form: { badge: "Referral Partner", title: "Obtenez votre lien", desc: "Gratuit. Sans engagement.", name: "Votre nom *", namePlaceholder: "Marie Dupont", email: "Email *", emailPlaceholder: "vous@exemple.fr", website: "Site web ou réseaux", websiteOptional: "(facultatif)", websitePlaceholder: "https://votreblog.fr", submitting: "Création...", submit: "Obtenir mon lien", error: "Une erreur est survenue" },
     success: { title: "Vous y êtes !", desc: "Votre lien est prêt.", linkLabel: "Votre lien", shareLabel: "Partage rapide", whatsapp: "WhatsApp", emailShare: "Email", whatsappMsg: "J'utilise Bedly — essayez gratuitement :", emailSubject: "Découvrez Bedly", emailBody: "Bonjour,\n\nDécouvrez Bedly :\n\n", emailSign: "\n\nCordialement" },
@@ -207,6 +213,7 @@ const CALENDLY_URL = "https://calendly.com/giuseppe-galati84";
 
 export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
   const t = translations[locale];
+  const [currency] = useState<Currency>(() => getCurrency());
 
   // Referral form state
   const [name, setName] = useState("");
@@ -287,17 +294,16 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
       {/* 2. Two paths — side by side cards */}
       <section className="bg-muted/50">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <p className="text-sm font-semibold text-primary mb-3">{t.paths.title}</p>
+          <p className="text-sm font-semibold text-primary mb-3">{t.paths.badge}</p>
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-12 max-w-lg">{t.paths.title}</h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Referral Partner */}
             <Card>
               <CardContent className="p-6 flex flex-col h-full">
                 <Badge variant="secondary" className="self-start mb-4">{t.paths.referral.badge}</Badge>
-                <div className="flex items-baseline gap-2 mb-2">
-                  <h2 className="text-xl font-bold">{t.paths.referral.title}</h2>
-                  <span className="text-2xl font-extrabold text-primary">{t.paths.referral.commission}</span>
-                </div>
+                <h3 className="text-xl font-bold mb-1">{t.paths.referral.title}</h3>
+                <p className="text-3xl font-extrabold text-primary mb-3">{t.paths.referral.commission} <span className="text-sm font-medium text-muted-foreground">recurring</span></p>
                 <p className="text-sm text-muted-foreground mb-6">{t.paths.referral.desc}</p>
                 <ul className="space-y-3 flex-1">
                   {t.paths.referral.features.map((f, i) => (
@@ -317,10 +323,8 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
             <Card className="border-primary">
               <CardContent className="p-6 flex flex-col h-full">
                 <Badge className="self-start mb-4">{t.paths.solution.badge}</Badge>
-                <div className="flex items-baseline gap-2 mb-2">
-                  <h2 className="text-xl font-bold">{t.paths.solution.title}</h2>
-                  <span className="text-2xl font-extrabold text-primary">{t.paths.solution.commission}</span>
-                </div>
+                <h3 className="text-xl font-bold mb-1">{t.paths.solution.title}</h3>
+                <p className="text-3xl font-extrabold text-primary mb-3">{t.paths.solution.commission} <span className="text-sm font-medium text-muted-foreground">recurring + bonus</span></p>
                 <p className="text-sm text-muted-foreground mb-6">{t.paths.solution.desc}</p>
                 <ul className="space-y-3 flex-1">
                   {t.paths.solution.features.map((f, i) => (
@@ -331,7 +335,9 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                   ))}
                 </ul>
                 <Button className="w-full mt-8" asChild>
-                  <a href="#solution">{t.paths.solution.cta}</a>
+                  <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+                    <Calendar size={16} /> {t.paths.solution.cta}
+                  </a>
                 </Button>
               </CardContent>
             </Card>
@@ -354,9 +360,9 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
       </section>
 
       {/* 3. Stats + Personas */}
-      <FeatureStats items={t.stats.items} bg="default" />
+      <FeatureStats badge={t.stats.badge} items={t.stats.items} bg="default" className="pb-8" />
       <section>
-        <div className="mx-auto max-w-4xl px-6 pb-16 -mt-8">
+        <div className="mx-auto max-w-4xl px-6 pb-20">
           <div className="flex flex-wrap gap-3 justify-center">
             {t.who.personas.map((persona) => (
               <Badge key={persona} variant="secondary" className="text-sm px-4 py-2">
@@ -413,11 +419,11 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">{t.calc.monthly}</span>
-                    <span className="font-semibold text-foreground">€{monthlyEarnings.toFixed(0)}{t.calc.perMonth}</span>
+                    <span className="font-semibold text-foreground">{formatPrice(Math.round(monthlyEarnings), currency)}{t.calc.perMonth}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">{t.calc.annual}</span>
-                    <span className="text-2xl font-extrabold text-primary">€{annualEarnings.toFixed(0)}{t.calc.perYear}</span>
+                    <span className="text-2xl font-extrabold text-primary">{formatPrice(Math.round(annualEarnings), currency)}{t.calc.perYear}</span>
                   </div>
                 </div>
 
@@ -445,7 +451,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                   <p className="text-muted-foreground">{t.success.desc}</p>
 
                   <Card>
-                    <CardContent className="p-4">
+                    <CardContent className="p-6">
                       <Label className="text-xs text-muted-foreground uppercase tracking-wider">{t.success.linkLabel}</Label>
                       <div className="flex gap-2 mt-2">
                         <Input value={referralLink} readOnly className="font-mono text-sm" />
