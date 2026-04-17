@@ -108,8 +108,8 @@ export const PLAN_LABELS: Record<Plan, string> = {
 
 export const PLAN_PRICES: Record<Plan, number> = {
   free: 0,
-  pro: 29,
-  business: 59,
+  pro: 59,
+  business: 99,
   enterprise: -1, // Contact us — custom pricing
 };
 

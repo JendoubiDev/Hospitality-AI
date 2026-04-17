@@ -65,8 +65,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Pro",
-    monthlyPrice: 29,
-    annualPrice: 23,
+    monthlyPrice: 59,
+    annualPrice: 47,
     descKey: "pro",
     featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement", "icalSync"],
     limitationKey: null,
@@ -76,8 +76,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Business",
-    monthlyPrice: 59,
-    annualPrice: 47,
+    monthlyPrice: 99,
+    annualPrice: 79,
     descKey: "business",
     featureKeys: ["rooms10", "team5", "multiProperty", "whiteLabel", "prioritySupport", "everythingInPro"],
     limitationKey: null,
@@ -110,8 +110,8 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             description: "Bedly is a direct booking system for B&Bs and small hotels. It provides a booking page, management dashboard, AI concierge, and payment processing with zero commissions. Setup takes 15 minutes.",
             offers: [
               { "@type": "Offer", price: "0", priceCurrency: "EUR", name: "Free", description: "1 room, 10 bookings/month, booking widget, dashboard, guest CRM" },
-              { "@type": "Offer", price: "29", priceCurrency: "EUR", name: "Pro", description: "5 rooms, unlimited bookings, AI concierge, custom branding, 0% fees", billingIncrement: "P1M" },
-              { "@type": "Offer", price: "59", priceCurrency: "EUR", name: "Business", description: "10 rooms, multi-property, team management, white-label, priority support", billingIncrement: "P1M" },
+              { "@type": "Offer", price: "59", priceCurrency: "EUR", name: "Pro", description: "15 rooms, unlimited bookings, AI replies, custom branding, 0% fees", billingIncrement: "P1M" },
+              { "@type": "Offer", price: "99", priceCurrency: "EUR", name: "Business", description: "50 rooms, multi-property, AI concierge, team management, priority support", billingIncrement: "P1M" },
             ],
             aggregateRating: {
               "@type": "AggregateRating",
@@ -370,7 +370,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
                 )}
                 <div className="p-6 flex flex-col flex-1">
                   <h3 className={cn("text-base font-bold text-foreground mb-1", plan.popular && "text-primary")}>{plan.name}</h3>
-                  <p className="text-sm text-muted-foreground mb-5">{t.pricing[plan.descKey]}</p>
+                  <p className="text-sm text-muted-foreground mb-5 flex-1">{t.pricing[plan.descKey]}</p>
 
                   <div className="flex items-baseline gap-1 mb-1">
                     <span className="text-4xl font-extrabold text-foreground">{formatPrice(price, currency)}</span>
@@ -395,7 +395,7 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             <div className="rounded-2xl bg-card border border-border flex flex-col">
               <div className="p-6 flex flex-col flex-1">
                 <h3 className="text-base font-bold text-foreground mb-1">Enterprise</h3>
-                <p className="text-sm text-muted-foreground mb-5">{t.pricing.enterpriseDesc || "For luxury hotels and chains"}</p>
+                <p className="text-sm text-muted-foreground mb-5 flex-1">{t.pricing.enterpriseDesc || "For luxury hotels and chains"}</p>
 
                 <div className="flex items-baseline gap-1 mb-1">
                   <span className="text-4xl font-extrabold text-foreground">Custom</span>

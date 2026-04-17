@@ -29,8 +29,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Pricing & Billing",
       items: [
-        { q: "Is there a free plan?", a: "Yes. The Free plan includes 1 room, 10 bookings per month, 2 extras, a booking widget, dashboard with calendar, and guest CRM. It has a 5% fee on payments. Upgrade to Pro (€29/month) for up to 5 rooms, unlimited bookings, 0% fees, and AI features." },
-        { q: "What are the paid plans?", a: "Pro (€29/month): 5 rooms, unlimited bookings, 0% fees, AI concierge, custom branding, team management. Business (€59/month): 10 rooms, multi-property, white-label, priority support. All plans include a 14-day free trial." },
+        { q: "Is there a free plan?", a: "Yes. The Free plan includes 1 room, 10 bookings per month, 2 extras, a booking widget, dashboard with calendar, and guest CRM. It has a 5% fee on payments. Upgrade to Pro (€59/month) for up to 15 rooms, unlimited bookings, 0% fees, and AI features." },
+        { q: "What are the paid plans?", a: "Pro (€59/month): 15 rooms, unlimited bookings, 0% fees, AI concierge, custom branding, team management. Business (€99/month): 50 rooms, multi-property, white-label, priority support. All plans include a 14-day free trial." },
         { q: "How does billing work?", a: "Monthly billing via Stripe. You can upgrade, downgrade, or cancel at any time from your account settings. Downgrades take effect at the end of the billing period." },
         { q: "Are there any hidden fees?", a: "No hidden fees. The only costs are your monthly plan + standard Stripe processing fees (1.4% + €0.25 per transaction) which are charged by Stripe, not Bedly." },
         { q: "What happens if I cancel?", a: "Your data is retained for 30 days after cancellation. You can export everything (CSV) before deleting. After 30 days, data is permanently removed." },
@@ -61,7 +61,7 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "partners",
       label: "Partner Program",
       items: [
-        { q: "How much can I earn as a partner?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €69.60 over a year. 10 referrals can earn over €1,000/year." },
+        { q: "How much can I earn as a partner?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €141.60 over a year. 10 referrals can earn over €1,700/year." },
         { q: "When do I get paid?", a: "Monthly, by bank transfer, once your balance reaches €50." },
         { q: "Is there a limit on referrals?", a: "No limit. The more you refer, the more you earn." },
         { q: "How do I track my referrals?", a: "You receive a monthly email report with all your referrals, their status, and your total earnings." },
@@ -93,8 +93,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Prezzi e Fatturazione",
       items: [
-        { q: "Esiste un piano gratuito?", a: "Sì. Il piano Free include 1 camera, 10 prenotazioni al mese, 2 extra, widget di prenotazione, dashboard con calendario e CRM ospiti. Ha una commissione del 5% sui pagamenti. Passa al Pro (€29/mese) per fino a 5 camere, prenotazioni illimitate, 0% commissioni e funzioni AI." },
-        { q: "Quali sono i piani a pagamento?", a: "Pro (€29/mese): 5 camere, prenotazioni illimitate, 0% commissioni, concierge AI, branding personalizzato, gestione team. Business (€59/mese): 10 camere, multi-struttura, white-label, supporto prioritario. Tutti i piani includono 14 giorni di prova gratuita." },
+        { q: "Esiste un piano gratuito?", a: "Sì. Il piano Free include 1 camera, 10 prenotazioni al mese, 2 extra, widget di prenotazione, dashboard con calendario e CRM ospiti. Ha una commissione del 5% sui pagamenti. Passa al Pro (€59/mese) per fino a 15 camere, prenotazioni illimitate, 0% commissioni e funzioni AI." },
+        { q: "Quali sono i piani a pagamento?", a: "Pro (€59/mese): 15 camere, prenotazioni illimitate, 0% commissioni, concierge AI, branding personalizzato, gestione team. Business (€99/mese): 50 camere, multi-struttura, white-label, supporto prioritario. Tutti i piani includono 14 giorni di prova gratuita." },
         { q: "Come funziona la fatturazione?", a: "Fatturazione mensile tramite Stripe. Puoi fare upgrade, downgrade o annullare in qualsiasi momento dalle impostazioni del tuo account. I downgrade hanno effetto alla fine del periodo di fatturazione." },
         { q: "Ci sono costi nascosti?", a: "Nessun costo nascosto. Gli unici costi sono il tuo piano mensile + le commissioni standard di Stripe (1,4% + €0,25 per transazione) addebitate da Stripe, non da Bedly." },
         { q: "Cosa succede se annullo?", a: "I tuoi dati vengono conservati per 30 giorni dopo l'annullamento. Puoi esportare tutto (CSV) prima della cancellazione. Dopo 30 giorni, i dati vengono rimossi definitivamente." },
@@ -125,7 +125,7 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "partners",
       label: "Programma Partner",
       items: [
-        { q: "Quanto posso guadagnare come partner?", a: "Il 20% del piano mensile del B&B referenziato, per 12 mesi. Un singolo referral Pro ti fa guadagnare €69,60 in un anno. 10 referral possono fruttare oltre €1.000/anno." },
+        { q: "Quanto posso guadagnare come partner?", a: "Il 20% del piano mensile del B&B referenziato, per 12 mesi. Un singolo referral Pro ti fa guadagnare €141,60 in un anno. 10 referral possono fruttare oltre €1.700/anno." },
         { q: "Quando vengo pagato?", a: "Mensilmente, tramite bonifico bancario, una volta raggiunto un saldo di €50." },
         { q: "C'è un limite ai referral?", a: "Nessun limite. Più referral fai, più guadagni." },
         { q: "Come monitoro i miei referral?", a: "Ricevi un report mensile via email con tutti i tuoi referral, il loro stato e i tuoi guadagni totali." },
@@ -157,8 +157,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Preise & Abrechnung",
       items: [
-        { q: "Gibt es einen kostenlosen Plan?", a: "Ja. Der Free-Plan umfasst 1 Zimmer, 10 Buchungen/Monat, 2 Extras, Buchungs-Widget, Dashboard mit Kalender und Gäste-CRM. Es fällt eine 5% Gebühr auf Zahlungen an. Upgrade auf Pro (€29/Monat) für bis zu 5 Zimmer, unbegrenzte Buchungen, 0% Gebühren und KI-Funktionen." },
-        { q: "Was sind die kostenpflichtigen Pläne?", a: "Pro (€29/Monat): 5 Zimmer, unbegrenzte Buchungen, 0% Gebühren, KI-Concierge, eigenes Branding, Teamverwaltung. Business (€59/Monat): 10 Zimmer, Multi-Objekt, White-Label, Prioritäts-Support. Alle Pläne mit 14-tägiger kostenloser Testphase." },
+        { q: "Gibt es einen kostenlosen Plan?", a: "Ja. Der Free-Plan umfasst 1 Zimmer, 10 Buchungen/Monat, 2 Extras, Buchungs-Widget, Dashboard mit Kalender und Gäste-CRM. Es fällt eine 5% Gebühr auf Zahlungen an. Upgrade auf Pro (€59/Monat) für bis zu 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren und KI-Funktionen." },
+        { q: "Was sind die kostenpflichtigen Pläne?", a: "Pro (€59/Monat): 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren, KI-Concierge, eigenes Branding, Teamverwaltung. Business (€99/Monat): 50 Zimmer, Multi-Objekt, White-Label, Prioritäts-Support. Alle Pläne mit 14-tägiger kostenloser Testphase." },
         { q: "Wie funktioniert die Abrechnung?", a: "Monatliche Abrechnung über Stripe. Sie können jederzeit upgraden, downgraden oder kündigen — in Ihren Kontoeinstellungen. Downgrades werden am Ende des Abrechnungszeitraums wirksam." },
         { q: "Gibt es versteckte Kosten?", a: "Keine versteckten Kosten. Die einzigen Kosten sind Ihr monatlicher Plan + Standard-Stripe-Verarbeitungsgebühren (1,4% + €0,25 pro Transaktion), die von Stripe berechnet werden, nicht von Bedly." },
         { q: "Was passiert, wenn ich kündige?", a: "Ihre Daten werden 30 Tage nach der Kündigung aufbewahrt. Sie können alles vorher exportieren (CSV). Nach 30 Tagen werden die Daten endgültig gelöscht." },
@@ -189,7 +189,7 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "partners",
       label: "Partnerprogramm",
       items: [
-        { q: "Wie viel kann ich als Partner verdienen?", a: "20% des monatlichen Plans der empfohlenen Pension, für 12 Monate. Eine einzelne Pro-Empfehlung bringt Ihnen €69,60 über ein Jahr. 10 Empfehlungen können über €1.000/Jahr einbringen." },
+        { q: "Wie viel kann ich als Partner verdienen?", a: "20% des monatlichen Plans der empfohlenen Pension, für 12 Monate. Eine einzelne Pro-Empfehlung bringt Ihnen €141,60 über ein Jahr. 10 Empfehlungen können über €1.700/Jahr einbringen." },
         { q: "Wann werde ich bezahlt?", a: "Monatlich, per Banküberweisung, sobald Ihr Guthaben €50 erreicht." },
         { q: "Gibt es ein Limit für Empfehlungen?", a: "Kein Limit. Je mehr Sie empfehlen, desto mehr verdienen Sie." },
         { q: "Wie verfolge ich meine Empfehlungen?", a: "Sie erhalten einen monatlichen E-Mail-Bericht mit allen Ihren Empfehlungen, deren Status und Ihren Gesamteinnahmen." },
@@ -221,8 +221,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Tarifs et Facturation",
       items: [
-        { q: "Y a-t-il un plan gratuit ?", a: "Oui. Le plan Free comprend 1 chambre, 10 réservations/mois, 2 extras, widget de réservation, tableau de bord avec calendrier et CRM clients. Il y a des frais de 5% sur les paiements. Passez au Pro (€29/mois) pour jusqu'à 5 chambres, réservations illimitées, 0% de frais et fonctions IA." },
-        { q: "Quels sont les plans payants ?", a: "Pro (€29/mois) : 5 chambres, réservations illimitées, 0% de frais, concierge IA, branding personnalisé, gestion d'équipe. Business (€59/mois) : 10 chambres, multi-propriétés, white-label, support prioritaire. Tous les plans incluent un essai gratuit de 14 jours." },
+        { q: "Y a-t-il un plan gratuit ?", a: "Oui. Le plan Free comprend 1 chambre, 10 réservations/mois, 2 extras, widget de réservation, tableau de bord avec calendrier et CRM clients. Il y a des frais de 5% sur les paiements. Passez au Pro (€59/mois) pour jusqu'à 15 chambres, réservations illimitées, 0% de frais et fonctions IA." },
+        { q: "Quels sont les plans payants ?", a: "Pro (€59/mois) : 15 chambres, réservations illimitées, 0% de frais, concierge IA, branding personnalisé, gestion d'équipe. Business (€99/mois) : 50 chambres, multi-propriétés, white-label, support prioritaire. Tous les plans incluent un essai gratuit de 14 jours." },
         { q: "Comment fonctionne la facturation ?", a: "Facturation mensuelle via Stripe. Vous pouvez upgrader, downgrader ou annuler à tout moment depuis vos paramètres de compte. Les downgrades prennent effet à la fin de la période de facturation." },
         { q: "Y a-t-il des frais cachés ?", a: "Aucun frais caché. Les seuls coûts sont votre plan mensuel + les frais de traitement Stripe standard (1,4% + €0,25 par transaction) facturés par Stripe, pas par Bedly." },
         { q: "Que se passe-t-il si j'annule ?", a: "Vos données sont conservées 30 jours après l'annulation. Vous pouvez tout exporter (CSV) avant la suppression. Après 30 jours, les données sont définitivement supprimées." },
@@ -253,7 +253,7 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "partners",
       label: "Programme Partenaire",
       items: [
-        { q: "Combien puis-je gagner en tant que partenaire ?", a: "20% du plan mensuel du B&B référé, pendant 12 mois. Un seul parrainage Pro vous rapporte €69,60 sur un an. 10 parrainages peuvent rapporter plus de €1 000/an." },
+        { q: "Combien puis-je gagner en tant que partenaire ?", a: "20% du plan mensuel du B&B référé, pendant 12 mois. Un seul parrainage Pro vous rapporte €141,60 sur un an. 10 parrainages peuvent rapporter plus de €1 700/an." },
         { q: "Quand suis-je payé ?", a: "Mensuellement, par virement bancaire, dès que votre solde atteint €50." },
         { q: "Y a-t-il une limite de parrainages ?", a: "Aucune limite. Plus vous parrainez, plus vous gagnez." },
         { q: "Comment suivre mes parrainages ?", a: "Vous recevez un rapport mensuel par email avec tous vos parrainages, leur statut et vos gains totaux." },

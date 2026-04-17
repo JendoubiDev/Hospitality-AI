@@ -33,7 +33,7 @@ const translations: Record<Locale, {
     hero: {
       badge: "Partner Program",
       title: "Help B&B owners thrive — and earn while you do",
-      subtitle: "Refer B&B owners to Bedly and earn 20% recurring commission for 12 months. That's up to €1,044/year with just 10 referrals.",
+      subtitle: "Refer B&B owners to Bedly and earn 20% recurring commission for 12 months. That's up to €1,704/year with just 10 referrals.",
       cta: "Get your referral link",
     },
     calc: {
@@ -42,7 +42,7 @@ const translations: Record<Locale, {
       desc: "Adjust the slider to see your potential earnings. Commissions are paid monthly for 12 months per referral.",
       referrals: "Number of referrals",
       mix: "Pro vs Business mix",
-      mixHint: "Your referrals may subscribe to Pro (€29/mo) or Business (€59/mo). This slider estimates the split. You earn 20% of each plan.",
+      mixHint: "Your referrals may subscribe to Pro (€59/mo) or Business (€99/mo). This slider estimates the split. You earn 20% of each plan.",
       monthly: "Monthly earnings",
       annual: "Annual earnings",
       cta: "Start earning",
@@ -73,7 +73,7 @@ const translations: Record<Locale, {
     success: { title: "You're in!", desc: "Your referral link is ready. We also sent it to your email.", linkLabel: "Your referral link", shareLabel: "Quick share", whatsapp: "Share on WhatsApp", emailShare: "Share via Email", whatsappMsg: "I've been using Bedly for my B&B — it's great for direct bookings. Try it free:", emailSubject: "Check out Bedly for your B&B", emailBody: "Hi,\n\nI wanted to share Bedly with you — it's a booking system built for small B&Bs. You can set up a booking page in 15 minutes and start getting direct bookings.\n\nTry it free:", emailSign: "\n\nBest regards" },
     cta: { title: "Start earning as a partner.", subtitle: "20% recurring for 12 months. No signup fee.", cta: "Become a partner" },
     faq: [
-      { q: "How much can I earn?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €69.60 over a year. 10 referrals can earn over €1,000/year." },
+      { q: "How much can I earn?", a: "20% of the referred B&B's monthly plan, for 12 months. A single Pro referral earns you €141.60 over a year. 10 referrals can earn over €1,700/year." },
       { q: "When do I get paid?", a: "Monthly, by bank transfer, once your balance reaches €50." },
       { q: "Is there a limit on referrals?", a: "No limit. The more you refer, the more you earn." },
       { q: "What if a referral cancels?", a: "Your commission stops when they cancel their subscription." },
@@ -82,8 +82,8 @@ const translations: Record<Locale, {
     ],
   },
   it: {
-    hero: { badge: "Programma Partner", title: "Aiuta i proprietari di B&B a crescere — e guadagna", subtitle: "Segnala proprietari di B&B a Bedly e guadagna il 20% di commissione ricorrente per 12 mesi. Fino a €1.044/anno con soli 10 referral.", cta: "Ottieni il tuo link referral" },
-    calc: { badge: "Calcolatore guadagni", title: "Scopri quanto puoi guadagnare", desc: "Regola il cursore per vedere i tuoi guadagni potenziali. Le commissioni vengono pagate mensilmente per 12 mesi.", referrals: "Numero di referral", mix: "Mix Pro e Business", mixHint: "I tuoi referral possono abbonarsi a Pro (\u20ac29/mese) o Business (\u20ac59/mese). Questo cursore stima la distribuzione. Guadagni il 20% di ogni piano.", monthly: "Guadagno mensile", annual: "Guadagno annuale", cta: "Inizia a guadagnare" },
+    hero: { badge: "Programma Partner", title: "Aiuta i proprietari di B&B a crescere — e guadagna", subtitle: "Segnala proprietari di B&B a Bedly e guadagna il 20% di commissione ricorrente per 12 mesi. Fino a €1.704/anno con soli 10 referral.", cta: "Ottieni il tuo link referral" },
+    calc: { badge: "Calcolatore guadagni", title: "Scopri quanto puoi guadagnare", desc: "Regola il cursore per vedere i tuoi guadagni potenziali. Le commissioni vengono pagate mensilmente per 12 mesi.", referrals: "Numero di referral", mix: "Mix Pro e Business", mixHint: "I tuoi referral possono abbonarsi a Pro (\u20ac59/mese) o Business (\u20ac99/mese). Questo cursore stima la distribuzione. Guadagni il 20% di ogni piano.", monthly: "Guadagno mensile", annual: "Guadagno annuale", cta: "Inizia a guadagnare" },
     who: { badge: "A chi si rivolge", title: "Perfetto per chiunque conosca proprietari di B&B", personas: ["Web designer", "Travel blogger", "Consulenti alberghieri", "Proprietari di B&B", "Agenzie di marketing", "Agenti immobiliari", "Enti del turismo", "Interior designer"] },
     howItWorks: { badge: "Come funziona", title: "Tre passi per guadagnare", steps: [
       { title: "Iscriviti e ottieni il link", desc: "Compila un breve modulo. Riceverai il tuo link referral unico via email." },
@@ -95,7 +95,7 @@ const translations: Record<Locale, {
     success: { title: "Ci sei!", desc: "Il tuo link referral è pronto. Te lo abbiamo inviato anche via email.", linkLabel: "Il tuo link referral", shareLabel: "Condivisione rapida", whatsapp: "Condividi su WhatsApp", emailShare: "Condividi via Email", whatsappMsg: "Uso Bedly per il mio B&B — perfetto per le prenotazioni dirette. Provalo gratis:", emailSubject: "Scopri Bedly per il tuo B&B", emailBody: "Ciao,\n\nVolevo condividere Bedly con te — un sistema di prenotazione per piccoli B&B.\n\nProvalo gratis:", emailSign: "\n\nA presto" },
     cta: { title: "Inizia a guadagnare come partner.", subtitle: "20% ricorrente per 12 mesi. Nessun costo di iscrizione.", cta: "Diventa partner" },
     faq: [
-      { q: "Quanto posso guadagnare?", a: "Il 20% del piano mensile del B&B segnalato, per 12 mesi. Un singolo referral Pro ti fa guadagnare €69,60 in un anno." },
+      { q: "Quanto posso guadagnare?", a: "Il 20% del piano mensile del B&B segnalato, per 12 mesi. Un singolo referral Pro ti fa guadagnare €141,60 in un anno." },
       { q: "Quando vengo pagato?", a: "Mensilmente, tramite bonifico bancario, una volta raggiunto un saldo di €50." },
       { q: "C'è un limite ai referral?", a: "Nessun limite. Più segnali, più guadagni." },
       { q: "Cosa succede se un referral cancella?", a: "La tua commissione si interrompe quando cancellano l'abbonamento." },
@@ -104,8 +104,8 @@ const translations: Record<Locale, {
     ],
   },
   de: {
-    hero: { badge: "Partnerprogramm", title: "Hilf B&B-Besitzern erfolgreich zu sein — und verdiene dabei", subtitle: "Empfiehl B&B-Besitzer an Bedly und verdiene 20% wiederkehrende Provision für 12 Monate. Bis zu €1.044/Jahr mit nur 10 Empfehlungen.", cta: "Empfehlungslink erhalten" },
-    calc: { badge: "Verdienstrechner", title: "Sieh, wie viel du verdienen kannst", desc: "Verschiebe den Regler, um deine möglichen Einnahmen zu sehen. Provisionen werden monatlich für 12 Monate ausgezahlt.", referrals: "Anzahl der Empfehlungen", mix: "Pro- und Business-Mix", mixHint: "Ihre Empfehlungen k\u00f6nnen Pro (\u20ac29/Monat) oder Business (\u20ac59/Monat) abonnieren. Dieser Regler sch\u00e4tzt die Verteilung. Sie verdienen 20% von jedem Plan.", monthly: "Monatlicher Verdienst", annual: "Jährlicher Verdienst", cta: "Jetzt verdienen" },
+    hero: { badge: "Partnerprogramm", title: "Hilf B&B-Besitzern erfolgreich zu sein — und verdiene dabei", subtitle: "Empfiehl B&B-Besitzer an Bedly und verdiene 20% wiederkehrende Provision für 12 Monate. Bis zu €1.704/Jahr mit nur 10 Empfehlungen.", cta: "Empfehlungslink erhalten" },
+    calc: { badge: "Verdienstrechner", title: "Sieh, wie viel du verdienen kannst", desc: "Verschiebe den Regler, um deine möglichen Einnahmen zu sehen. Provisionen werden monatlich für 12 Monate ausgezahlt.", referrals: "Anzahl der Empfehlungen", mix: "Pro- und Business-Mix", mixHint: "Ihre Empfehlungen k\u00f6nnen Pro (\u20ac59/Monat) oder Business (\u20ac99/Monat) abonnieren. Dieser Regler sch\u00e4tzt die Verteilung. Sie verdienen 20% von jedem Plan.", monthly: "Monatlicher Verdienst", annual: "Jährlicher Verdienst", cta: "Jetzt verdienen" },
     who: { badge: "Für wen ist das", title: "Perfekt für alle, die B&B-Besitzer kennen", personas: ["Webdesigner", "Reiseblogger", "Gastgewerbe-Berater", "B&B-Besitzer", "Marketingagenturen", "Immobilienmakler", "Tourismusverbände", "Innenarchitekten"] },
     howItWorks: { badge: "So funktioniert's", title: "In drei Schritten zum Verdienst", steps: [
       { title: "Anmelden & Link erhalten", desc: "Fülle ein kurzes Formular aus. Du erhältst deinen persönlichen Empfehlungslink per E-Mail." },
@@ -126,8 +126,8 @@ const translations: Record<Locale, {
     ],
   },
   fr: {
-    hero: { badge: "Programme Partenaire", title: "Aidez les propriétaires de B&B à prospérer — et gagnez", subtitle: "Recommandez des propriétaires de B&B à Bedly et gagnez 20% de commission récurrente pendant 12 mois. Jusqu'à 1 044 €/an avec seulement 10 parrainages.", cta: "Obtenez votre lien de parrainage" },
-    calc: { badge: "Calculateur de revenus", title: "Découvrez combien vous pouvez gagner", desc: "Ajustez le curseur pour voir vos revenus potentiels. Les commissions sont versées mensuellement pendant 12 mois.", referrals: "Nombre de parrainages", mix: "Mix Pro et Business", mixHint: "Vos filleuls peuvent s'abonner \u00e0 Pro (29\u20ac/mois) ou Business (59\u20ac/mois). Ce curseur estime la r\u00e9partition. Vous gagnez 20% de chaque plan.", monthly: "Revenus mensuels", annual: "Revenus annuels", cta: "Commencez à gagner" },
+    hero: { badge: "Programme Partenaire", title: "Aidez les propriétaires de B&B à prospérer — et gagnez", subtitle: "Recommandez des propriétaires de B&B à Bedly et gagnez 20% de commission récurrente pendant 12 mois. Jusqu'à 1 704 €/an avec seulement 10 parrainages.", cta: "Obtenez votre lien de parrainage" },
+    calc: { badge: "Calculateur de revenus", title: "Découvrez combien vous pouvez gagner", desc: "Ajustez le curseur pour voir vos revenus potentiels. Les commissions sont versées mensuellement pendant 12 mois.", referrals: "Nombre de parrainages", mix: "Mix Pro et Business", mixHint: "Vos filleuls peuvent s'abonner \u00e0 Pro (59\u20ac/mois) ou Business (99\u20ac/mois). Ce curseur estime la r\u00e9partition. Vous gagnez 20% de chaque plan.", monthly: "Revenus mensuels", annual: "Revenus annuels", cta: "Commencez à gagner" },
     who: { badge: "À qui s'adresse ce programme", title: "Idéal pour quiconque connaît des propriétaires de B&B", personas: ["Web designers", "Blogueurs voyage", "Consultants hôteliers", "Propriétaires de B&B", "Agences marketing", "Agents immobiliers", "Offices de tourisme", "Architectes d'intérieur"] },
     howItWorks: { badge: "Comment ça marche", title: "Trois étapes pour gagner", steps: [
       { title: "Inscrivez-vous et obtenez votre lien", desc: "Remplissez un court formulaire. Vous recevrez votre lien de parrainage unique par email." },
@@ -171,7 +171,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
   const [planMix, setPlanMix] = useState(70);
   const proReferrals = Math.round(referralCount * planMix / 100);
   const bizReferrals = referralCount - proReferrals;
-  const monthlyEarnings = proReferrals * 5.80 + bizReferrals * 11.80;
+  const monthlyEarnings = proReferrals * 11.80 + bizReferrals * 19.80;
   const annualEarnings = monthlyEarnings * 12;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -248,7 +248,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                 <div className="text-xs font-semibold text-foreground">
                   {locale === "it" ? "Marco Bianchi si è iscritto" : locale === "de" ? "Marco Bianchi hat sich angemeldet" : locale === "fr" ? "Marco Bianchi s'est inscrit" : "Marco Bianchi signed up"}
                 </div>
-                <div className="text-[11px] text-green-600 mt-0.5">Pro plan · €29/mo</div>
+                <div className="text-[11px] text-green-600 mt-0.5">Pro plan · €59/mo</div>
               </div>
             </div>
 
@@ -264,7 +264,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                 <div className="text-xs font-semibold text-foreground">
                   {locale === "it" ? "Hai guadagnato questo mese" : locale === "de" ? "Du hast diesen Monat verdient" : locale === "fr" ? "Vous avez gagné ce mois" : "You earned this month"}
                 </div>
-                <div className="text-lg font-extrabold text-primary mt-0.5">€5.80</div>
+                <div className="text-lg font-extrabold text-primary mt-0.5">€11.80</div>
               </div>
             </div>
 

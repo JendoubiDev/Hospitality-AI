@@ -51,8 +51,8 @@ export default function TermsPage() {
             </thead>
             <tbody className="text-muted-foreground">
               <tr className="border-b border-border"><td className="px-4 py-3">Free</td><td className="px-4 py-3">&euro;0/month</td><td className="px-4 py-3">1 room, 10 bookings/month</td></tr>
-              <tr className="border-b border-border"><td className="px-4 py-3">Pro</td><td className="px-4 py-3">&euro;29/month</td><td className="px-4 py-3">5 rooms, unlimited bookings</td></tr>
-              <tr><td className="px-4 py-3">Business</td><td className="px-4 py-3">&euro;59/month</td><td className="px-4 py-3">10 rooms, multi-property</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">Pro</td><td className="px-4 py-3">&euro;59/month</td><td className="px-4 py-3">15 rooms, unlimited bookings</td></tr>
+              <tr><td className="px-4 py-3">Business</td><td className="px-4 py-3">&euro;99/month</td><td className="px-4 py-3">50 rooms, multi-property</td></tr>
             </tbody>
           </table>
         </div>

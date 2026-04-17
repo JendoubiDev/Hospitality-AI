@@ -445,8 +445,8 @@ const PLANS: Array<{
   href: string;
 }> = [
   { key: "free", monthlyPrice: 0, annualPrice: 0, popular: false, href: "/signup" },
-  { key: "pro", monthlyPrice: 29, annualPrice: 23, popular: true, href: "/signup?plan=pro" },
-  { key: "business", monthlyPrice: 59, annualPrice: 47, popular: false, href: "/signup?plan=business" },
+  { key: "pro", monthlyPrice: 59, annualPrice: 47, popular: true, href: "/signup?plan=pro" },
+  { key: "business", monthlyPrice: 99, annualPrice: 79, popular: false, href: "/signup?plan=business" },
 ];
 
 /* ─── COMPONENT ─── */
