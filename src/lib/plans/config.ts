@@ -7,6 +7,7 @@ export type Feature =
   | "ai_translation"
   | "ai_concierge"
   | "ai_dynamic_pricing"
+  | "ai_listing"
   | "task_management"
   | "smart_lock"
   | "digital_guide"
@@ -43,6 +44,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "unlimited_rooms",
     "ai_replies",
     "ai_translation",
+    "ai_listing",
     "task_management",
     "smart_lock",
     "digital_guide",
@@ -56,6 +58,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "unlimited_rooms",
     "ai_replies",
     "ai_translation",
+    "ai_listing",
     "ai_concierge",
     "ai_dynamic_pricing",
     "task_management",
@@ -77,6 +80,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "unlimited_properties",
     "ai_replies",
     "ai_translation",
+    "ai_listing",
     "ai_concierge",
     "ai_dynamic_pricing",
     "task_management",

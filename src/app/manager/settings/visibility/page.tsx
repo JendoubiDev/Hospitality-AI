@@ -23,6 +23,7 @@ import {
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import ListingGuide from "@/components/manager/ListingGuide";
+import { FeatureGate } from "@/components/manager/FeatureGate";
 import {
   PLATFORM_RULES,
   type Platform,
@@ -236,16 +237,18 @@ export default function VisibilityPage() {
             </CardContent>
           </Card>
 
-          {/* Platform selection */}
-          <div>
-            <h2 className="text-sm font-semibold text-foreground mb-3">
-              {t("visibility.choosePlatform" as TranslationKey)}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <PlatformCard platform="booking" popular t={t} onGenerate={() => generate("booking")} />
-              <PlatformCard platform="airbnb" t={t} onGenerate={() => generate("airbnb")} />
+          {/* Platform selection — Pro+ only */}
+          <FeatureGate feature="ai_listing">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground mb-3">
+                {t("visibility.choosePlatform" as TranslationKey)}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <PlatformCard platform="booking" popular t={t} onGenerate={() => generate("booking")} />
+                <PlatformCard platform="airbnb" t={t} onGenerate={() => generate("airbnb")} />
+              </div>
             </div>
-          </div>
+          </FeatureGate>
         </>
       )}
 

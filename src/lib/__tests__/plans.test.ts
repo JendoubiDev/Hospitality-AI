@@ -69,6 +69,14 @@ describe("hasFeature", () => {
     expect(hasFeature("pro", "ai_replies")).toBe(true);
   });
 
+  it("free does not have ai_listing", () => {
+    expect(hasFeature("free", "ai_listing")).toBe(false);
+  });
+
+  it("pro has ai_listing", () => {
+    expect(hasFeature("pro", "ai_listing")).toBe(true);
+  });
+
   it("pro does not have unlimited_properties", () => {
     expect(hasFeature("pro", "unlimited_properties")).toBe(false);
   });
