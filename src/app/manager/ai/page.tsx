@@ -236,7 +236,7 @@ export default function AIPage() {
                 ))}
               </div>
 
-              <p className="text-[10px] text-muted-foreground hidden lg:block">
+              <p className="text-xs text-muted-foreground hidden lg:block">
                 Cmd+J
               </p>
             </div>
@@ -343,7 +343,7 @@ export default function AIPage() {
             </Button>
           </form>
 
-          <p className="text-[10px] text-muted-foreground text-center mt-2 hidden lg:block">
+          <p className="text-xs text-muted-foreground text-center mt-2 hidden lg:block">
             Bedly AI
           </p>
         </div>

@@ -362,7 +362,7 @@ export default function InboxPage() {
                     <div className="mt-1.5 rounded-xl bg-primary/5 border border-primary/20 px-3 py-2" role="region" aria-label="Translation">
                       <div className="flex items-center gap-1.5 mb-1">
                         <Globe size={11} className="text-primary" />
-                        <span className="text-[10px] font-medium text-primary">{translation.lang} &rarr; English</span>
+                        <span className="text-xs font-medium text-primary">{translation.lang} &rarr; English</span>
                       </div>
                       <p className="text-sm text-foreground">{translation.text}</p>
                     </div>
@@ -374,7 +374,7 @@ export default function InboxPage() {
                       type="button"
                       onClick={() => translateMessage(msg.id, msg.text)}
                       disabled={translatingMsg === msg.id}
-                      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                     >
                       <Globe size={11} />
                       {translatingMsg === msg.id ? t("inbox.translating") : t("inbox.translate")}
@@ -456,7 +456,7 @@ export default function InboxPage() {
                 {translateOnSend ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
               </button>
               {translateOnSend && (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Your reply will be translated to the guest&apos;s language
                 </span>
               )}

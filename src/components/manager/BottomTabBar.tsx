@@ -105,14 +105,14 @@ export default function BottomTabBar() {
           const TabIcon = tab.Icon;
           return (
             <Button key={tab.href} variant="ghost" asChild className={cn(
-              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
+              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs min-w-0 px-1",
               active ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <Link href={tab.href} aria-current={active ? "page" : undefined}>
                 <span className={cn("relative transition-transform duration-150", active && "scale-110")} aria-hidden="true">
                   <TabIcon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
                   {tab.href === "/manager/inbox" && unreadCount > 0 && (
-                    <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
+                    <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-xs px-1 leading-none">
                       {unreadCount}
                     </Badge>
                   )}
@@ -127,7 +127,7 @@ export default function BottomTabBar() {
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" className={cn(
-              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] min-w-0 px-1",
+              "flex-1 flex-col h-auto gap-0.5 rounded-none py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs min-w-0 px-1",
               isMoreActive ? "text-primary font-semibold" : "text-muted-foreground"
             )}>
               <span className="relative">
@@ -162,7 +162,7 @@ export default function BottomTabBar() {
                       <span className="relative">
                         <tab.Icon size={20} fill={active ? "currentColor" : "none"} strokeWidth={active ? 1.5 : 2} />
                         {isInbox && unreadCount > 0 && (
-                          <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none">
+                          <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-4 flex items-center justify-center text-xs px-1 leading-none">
                             {unreadCount}
                           </Badge>
                         )}

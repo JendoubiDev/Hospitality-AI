@@ -67,7 +67,7 @@ export default function NotificationBell() {
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-0.5 -right-0.5 h-4 min-w-4 flex items-center justify-center text-[10px] px-1 leading-none"
+              className="absolute -top-0.5 -right-0.5 h-4 min-w-4 flex items-center justify-center text-xs px-1 leading-none"
             >
               {unreadCount}
             </Badge>

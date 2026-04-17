@@ -81,7 +81,7 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+      <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">
         {label}
       </p>
       {items.map((item) => (
@@ -210,7 +210,7 @@ export default function Sidebar() {
             {propertyName || "Bedly"}
           </span>
           {propertyTagline && (
-            <span className="text-[11px] text-muted-foreground truncate">
+            <span className="text-xs text-muted-foreground truncate">
               {propertyTagline}
             </span>
           )}

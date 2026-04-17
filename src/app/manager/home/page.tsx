@@ -440,7 +440,7 @@ export default function HomePage() {
                           {task.description}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
-                          {isOverdue && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">{t("home.overdue")}</Badge>}
+                          {isOverdue && <Badge variant="destructive" className="text-xs px-1.5 py-0">{t("home.overdue")}</Badge>}
                           {task.assignee && <span className="text-xs text-muted-foreground">{task.assignee}</span>}
                         </div>
                       </div>

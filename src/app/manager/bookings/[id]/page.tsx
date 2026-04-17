@@ -221,7 +221,7 @@ export default function BookingDetailPage() {
                   note={t("bookingDetail.idNote")}
                 />
                 {!verificationStatus?.verified_at && !verificationSent && (
-                  <Badge variant="secondary" className="text-[10px]">{t("bookingDetail.notVerified")}</Badge>
+                  <Badge variant="secondary" className="text-xs">{t("bookingDetail.notVerified")}</Badge>
                 )}
               </div>
               {verificationStatus?.verified_at ? (
