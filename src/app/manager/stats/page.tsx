@@ -204,8 +204,8 @@ export default function StatsPage() {
         {periodSelector}
       </div>
 
-      {/* KPI row — 5 cards including total revenue */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* KPI row — 5 cards, last one spans full width on mobile */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-1">
@@ -278,8 +278,8 @@ export default function StatsPage() {
             <div className="flex items-end gap-1.5 h-40">
               {chartBuckets.map((bucket, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <span className={cn("text-xs font-medium transition-opacity", bucket.val > 0 ? "text-foreground" : "text-muted-foreground")}>
-                    €{bucket.val}
+                  <span className={cn("text-xs font-medium transition-opacity", bucket.val > 0 ? "text-foreground" : "text-muted-foreground/0")}>
+                    {bucket.val > 0 ? `€${bucket.val}` : ""}
                   </span>
                   <div
                     className="w-full rounded-t-lg bg-primary transition-all cursor-default min-h-[4px]"
