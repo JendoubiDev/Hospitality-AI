@@ -145,10 +145,10 @@ function PlatformCard({
               {platform === "booking" ? "B" : "A"}
             </span>
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 flex items-center gap-2">
             <h3 className="font-bold text-base">{rules.label}</h3>
             {popular && (
-              <Badge variant="secondary" className="mt-0.5 text-[11px]">
+              <Badge variant="secondary" className="text-[11px]">
                 {t("visibility.platforms.popular" as TranslationKey)}
               </Badge>
             )}
