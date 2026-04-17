@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
+import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
@@ -18,11 +18,9 @@ import {
   Sparkles,
   Copy,
   Globe,
-  Clock,
   ArrowRight,
   Check,
   Zap,
-  HandCoins,
   UserCheck,
   CalendarSync,
   MessageCircle,
@@ -35,7 +33,7 @@ type Locale = "en" | "it" | "de" | "fr";
 /* ─── TRANSLATIONS ─── */
 const translations: Record<Locale, {
   hero: { badge: string; title: string; subtitle: string; cta: string; secondary: string };
-  calculator: { badge: string; title: string; revenue: string; commission: string; monthly: string; annual: string; withBedly: string; savings: string; cta: string };
+  calculator: { badge: string; title: string; revenue: string; commission: string; monthly: string; annual: string; perMonth: string; perYear: string; savings: string; cta: string };
   howItWorks: { badge: string; title: string; steps: { title: string; desc: string }[] };
   comparison: { badge: string; title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
   options: { badge: string; title: string; subtitle: string; diy: { title: string; desc: string; price: string; features: string[]; cta: string }; service: { title: string; desc: string; features: string[]; cta: string } };
@@ -59,7 +57,8 @@ const translations: Record<Locale, {
       commission: "Agency commission",
       monthly: "You lose monthly",
       annual: "You lose per year",
-      withBedly: "Bedly cost",
+      perMonth: "/month",
+      perYear: "/year",
       savings: "You save per year",
       cta: "Keep your money — start free",
     },
@@ -181,7 +180,8 @@ const translations: Record<Locale, {
       commission: "Commissione agenzia",
       monthly: "Perdi al mese",
       annual: "Perdi all'anno",
-      withBedly: "Costo Bedly",
+      perMonth: "/mese",
+      perYear: "/anno",
       savings: "Risparmi all'anno",
       cta: "Tieni i tuoi soldi — inizia gratis",
     },
@@ -303,7 +303,8 @@ const translations: Record<Locale, {
       commission: "Agentur-Provision",
       monthly: "Sie verlieren monatlich",
       annual: "Sie verlieren jährlich",
-      withBedly: "Bedly-Kosten",
+      perMonth: "/Monat",
+      perYear: "/Jahr",
       savings: "Sie sparen pro Jahr",
       cta: "Behalten Sie Ihr Geld — kostenlos starten",
     },
@@ -424,7 +425,8 @@ const translations: Record<Locale, {
       commission: "Commission agence",
       monthly: "Vous perdez par mois",
       annual: "Vous perdez par an",
-      withBedly: "Coût Bedly",
+      perMonth: "/mois",
+      perYear: "/an",
       savings: "Vous économisez par an",
       cta: "Gardez votre argent — commencez gratuitement",
     },
@@ -533,6 +535,12 @@ const translations: Record<Locale, {
 };
 
 /* ─── ICONS MAP ─── */
+const STEP_ICONS: React.ReactNode[] = [
+  <Globe key="g" size={24} className="text-primary" />,
+  <Sparkles key="s" size={24} className="text-primary" />,
+  <Copy key="c" size={24} className="text-primary" />,
+];
+
 const REPLACE_ICONS: Record<string, React.ReactNode> = {
   listing: <Globe size={18} className="text-primary" />,
   messages: <MessageCircle size={18} className="text-primary" />,
@@ -610,11 +618,10 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card>
-                <CardContent className="p-5 space-y-3">
-                  <Badge variant="secondary">Pro — {formatPrice(59, currency)}/mo</Badge>
+                <CardContent className="p-6 space-y-3">
+                  <Badge variant="secondary">Pro — {formatPrice(59, currency)}{calc.perMonth}</Badge>
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">{calc.withBedly}</span>
-                    <span className="font-medium">{formatPrice(proCost, currency)}/yr</span>
+                    <span className="text-muted-foreground">{formatPrice(proCost, currency)}{calc.perYear}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-bold">{calc.savings}</span>
@@ -623,11 +630,10 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
                 </CardContent>
               </Card>
               <Card className="border-primary">
-                <CardContent className="p-5 space-y-3">
-                  <Badge>Business — {formatPrice(99, currency)}/mo</Badge>
+                <CardContent className="p-6 space-y-3">
+                  <Badge>Business — {formatPrice(99, currency)}{calc.perMonth}</Badge>
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">{calc.withBedly}</span>
-                    <span className="font-medium">{formatPrice(businessCost, currency)}/yr</span>
+                    <span className="text-muted-foreground">{formatPrice(businessCost, currency)}{calc.perYear}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-bold">{calc.savings}</span>
@@ -680,7 +686,7 @@ function OptionsSection({ t: opts, currency }: { t: typeof translations.en.optio
           </Card>
 
           {/* Done for you */}
-          <Card className="border-primary border-2 relative">
+          <Card className="border-primary relative">
             <CardContent className="p-8 flex flex-col h-full">
               <Badge className="self-start mb-4">
                 <Zap size={12} className="mr-1" />
@@ -706,19 +712,17 @@ function OptionsSection({ t: opts, currency }: { t: typeof translations.en.optio
         {/* Service pricing table */}
         <div className="mt-12">
           <h3 className="text-lg font-bold mb-4">{opts.servicePricing.title}</h3>
-          <div className="rounded-xl border overflow-hidden">
-            <table className="w-full text-sm">
-              <tbody>
-                {opts.servicePricing.plans.map((row, i) => (
-                  <tr key={i} className={i < opts.servicePricing.plans.length - 1 ? "border-b" : ""}>
-                    <td className="px-5 py-3.5 font-medium">{row.plan}</td>
-                    <td className="px-5 py-3.5 font-bold text-primary">{row.price}</td>
-                    <td className="px-5 py-3.5 text-muted-foreground">{row.included}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableBody>
+              {opts.servicePricing.plans.map((row, i) => (
+                <TableRow key={i}>
+                  <TableCell className="font-medium">{row.plan}</TableCell>
+                  <TableCell className="font-bold text-primary">{row.price}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.included}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       </div>
     </section>
@@ -741,9 +745,10 @@ function ReplacesSection({ t: rep }: { t: typeof translations.en.replaces }) {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                 {REPLACE_ICONS[item.icon]}
               </div>
-              <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-4">
+              <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-1 sm:gap-4 items-center">
                 <p className="text-sm text-muted-foreground line-through">{item.agency}</p>
-                <p className="text-sm font-medium text-foreground">{item.bedly}</p>
+                <ArrowRight size={14} className="text-primary hidden sm:block" />
+                <p className="text-sm font-medium text-primary">{item.bedly}</p>
               </div>
             </div>
           ))}
@@ -785,8 +790,8 @@ export function GetListedContent({ locale }: { locale: Locale }) {
                       <div className="h-full w-3/4 bg-primary rounded-full" />
                     </div>
                     <div className="flex gap-2">
-                      <Badge variant="secondary" className="text-[10px]">Booking.com</Badge>
-                      <Badge variant="secondary" className="text-[10px]">Airbnb</Badge>
+                      <Badge variant="secondary" className="text-xs">Booking.com</Badge>
+                      <Badge variant="secondary" className="text-xs">Airbnb</Badge>
                     </div>
                   </div>
                   <div className="space-y-1.5">
@@ -794,11 +799,13 @@ export function GetListedContent({ locale }: { locale: Locale }) {
                     <div className="h-3 bg-muted rounded w-4/5" />
                     <div className="h-3 bg-muted rounded w-3/5" />
                   </div>
-                  <div className="flex gap-2 pt-1">
-                    <Button size="sm" className="gap-1.5 text-xs h-8">
+                  <div className="flex gap-2 pt-1" aria-hidden="true">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium h-8 px-3 rounded-full bg-primary text-primary-foreground">
                       <Copy size={12} /> Copy all
-                    </Button>
-                    <Button size="sm" variant="outline" className="text-xs h-8">Preview</Button>
+                    </span>
+                    <span className="inline-flex items-center text-xs font-medium h-8 px-3 rounded-full border border-border text-foreground">
+                      Preview
+                    </span>
                   </div>
                 </CardContent>
               </Card>
@@ -823,11 +830,7 @@ export function GetListedContent({ locale }: { locale: Locale }) {
           badge={t.howItWorks.badge}
           title={t.howItWorks.title}
           steps={t.howItWorks.steps.map((s, i) => ({
-            icon: [
-              <Globe key="g" size={24} className="text-primary" />,
-              <Sparkles key="s" size={24} className="text-primary" />,
-              <Copy key="c" size={24} className="text-primary" />,
-            ][i],
+            icon: STEP_ICONS[i],
             title: s.title,
             desc: s.desc,
           }))}
