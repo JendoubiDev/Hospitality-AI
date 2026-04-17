@@ -249,7 +249,7 @@ export default function HomePage() {
         <Alert variant="warning">
           <AlertCircle size={16} />
           <AlertTitle>
-            {pendingBookings.length} {t("nav.bookings").toLowerCase()} pending
+            {pendingBookings.length} {pendingBookings.length === 1 ? t("stats.booking") : t("stats.bookings")} {t("filter.pending").toLowerCase()}
           </AlertTitle>
         </Alert>
       )}
