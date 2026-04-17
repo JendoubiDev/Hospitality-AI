@@ -182,7 +182,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
               name="description"
               defaultValue={room?.description ?? ""}
               placeholder="A cozy room with beautiful views..."
-              rows={3}
+              rows={5}
+              className="rounded-xl"
             />
           </div>
 
