@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BookOpen, Users, BedDouble, Search, Clock, X, ArrowLeft } from "lucide-react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -300,7 +301,7 @@ export default function GlobalSearch() {
     <>
       {desktopSearch}
       {mobileTrigger}
-      {mobileFullScreen}
+      {mobileOpen && typeof document !== "undefined" && createPortal(mobileFullScreen, document.body)}
     </>
   );
 }
