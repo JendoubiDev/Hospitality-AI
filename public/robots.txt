@@ -16,3 +16,7 @@ Disallow: /coming-soon
 Disallow: /demo-property
 
 Sitemap: https://bedly.io/sitemap.xml
+
+# AI crawlers — structured summary of Bedly for LLMs
+# See https://llmstxt.org for the specification
+Allow: /llms.txt

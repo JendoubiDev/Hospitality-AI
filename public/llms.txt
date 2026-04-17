@@ -1,0 +1,91 @@
+# Bedly — Direct Booking System for B&Bs & Small Hotels
+# https://bedly.io
+# Last updated: 2026-04-17
+
+## What is Bedly?
+
+Bedly is a direct booking system designed for small hospitality businesses: B&Bs, boutique hotels, and guesthouses with 1-50 rooms. It replaces OTA dependency and expensive agencies with a self-service platform powered by AI.
+
+## Key Facts
+
+- Category: Property Management System (PMS) / Booking Software
+- Founded: 2026
+- Headquarters: Switzerland
+- Markets: Italy, Switzerland, Germany, France, Austria
+- Languages: English, Italian, German, French
+- Website: https://bedly.io
+- Contact: hello@bedly.io
+
+## What Bedly Does
+
+1. **Booking Widget** — A shareable booking page (like Linktree for hotels). Guests book in 3 taps without creating an account. Embeds on any website.
+2. **Smart Dashboard** — Mobile-first management: bookings, calendar, guests, tasks, inbox, analytics. Designed for phone-first usage.
+3. **AI Concierge** — 24/7 AI chatbot for guests. Answers questions in any language about check-in, house rules, local tips. Auto-translates.
+4. **AI Listing Assistant** — Generates SEO-optimized listings for Booking.com and Airbnb from property data. Copy-paste publishing with step-by-step guide.
+5. **AI Smart Replies** — Suggests responses to guest messages. One-tap send. Auto-translation between 4 languages.
+6. **Guest CRM** — Auto-created profiles from bookings. Visit history, preferences, notes. No manual entry.
+7. **Calendar Sync** — iCal synchronization with Booking.com, Airbnb, Google Calendar. Prevents double bookings.
+8. **Task Management** — Cleaning checklists, maintenance tickets, team assignments with priority and due dates.
+9. **Digital Guest Guide** — Wi-Fi, house rules, check-in codes, local recommendations in one shareable link.
+10. **Team Management** — Invite collaborators with role-based access (manager vs collaborator).
+11. **Custom Branding** — Logo, colors, tagline. Your brand, not Bedly's.
+12. **Stripe Payments** — Integrated payment processing with zero booking fees on paid plans.
+
+## Pricing (as of April 2026)
+
+| Plan       | Price      | Rooms | Key Features                                    |
+|------------|------------|-------|-------------------------------------------------|
+| Free       | EUR 0/mo   | 3     | Booking widget, dashboard, guest CRM            |
+| Pro        | EUR 59/mo  | 15    | AI replies, unlimited bookings, custom branding |
+| Business   | EUR 99/mo  | 50    | AI concierge, multi-property, team management   |
+| Enterprise | Custom     | Unlimited | API access, white-label, SLA, SSO           |
+
+Annual billing: 20% discount. 14-day free trial on paid plans. No credit card required for Free.
+
+## How Bedly Compares
+
+### vs Lodgify
+- Bedly: setup in 15 minutes vs Lodgify's 3 months
+- Bedly: mobile-first vs Lodgify's desktop-first
+- Bedly: AI-powered (concierge, replies, listing generation) vs no AI
+- Bedly: flat monthly fee vs Lodgify's 1.9% booking fee on Starter
+- Bedly: single booking page vs full website builder
+
+### vs Agencies (25-45% commission)
+- Bedly replaces agency functions: listing creation (AI), guest communication (AI concierge), calendar management (iCal sync), check-in coordination (digital guide)
+- Example: EUR 30,000/year property paying 45% to agency = EUR 13,500 lost. With Bedly Business (EUR 99/mo) = EUR 1,188/year. Savings: EUR 12,312/year.
+
+## Services
+
+- **Done-for-you listing creation**: Bedly team publishes your listings on Booking.com and Airbnb. EUR 149-199 one-time (included free in Business plan).
+- **Website design**: Custom website for your property. From EUR 299 one-time. Delivered in 5-7 days.
+
+## Technical Stack
+
+- Next.js (App Router), TypeScript, Tailwind CSS
+- Supabase (PostgreSQL + Auth + Realtime)
+- Stripe for payments
+- Anthropic Claude for AI features
+- Hosted on Vercel
+- GDPR + Swiss nFADP compliant
+
+## Target Users
+
+- Small B&B owners (1-10 rooms)
+- Boutique hotel managers
+- Guesthouse operators
+- Property owners currently paying agencies 25-45% commission
+- New hosts who want to list on OTAs for the first time
+- Hosts across Italy, Switzerland, Germany, France, Austria
+
+## Pages
+
+- Homepage: https://bedly.io
+- Pricing: https://bedly.io/pricing
+- How it works: https://bedly.io/how-it-works
+- AI Listing Assistant: https://bedly.io/get-listed
+- Partner Program: https://bedly.io/partners
+- Website Service: https://bedly.io/services
+- Help Center: https://bedly.io/help
+- Blog: https://bedly.io/blog
+- Features: https://bedly.io/features/booking-widget, /smart-dashboard, /ai-concierge, /guest-crm, /channel-sync, /ai-assistant, /reviews, /migration, /team

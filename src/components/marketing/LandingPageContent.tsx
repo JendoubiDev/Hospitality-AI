@@ -141,6 +141,26 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
               email: "hello@bedly.io",
               contactType: "customer support",
             },
+            sameAs: [],
+          }),
+        }}
+      />
+      {/* JSON-LD: WebSite with SearchAction */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Bedly",
+            url: "https://bedly.io",
+            description: "Direct booking system for B&Bs and small hotels. AI-powered property management with booking widget, guest CRM, and concierge.",
+            inLanguage: ["en", "it", "de", "fr"],
+            potentialAction: {
+              "@type": "SearchAction",
+              target: "https://bedly.io/blog?q={search_term_string}",
+              "query-input": "required name=search_term_string",
+            },
           }),
         }}
       />

@@ -1,167 +1,111 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/blog/posts";
 
+const BASE_URL = "https://bedly.io";
+const LOCALES = ["it", "de", "fr"] as const;
+
+const FEATURES = [
+  "booking-widget",
+  "smart-dashboard",
+  "ai-concierge",
+  "guest-crm",
+  "channel-sync",
+  "ai-assistant",
+  "reviews",
+  "migration",
+  "team",
+];
+
+/** Marketing pages with their priority and change frequency */
+const MARKETING_PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[0]["changeFrequency"] }[] = [
+  { path: "", priority: 1, changeFrequency: "weekly" },
+  { path: "/how-it-works", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/pricing", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/get-listed", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/partners", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/services", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/help", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/cookies", priority: 0.3, changeFrequency: "yearly" },
+];
+
+function alternates(path: string) {
+  return {
+    languages: {
+      en: `${BASE_URL}${path}`,
+      ...Object.fromEntries(LOCALES.map((l) => [l, `${BASE_URL}/${l}${path}`])),
+    },
+  };
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://bedly.io";
   const now = new Date();
 
+  // Blog posts
   const posts = getAllPosts();
   const blogEntries: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
+    url: `${BASE_URL}/blog/${post.slug}`,
     lastModified: new Date(post.date),
     changeFrequency: "monthly",
     priority: 0.7,
   }));
 
-  const locales = ["it", "de", "fr"];
-  const features = [
-    "booking-widget",
-    "smart-dashboard",
-    "ai-concierge",
-    "guest-crm",
-    "channel-sync",
-    "ai-assistant",
-    "reviews",
-    "migration",
-  ];
+  // Marketing pages (EN + locales) with hreflang alternates
+  const marketingEntries: MetadataRoute.Sitemap = MARKETING_PAGES.flatMap((page) => {
+    const enEntry: MetadataRoute.Sitemap[0] = {
+      url: `${BASE_URL}${page.path || "/"}`,
+      lastModified: now,
+      changeFrequency: page.changeFrequency,
+      priority: page.priority,
+      alternates: alternates(page.path || "/"),
+    };
 
-  // Locale homepages + subpages
-  const localeEntries: MetadataRoute.Sitemap = locales.flatMap((locale) => [
-    {
-      url: `${baseUrl}/${locale}`,
+    const localeEntries: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+      url: `${BASE_URL}/${locale}${page.path}`,
       lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/${locale}/bedly`,
+      changeFrequency: page.changeFrequency,
+      priority: Math.max(page.priority - 0.1, 0.3),
+      alternates: alternates(page.path || "/"),
+    }));
+
+    return [enEntry, ...localeEntries];
+  });
+
+  // Feature pages (EN + locales) with hreflang alternates
+  const featureEntries: MetadataRoute.Sitemap = FEATURES.flatMap((feature) => {
+    const path = `/features/${feature}`;
+    const enEntry: MetadataRoute.Sitemap[0] = {
+      url: `${BASE_URL}${path}`,
       lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/${locale}/how-it-works`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
+      changeFrequency: "monthly",
       priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/${locale}/partners`,
+      alternates: alternates(path),
+    };
+
+    const localeEntries: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+      url: `${BASE_URL}/${locale}${path}`,
       lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/${locale}/services`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/${locale}/help`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/${locale}/privacy`,
-      lastModified: now,
-      changeFrequency: "yearly" as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/${locale}/terms`,
-      lastModified: now,
-      changeFrequency: "yearly" as const,
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/${locale}/cookies`,
-      lastModified: now,
-      changeFrequency: "yearly" as const,
-      priority: 0.3,
-    },
-    ...features.map((feature) => ({
-      url: `${baseUrl}/${locale}/features/${feature}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
+      changeFrequency: "monthly",
       priority: 0.7,
-    })),
-  ]);
+      alternates: alternates(path),
+    }));
+
+    return [enEntry, ...localeEntries];
+  });
+
+  // Blog index
+  const blogIndex: MetadataRoute.Sitemap = [{
+    url: `${BASE_URL}/blog`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }];
 
   return [
-    {
-      url: baseUrl,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/bedly`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/how-it-works`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.9,
-    },
-    // Feature pages
-    ...features.map((feature) => ({
-      url: `${baseUrl}/features/${feature}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    })),
-    // Blog
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+    ...marketingEntries,
+    ...featureEntries,
+    ...blogIndex,
     ...blogEntries,
-    // Static pages
-    {
-      url: `${baseUrl}/partners`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/services`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/help`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    // Legal
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/cookies`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    // Localized pages
-    ...localeEntries,
   ];
 }
