@@ -33,7 +33,7 @@ const translations: Record<Locale, {
   who: { personas: string[] };
   form: { badge: string; title: string; desc: string; name: string; namePlaceholder: string; email: string; emailPlaceholder: string; website: string; websiteOptional: string; websitePlaceholder: string; submitting: string; submit: string; error: string };
   success: { title: string; desc: string; linkLabel: string; shareLabel: string; whatsapp: string; emailShare: string; whatsappMsg: string; emailSubject: string; emailBody: string; emailSign: string };
-  solution: { badge: string; title: string; desc: string; cta: string; calendly: string };
+  solution: { badge: string; title: string; desc: string; steps: string[]; cta: string; calendly: string };
   faq: { q: string; a: string }[];
 }> = {
   en: {
@@ -117,7 +117,7 @@ const translations: Record<Locale, {
     who: { personas: ["Cleaning companies", "Property managers", "Accountants", "Photographers", "Web agencies", "Travel bloggers", "Real estate agents", "Interior designers", "Tourism boards", "Hospitality consultants"] },
     form: { badge: "Referral Partner", title: "Get your referral link", desc: "Free to join. No commitments. You could be earning by tomorrow.", name: "Your name *", namePlaceholder: "Maria Rossi", email: "Email *", emailPlaceholder: "you@example.com", website: "Website or social", websiteOptional: "(optional)", websitePlaceholder: "https://yourblog.com", submitting: "Creating your link...", submit: "Get my referral link", error: "Something went wrong" },
     success: { title: "You're in!", desc: "Your referral link is ready. We also sent it to your email.", linkLabel: "Your referral link", shareLabel: "Quick share", whatsapp: "Share on WhatsApp", emailShare: "Share via Email", whatsappMsg: "I've been using Bedly for my B&B — it's great for direct bookings. Try it free:", emailSubject: "Check out Bedly for your B&B", emailBody: "Hi,\n\nI wanted to share Bedly with you — it's a booking system built for small B&Bs.\n\nTry it free:", emailSign: "\n\nBest regards" },
-    solution: { badge: "Solution Partner", title: "Let's talk", desc: "Tell us about your business and clients. We'll set up your partner account with co-branded materials and dedicated support.", cta: "Book a 15-min call", calendly: "Or email us at hello@bedly.io" },
+    solution: { badge: "Solution Partner", title: "Let's talk", desc: "Tell us about your business and clients. We'll set up everything for you.", steps: ["15-min intro call", "We create your partner account", "You receive your code + marketing materials", "Start referring — earn 25% recurring"], cta: "Book a 15-min call", calendly: "Or email us at hello@bedly.io" },
     faq: [
       { q: "What's the difference between Referral and Solution Partner?", a: "Referral partners share a link and earn 20%. Solution partners work with hospitality businesses and earn 25% + a €100 bonus after 10 conversions. They also get co-branded materials and dedicated support." },
       { q: "How much can I earn?", a: "Referral: 20% recurring for 12 months. A single Pro referral earns €141.60/year. Solution: 25% recurring + €100 bonus after 10 conversions. 10 referrals can earn over €2,100/year." },
@@ -143,7 +143,7 @@ const translations: Record<Locale, {
     who: { personas: ["Imprese di pulizie", "Property manager", "Commercialisti", "Fotografi", "Web agency", "Travel blogger", "Agenti immobiliari", "Interior designer", "Enti del turismo", "Consulenti alberghieri"] },
     form: { badge: "Referral Partner", title: "Ottieni il tuo link referral", desc: "Iscrizione gratuita. Nessun impegno.", name: "Il tuo nome *", namePlaceholder: "Maria Rossi", email: "Email *", emailPlaceholder: "tu@esempio.com", website: "Sito web o social", websiteOptional: "(facoltativo)", websitePlaceholder: "https://iltuoblog.com", submitting: "Creazione del link...", submit: "Ottieni il mio link referral", error: "Qualcosa è andato storto" },
     success: { title: "Ci sei!", desc: "Il tuo link referral è pronto. Te lo abbiamo inviato anche via email.", linkLabel: "Il tuo link referral", shareLabel: "Condivisione rapida", whatsapp: "Condividi su WhatsApp", emailShare: "Condividi via Email", whatsappMsg: "Uso Bedly per il mio B&B — perfetto per le prenotazioni dirette. Provalo gratis:", emailSubject: "Scopri Bedly per il tuo B&B", emailBody: "Ciao,\n\nVolevo condividere Bedly con te — un sistema di prenotazione per piccoli B&B.\n\nProvalo gratis:", emailSign: "\n\nA presto" },
-    solution: { badge: "Solution Partner", title: "Parliamone", desc: "Raccontaci della tua azienda e dei tuoi clienti. Configureremo il tuo account partner con materiali co-branded e supporto dedicato.", cta: "Prenota una call di 15 min", calendly: "Oppure scrivici a hello@bedly.io" },
+    solution: { badge: "Solution Partner", title: "Parliamone", desc: "Raccontaci della tua azienda e dei tuoi clienti. Configuriamo tutto noi.", steps: ["Call introduttiva di 15 min", "Creiamo il tuo account partner", "Ricevi codice + materiali marketing", "Inizia a segnalare — guadagna il 25% ricorrente"], cta: "Prenota una call di 15 min", calendly: "Oppure scrivici a hello@bedly.io" },
     faq: [
       { q: "Qual è la differenza tra Referral e Solution Partner?", a: "I referral partner condividono un link e guadagnano il 20%. I solution partner lavorano con aziende dell'ospitalità e guadagnano il 25% + bonus €100 dopo 10 conversioni, con materiali co-branded e supporto dedicato." },
       { q: "Quanto posso guadagnare?", a: "Referral: 20% ricorrente per 12 mesi. Un singolo referral Pro = €141,60/anno. Solution: 25% + bonus €100 dopo 10 conversioni." },
@@ -168,7 +168,7 @@ const translations: Record<Locale, {
     who: { personas: ["Reinigungsfirmen", "Property Manager", "Steuerberater", "Fotografen", "Webagenturen", "Reiseblogger", "Immobilienmakler", "Innenarchitekten", "Tourismusverbände", "Gastgewerbe-Berater"] },
     form: { badge: "Referral Partner", title: "Empfehlungslink erhalten", desc: "Kostenlos. Keine Verpflichtungen.", name: "Ihr Name *", namePlaceholder: "Max Müller", email: "E-Mail *", emailPlaceholder: "sie@beispiel.de", website: "Website oder Social Media", websiteOptional: "(optional)", websitePlaceholder: "https://ihrblog.de", submitting: "Link wird erstellt...", submit: "Empfehlungslink erhalten", error: "Etwas ist schiefgelaufen" },
     success: { title: "Sie sind dabei!", desc: "Ihr Empfehlungslink ist bereit.", linkLabel: "Ihr Empfehlungslink", shareLabel: "Schnell teilen", whatsapp: "Auf WhatsApp teilen", emailShare: "Per E-Mail teilen", whatsappMsg: "Ich nutze Bedly für mein B&B — kostenlos testen:", emailSubject: "Entdecke Bedly für dein B&B", emailBody: "Hallo,\n\nich wollte Bedly mit dir teilen.\n\nKostenlos testen:", emailSign: "\n\nViele Grüße" },
-    solution: { badge: "Solution Partner", title: "Lassen Sie uns sprechen", desc: "Erzählen Sie uns von Ihrem Unternehmen. Wir richten Ihr Partner-Konto mit Co-branded Materialien ein.", cta: "15-Min-Gespräch buchen", calendly: "Oder schreiben Sie an hello@bedly.io" },
+    solution: { badge: "Solution Partner", title: "Lassen Sie uns sprechen", desc: "Erzählen Sie uns von Ihrem Unternehmen. Wir richten alles für Sie ein.", steps: ["15-Min-Intro-Gespräch", "Wir erstellen Ihr Partner-Konto", "Sie erhalten Code + Marketingmaterialien", "Empfehlen Sie los — verdienen Sie 25% wiederkehrend"], cta: "15-Min-Gespräch buchen", calendly: "Oder schreiben Sie an hello@bedly.io" },
     faq: [
       { q: "Unterschied zwischen Referral und Solution Partner?", a: "Referral Partner teilen einen Link und verdienen 20%. Solution Partner verdienen 25% + €100 Bonus nach 10 Conversions, mit Co-branded Materialien." },
       { q: "Wie viel kann ich verdienen?", a: "Referral: 20% wiederkehrend für 12 Monate. Solution: 25% + €100 Bonus nach 10 Conversions." },
@@ -192,7 +192,7 @@ const translations: Record<Locale, {
     who: { personas: ["Sociétés de nettoyage", "Gestionnaires", "Comptables", "Photographes", "Agences web", "Blogueurs voyage", "Agents immobiliers", "Architectes d'intérieur", "Offices de tourisme", "Consultants hôteliers"] },
     form: { badge: "Referral Partner", title: "Obtenez votre lien", desc: "Gratuit. Sans engagement.", name: "Votre nom *", namePlaceholder: "Marie Dupont", email: "Email *", emailPlaceholder: "vous@exemple.fr", website: "Site web ou réseaux", websiteOptional: "(facultatif)", websitePlaceholder: "https://votreblog.fr", submitting: "Création...", submit: "Obtenir mon lien", error: "Une erreur est survenue" },
     success: { title: "Vous y êtes !", desc: "Votre lien est prêt.", linkLabel: "Votre lien", shareLabel: "Partage rapide", whatsapp: "WhatsApp", emailShare: "Email", whatsappMsg: "J'utilise Bedly — essayez gratuitement :", emailSubject: "Découvrez Bedly", emailBody: "Bonjour,\n\nDécouvrez Bedly :\n\n", emailSign: "\n\nCordialement" },
-    solution: { badge: "Solution Partner", title: "Parlons-en", desc: "Parlez-nous de votre entreprise. Nous configurerons votre compte avec matériaux co-brandés et support dédié.", cta: "Réserver un appel de 15 min", calendly: "Ou écrivez-nous à hello@bedly.io" },
+    solution: { badge: "Solution Partner", title: "Parlons-en", desc: "Parlez-nous de votre entreprise. Nous configurons tout pour vous.", steps: ["Appel intro de 15 min", "Nous créons votre compte partenaire", "Vous recevez code + matériaux marketing", "Commencez à référer — gagnez 25% récurrent"], cta: "Réserver un appel de 15 min", calendly: "Ou écrivez-nous à hello@bedly.io" },
     faq: [
       { q: "Différence entre Referral et Solution ?", a: "Referral : lien + 20%. Solution : 25% + bonus 100€ après 10 conversions, avec matériaux co-brandés et support dédié." },
       { q: "Combien puis-je gagner ?", a: "Referral : 20% récurrent 12 mois. Solution : 25% + bonus 100€ après 10 conversions." },
@@ -439,21 +439,21 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
       {/* 6. Referral form + Solution CTA side by side */}
       <section className="bg-muted/50">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            {/* Referral form */}
-            <div id="join" className="scroll-mt-20">
-              {success ? (
-                <div className="text-center space-y-6">
-                  <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                    <Check size={28} className="text-primary" />
-                  </div>
-                  <h2 className="text-2xl font-bold text-foreground">{t.success.title}</h2>
-                  <p className="text-muted-foreground">{t.success.desc}</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Referral form card */}
+            <Card id="join" className="scroll-mt-20">
+              <CardContent className="p-6">
+                {success ? (
+                  <div className="text-center space-y-6">
+                    <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                      <Check size={28} className="text-primary" />
+                    </div>
+                    <h3 className="text-xl font-bold text-foreground">{t.success.title}</h3>
+                    <p className="text-sm text-muted-foreground">{t.success.desc}</p>
 
-                  <Card>
-                    <CardContent className="p-6">
+                    <div className="space-y-2">
                       <Label className="text-xs text-muted-foreground uppercase tracking-wider">{t.success.linkLabel}</Label>
-                      <div className="flex gap-2 mt-2">
+                      <div className="flex gap-2">
                         <Input value={referralLink} readOnly className="font-mono text-sm" />
                         <Button
                           variant="outline"
@@ -463,75 +463,84 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
                           {copied ? <Check size={16} /> : <Copy size={16} />}
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
 
-                  <Card>
-                    <CardContent className="p-4 space-y-3">
-                      <Label className="text-xs text-muted-foreground uppercase tracking-wider">{t.success.shareLabel}</Label>
+                    <div className="space-y-2">
+                      <Button variant="outline" className="w-full justify-start gap-2" asChild>
+                        <a href={`https://wa.me/?text=${encodeURIComponent(`${t.success.whatsappMsg} ${referralLink}`)}`} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle size={16} /> {t.success.whatsapp}
+                        </a>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start gap-2"
+                        onClick={() => {
+                          const subject = encodeURIComponent(t.success.emailSubject);
+                          const body = encodeURIComponent(`${t.success.emailBody} ${referralLink}${t.success.emailSign}`);
+                          window.open(`mailto:?subject=${subject}&body=${body}`);
+                        }}
+                      >
+                        <Globe size={16} /> {t.success.emailShare}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <Badge variant="secondary" className="mb-4">{t.form.badge}</Badge>
+                    <h3 className="text-xl font-bold text-foreground mb-1">{t.form.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-6">{t.form.desc}</p>
+
+                    <form onSubmit={handleSubmit} className="space-y-4">
                       <div className="space-y-2">
-                        <Button variant="outline" className="w-full justify-start gap-2" asChild>
-                          <a href={`https://wa.me/?text=${encodeURIComponent(`${t.success.whatsappMsg} ${referralLink}`)}`} target="_blank" rel="noopener noreferrer">
-                            <MessageCircle size={16} /> {t.success.whatsapp}
-                          </a>
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full justify-start gap-2"
-                          onClick={() => {
-                            const subject = encodeURIComponent(t.success.emailSubject);
-                            const body = encodeURIComponent(`${t.success.emailBody} ${referralLink}${t.success.emailSign}`);
-                            window.open(`mailto:?subject=${subject}&body=${body}`);
-                          }}
-                        >
-                          <Globe size={16} /> {t.success.emailShare}
-                        </Button>
+                        <Label>{t.form.name}</Label>
+                        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.form.namePlaceholder} required />
                       </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              ) : (
-                <>
-                  <Badge variant="secondary" className="mb-4">{t.form.badge}</Badge>
-                  <h2 className="text-2xl font-bold text-foreground mb-2">{t.form.title}</h2>
-                  <p className="text-muted-foreground mb-8">{t.form.desc}</p>
+                      <div className="space-y-2">
+                        <Label>{t.form.email}</Label>
+                        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.form.emailPlaceholder} required />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>{t.form.website} <span className="text-muted-foreground font-normal">{t.form.websiteOptional}</span></Label>
+                        <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.websitePlaceholder} />
+                      </div>
 
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>{t.form.name}</Label>
-                      <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.form.namePlaceholder} required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t.form.email}</Label>
-                      <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.form.emailPlaceholder} required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t.form.website} <span className="text-muted-foreground font-normal">{t.form.websiteOptional}</span></Label>
-                      <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.form.websitePlaceholder} />
-                    </div>
+                      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
-                    {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+                      <Button type="submit" disabled={loading} className="w-full">
+                        {loading ? t.form.submitting : t.form.submit}
+                      </Button>
+                    </form>
+                  </>
+                )}
+              </CardContent>
+            </Card>
 
-                    <Button type="submit" disabled={loading} className="w-full">
-                      {loading ? t.form.submitting : t.form.submit}
-                    </Button>
-                  </form>
-                </>
-              )}
-            </div>
+            {/* Solution Partner CTA card */}
+            <Card id="solution" className="border-primary scroll-mt-20">
+              <CardContent className="p-6 flex flex-col h-full">
+                <Badge className="self-start mb-4">{t.solution.badge}</Badge>
+                <h3 className="text-xl font-bold text-foreground mb-1">{t.solution.title}</h3>
+                <p className="text-sm text-muted-foreground mb-6">{t.solution.desc}</p>
 
-            {/* Solution Partner CTA */}
-            <div id="solution" className="scroll-mt-20 flex flex-col items-center justify-center text-center lg:items-start lg:text-left">
-              <Badge className="mb-4">{t.solution.badge}</Badge>
-              <h2 className="text-2xl font-bold text-foreground mb-2">{t.solution.title}</h2>
-              <p className="text-muted-foreground mb-8 max-w-md">{t.solution.desc}</p>
-              <Button size="lg" asChild>
-                <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
-                  <Calendar size={18} /> {t.solution.cta}
-                </a>
-              </Button>
-              <p className="text-sm text-muted-foreground mt-4">{t.solution.calendly}</p>
-            </div>
+                <ol className="space-y-4 flex-1 mb-8">
+                  {t.solution.steps.map((step, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                        {i + 1}
+                      </span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+
+                <Button size="lg" className="w-full" asChild>
+                  <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+                    <Calendar size={18} /> {t.solution.cta}
+                  </a>
+                </Button>
+                <p className="text-xs text-muted-foreground text-center mt-3">{t.solution.calendly}</p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
