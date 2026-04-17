@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { Settings, Users, UserCircle, CreditCard, Bell, Upload } from "lucide-react";
+import { Settings, Users, UserCircle, CreditCard, Bell, Upload, Globe } from "lucide-react";
 
 const tabs = [
   { value: "property", href: "/manager/settings/property", icon: Settings, labelKey: "settings.property" as const },
@@ -12,6 +12,7 @@ const tabs = [
   { value: "billing", href: "/manager/settings/billing", icon: CreditCard, labelKey: "billing.title" as const },
   { value: "notifications", href: "/manager/settings/notifications", icon: Bell, labelKey: "notifications.title" as const },
   { value: "import", href: "/manager/settings/import", icon: Upload, labelKey: "import.title" as const },
+  { value: "visibility", href: "/manager/settings/visibility", icon: Globe, labelKey: "visibility.tab" as const },
 ];
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {

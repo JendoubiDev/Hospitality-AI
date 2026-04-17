@@ -15,7 +15,7 @@ import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
-  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp,
+  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp, Eye,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -121,6 +121,7 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
     { href: "/manager/settings/billing", label: t("billing.title"), icon: CreditCard },
     { href: "/manager/settings/notifications", label: t("notifications.title"), icon: Bell },
     { href: "/manager/settings/import", label: t("import.title"), icon: Upload },
+    { href: "/manager/settings/visibility", label: t("visibility.tab"), icon: Eye },
   ];
 
   return (
