@@ -10,7 +10,6 @@ import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
-import { CTASection } from "@/components/marketing/CTASection";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureComparison } from "@/components/ui/feature-comparison";
@@ -562,91 +561,75 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
   const businessSavings = annualLoss - businessCost;
 
   return (
-    <section className="bg-muted/50">
+    <section id="calculator" className="bg-muted/50 scroll-mt-20">
       <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <p className="text-sm font-semibold text-primary mb-3">{calc.badge}</p>
-        <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-12 max-w-lg">
-          {calc.title}
-        </h2>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-          {/* Sliders */}
-          <div className="space-y-8">
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">{calc.revenue}</span>
-                <span className="font-bold text-foreground">{formatPrice(revenue, currency)}</span>
-              </div>
-              <Slider
-                value={[revenue]}
-                onValueChange={(v) => setRevenue(v[0])}
-                min={10000}
-                max={200000}
-                step={5000}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">{calc.commission}</span>
-                <span className="font-bold text-foreground">{commission}%</span>
-              </div>
-              <Slider
-                value={[commission]}
-                onValueChange={(v) => setCommission(v[0])}
-                min={10}
-                max={50}
-                step={5}
-              />
-            </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          {/* Left: text */}
+          <div>
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary mb-3">{calc.badge}</span>
+            <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-6">
+              {calc.title}
+            </h2>
+            <p className="text-base text-muted-foreground leading-relaxed">
+              {calc.annual}: <span className="font-bold text-destructive">{formatPrice(annualLoss, currency)}</span>
+            </p>
           </div>
 
-          {/* Results */}
-          <div className="space-y-4">
-            <Card>
-              <CardContent className="p-6 space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">{calc.monthly}</span>
-                  <span className="text-lg font-bold text-destructive">{formatPrice(monthlyLoss, currency)}</span>
+          {/* Right: calculator card */}
+          <Card>
+            <CardContent className="p-6 space-y-6">
+              {/* Sliders */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">{calc.revenue}</span>
+                  <span className="text-lg font-bold text-foreground">{formatPrice(revenue, currency)}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">{calc.annual}</span>
-                  <span className="text-lg font-bold text-destructive">{formatPrice(annualLoss, currency)}</span>
+                <Slider
+                  value={[revenue]}
+                  onValueChange={(v) => setRevenue(v[0])}
+                  min={10000}
+                  max={200000}
+                  step={5000}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">{calc.commission}</span>
+                  <span className="text-lg font-bold text-foreground">{commission}%</span>
                 </div>
-              </CardContent>
-            </Card>
+                <Slider
+                  value={[commission]}
+                  onValueChange={(v) => setCommission(v[0])}
+                  min={10}
+                  max={50}
+                  step={5}
+                />
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card>
-                <CardContent className="p-6 space-y-3">
-                  <Badge variant="secondary">Pro — {formatPrice(59, currency)}{calc.perMonth}</Badge>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">{formatPrice(proCost, currency)}{calc.perYear}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold">{calc.savings}</span>
-                    <span className="text-xl font-extrabold text-primary">{formatPrice(proSavings > 0 ? proSavings : 0, currency)}</span>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-primary">
-                <CardContent className="p-6 space-y-3">
-                  <Badge>Business — {formatPrice(99, currency)}{calc.perMonth}</Badge>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">{formatPrice(businessCost, currency)}{calc.perYear}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold">{calc.savings}</span>
-                    <span className="text-xl font-extrabold text-primary">{formatPrice(businessSavings > 0 ? businessSavings : 0, currency)}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+              <Separator />
 
-            <Button className="w-full" asChild>
-              <a href="/signup">{calc.cta}</a>
-            </Button>
-          </div>
+              {/* Results: Pro vs Business */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Badge variant="secondary" className="text-xs">Pro</Badge>
+                  <p className="text-xs text-muted-foreground">{formatPrice(proCost, currency)}{calc.perYear}</p>
+                  <p className="text-lg font-extrabold text-primary">{formatPrice(proSavings > 0 ? proSavings : 0, currency)}</p>
+                  <p className="text-xs text-muted-foreground">{calc.savings}</p>
+                </div>
+                <div className="space-y-1">
+                  <Badge className="text-xs">Business</Badge>
+                  <p className="text-xs text-muted-foreground">{formatPrice(businessCost, currency)}{calc.perYear}</p>
+                  <p className="text-lg font-extrabold text-primary">{formatPrice(businessSavings > 0 ? businessSavings : 0, currency)}</p>
+                  <p className="text-xs text-muted-foreground">{calc.savings}</p>
+                </div>
+              </div>
+
+              <Button className="w-full" asChild>
+                <a href="/signup">{calc.cta}</a>
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </section>
@@ -772,45 +755,8 @@ export function GetListedContent({ locale }: { locale: Locale }) {
           badge={t.hero.badge}
           title={t.hero.title}
           subtitle={t.hero.subtitle}
-          visual={
-            <div className="relative w-full max-w-sm mx-auto">
-              <Card className="shadow-xl">
-                <CardContent className="p-6 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Sparkles size={20} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold">AI Listing Assistant</p>
-                      <p className="text-xs text-muted-foreground">Generating your listing...</p>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-2.5 bg-primary/20 rounded-full overflow-hidden">
-                      <div className="h-full w-3/4 bg-primary rounded-full" />
-                    </div>
-                    <div className="flex gap-2">
-                      <Badge variant="secondary" className="text-xs">Booking.com</Badge>
-                      <Badge variant="secondary" className="text-xs">Airbnb</Badge>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="h-3 bg-muted rounded w-full" />
-                    <div className="h-3 bg-muted rounded w-4/5" />
-                    <div className="h-3 bg-muted rounded w-3/5" />
-                  </div>
-                  <div className="flex gap-2 pt-1" aria-hidden="true">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium h-8 px-3 rounded-full bg-primary text-primary-foreground">
-                      <Copy size={12} /> Copy all
-                    </span>
-                    <span className="inline-flex items-center text-xs font-medium h-8 px-3 rounded-full border border-border text-foreground">
-                      Preview
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          }
+          image="/images/host-managing.jpg"
+          imageAlt="Property owner managing listings on phone"
         >
           <Button size="lg" asChild>
             <a href="/signup">{t.hero.cta}</a>
@@ -821,9 +767,7 @@ export function GetListedContent({ locale }: { locale: Locale }) {
         </FeatureHero>
 
         {/* Calculator */}
-        <div id="calculator">
-          <SavingsCalculator t={t.calculator} currency={currency} />
-        </div>
+        <SavingsCalculator t={t.calculator} currency={currency} />
 
         {/* How it works */}
         <FeatureSteps
@@ -856,14 +800,6 @@ export function GetListedContent({ locale }: { locale: Locale }) {
 
         {/* FAQ */}
         <MarketingFaq items={t.faq} />
-
-        {/* CTA */}
-        <CTASection
-          title={t.cta.title}
-          subtitle={t.cta.subtitle}
-          cta={{ label: t.cta.cta, href: "/signup" }}
-          secondaryCta={{ label: t.cta.secondary, href: "/partners" }}
-        />
       </main>
       <MarketingFooter locale={locale} />
     </>
