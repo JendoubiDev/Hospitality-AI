@@ -25,6 +25,7 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { getCurrency, formatPrice, type Currency } from "@/lib/geo-pricing";
 
 type Locale = "en" | "it" | "de" | "fr";
@@ -552,13 +553,11 @@ const REPLACE_ICONS: Record<string, React.ReactNode> = {
 function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.calculator; currency: Currency }) {
   const [revenue, setRevenue] = useState(30000);
   const [commission, setCommission] = useState(35);
+  const [selectedPlan, setSelectedPlan] = useState<"pro" | "business">("business");
 
   const annualLoss = Math.round(revenue * (commission / 100));
-  const monthlyLoss = Math.round(annualLoss / 12);
-  const proCost = 59 * 12;
-  const businessCost = 99 * 12;
-  const proSavings = annualLoss - proCost;
-  const businessSavings = annualLoss - businessCost;
+  const bedlyCost = selectedPlan === "pro" ? 59 * 12 : 99 * 12;
+  const savings = annualLoss - bedlyCost;
 
   return (
     <section id="calculator" className="bg-muted/50 scroll-mt-20">
@@ -609,20 +608,38 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
 
               <Separator />
 
-              {/* Results: Pro vs Business */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Badge variant="secondary" className="text-xs">Pro</Badge>
-                  <p className="text-xs text-muted-foreground">{formatPrice(proCost, currency)}{calc.perYear}</p>
-                  <p className="text-lg font-extrabold text-primary">{formatPrice(proSavings > 0 ? proSavings : 0, currency)}</p>
-                  <p className="text-xs text-muted-foreground">{calc.savings}</p>
-                </div>
-                <div className="space-y-1">
-                  <Badge className="text-xs">Business</Badge>
-                  <p className="text-xs text-muted-foreground">{formatPrice(businessCost, currency)}{calc.perYear}</p>
-                  <p className="text-lg font-extrabold text-primary">{formatPrice(businessSavings > 0 ? businessSavings : 0, currency)}</p>
-                  <p className="text-xs text-muted-foreground">{calc.savings}</p>
-                </div>
+              {/* Plan toggle */}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan("pro")}
+                  className={cn(
+                    "flex-1 rounded-lg py-2 text-sm font-medium transition-colors",
+                    selectedPlan === "pro"
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Pro · {formatPrice(59, currency)}{calc.perMonth}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan("business")}
+                  className={cn(
+                    "flex-1 rounded-lg py-2 text-sm font-medium transition-colors",
+                    selectedPlan === "business"
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Business · {formatPrice(99, currency)}{calc.perMonth}
+                </button>
+              </div>
+
+              {/* Result */}
+              <div className="text-center space-y-1">
+                <p className="text-4xl font-extrabold text-primary">{formatPrice(savings > 0 ? savings : 0, currency)}</p>
+                <p className="text-sm text-muted-foreground">{calc.savings}</p>
               </div>
 
               <Button className="w-full" asChild>
