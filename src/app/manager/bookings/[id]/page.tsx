@@ -19,7 +19,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, FileCheck, Eye } from "lucide-react";
+import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { InfoPopover } from "@/components/manager/InfoPopover";
@@ -229,7 +229,22 @@ export default function BookingDetailPage() {
                   {t("common.verified")} · {verificationStatus.nationality}
                 </Badge>
               ) : verificationSent ? (
-                <Badge variant="secondary">{t("bookingDetail.linkSent")}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="success" className="text-xs">
+                    <CheckCircle2 size={10} className="mr-1" />
+                    {t("bookingDetail.linkSent")}
+                  </Badge>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs h-7 text-muted-foreground"
+                    disabled={sendingVerification}
+                    onClick={handleSendVerification}
+                  >
+                    <RefreshCw size={12} />
+                    Resend
+                  </Button>
+                </div>
               ) : (
                 <Button
                   variant="outline"
