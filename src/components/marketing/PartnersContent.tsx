@@ -14,7 +14,7 @@ import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureSteps } from "@/components/ui/feature-steps";
-import { FeatureStats } from "@/components/ui/feature-stats";
+
 import {
   ArrowRight, Check, Copy, Share2, DollarSign, Users,
   MessageCircle, Globe, Handshake, Calendar, Link2,
@@ -280,8 +280,8 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
         badge={t.hero.badge}
         title={t.hero.title}
         subtitle={t.hero.subtitle}
-        image="/images/builtfor-team.jpg"
-        imageAlt="Team collaborating"
+        image="/images/builtfor-host.jpg"
+        imageAlt="B&B host managing property"
       >
         <Button size="lg" asChild>
           <a href="#join">{t.hero.cta}</a>
@@ -356,16 +356,21 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
               <a href="mailto:hello@bedly.io?subject=Integration%20Partner">{t.paths.integration.cta}</a>
             </Button>
           </div>
-        </div>
-      </section>
 
-      {/* 3. Stats + Personas */}
-      <FeatureStats badge={t.stats.badge} items={t.stats.items} bg="default" className="pb-8" />
-      <section>
-        <div className="mx-auto max-w-4xl px-6 pb-20">
-          <div className="flex flex-wrap gap-3 justify-center">
+          {/* Stats inline */}
+          <div className="mt-16 grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
+            {t.stats.items.map((item, i) => (
+              <div key={i} className="space-y-1">
+                <div className="text-3xl font-bold text-primary">{item.value}</div>
+                <div className="text-sm text-muted-foreground">{item.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Personas */}
+          <div className="mt-10 flex flex-wrap gap-2 justify-center">
             {t.who.personas.map((persona) => (
-              <Badge key={persona} variant="secondary" className="text-sm px-4 py-2">
+              <Badge key={persona} variant="secondary" className="text-sm px-3 py-1.5">
                 {persona}
               </Badge>
             ))}
@@ -373,19 +378,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* 4. How it works */}
-      <FeatureSteps
-        badge={t.howItWorks.badge}
-        title={t.howItWorks.title}
-        steps={t.howItWorks.steps.map((step, i) => ({
-          icon: STEP_ICONS[i],
-          title: step.title,
-          desc: step.desc,
-        }))}
-        className="bg-muted/50"
-      />
-
-      {/* 5. Calculator */}
+      {/* 3. Calculator */}
       <section id="calculator" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -436,8 +429,20 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
         </div>
       </section>
 
-      {/* 6. Referral form + Solution CTA side by side */}
-      <section className="bg-muted/50">
+      {/* 4. How it works */}
+      <FeatureSteps
+        badge={t.howItWorks.badge}
+        title={t.howItWorks.title}
+        steps={t.howItWorks.steps.map((step, i) => ({
+          icon: STEP_ICONS[i],
+          title: step.title,
+          desc: step.desc,
+        }))}
+        className="bg-muted/50"
+      />
+
+      {/* 5. Referral form + Solution CTA side by side */}
+      <section>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Referral form card */}
