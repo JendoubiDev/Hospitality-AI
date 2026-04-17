@@ -13,6 +13,7 @@ import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { FeatureHero } from "@/components/ui/feature-hero";
 import { FeatureSteps } from "@/components/ui/feature-steps";
 import { FeatureComparison } from "@/components/ui/feature-comparison";
+import { FeatureGrid } from "@/components/ui/feature-grid";
 import {
   Sparkles,
   Copy,
@@ -20,7 +21,6 @@ import {
   ArrowRight,
   Check,
   Zap,
-  UserCheck,
   CalendarSync,
   MessageCircle,
   ShieldCheck,
@@ -38,7 +38,7 @@ const translations: Record<Locale, {
   comparison: { badge: string; title: string; before: { title: string; items: string[] }; after: { title: string; items: string[] } };
   options: { badge: string; title: string; subtitle: string; diy: { title: string; desc: string; price: string; features: string[]; cta: string }; service: { title: string; desc: string; features: string[]; cta: string } };
   servicePricing: { title: string; plans: { plan: string; price: string; included: string }[] };
-  replaces: { badge: string; title: string; items: { icon: string; agency: string; bedly: string }[] };
+  features: { badge: string; title: string; items: { title: string; desc: string }[] };
   cta: { title: string; subtitle: string; cta: string; secondary: string };
   faq: { q: string; a: string }[];
 }> = {
@@ -138,15 +138,16 @@ const translations: Record<Locale, {
         { plan: "Enterprise", price: "Included", included: "White-glove setup + ongoing" },
       ],
     },
-    replaces: {
-      badge: "What Bedly replaces",
-      title: "Everything your agency does — without the agency",
+    features: {
+      badge: "What Bedly does for you",
+      title: "Everything you need to go live",
       items: [
-        { icon: "listing", agency: "Agency creates listings", bedly: "AI Listing Assistant" },
-        { icon: "messages", agency: "Agency handles guest messages", bedly: "AI Concierge + Smart Replies" },
-        { icon: "calendar", agency: "Agency manages calendars", bedly: "iCal sync (automatic)" },
-        { icon: "checkin", agency: "Agency coordinates check-in", bedly: "Digital guest guide + smart lock" },
-        { icon: "cleaning", agency: "Agency arranges cleaning", bedly: "Task management + checklists" },
+        { title: "AI Listing Assistant", desc: "Generates SEO-optimized titles, descriptions, and pricing for Booking.com and Airbnb — in your language." },
+        { title: "AI Concierge", desc: "Answers guest questions 24/7 in any language. Check-in info, local tips, house rules — automatically." },
+        { title: "Calendar sync", desc: "iCal synchronization keeps all your platforms in sync. No double bookings, no manual updates." },
+        { title: "Digital guest guide", desc: "Wi-Fi, house rules, check-in codes, local recommendations — all in one link sent to your guests." },
+        { title: "Smart dashboard", desc: "Bookings, guests, calendar, tasks, inbox — everything you need to manage your property from your phone." },
+        { title: "Task management", desc: "Cleaning checklists, maintenance tickets, team assignments — never miss a turnover again." },
       ],
     },
     cta: {
@@ -261,15 +262,16 @@ const translations: Record<Locale, {
         { plan: "Enterprise", price: "Incluso", included: "Setup dedicato + ottimizzazione continua" },
       ],
     },
-    replaces: {
-      badge: "Cosa sostituisce Bedly",
-      title: "Tutto quello che fa la tua agenzia — senza l'agenzia",
+    features: {
+      badge: "Cosa fa Bedly per te",
+      title: "Tutto quello che ti serve per andare online",
       items: [
-        { icon: "listing", agency: "L'agenzia crea le inserzioni", bedly: "AI Listing Assistant" },
-        { icon: "messages", agency: "L'agenzia gestisce i messaggi", bedly: "AI Concierge + Risposte Smart" },
-        { icon: "calendar", agency: "L'agenzia gestisce il calendario", bedly: "Sincronizzazione iCal (automatica)" },
-        { icon: "checkin", agency: "L'agenzia coordina il check-in", bedly: "Guida digitale + serratura smart" },
-        { icon: "cleaning", agency: "L'agenzia organizza le pulizie", bedly: "Gestione attività + checklist" },
+        { title: "AI Listing Assistant", desc: "Genera titoli SEO, descrizioni e prezzi per Booking.com e Airbnb — nella tua lingua." },
+        { title: "AI Concierge", desc: "Risponde alle domande degli ospiti 24/7 in qualsiasi lingua. Info check-in, consigli locali, regole — automaticamente." },
+        { title: "Sincronizzazione calendario", desc: "La sincronizzazione iCal tiene tutte le piattaforme allineate. Nessuna doppia prenotazione." },
+        { title: "Guida digitale ospiti", desc: "Wi-Fi, regole della casa, codici check-in, consigli locali — tutto in un link inviato ai tuoi ospiti." },
+        { title: "Dashboard smart", desc: "Prenotazioni, ospiti, calendario, attività, messaggi — tutto quello che serve per gestire la tua struttura dal telefono." },
+        { title: "Gestione attività", desc: "Checklist pulizie, ticket manutenzione, assegnazioni team — non perdere mai più un turnover." },
       ],
     },
     cta: {
@@ -384,15 +386,16 @@ const translations: Record<Locale, {
         { plan: "Enterprise", price: "Inklusive", included: "Dediziertes Setup + laufende Optimierung" },
       ],
     },
-    replaces: {
-      badge: "Was Bedly ersetzt",
-      title: "Alles, was Ihre Agentur macht — ohne die Agentur",
+    features: {
+      badge: "Was Bedly für Sie tut",
+      title: "Alles, was Sie brauchen, um online zu gehen",
       items: [
-        { icon: "listing", agency: "Agentur erstellt Inserate", bedly: "KI-Inserats-Assistent" },
-        { icon: "messages", agency: "Agentur bearbeitet Gästenachrichten", bedly: "KI-Concierge + Smarte Antworten" },
-        { icon: "calendar", agency: "Agentur verwaltet Kalender", bedly: "iCal-Sync (automatisch)" },
-        { icon: "checkin", agency: "Agentur koordiniert Check-in", bedly: "Digitaler Gästeguide + Smart Lock" },
-        { icon: "cleaning", agency: "Agentur organisiert Reinigung", bedly: "Aufgabenverwaltung + Checklisten" },
+        { title: "KI-Inserats-Assistent", desc: "Generiert SEO-optimierte Titel, Beschreibungen und Preise für Booking.com und Airbnb — in Ihrer Sprache." },
+        { title: "KI-Concierge", desc: "Beantwortet Gästefragen rund um die Uhr in jeder Sprache. Check-in-Info, lokale Tipps, Hausregeln — automatisch." },
+        { title: "Kalender-Sync", desc: "iCal-Synchronisierung hält alle Plattformen synchron. Keine Doppelbuchungen, keine manuellen Updates." },
+        { title: "Digitaler Gästeguide", desc: "WLAN, Hausregeln, Check-in-Codes, lokale Empfehlungen — alles in einem Link für Ihre Gäste." },
+        { title: "Smart Dashboard", desc: "Buchungen, Gäste, Kalender, Aufgaben, Nachrichten — alles vom Handy aus verwalten." },
+        { title: "Aufgabenverwaltung", desc: "Reinigungs-Checklisten, Wartungstickets, Teamzuweisungen — verpassen Sie nie wieder einen Turnover." },
       ],
     },
     cta: {
@@ -506,15 +509,16 @@ const translations: Record<Locale, {
         { plan: "Enterprise", price: "Inclus", included: "Setup dédié + optimisation continue" },
       ],
     },
-    replaces: {
-      badge: "Ce que Bedly remplace",
-      title: "Tout ce que fait votre agence — sans l'agence",
+    features: {
+      badge: "Ce que Bedly fait pour vous",
+      title: "Tout ce qu'il vous faut pour être en ligne",
       items: [
-        { icon: "listing", agency: "L'agence crée les annonces", bedly: "Assistant IA d'annonces" },
-        { icon: "messages", agency: "L'agence gère les messages", bedly: "Concierge IA + Réponses intelligentes" },
-        { icon: "calendar", agency: "L'agence gère le calendrier", bedly: "Sync iCal (automatique)" },
-        { icon: "checkin", agency: "L'agence coordonne le check-in", bedly: "Guide digital + serrure connectée" },
-        { icon: "cleaning", agency: "L'agence organise le ménage", bedly: "Gestion des tâches + checklists" },
+        { title: "Assistant IA d'annonces", desc: "Génère des titres SEO, descriptions et prix pour Booking.com et Airbnb — dans votre langue." },
+        { title: "Concierge IA", desc: "Répond aux questions des clients 24/7 dans toutes les langues. Infos check-in, conseils locaux, règlement — automatiquement." },
+        { title: "Sync calendrier", desc: "La synchronisation iCal garde toutes vos plateformes alignées. Aucune double réservation." },
+        { title: "Guide digital clients", desc: "Wi-Fi, règlement, codes check-in, recommandations locales — tout dans un lien envoyé à vos clients." },
+        { title: "Tableau de bord smart", desc: "Réservations, clients, calendrier, tâches, messagerie — gérez tout depuis votre téléphone." },
+        { title: "Gestion des tâches", desc: "Checklists ménage, tickets maintenance, affectations équipe — ne ratez plus jamais un turnover." },
       ],
     },
     cta: {
@@ -540,14 +544,6 @@ const STEP_ICONS: React.ReactNode[] = [
   <Sparkles key="s" size={24} className="text-primary" />,
   <Copy key="c" size={24} className="text-primary" />,
 ];
-
-const REPLACE_ICONS: Record<string, React.ReactNode> = {
-  listing: <Globe size={18} className="text-primary" />,
-  messages: <MessageCircle size={18} className="text-primary" />,
-  calendar: <CalendarSync size={18} className="text-primary" />,
-  checkin: <UserCheck size={18} className="text-primary" />,
-  cleaning: <ShieldCheck size={18} className="text-primary" />,
-};
 
 /* ─── SAVINGS CALCULATOR ─── */
 function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.calculator; currency: Currency }) {
@@ -729,34 +725,15 @@ function OptionsSection({ t: opts, currency }: { t: typeof translations.en.optio
   );
 }
 
-/* ─── REPLACES SECTION ─── */
-function ReplacesSection({ t: rep }: { t: typeof translations.en.replaces }) {
-  return (
-    <section className="bg-muted/50">
-      <div className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <p className="text-sm font-semibold text-primary mb-3">{rep.badge}</p>
-        <h2 className="text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight mb-12 max-w-lg">
-          {rep.title}
-        </h2>
-
-        <div className="space-y-4">
-          {rep.items.map((item, i) => (
-            <div key={i} className="flex items-center gap-4 rounded-xl bg-card border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                {REPLACE_ICONS[item.icon]}
-              </div>
-              <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-1 sm:gap-4 items-center">
-                <p className="text-sm text-muted-foreground line-through">{item.agency}</p>
-                <ArrowRight size={14} className="text-primary hidden sm:block" />
-                <p className="text-sm font-medium text-primary">{item.bedly}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ─── FEATURE ICONS ─── */
+const FEATURE_ICONS: React.ReactNode[] = [
+  <Sparkles key="listing" size={20} className="text-primary" />,
+  <MessageCircle key="concierge" size={20} className="text-primary" />,
+  <CalendarSync key="calendar" size={20} className="text-primary" />,
+  <Globe key="guide" size={20} className="text-primary" />,
+  <Check key="dashboard" size={20} className="text-primary" />,
+  <ShieldCheck key="tasks" size={20} className="text-primary" />,
+];
 
 /* ─── MAIN COMPONENT ─── */
 export function GetListedContent({ locale }: { locale: Locale }) {
@@ -813,7 +790,16 @@ export function GetListedContent({ locale }: { locale: Locale }) {
         />
 
         {/* What Bedly replaces */}
-        <ReplacesSection t={t.replaces} />
+        {/* What Bedly does for you */}
+        <FeatureGrid
+          badge={t.features.badge}
+          title={t.features.title}
+          items={t.features.items.map((item, i) => ({
+            icon: FEATURE_ICONS[i],
+            title: item.title,
+            desc: item.desc,
+          }))}
+        />
 
         {/* FAQ */}
         <MarketingFaq items={t.faq} dark />
