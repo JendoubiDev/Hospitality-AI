@@ -8,8 +8,7 @@ import { PlanProvider } from "@/lib/plans/context";
 
 
 import { UndoWrapper } from "./undo-wrapper";
-
-
+import { PageTransition } from "@/components/manager/PageTransition";
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +20,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
         <div className="lg:pl-64">
           <ManagerHeader />
           <main className="mx-auto max-w-lg lg:max-w-6xl lg:px-8 lg:py-8 pb-20 lg:pb-8 flex flex-col min-h-[calc(100vh-4rem)]">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </main>
         </div>
         <BottomTabBar />
