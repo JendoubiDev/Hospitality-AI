@@ -62,6 +62,7 @@
   --overlay: rgba(0, 0, 0, 0.8);
 
   /* Spacing tokens */
+  --card-padding-sm: 1rem;
   --card-padding: 1.5rem;
   --button-h-default: 2.25rem;
   --button-h-sm: 2rem;
@@ -305,6 +306,7 @@
   --radius-tab: 9999px;
 
   /* Spacing overrides */
+  --card-padding-sm: 1rem;
   --card-padding: 2rem;
   --button-h-default: 3rem;
   --button-h-sm: 2.5rem;

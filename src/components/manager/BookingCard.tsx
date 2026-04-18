@@ -28,7 +28,7 @@ export default function BookingCard({
   return (
     <Card className="transition-colors hover:bg-muted/50 active:bg-muted">
       <Link href={`/manager/bookings/${id}`} className="block">
-        <CardContent className="p-4">
+        <CardContent>
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <div className="font-semibold text-card-foreground">{guestName}</div>

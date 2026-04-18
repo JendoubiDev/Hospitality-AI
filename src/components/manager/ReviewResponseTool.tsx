@@ -57,7 +57,7 @@ export function ReviewResponseTool() {
 
   return (
     <Card>
-      <CardContent className="p-5 space-y-4">
+      <CardContent className="space-y-4">
         <div className="flex items-center gap-2">
           <Sparkles size={18} className="text-primary" />
           <h3 className="font-semibold text-foreground">{t("reviewTool.title")}</h3>

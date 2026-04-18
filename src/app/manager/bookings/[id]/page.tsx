@@ -103,7 +103,7 @@ export default function BookingDetailPage() {
     <div className="p-2 lg:p-0 max-w-2xl space-y-6">
       <Skeleton className="h-4 w-40" />
       <Card>
-        <CardContent className="p-5 space-y-4">
+        <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <Skeleton className="h-8 w-32" />
             <Skeleton className="h-6 w-20 rounded-full" />
@@ -142,7 +142,7 @@ export default function BookingDetailPage() {
 
       {/* Header: booking ref + status + actions */}
       <Card>
-        <CardContent className="p-5 space-y-5">
+        <CardContent className="space-y-5">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>

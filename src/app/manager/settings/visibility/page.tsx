@@ -139,7 +139,7 @@ function PlatformCard({
 
   return (
     <Card className={cn("transition-colors", popular && "border-primary")}>
-      <CardContent className="p-5 flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
             <span className="text-lg font-bold">
@@ -226,7 +226,7 @@ export default function VisibilityPage() {
 
           {/* How it works */}
           <Card>
-            <CardContent className="p-5">
+            <CardContent>
               <h2 className="text-sm font-semibold text-foreground mb-4">
                 {t("visibility.intro.title" as TranslationKey)}
               </h2>
@@ -255,7 +255,7 @@ export default function VisibilityPage() {
       {/* ─── GENERATING VIEW ─── */}
       {view === "generating" && (
         <Card>
-          <CardContent className="p-5 space-y-6">
+          <CardContent className="space-y-6">
             <div className="flex flex-col items-center text-center gap-4">
               <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center animate-pulse">
                 <Sparkles size={24} className="text-primary" />
@@ -304,7 +304,7 @@ export default function VisibilityPage() {
 
             <TabsContent value="content" className="space-y-6">
               <Card>
-                <CardContent className="p-5 space-y-5">
+                <CardContent className="space-y-5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
                       {t("visibility.preview.ready" as TranslationKey)}

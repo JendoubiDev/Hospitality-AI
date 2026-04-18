@@ -180,7 +180,7 @@ export default function HomePage() {
       {/* Onboarding checklist */}
       {showOnboarding && (
         <Card className="border-2 border-primary/20 bg-primary/5">
-          <CardContent className="p-5">
+          <CardContent>
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Sparkles size={18} className="text-primary" />

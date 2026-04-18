@@ -63,7 +63,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
   if (!agreement) {
     return (
       <Card>
-        <CardContent className="p-5 space-y-3">
+        <CardContent className="space-y-3">
           <div className="flex items-start gap-3">
             <FileText size={20} className="text-muted-foreground shrink-0 mt-0.5" />
             <div>
@@ -93,7 +93,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
 
   return (
     <Card>
-      <CardContent className="p-5 space-y-3">
+      <CardContent className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <FileText size={20} className="text-primary" />

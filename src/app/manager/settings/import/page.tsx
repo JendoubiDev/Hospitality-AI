@@ -142,7 +142,7 @@ export default function ImportPage() {
       {/* Step: Choose type */}
       {step === "choose" && (
         <Card>
-          <CardContent className="p-5 space-y-4">
+          <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">{t("alert.importTip")}</p>
 
             {/* Radio-style list */}
@@ -193,7 +193,7 @@ export default function ImportPage() {
       {/* Step: Upload */}
       {step === "upload" && (
         <Card>
-          <CardContent className="p-5 space-y-4">
+          <CardContent className="space-y-4">
             <h3 className="font-semibold text-foreground text-center">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
 
             {/* Drag & drop area */}
@@ -234,7 +234,7 @@ export default function ImportPage() {
       {step === "map" && parsed && (
         <div className="space-y-4">
           <Card>
-            <CardContent className="p-5 space-y-4">
+            <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-foreground">{t("import.mapColumns")}</h3>
                 <Badge variant="secondary">{parsed.totalRows} {t("import.rowsFound")}</Badge>
@@ -304,7 +304,7 @@ export default function ImportPage() {
       {/* Step: Result */}
       {step === "result" && result && (
         <Card>
-          <CardContent className="p-5 space-y-4">
+          <CardContent className="space-y-4">
             <div className="text-center">
               <CheckCircle2 size={40} className="text-primary mx-auto mb-3" />
               <h3 className="font-semibold text-foreground text-base">{t("import.complete")}</h3>

@@ -86,7 +86,7 @@ function ReviewCard({ review }: { review: Review }) {
 
   return (
     <Card className={cn(isNegative && "border-destructive/30")}>
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="space-y-3">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

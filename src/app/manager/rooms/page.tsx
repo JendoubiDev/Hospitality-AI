@@ -207,7 +207,7 @@ export default function RoomsPage() {
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}><CardContent className="p-5 space-y-3"><Skeleton className="h-40 w-full rounded-lg" /><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-20" /></CardContent></Card>
+            <Card key={i}><CardContent className="space-y-3"><Skeleton className="h-40 w-full rounded-lg" /><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-20" /></CardContent></Card>
           ))}
         </div>
       ) : rooms.length === 0 ? (
@@ -235,7 +235,7 @@ export default function RoomsPage() {
               <Link href={`/manager/rooms/${room.id}`} className="block">
                 <PhotoCarousel photos={room.photos || []} alt={room.name} height="h-40" showArrows={false} />
               </Link>
-              <CardContent className="p-5 flex-1 flex flex-col">
+              <CardContent className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
                   <Link href={`/manager/rooms/${room.id}`} className="font-semibold text-card-foreground truncate hover:text-primary transition-colors">
                     {room.name}

@@ -269,7 +269,7 @@ export default function TasksPage() {
         </div>
         {Array.from({ length: 3 }).map((_, i) => (
           <Card key={i}>
-            <CardContent className="p-4 space-y-3">
+            <CardContent className="space-y-3">
               <Skeleton className="h-4 w-48" />
               <Skeleton className="h-4 w-36" />
             </CardContent>

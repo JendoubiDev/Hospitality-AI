@@ -132,7 +132,7 @@ export default function EditRoomPage() {
           {/* Room preview card */}
           <Card className="overflow-hidden sticky top-24">
             <PhotoCarousel photos={room.photos || []} alt={room.name} height="h-48" />
-            <CardContent className="p-4 space-y-3">
+            <CardContent className="space-y-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-sm text-muted-foreground">{room.type}</div>
@@ -186,7 +186,7 @@ export default function EditRoomPage() {
 
           {/* Channel Sync */}
           <Card>
-            <CardContent className="p-5 space-y-4">
+            <CardContent className="space-y-4">
               <h3 className="font-semibold text-foreground text-sm">{t("rooms.channelSync")}</h3>
               <ChannelSync roomId={params.id as string} />
             </CardContent>
@@ -194,7 +194,7 @@ export default function EditRoomPage() {
 
           {/* Danger zone */}
           <Card className="border-destructive/20">
-            <CardContent className="p-5 flex items-center justify-between">
+            <CardContent className="flex items-center justify-between">
               <div>
                 <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
                 <div className="text-xs text-muted-foreground">{t("editRoom.deleteDesc")}</div>
