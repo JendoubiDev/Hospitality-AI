@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils"
  * overrides like `<CardHeader className="pb-3">` are not re-applied
  * by a later `@media` rule.
  *
+ * Smart top-padding: when Card contains a CardHeader as a direct
+ * child, subsequent CardContent / CardFooter get `pt-0` (the Header's
+ * bottom padding handles separation). Standalone CardContent keeps
+ * full padding on all sides — no hand-rolled `pt-X` override needed.
+ *
  * - `default` → --card-padding-sm (mobile) / --card-padding (desktop)
  * - `compact` → --card-padding-compact-sm (mobile) / --card-padding-compact (desktop)
  *
@@ -31,18 +36,47 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   density?: CardDensity
 }
 
+// Internal prop, injected by Card via cloneElement. Not part of the public API.
+interface InternalSectionProps {
+  _afterHeader?: boolean
+}
+
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, density = "default", ...props }, ref) => (
-    <div
-      ref={ref}
-      data-density={density}
-      className={cn(
-        "rounded-[var(--radius-card)] border bg-card text-card-foreground shadow",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, density = "default", children, ...props }, ref) => {
+    const kids = React.Children.toArray(children)
+    const hasHeader = kids.some(
+      (c) => React.isValidElement(c) && c.type === CardHeader
+    )
+
+    const processed = hasHeader
+      ? kids.map((c) => {
+          if (
+            React.isValidElement(c) &&
+            (c.type === CardContent || c.type === CardFooter)
+          ) {
+            return React.cloneElement(
+              c as React.ReactElement<InternalSectionProps>,
+              { _afterHeader: true }
+            )
+          }
+          return c
+        })
+      : kids
+
+    return (
+      <div
+        ref={ref}
+        data-density={density}
+        className={cn(
+          "rounded-[var(--radius-card)] border bg-card text-card-foreground shadow",
+          className
+        )}
+        {...props}
+      >
+        {processed}
+      </div>
+    )
+  }
 )
 Card.displayName = "Card"
 
@@ -84,11 +118,11 @@ CardDescription.displayName = "CardDescription"
 
 const CardContent = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & InternalSectionProps
+>(({ className, _afterHeader, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("p-card-current pt-0", className)}
+    className={cn("p-card-current", _afterHeader && "pt-0", className)}
     {...props}
   />
 ))
@@ -96,11 +130,15 @@ CardContent.displayName = "CardContent"
 
 const CardFooter = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & InternalSectionProps
+>(({ className, _afterHeader, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex items-center p-card-current pt-0", className)}
+    className={cn(
+      "flex items-center p-card-current",
+      _afterHeader && "pt-0",
+      className
+    )}
     {...props}
   />
 ))
