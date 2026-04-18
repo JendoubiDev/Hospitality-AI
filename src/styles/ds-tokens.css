@@ -68,15 +68,18 @@
   --card-padding-compact: 1rem;
 
   /* Spacing aliases exposed as Tailwind utilities.
-     - p-card-sm / p-card         → default density tokens
-     - p-card-compact-sm / p-card-compact → compact density tokens
-     - p-card-current-sm / p-card-current → "current" density (switched via [data-density] below)
-     Alias via var() so theme overrides of --card-padding* propagate to utilities. */
+     - p-card-sm / p-card         → density-agnostic static tokens
+     - p-card-compact-sm / p-card-compact → density-agnostic static tokens
+     - p-card-current             → responsive, density-aware (switched at breakpoints
+                                    + [data-density] below). Preferred inside Card
+                                    sub-components because it's ONE class (no lg:
+                                    modifier), so user overrides like
+                                    <CardHeader className="pb-3"> are not re-applied
+                                    by a late @media rule. */
   --spacing-card-sm: var(--card-padding-sm);
   --spacing-card: var(--card-padding);
   --spacing-card-compact-sm: var(--card-padding-compact-sm);
   --spacing-card-compact: var(--card-padding-compact);
-  --spacing-card-current-sm: var(--_current-card-sm);
   --spacing-card-current: var(--_current-card);
 
   --button-h-default: 2.25rem;
@@ -203,9 +206,10 @@
    BASE THEME — Light mode (agency default)
    ------------------------------------------------------------ */
 :root {
-  /* Density switcher: [data-density] Card wrappers override these two vars. */
-  --_current-card-sm: var(--card-padding-sm);
-  --_current-card: var(--card-padding);
+  /* Density switcher: mobile-first value for default density.
+     Breakpoint override is in the @media rule below. [data-density="compact"]
+     Card wrappers override this var via the CARD DENSITY SWITCHER block. */
+  --_current-card: var(--card-padding-sm);
 
   /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -444,11 +448,18 @@
 /* ------------------------------------------------------------
    CARD DENSITY SWITCHER
    Cards with data-density="compact" swap the "current" padding
-   vars for their descendants. Works without React context.
+   var for their descendants. Works without React context and
+   uses one single class in components (no lg: modifier), so
+   local overrides like <CardHeader className="pb-3"> are not
+   re-applied by a later @media query.
    ------------------------------------------------------------ */
 [data-density="compact"] {
-  --_current-card-sm: var(--card-padding-compact-sm);
-  --_current-card: var(--card-padding-compact);
+  --_current-card: var(--card-padding-compact-sm);
+}
+
+@media (min-width: 1024px) {
+  :root { --_current-card: var(--card-padding); }
+  [data-density="compact"] { --_current-card: var(--card-padding-compact); }
 }
 
 /* ------------------------------------------------------------

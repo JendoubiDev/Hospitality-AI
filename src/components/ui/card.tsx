@@ -7,16 +7,17 @@ import { cn } from "@/lib/utils"
  * Compose with CardHeader, CardTitle, CardDescription, CardContent, CardFooter.
  * Use for product cards, dashboard tiles, or settings panels.
  *
- * Density is driven by semantic spacing tokens and propagated to sub-components
- * via a `data-density` attribute + CSS custom property inheritance. No React
- * context — Card stays safe to render in Server Components.
+ * Density is prop-driven and propagated to sub-components via a
+ * `data-density` attribute + a single responsive CSS variable
+ * (`--_current-card`). Sub-components use ONE Tailwind utility
+ * (`p-card-current`) with no `lg:` modifier, which means local
+ * overrides like `<CardHeader className="pb-3">` are not re-applied
+ * by a later `@media` rule.
  *
- * - `default` → 1rem mobile / 1.5rem base (2rem Airbnb) desktop
- * - `compact` → 0.75rem mobile / 1rem base (1.25rem Airbnb) desktop — KPI tiles, quick tiles
+ * - `default` → --card-padding-sm (mobile) / --card-padding (desktop)
+ * - `compact` → --card-padding-compact-sm (mobile) / --card-padding-compact (desktop)
  *
- * Sub-components use the real Tailwind utilities `p-card-current-sm` / `lg:p-card-current`,
- * so tailwind-merge correctly handles local overrides such as
- * `<CardHeader className="pb-3">`.
+ * No React context → Server-Component safe.
  *
  * @example
  * <Card density="compact">
@@ -51,10 +52,7 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "flex flex-col space-y-2 p-card-current-sm lg:p-card-current",
-      className
-    )}
+    className={cn("flex flex-col space-y-2 p-card-current", className)}
     {...props}
   />
 ))
@@ -90,10 +88,7 @@ const CardContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "p-card-current-sm pt-0 lg:p-card-current lg:pt-0",
-      className
-    )}
+    className={cn("p-card-current pt-0", className)}
     {...props}
   />
 ))
@@ -105,10 +100,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "flex items-center p-card-current-sm pt-0 lg:p-card-current lg:pt-0",
-      className
-    )}
+    className={cn("flex items-center p-card-current pt-0", className)}
     {...props}
   />
 ))
