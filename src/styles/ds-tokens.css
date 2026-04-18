@@ -66,6 +66,19 @@
   --card-padding: 1.5rem;
   --card-padding-compact-sm: 0.75rem;
   --card-padding-compact: 1rem;
+
+  /* Spacing aliases exposed as Tailwind utilities.
+     - p-card-sm / p-card         → default density tokens
+     - p-card-compact-sm / p-card-compact → compact density tokens
+     - p-card-current-sm / p-card-current → "current" density (switched via [data-density] below)
+     Alias via var() so theme overrides of --card-padding* propagate to utilities. */
+  --spacing-card-sm: var(--card-padding-sm);
+  --spacing-card: var(--card-padding);
+  --spacing-card-compact-sm: var(--card-padding-compact-sm);
+  --spacing-card-compact: var(--card-padding-compact);
+  --spacing-card-current-sm: var(--_current-card-sm);
+  --spacing-card-current: var(--_current-card);
+
   --button-h-default: 2.25rem;
   --button-h-sm: 2rem;
   --button-h-lg: 2.75rem;
@@ -190,6 +203,10 @@
    BASE THEME — Light mode (agency default)
    ------------------------------------------------------------ */
 :root {
+  /* Density switcher: [data-density] Card wrappers override these two vars. */
+  --_current-card-sm: var(--card-padding-sm);
+  --_current-card: var(--card-padding);
+
   /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
@@ -422,6 +439,16 @@
   --sidebar-accent-foreground: 0 0% 95%;
   --sidebar-border:   0 0% 20%;
   --sidebar-ring:     349 100% 62%;
+}
+
+/* ------------------------------------------------------------
+   CARD DENSITY SWITCHER
+   Cards with data-density="compact" swap the "current" padding
+   vars for their descendants. Works without React context.
+   ------------------------------------------------------------ */
+[data-density="compact"] {
+  --_current-card-sm: var(--card-padding-compact-sm);
+  --_current-card: var(--card-padding-compact);
 }
 
 /* ------------------------------------------------------------

@@ -7,22 +7,16 @@ import { cn } from "@/lib/utils"
  * Compose with CardHeader, CardTitle, CardDescription, CardContent, CardFooter.
  * Use for product cards, dashboard tiles, or settings panels.
  *
- * Padding is driven by semantic tokens. Switch density via the `density` prop:
- * - `default` → `--card-padding-sm` / `--card-padding` (content cards)
- * - `compact` → `--card-padding-compact-sm` / `--card-padding-compact` (KPI tiles, quick actions)
+ * Density is driven by semantic spacing tokens and propagated to sub-components
+ * via a `data-density` attribute + CSS custom property inheritance. No React
+ * context — Card stays safe to render in Server Components.
  *
- * Density is passed down via CSS custom property inheritance, so sub-components
- * stay server-compatible (no React context required).
+ * - `default` → 1rem mobile / 1.5rem base (2rem Airbnb) desktop
+ * - `compact` → 0.75rem mobile / 1rem base (1.25rem Airbnb) desktop — KPI tiles, quick tiles
  *
- * @example
- * <Card>
- *   <CardHeader>
- *     <CardTitle>Plan</CardTitle>
- *     <CardDescription>Manage your subscription</CardDescription>
- *   </CardHeader>
- *   <CardContent>Content here</CardContent>
- *   <CardFooter><Button>Upgrade</Button></CardFooter>
- * </Card>
+ * Sub-components use the real Tailwind utilities `p-card-current-sm` / `lg:p-card-current`,
+ * so tailwind-merge correctly handles local overrides such as
+ * `<CardHeader className="pb-3">`.
  *
  * @example
  * <Card density="compact">
@@ -36,25 +30,11 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   density?: CardDensity
 }
 
-function densityStyle(density: CardDensity): React.CSSProperties {
-  if (density === "compact") {
-    return {
-      ["--_card-p-sm" as string]: "var(--card-padding-compact-sm)",
-      ["--_card-p" as string]: "var(--card-padding-compact)",
-    }
-  }
-  return {
-    ["--_card-p-sm" as string]: "var(--card-padding-sm)",
-    ["--_card-p" as string]: "var(--card-padding)",
-  }
-}
-
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, density = "default", style, ...props }, ref) => (
+  ({ className, density = "default", ...props }, ref) => (
     <div
       ref={ref}
       data-density={density}
-      style={{ ...densityStyle(density), ...style }}
       className={cn(
         "rounded-[var(--radius-card)] border bg-card text-card-foreground shadow",
         className
@@ -72,7 +52,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex flex-col space-y-2 p-[var(--_card-p-sm)] lg:p-[var(--_card-p)]",
+      "flex flex-col space-y-2 p-card-current-sm lg:p-card-current",
       className
     )}
     {...props}
@@ -111,7 +91,7 @@ const CardContent = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "p-[var(--_card-p-sm)] pt-0 lg:p-[var(--_card-p)] lg:pt-0",
+      "p-card-current-sm pt-0 lg:p-card-current lg:pt-0",
       className
     )}
     {...props}
@@ -126,7 +106,7 @@ const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex items-center p-[var(--_card-p-sm)] pt-0 lg:p-[var(--_card-p)] lg:pt-0",
+      "flex items-center p-card-current-sm pt-0 lg:p-card-current lg:pt-0",
       className
     )}
     {...props}
