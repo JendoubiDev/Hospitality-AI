@@ -262,7 +262,7 @@ export default function TasksPage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0 space-y-6">
+      <div className="p-2 lg:p-0 space-y-6">
         <div className="flex items-center justify-between">
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-9 w-28" />
@@ -280,7 +280,7 @@ export default function TasksPage() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-2 lg:p-0 space-y-6">
       <FeatureGate feature="task_management" title="Task Management">
       {/* Header */}
       <div className="flex items-center justify-between">

@@ -155,7 +155,7 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0 space-y-6">
+      <div className="p-2 lg:p-0 space-y-6">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-40" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -167,7 +167,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-2 lg:p-0 space-y-6">
       <DemoBanner />
       <Confetti active={showConfetti} />
 

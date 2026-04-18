@@ -231,7 +231,7 @@ export default function CalendarPage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0 space-y-4">
+      <div className="p-2 lg:p-0 space-y-4">
         <div className="flex items-center justify-between"><Skeleton className="h-6 w-32" /><Skeleton className="h-9 w-40" /></div>
         <Skeleton className="h-8 w-48" />
         <Card><CardContent className="p-4 space-y-2">
@@ -247,7 +247,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-4">
+    <div className="p-2 lg:p-0 space-y-4">
       <Tabs defaultValue="week">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>

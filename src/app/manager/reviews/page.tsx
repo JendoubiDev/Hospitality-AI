@@ -204,7 +204,7 @@ export default function ReviewsPage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0 space-y-6">
+      <div className="p-2 lg:p-0 space-y-6">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-64" />
         {Array.from({ length: 3 }).map((_, i) => (
@@ -215,7 +215,7 @@ export default function ReviewsPage() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-2 lg:p-0 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

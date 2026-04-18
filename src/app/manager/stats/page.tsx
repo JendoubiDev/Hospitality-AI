@@ -122,7 +122,7 @@ export default function StatsPage() {
 
   if (loading && !data) {
     return (
-      <div className="p-4 lg:p-0 space-y-6">
+      <div className="p-2 lg:p-0 space-y-6">
         <Skeleton className="h-7 w-32" />
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
@@ -137,7 +137,7 @@ export default function StatsPage() {
 
   if (error) {
     return (
-      <div className="p-4 lg:p-0 space-y-4">
+      <div className="p-2 lg:p-0 space-y-4">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
           {infoPopover}
@@ -149,7 +149,7 @@ export default function StatsPage() {
 
   if (!data || data.totalBookings === 0) {
     return (
-      <div className="p-4 lg:p-0 space-y-6">
+      <div className="p-2 lg:p-0 space-y-6">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
           {infoPopover}
@@ -194,7 +194,7 @@ export default function StatsPage() {
   const chartMax = Math.max(...chartBuckets.map((b) => b.val), 1);
 
   return (
-    <div className={cn("p-4 lg:p-0 space-y-6", loading && "opacity-60 pointer-events-none")}>
+    <div className={cn("p-2 lg:p-0 space-y-6", loading && "opacity-60 pointer-events-none")}>
       {/* Header with period selector */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">

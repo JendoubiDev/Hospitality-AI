@@ -21,7 +21,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const { t } = useI18n();
 
   return (
-    <div className="p-4 lg:p-0">
+    <div className="p-2 lg:p-0">
       {/* Mobile-only settings nav — scrollable pills */}
       <nav className="lg:hidden flex gap-1.5 overflow-x-auto pb-4 -mx-1 px-1 scrollbar-none" aria-label="Settings">
         {tabs.map((tab) => {

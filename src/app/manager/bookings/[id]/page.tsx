@@ -100,7 +100,7 @@ export default function BookingDetailPage() {
   };
 
   if (loading) return (
-    <div className="p-4 lg:p-0 max-w-2xl space-y-6">
+    <div className="p-2 lg:p-0 max-w-2xl space-y-6">
       <Skeleton className="h-4 w-40" />
       <Card>
         <CardContent className="p-5 space-y-4">
@@ -131,7 +131,7 @@ export default function BookingDetailPage() {
   );
 
   return (
-    <div className="p-4 lg:p-0 max-w-2xl space-y-6">
+    <div className="p-2 lg:p-0 max-w-2xl space-y-6">
       <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
         <Link href="/manager/bookings" className="text-muted-foreground hover:text-foreground transition-colors">
           {t("nav.bookings")}

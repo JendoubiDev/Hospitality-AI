@@ -329,7 +329,7 @@ export default function BookingsPage() {
   };
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-2 lg:p-0 space-y-6">
       <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

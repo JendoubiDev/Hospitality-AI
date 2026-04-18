@@ -67,7 +67,7 @@ export default function EditRoomPage() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-0 space-y-4">
+      <div className="p-2 lg:p-0 space-y-4">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-7 w-48" />
         <div className="lg:grid lg:grid-cols-5 lg:gap-8">
@@ -88,7 +88,7 @@ export default function EditRoomPage() {
 
   if (!room) {
     return (
-      <div className="p-4 lg:p-0 space-y-4">
+      <div className="p-2 lg:p-0 space-y-4">
         <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
           <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
             {t("rooms.title")}
@@ -107,7 +107,7 @@ export default function EditRoomPage() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-6">
+    <div className="p-2 lg:p-0 space-y-6">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
         <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">

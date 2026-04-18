@@ -110,7 +110,7 @@ function NewBookingForm() {
   }
 
   return (
-    <div className="p-4 lg:p-0 space-y-6 max-w-2xl">
+    <div className="p-2 lg:p-0 space-y-6 max-w-2xl">
       <div className="flex items-center gap-3">
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft size={18} />
