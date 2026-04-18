@@ -256,34 +256,50 @@ export default function HomePage() {
 
       {/* Quick stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button onClick={() => router.push("/manager/bookings")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <LogIn size={14} />
-            <span className="text-xs font-medium">{t("home.checkIns")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckIns.length} /></div>
-        </button>
-        <button onClick={() => router.push("/manager/bookings")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <LogOut size={14} />
-            <span className="text-xs font-medium">{t("home.checkOuts")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckOuts.length} /></div>
-        </button>
-        <button onClick={() => router.push("/manager/inbox")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <MessageCircle size={14} />
-            <span className="text-xs font-medium">{t("home.messages")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground"><CountUp value={unreadMessages} /></div>
-        </button>
-        <button onClick={() => router.push("/manager/stats")} className="text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1">
-            <TrendingUp size={14} />
-            <span className="text-xs font-medium">{t("home.occupancy")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground"><CountUp value={occupancy} suffix="%" /></div>
-        </button>
+        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+          <button onClick={() => router.push("/manager/bookings")} className="w-full text-left focus:outline-none">
+            <CardContent>
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <LogIn size={14} />
+                <span className="text-xs font-medium">{t("home.checkIns")}</span>
+              </div>
+              <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckIns.length} /></div>
+            </CardContent>
+          </button>
+        </Card>
+        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+          <button onClick={() => router.push("/manager/bookings")} className="w-full text-left focus:outline-none">
+            <CardContent>
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <LogOut size={14} />
+                <span className="text-xs font-medium">{t("home.checkOuts")}</span>
+              </div>
+              <div className="text-2xl font-bold text-foreground"><CountUp value={todayCheckOuts.length} /></div>
+            </CardContent>
+          </button>
+        </Card>
+        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+          <button onClick={() => router.push("/manager/inbox")} className="w-full text-left focus:outline-none">
+            <CardContent>
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <MessageCircle size={14} />
+                <span className="text-xs font-medium">{t("home.messages")}</span>
+              </div>
+              <div className="text-2xl font-bold text-foreground"><CountUp value={unreadMessages} /></div>
+            </CardContent>
+          </button>
+        </Card>
+        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+          <button onClick={() => router.push("/manager/stats")} className="w-full text-left focus:outline-none">
+            <CardContent>
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <TrendingUp size={14} />
+                <span className="text-xs font-medium">{t("home.occupancy")}</span>
+              </div>
+              <div className="text-2xl font-bold text-foreground"><CountUp value={occupancy} suffix="%" /></div>
+            </CardContent>
+          </button>
+        </Card>
       </div>
 
       {/* Arrivals */}

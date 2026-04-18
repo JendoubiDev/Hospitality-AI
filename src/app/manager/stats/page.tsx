@@ -206,8 +206,8 @@ export default function StatsPage() {
 
       {/* KPI row — 5 cards, last one spans full width on mobile */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
-        <Card>
-          <CardContent className="p-4">
+        <Card density="compact">
+          <CardContent>
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Euro size={14} />
@@ -219,8 +219,8 @@ export default function StatsPage() {
             <DeltaBadge value={data.revenueChange} unit="%" context={t("stats.vsLastPeriod")} />
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card density="compact">
+          <CardContent>
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Percent size={14} />
@@ -231,8 +231,8 @@ export default function StatsPage() {
             <DeltaBadge value={data.occupancyChange} unit="pp" context={t("stats.vsLastMonth")} />
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card density="compact">
+          <CardContent>
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <CalendarDays size={14} />
               <span className="text-xs font-medium">{t("stats.adr")}</span>
@@ -241,8 +241,8 @@ export default function StatsPage() {
             <span className="text-xs text-muted-foreground">{t("stats.avgPerNight")}</span>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card density="compact">
+          <CardContent>
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Clock size={14} />
               <span className="text-xs font-medium">{t("stats.avgStay")}</span>
@@ -252,8 +252,8 @@ export default function StatsPage() {
           </CardContent>
         </Card>
         {/* Total revenue — was hidden in footer */}
-        <Card>
-          <CardContent className="p-4">
+        <Card density="compact">
+          <CardContent>
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Wallet size={14} />
               <span className="text-xs font-medium">{t("stats.totalRevenue")}</span>

@@ -16,8 +16,8 @@ export default function KpiCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <CardContent className="p-5">
+    <Card density="compact" className={cn("overflow-hidden", className)}>
+      <CardContent>
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {label}

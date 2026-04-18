@@ -64,6 +64,8 @@
   /* Spacing tokens */
   --card-padding-sm: 1rem;
   --card-padding: 1.5rem;
+  --card-padding-compact-sm: 0.75rem;
+  --card-padding-compact: 1rem;
   --button-h-default: 2.25rem;
   --button-h-sm: 2rem;
   --button-h-lg: 2.75rem;
@@ -308,6 +310,8 @@
   /* Spacing overrides */
   --card-padding-sm: 1rem;
   --card-padding: 2rem;
+  --card-padding-compact-sm: 0.75rem;
+  --card-padding-compact: 1.25rem;
   --button-h-default: 3rem;
   --button-h-sm: 2.5rem;
   --button-h-lg: 3.5rem;
