@@ -11,6 +11,9 @@ import { cn } from "@/lib/utils"
  * - `default` → `--card-padding-sm` / `--card-padding` (content cards)
  * - `compact` → `--card-padding-compact-sm` / `--card-padding-compact` (KPI tiles, quick actions)
  *
+ * Density is passed down via CSS custom property inheritance, so sub-components
+ * stay server-compatible (no React context required).
+ *
  * @example
  * <Card>
  *   <CardHeader>
@@ -29,35 +32,35 @@ import { cn } from "@/lib/utils"
 
 type CardDensity = "default" | "compact"
 
-const CardDensityContext = React.createContext<CardDensity>("default")
-
-const PADDING = {
-  default: "p-[var(--card-padding-sm)] lg:p-[var(--card-padding)]",
-  compact: "p-[var(--card-padding-compact-sm)] lg:p-[var(--card-padding-compact)]",
-} as const
-
-const PADDING_NO_TOP = {
-  default: "p-[var(--card-padding-sm)] pt-0 lg:p-[var(--card-padding)] lg:pt-0",
-  compact: "p-[var(--card-padding-compact-sm)] pt-0 lg:p-[var(--card-padding-compact)] lg:pt-0",
-} as const
-
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   density?: CardDensity
 }
 
+function densityStyle(density: CardDensity): React.CSSProperties {
+  if (density === "compact") {
+    return {
+      ["--_card-p-sm" as string]: "var(--card-padding-compact-sm)",
+      ["--_card-p" as string]: "var(--card-padding-compact)",
+    }
+  }
+  return {
+    ["--_card-p-sm" as string]: "var(--card-padding-sm)",
+    ["--_card-p" as string]: "var(--card-padding)",
+  }
+}
+
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, density = "default", ...props }, ref) => (
-    <CardDensityContext.Provider value={density}>
-      <div
-        ref={ref}
-        data-density={density}
-        className={cn(
-          "rounded-[var(--radius-card)] border bg-card text-card-foreground shadow",
-          className
-        )}
-        {...props}
-      />
-    </CardDensityContext.Provider>
+  ({ className, density = "default", style, ...props }, ref) => (
+    <div
+      ref={ref}
+      data-density={density}
+      style={{ ...densityStyle(density), ...style }}
+      className={cn(
+        "rounded-[var(--radius-card)] border bg-card text-card-foreground shadow",
+        className
+      )}
+      {...props}
+    />
   )
 )
 Card.displayName = "Card"
@@ -65,16 +68,16 @@ Card.displayName = "Card"
 const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-  const density = React.useContext(CardDensityContext)
-  return (
-    <div
-      ref={ref}
-      className={cn("flex flex-col space-y-2", PADDING[density], className)}
-      {...props}
-    />
-  )
-})
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "flex flex-col space-y-2 p-[var(--_card-p-sm,var(--card-padding-sm))] lg:p-[var(--_card-p,var(--card-padding))]",
+      className
+    )}
+    {...props}
+  />
+))
 CardHeader.displayName = "CardHeader"
 
 const CardTitle = React.forwardRef<
@@ -104,25 +107,31 @@ CardDescription.displayName = "CardDescription"
 const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-  const density = React.useContext(CardDensityContext)
-  return <div ref={ref} className={cn(PADDING_NO_TOP[density], className)} {...props} />
-})
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "p-[var(--_card-p-sm,var(--card-padding-sm))] pt-0 lg:p-[var(--_card-p,var(--card-padding))] lg:pt-0",
+      className
+    )}
+    {...props}
+  />
+))
 CardContent.displayName = "CardContent"
 
 const CardFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-  const density = React.useContext(CardDensityContext)
-  return (
-    <div
-      ref={ref}
-      className={cn("flex items-center", PADDING_NO_TOP[density], className)}
-      {...props}
-    />
-  )
-})
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      "flex items-center p-[var(--_card-p-sm,var(--card-padding-sm))] pt-0 lg:p-[var(--_card-p,var(--card-padding))] lg:pt-0",
+      className
+    )}
+    {...props}
+  />
+))
 CardFooter.displayName = "CardFooter"
 
 export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent }
