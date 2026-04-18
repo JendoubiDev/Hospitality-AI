@@ -193,7 +193,7 @@ export default function ImportPage() {
       {/* Step: Upload */}
       {step === "upload" && (
         <Card>
-          <CardContent className="p-6 space-y-4">
+          <CardContent className="p-5 space-y-4">
             <h3 className="font-semibold text-foreground text-center">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
 
             {/* Drag & drop area */}
@@ -304,7 +304,7 @@ export default function ImportPage() {
       {/* Step: Result */}
       {step === "result" && result && (
         <Card>
-          <CardContent className="p-6 space-y-4">
+          <CardContent className="p-5 space-y-4">
             <div className="text-center">
               <CheckCircle2 size={40} className="text-primary mx-auto mb-3" />
               <h3 className="font-semibold text-foreground text-base">{t("import.complete")}</h3>
