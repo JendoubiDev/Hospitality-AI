@@ -36,8 +36,8 @@ Bedly is a direct booking system designed for small hospitality businesses: B&Bs
 | Plan       | Price      | Rooms | Key Features                                    |
 |------------|------------|-------|-------------------------------------------------|
 | Free       | EUR 0/mo   | 3     | Booking widget, dashboard, guest CRM            |
-| Pro        | EUR 59/mo  | 15    | AI replies, unlimited bookings, custom branding |
-| Business   | EUR 99/mo  | 50    | AI concierge, multi-property, team management   |
+| Pro        | EUR 49/mo  | 15    | AI replies, unlimited bookings, custom branding |
+| Business   | EUR 149/mo | 50    | AI concierge, multi-property, team management   |
 | Enterprise | Custom     | Unlimited | API access, white-label, SLA, SSO           |
 
 Annual billing: 20% discount. 14-day free trial on paid plans. No credit card required for Free.
@@ -53,7 +53,7 @@ Annual billing: 20% discount. 14-day free trial on paid plans. No credit card re
 
 ### vs Agencies (25-45% commission)
 - Bedly replaces agency functions: listing creation (AI), guest communication (AI concierge), calendar management (iCal sync), check-in coordination (digital guide)
-- Example: EUR 30,000/year property paying 45% to agency = EUR 13,500 lost. With Bedly Business (EUR 99/mo) = EUR 1,188/year. Savings: EUR 12,312/year.
+- Example: EUR 30,000/year property paying 45% to agency = EUR 13,500 lost. With Bedly Business (EUR 149/mo) = EUR 1,788/year. Savings: EUR 11,712/year.
 
 ## Services
 

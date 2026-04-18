@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Pricing — Bedly",
-  description: "Simple, transparent pricing for B&Bs and small hotels. Free plan available. No credit card required. Pro from €59/month, Business from €99/month.",
+  description: "Simple, transparent pricing for B&Bs and small hotels. Free plan available. No credit card required. Pro from €49/month, Business from €149/month.",
   openGraph: {
     title: "Pricing — Bedly",
-    description: "Free forever for 1 room. Pro €59/month, Business €99/month. 20% off annual billing. No hidden fees.",
+    description: "Free forever for 1 room. Pro €49/month, Business €149/month. 20% off annual billing. No hidden fees.",
     url: "https://bedly.io/pricing",
     siteName: "Bedly",
     type: "website",

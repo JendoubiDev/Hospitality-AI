@@ -137,7 +137,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Can I switch plans anytime?", a: "Yes. Upgrade or downgrade from Settings \u2192 Account. Upgrades are immediate. Downgrades take effect at the end of your billing period." },
       { q: "What happens when I exceed my room limit?", a: "You won\u2019t be able to add more rooms. Existing rooms and bookings continue to work. Upgrade to add more." },
-      { q: "Do you offer annual billing?", a: "Yes. Annual billing saves 20%. Pro: \u20ac23/month (\u20ac276/year). Business: \u20ac47/month (\u20ac564/year)." },
+      { q: "Do you offer annual billing?", a: "Yes. Annual billing saves 20%. Pro: \u20ac39/month (\u20ac468/year). Business: \u20ac119/month (\u20ac1,428/year)." },
       { q: "What payment methods do you accept?", a: "We accept all major credit/debit cards, Apple Pay, and Google Pay via Stripe." },
       { q: "Is there a contract or commitment?", a: "No. All plans are month-to-month (or year-to-year with annual billing). Cancel anytime, no questions asked." },
       { q: "What\u2019s the difference between Pro and Business?", a: "Business adds multi-property support, 5 team members (vs 2), white-label branding, unlimited iCal channels, and priority support." },
@@ -232,7 +232,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Posso cambiare piano in qualsiasi momento?", a: "S\u00ec. Upgrade o downgrade da Impostazioni \u2192 Account. Gli upgrade sono immediati. I downgrade hanno effetto alla fine del periodo di fatturazione." },
       { q: "Cosa succede se supero il limite di camere?", a: "Non potrai aggiungere altre camere. Le camere e prenotazioni esistenti continuano a funzionare. Esegui l\u2019upgrade per aggiungerne altre." },
-      { q: "Offrite fatturazione annuale?", a: "S\u00ec. La fatturazione annuale fa risparmiare il 20%. Pro: \u20ac23/mese (\u20ac276/anno). Business: \u20ac47/mese (\u20ac564/anno)." },
+      { q: "Offrite fatturazione annuale?", a: "S\u00ec. La fatturazione annuale fa risparmiare il 20%. Pro: \u20ac39/mese (\u20ac468/anno). Business: \u20ac119/mese (\u20ac1.428/anno)." },
       { q: "Quali metodi di pagamento accettate?", a: "Accettiamo tutte le principali carte di credito/debito, Apple Pay e Google Pay tramite Stripe." },
       { q: "C\u2019\u00e8 un contratto o un impegno?", a: "No. Tutti i piani sono mensili (o annuali con fatturazione annuale). Cancella in qualsiasi momento, senza domande." },
       { q: "Qual \u00e8 la differenza tra Pro e Business?", a: "Business aggiunge il supporto multi-struttura, 5 membri del team (contro 2), branding white-label, canali iCal illimitati e supporto prioritario." },
@@ -327,7 +327,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Kann ich jederzeit den Plan wechseln?", a: "Ja. Upgrade oder Downgrade unter Einstellungen \u2192 Konto. Upgrades sind sofort wirksam. Downgrades gelten ab Ende des Abrechnungszeitraums." },
       { q: "Was passiert, wenn ich mein Zimmerlimit \u00fcberschreite?", a: "Sie k\u00f6nnen keine weiteren Zimmer hinzuf\u00fcgen. Bestehende Zimmer und Buchungen funktionieren weiterhin. F\u00fchren Sie ein Upgrade durch, um mehr hinzuzuf\u00fcgen." },
-      { q: "Bieten Sie j\u00e4hrliche Abrechnung an?", a: "Ja. J\u00e4hrliche Abrechnung spart 20%. Pro: \u20ac23/Monat (\u20ac276/Jahr). Business: \u20ac47/Monat (\u20ac564/Jahr)." },
+      { q: "Bieten Sie j\u00e4hrliche Abrechnung an?", a: "Ja. J\u00e4hrliche Abrechnung spart 20%. Pro: \u20ac39/Monat (\u20ac468/Jahr). Business: \u20ac119/Monat (\u20ac1.428/Jahr)." },
       { q: "Welche Zahlungsmethoden akzeptieren Sie?", a: "Wir akzeptieren alle g\u00e4ngigen Kredit-/Debitkarten, Apple Pay und Google Pay \u00fcber Stripe." },
       { q: "Gibt es einen Vertrag oder eine Verpflichtung?", a: "Nein. Alle Pl\u00e4ne sind monatlich (oder j\u00e4hrlich bei j\u00e4hrlicher Abrechnung). Jederzeit k\u00fcndbar, ohne Fragen." },
       { q: "Was ist der Unterschied zwischen Pro und Business?", a: "Business bietet zus\u00e4tzlich Multi-Objekt-Unterst\u00fctzung, 5 Teammitglieder (statt 2), White-Label-Branding, unbegrenzte iCal-Kan\u00e4le und Priorit\u00e4ts-Support." },
@@ -422,7 +422,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Puis-je changer de plan \u00e0 tout moment ?", a: "Oui. Upgrade ou downgrade depuis Param\u00e8tres \u2192 Compte. Les upgrades sont imm\u00e9diats. Les downgrades prennent effet \u00e0 la fin de la p\u00e9riode de facturation." },
       { q: "Que se passe-t-il si je d\u00e9passe ma limite de chambres ?", a: "Vous ne pourrez pas ajouter de nouvelles chambres. Les chambres et r\u00e9servations existantes continuent de fonctionner. Passez \u00e0 un plan sup\u00e9rieur pour en ajouter." },
-      { q: "Proposez-vous une facturation annuelle ?", a: "Oui. La facturation annuelle permet d\u2019\u00e9conomiser 20%. Pro : 23\u20ac/mois (276\u20ac/an). Business : 47\u20ac/mois (564\u20ac/an)." },
+      { q: "Proposez-vous une facturation annuelle ?", a: "Oui. La facturation annuelle permet d\u2019\u00e9conomiser 20%. Pro : 39\u20ac/mois (468\u20ac/an). Business : 119\u20ac/mois (1 428\u20ac/an)." },
       { q: "Quels moyens de paiement acceptez-vous ?", a: "Nous acceptons toutes les principales cartes de cr\u00e9dit/d\u00e9bit, Apple Pay et Google Pay via Stripe." },
       { q: "Y a-t-il un contrat ou un engagement ?", a: "Non. Tous les plans sont mensuels (ou annuels avec facturation annuelle). Annulez \u00e0 tout moment, sans questions." },
       { q: "Quelle est la diff\u00e9rence entre Pro et Business ?", a: "Business ajoute le support multi-propri\u00e9t\u00e9, 5 membres d\u2019\u00e9quipe (contre 2), le branding white-label, des canaux iCal illimit\u00e9s et le support prioritaire." },
@@ -445,8 +445,8 @@ const PLANS: Array<{
   href: string;
 }> = [
   { key: "free", monthlyPrice: 0, annualPrice: 0, popular: false, href: "/signup" },
-  { key: "pro", monthlyPrice: 59, annualPrice: 47, popular: true, href: "/signup?plan=pro" },
-  { key: "business", monthlyPrice: 99, annualPrice: 79, popular: false, href: "/signup?plan=business" },
+  { key: "pro", monthlyPrice: 49, annualPrice: 39, popular: true, href: "/signup?plan=pro" },
+  { key: "business", monthlyPrice: 149, annualPrice: 119, popular: false, href: "/signup?plan=business" },
 ];
 
 /* ─── COMPONENT ─── */

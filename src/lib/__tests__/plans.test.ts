@@ -43,12 +43,12 @@ describe("PLAN_PRICES", () => {
     expect(PLAN_PRICES.free).toBe(0);
   });
 
-  it("pro is €59", () => {
-    expect(PLAN_PRICES.pro).toBe(59);
+  it("pro is €49", () => {
+    expect(PLAN_PRICES.pro).toBe(49);
   });
 
-  it("business is €99", () => {
-    expect(PLAN_PRICES.business).toBe(99);
+  it("business is €149", () => {
+    expect(PLAN_PRICES.business).toBe(149);
   });
 
   it("enterprise is contact us", () => {

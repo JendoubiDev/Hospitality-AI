@@ -65,8 +65,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Pro",
-    monthlyPrice: 59,
-    annualPrice: 47,
+    monthlyPrice: 49,
+    annualPrice: 39,
     descKey: "pro",
     featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement", "icalSync"],
     limitationKey: null,
@@ -76,8 +76,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Business",
-    monthlyPrice: 99,
-    annualPrice: 79,
+    monthlyPrice: 149,
+    annualPrice: 119,
     descKey: "business",
     featureKeys: ["rooms10", "team5", "multiProperty", "whiteLabel", "prioritySupport", "everythingInPro"],
     limitationKey: null,
@@ -110,8 +110,8 @@ export function LandingPageContent({ locale }: { locale: MarketingLocale }) {
             description: "Bedly is a direct booking system for B&Bs and small hotels. It provides a booking page, management dashboard, AI concierge, and payment processing with zero commissions. Setup takes 15 minutes.",
             offers: [
               { "@type": "Offer", price: "0", priceCurrency: "EUR", name: "Free", description: "1 room, 10 bookings/month, booking widget, dashboard, guest CRM" },
-              { "@type": "Offer", price: "59", priceCurrency: "EUR", name: "Pro", description: "15 rooms, unlimited bookings, AI replies, custom branding, 0% fees", billingIncrement: "P1M" },
-              { "@type": "Offer", price: "99", priceCurrency: "EUR", name: "Business", description: "50 rooms, multi-property, AI concierge, team management, priority support", billingIncrement: "P1M" },
+              { "@type": "Offer", price: "49", priceCurrency: "EUR", name: "Pro", description: "15 rooms, unlimited bookings, AI replies, custom branding, 0% fees", billingIncrement: "P1M" },
+              { "@type": "Offer", price: "149", priceCurrency: "EUR", name: "Business", description: "50 rooms, multi-property, AI concierge, team management, priority support", billingIncrement: "P1M" },
             ],
             aggregateRating: {
               "@type": "AggregateRating",

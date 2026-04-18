@@ -29,8 +29,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Pricing & Billing",
       items: [
-        { q: "Is there a free plan?", a: "Yes. Free includes 3 rooms, 10 bookings/month, and a 5% payment fee. Upgrade to Pro (€59/month) for 15 rooms, unlimited bookings, 0% fees, and AI features." },
-        { q: "What are the paid plans?", a: "Pro (€59/month): 15 rooms, unlimited bookings, 0% fees, AI concierge, custom branding. Business (€99/month): 50 rooms, multi-property, white-label, priority support. All plans include a 14-day free trial." },
+        { q: "Is there a free plan?", a: "Yes. Free includes 3 rooms, 10 bookings/month, and a 5% payment fee. Upgrade to Pro (€49/month) for 15 rooms, unlimited bookings, 0% fees, and AI features." },
+        { q: "What are the paid plans?", a: "Pro (€49/month): 15 rooms, unlimited bookings, 0% fees, AI concierge, custom branding. Business (€149/month): 50 rooms, multi-property, white-label, priority support. All plans include a 14-day free trial." },
         { q: "How does billing work?", a: "Monthly via Stripe. Upgrade, downgrade, or cancel anytime from account settings." },
         { q: "Are there any hidden fees?", a: "None. You pay your plan + Stripe processing fees (1.4% + €0.25/transaction). No Bedly surcharges." },
         { q: "What happens if I cancel?", a: "Data is kept for 30 days. Export everything (CSV) before deletion." },
@@ -95,8 +95,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Prezzi e Fatturazione",
       items: [
-        { q: "Esiste un piano gratuito?", a: "Sì. Free include 3 camere, 10 prenotazioni/mese e 5% sui pagamenti. Passa a Pro (€59/mese) per 15 camere, prenotazioni illimitate, 0% commissioni e funzioni AI." },
-        { q: "Quali sono i piani a pagamento?", a: "Pro (€59/mese): 15 camere, prenotazioni illimitate, 0% commissioni, concierge AI, branding personalizzato. Business (€99/mese): 50 camere, multi-struttura, white-label, supporto prioritario. Tutti con 14 giorni di prova gratuita." },
+        { q: "Esiste un piano gratuito?", a: "Sì. Free include 3 camere, 10 prenotazioni/mese e 5% sui pagamenti. Passa a Pro (€49/mese) per 15 camere, prenotazioni illimitate, 0% commissioni e funzioni AI." },
+        { q: "Quali sono i piani a pagamento?", a: "Pro (€49/mese): 15 camere, prenotazioni illimitate, 0% commissioni, concierge AI, branding personalizzato. Business (€149/mese): 50 camere, multi-struttura, white-label, supporto prioritario. Tutti con 14 giorni di prova gratuita." },
         { q: "Come funziona la fatturazione?", a: "Mensile tramite Stripe. Upgrade, downgrade o annulla in qualsiasi momento dalle impostazioni." },
         { q: "Ci sono costi nascosti?", a: "Nessuno. Paghi il piano + commissioni Stripe (1,4% + €0,25/transazione). Nessun sovrapprezzo Bedly." },
         { q: "Cosa succede se annullo?", a: "I dati restano per 30 giorni. Esporta tutto (CSV) prima della cancellazione." },
@@ -161,8 +161,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Preise & Abrechnung",
       items: [
-        { q: "Gibt es einen kostenlosen Plan?", a: "Ja. Free umfasst 3 Zimmer, 10 Buchungen/Monat und 5% Zahlungsgebühr. Upgrade auf Pro (€59/Monat) für 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren und KI-Funktionen." },
-        { q: "Was sind die kostenpflichtigen Pläne?", a: "Pro (€59/Monat): 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren, KI-Concierge, eigenes Branding. Business (€99/Monat): 50 Zimmer, Multi-Objekt, White-Label, Prioritäts-Support. Alle mit 14-tägiger Testphase." },
+        { q: "Gibt es einen kostenlosen Plan?", a: "Ja. Free umfasst 3 Zimmer, 10 Buchungen/Monat und 5% Zahlungsgebühr. Upgrade auf Pro (€49/Monat) für 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren und KI-Funktionen." },
+        { q: "Was sind die kostenpflichtigen Pläne?", a: "Pro (€49/Monat): 15 Zimmer, unbegrenzte Buchungen, 0% Gebühren, KI-Concierge, eigenes Branding. Business (€149/Monat): 50 Zimmer, Multi-Objekt, White-Label, Prioritäts-Support. Alle mit 14-tägiger Testphase." },
         { q: "Wie funktioniert die Abrechnung?", a: "Monatlich über Stripe. Jederzeit upgraden, downgraden oder kündigen in den Kontoeinstellungen." },
         { q: "Gibt es versteckte Kosten?", a: "Keine. Sie zahlen Ihren Plan + Stripe-Gebühren (1,4% + €0,25/Transaktion). Keine Bedly-Aufschläge." },
         { q: "Was passiert, wenn ich kündige?", a: "Daten werden 30 Tage aufbewahrt. Exportieren Sie alles (CSV) vor der Löschung." },
@@ -227,8 +227,8 @@ const CATEGORIES: Record<MarketingLocale, FaqCategory[]> = {
       id: "pricing",
       label: "Tarifs et Facturation",
       items: [
-        { q: "Y a-t-il un plan gratuit ?", a: "Oui. Free inclut 3 chambres, 10 réservations/mois et 5% de frais sur les paiements. Passez au Pro (€59/mois) pour 15 chambres, réservations illimitées, 0% de frais et fonctions IA." },
-        { q: "Quels sont les plans payants ?", a: "Pro (€59/mois) : 15 chambres, réservations illimitées, 0% de frais, concierge IA, branding personnalisé. Business (€99/mois) : 50 chambres, multi-propriétés, white-label, support prioritaire. Tous avec essai gratuit de 14 jours." },
+        { q: "Y a-t-il un plan gratuit ?", a: "Oui. Free inclut 3 chambres, 10 réservations/mois et 5% de frais sur les paiements. Passez au Pro (€49/mois) pour 15 chambres, réservations illimitées, 0% de frais et fonctions IA." },
+        { q: "Quels sont les plans payants ?", a: "Pro (€49/mois) : 15 chambres, réservations illimitées, 0% de frais, concierge IA, branding personnalisé. Business (€149/mois) : 50 chambres, multi-propriétés, white-label, support prioritaire. Tous avec essai gratuit de 14 jours." },
         { q: "Comment fonctionne la facturation ?", a: "Mensuelle via Stripe. Upgrade, downgrade ou annulation à tout moment depuis les paramètres." },
         { q: "Y a-t-il des frais cachés ?", a: "Aucun. Vous payez votre plan + frais Stripe (1,4% + €0,25/transaction). Pas de surcharge Bedly." },
         { q: "Que se passe-t-il si j'annule ?", a: "Données conservées 30 jours. Exportez tout (CSV) avant la suppression." },

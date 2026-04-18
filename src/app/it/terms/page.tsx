@@ -55,8 +55,8 @@ export default function TermsPageIT() {
                 </thead>
                 <tbody className="text-muted-foreground">
                   <tr className="border-b border-border"><td className="px-4 py-3">Free</td><td className="px-4 py-3">&euro;0/mese</td><td className="px-4 py-3">1 camera, 10 prenotazioni/mese</td></tr>
-                  <tr className="border-b border-border"><td className="px-4 py-3">Pro</td><td className="px-4 py-3">&euro;59/mese</td><td className="px-4 py-3">15 camere, prenotazioni illimitate</td></tr>
-                  <tr><td className="px-4 py-3">Business</td><td className="px-4 py-3">&euro;99/mese</td><td className="px-4 py-3">50 camere, multi-struttura</td></tr>
+                  <tr className="border-b border-border"><td className="px-4 py-3">Pro</td><td className="px-4 py-3">&euro;49/mese</td><td className="px-4 py-3">15 camere, prenotazioni illimitate</td></tr>
+                  <tr><td className="px-4 py-3">Business</td><td className="px-4 py-3">&euro;149/mese</td><td className="px-4 py-3">50 camere, multi-struttura</td></tr>
                 </tbody>
               </table>
             </div>

@@ -88,7 +88,7 @@ const translations: Record<Locale, {
       after: {
         title: "With Bedly",
         items: [
-          "€59-99/mo flat — zero commission",
+          "€49-149/mo flat — zero commission",
           "You own your listings + accounts",
           "AI replies 24/7, any language",
           "Real-time dashboard + analytics",
@@ -212,7 +212,7 @@ const translations: Record<Locale, {
       after: {
         title: "Con Bedly",
         items: [
-          "€59-99/mese fissi — zero commissioni",
+          "€49-149/mese fissi — zero commissioni",
           "Inserzioni e account tuoi",
           "AI risponde 24/7, ogni lingua",
           "Dashboard + analytics in tempo reale",
@@ -336,7 +336,7 @@ const translations: Record<Locale, {
       after: {
         title: "Mit Bedly",
         items: [
-          "€59-99/Mo pauschal — null Provision",
+          "€49-149/Mo pauschal — null Provision",
           "Inserate + Konten gehören Ihnen",
           "KI antwortet 24/7, jede Sprache",
           "Echtzeit-Dashboard + Analytik",
@@ -459,7 +459,7 @@ const translations: Record<Locale, {
       after: {
         title: "Avec Bedly",
         items: [
-          "€59-99/mois — zéro commission",
+          "€49-149/mois — zéro commission",
           "Annonces + comptes vous appartiennent",
           "IA répond 24/7, toutes langues",
           "Dashboard + analytics temps réel",
@@ -552,7 +552,7 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
   const [selectedPlan, setSelectedPlan] = useState<"pro" | "business">("business");
 
   const annualLoss = Math.round(revenue * (commission / 100));
-  const bedlyCost = selectedPlan === "pro" ? 59 * 12 : 99 * 12;
+  const bedlyCost = selectedPlan === "pro" ? 49 * 12 : 149 * 12;
   const savings = annualLoss - bedlyCost;
 
   return (
@@ -616,7 +616,7 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  Pro · {formatPrice(59, currency)}{calc.perMonth}
+                  Pro · {formatPrice(49, currency)}{calc.perMonth}
                 </button>
                 <button
                   type="button"
@@ -628,7 +628,7 @@ function SavingsCalculator({ t: calc, currency }: { t: typeof translations.en.ca
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  Business · {formatPrice(99, currency)}{calc.perMonth}
+                  Business · {formatPrice(149, currency)}{calc.perMonth}
                 </button>
               </div>
 

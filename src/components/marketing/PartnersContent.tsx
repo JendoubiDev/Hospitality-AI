@@ -240,7 +240,7 @@ export function PartnersContent({ locale = "en" }: { locale?: Locale }) {
   const [selectedStep, setSelectedStep] = useState<"referral" | "solution">("referral");
   const commissionRate = calcTier === "referral" ? 0.20 : 0.25;
   // Assume 50/50 Pro/Business mix for simplicity
-  const avgPlanPrice = (59 + 99) / 2;
+  const avgPlanPrice = (49 + 149) / 2;
   const monthlyEarnings = referralCount * avgPlanPrice * commissionRate;
   const annualEarnings = monthlyEarnings * 12;
 

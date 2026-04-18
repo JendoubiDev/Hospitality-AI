@@ -6,14 +6,14 @@ import { rateLimit } from "@/lib/rate-limit";
 const PLANS = {
   pro: {
     name: "Bedly Pro",
-    monthlyPrice: 2900,
-    annualPrice: 27600, // €23/month × 12 = €276/year
+    monthlyPrice: 4900,
+    annualPrice: 46800, // €39/month × 12 = €468/year
     description: "5 rooms, unlimited bookings, AI features, 0% fees",
   },
   business: {
     name: "Bedly Business",
-    monthlyPrice: 5900,
-    annualPrice: 56400, // €47/month × 12 = €564/year
+    monthlyPrice: 14900,
+    annualPrice: 142800, // €119/month × 12 = €1,428/year
     description: "10 rooms, multi-property, white-label, priority support",
   },
 } as const;
