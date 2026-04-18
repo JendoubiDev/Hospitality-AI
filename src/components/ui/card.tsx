@@ -72,7 +72,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex flex-col space-y-2 p-[var(--_card-p-sm,var(--card-padding-sm))] lg:p-[var(--_card-p,var(--card-padding))]",
+      "flex flex-col space-y-2 p-[var(--_card-p-sm)] lg:p-[var(--_card-p)]",
       className
     )}
     {...props}
@@ -111,7 +111,7 @@ const CardContent = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "p-[var(--_card-p-sm,var(--card-padding-sm))] pt-0 lg:p-[var(--_card-p,var(--card-padding))] lg:pt-0",
+      "p-[var(--_card-p-sm)] pt-0 lg:p-[var(--_card-p)] lg:pt-0",
       className
     )}
     {...props}
@@ -126,7 +126,7 @@ const CardFooter = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex items-center p-[var(--_card-p-sm,var(--card-padding-sm))] pt-0 lg:p-[var(--_card-p,var(--card-padding))] lg:pt-0",
+      "flex items-center p-[var(--_card-p-sm)] pt-0 lg:p-[var(--_card-p)] lg:pt-0",
       className
     )}
     {...props}
