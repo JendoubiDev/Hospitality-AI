@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: NextRequest) {
   try {
@@ -8,25 +9,39 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
     }
     const body = await request.json();
-    const {
-      roomName,
-      roomPrice,
-      nights,
-      extras,
-      guestEmail,
-      guestName,
-      bookingRef,
-      checkIn,
-      checkOut,
-    } = body;
+    const { bookingRef, guestEmail, guestName, checkIn, checkOut } = body;
 
-    if (!roomName || !nights || !guestEmail || !bookingRef) {
+    if (!bookingRef || !guestEmail) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    // C-05: Look up the booking from the DB — never trust client-supplied prices
+    const supabase = createAdminClient();
+    const { data: booking, error: bookingError } = await supabase
+      .from("bookings")
+      .select("id, room_id, check_in, check_out, extras, rooms(name, price)")
+      .eq("booking_ref", bookingRef)
+      .single();
+
+    if (bookingError || !booking) {
+      return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
+
+    const room = booking.rooms as { name: string; price: number } | null;
+    if (!room) {
+      return NextResponse.json({ error: "Room not found" }, { status: 404 });
+    }
+
+    const checkInDate = new Date(booking.check_in);
+    const checkOutDate = new Date(booking.check_out);
+    const nights = Math.max(
+      1,
+      Math.round((checkOutDate.getTime() - checkInDate.getTime()) / 86400000)
+    );
+
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
-    // Build line items
+    // Build line items from DB-sourced prices only
     const lineItems: Array<{
       price_data: {
         currency: string;
@@ -39,18 +54,26 @@ export async function POST(request: NextRequest) {
         price_data: {
           currency: "eur",
           product_data: {
-            name: roomName,
-            description: `${nights} night${nights !== 1 ? "s" : ""} · ${checkIn} → ${checkOut}`,
+            name: room.name,
+            description: `${nights} night${nights !== 1 ? "s" : ""} · ${booking.check_in} → ${booking.check_out}`,
           },
-          unit_amount: Math.round(roomPrice * 100), // Stripe uses cents
+          unit_amount: Math.round(room.price * 100),
         },
         quantity: nights,
       },
     ];
 
-    // Add extras as line items
-    if (extras && Array.isArray(extras)) {
-      for (const extra of extras) {
+    // Extras are stored in the booking; look up authoritative prices from extras table
+    const extrasArray = (booking.extras as Array<{ id?: string; name: string; price: number }>) || [];
+    const extraIds = extrasArray.map((e) => e.id).filter(Boolean) as string[];
+
+    if (extraIds.length > 0) {
+      const { data: dbExtras } = await supabase
+        .from("extras")
+        .select("id, name, price")
+        .in("id", extraIds);
+
+      for (const extra of dbExtras || []) {
         if (extra.price > 0) {
           lineItems.push({
             price_data: {
@@ -64,7 +87,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
@@ -72,10 +94,10 @@ export async function POST(request: NextRequest) {
       line_items: lineItems,
       metadata: {
         booking_ref: bookingRef,
-        guest_name: guestName,
+        guest_name: guestName || "",
         guest_email: guestEmail,
-        check_in: checkIn,
-        check_out: checkOut,
+        check_in: checkIn || booking.check_in,
+        check_out: checkOut || booking.check_out,
       },
       success_url: `${baseUrl}/booking/success?session_id={CHECKOUT_SESSION_ID}&ref=${bookingRef}`,
       cancel_url: `${baseUrl}/booking/cancelled?ref=${bookingRef}`,

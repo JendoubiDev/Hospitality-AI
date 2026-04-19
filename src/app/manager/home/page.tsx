@@ -87,19 +87,20 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/bookings-list").then((r) => r.json()),
-      fetch("/api/rooms?all=true").then((r) => r.json()),
-      fetch("/api/tasks").then((r) => r.json()),
-      fetch("/api/messages/unread").then((r) => r.json()),
-      fetch("/api/property").then((r) => r.json()),
+      fetch("/api/bookings-list").then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
+      fetch("/api/rooms?all=true").then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
+      fetch("/api/tasks").then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
+      fetch("/api/messages/unread").then((r) => { if (!r.ok) return { count: 0 }; return r.json(); }),
+      fetch("/api/property").then((r) => { if (!r.ok) return null; return r.json(); }),
     ]).then(([b, r, t, m, p]) => {
-      setBookings(Array.isArray(b) ? b : []);
+      setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
       setRooms(Array.isArray(r) ? r : []);
       setTasks(Array.isArray(t) ? t : []);
       setUnreadMessages(m?.count || 0);
       setProperty(p?.error ? null : p);
-    }).catch(() => {})
-      .finally(() => setLoading(false));
+    }).catch((err) => {
+      console.error("[home] Failed to load dashboard data:", err);
+    }).finally(() => setLoading(false));
   }, []);
 
   // Derived data

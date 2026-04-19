@@ -40,6 +40,7 @@ import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
+import Image from "next/image";
 import { getAmenityIcon } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
@@ -307,7 +308,7 @@ export default function RoomsPage() {
                     <TableCell>
                       {room.photos?.[0] ? (
                         <div className="h-10 w-10 rounded-lg overflow-hidden shrink-0">
-                          <img src={room.photos[0]} alt={room.name} className="w-full h-full object-cover" />
+                          <Image src={room.photos[0]} alt={room.name} width={40} height={40} className="w-full h-full object-cover" />
                         </div>
                       ) : (
                         <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">

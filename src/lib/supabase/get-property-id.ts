@@ -2,8 +2,6 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "./admin";
 
-const FALLBACK_PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
-
 /**
  * Gets the property_id for the current authenticated user.
  * Used in API routes (server-side only).
@@ -43,7 +41,8 @@ export async function getPropertyId(): Promise<string> {
     );
 
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return FALLBACK_PROPERTY_ID;
+    // C-09: Do not fall back to a seed property — throw so callers surface a proper 401/500
+    if (!user) throw new Error("Not authenticated");
 
     const admin = createAdminClient();
 
@@ -57,21 +56,32 @@ export async function getPropertyId(): Promise<string> {
 
     if (member?.property_id) return member.property_id;
 
-    // Check properties where this user is the owner
-    const { data: props } = await admin
+    // M-13: Replace O(n) JS loop over all properties with a targeted Supabase
+    // filter. Uses owner_user_id column (added in migration 013) when available,
+    // with a fallback to the JSONB settings path for backward compatibility.
+    const { data: ownedProp } = await admin
       .from("properties")
-      .select("id, settings")
-      .limit(20);
+      .select("id")
+      .eq("owner_user_id", user.id)
+      .limit(1)
+      .maybeSingle();
 
-    if (props) {
-      for (const p of props) {
-        const s = (p.settings || {}) as Record<string, unknown>;
-        if (s.owner_user_id === user.id) return p.id;
-      }
-    }
+    if (ownedProp?.id) return ownedProp.id;
 
-    return FALLBACK_PROPERTY_ID;
-  } catch {
-    return FALLBACK_PROPERTY_ID;
+    // Fallback: query by JSONB settings for properties not yet migrated
+    const { data: legacyProp } = await admin
+      .from("properties")
+      .select("id")
+      .contains("settings", { owner_user_id: user.id })
+      .limit(1)
+      .maybeSingle();
+
+    if (legacyProp?.id) return legacyProp.id;
+
+    // C-09: No property found for this user — throw rather than silently accessing seed data
+    throw new Error("Property not found for this user. Please complete account setup.");
+  } catch (err) {
+    // Re-throw — callers (API routes) must handle this as a 500 or 403
+    throw err;
   }
 }

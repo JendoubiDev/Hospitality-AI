@@ -240,6 +240,7 @@ export default function PropertySettingsPage() {
         ))}
       </nav>
 
+
       {/* ══════ GENERAL ══════ */}
       <div ref={(el) => { sectionRefs.current.general = el; }} className="scroll-mt-24">
         <Card>
@@ -372,6 +373,7 @@ export default function PropertySettingsPage() {
             <div className="h-9 w-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
               <Clock size={18} className="text-amber-500" />
             </div>
+
             <div>
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionOperations")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.setTimesDesc")}</p>

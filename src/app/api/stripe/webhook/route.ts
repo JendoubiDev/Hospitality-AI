@@ -82,6 +82,33 @@ export async function POST(request: NextRequest) {
         if (bookingRef && bookingRef !== "pending") {
           const amountPaid = (session.amount_total || 0) / 100;
 
+          // C-16: Before confirming, check for overlapping confirmed bookings on the same room+dates.
+          // If an overlap exists, log it and skip confirmation to prevent double-booking.
+          const { data: pendingBooking } = await supabase
+            .from("bookings")
+            .select("id, room_id, check_in, check_out")
+            .eq("booking_ref", bookingRef)
+            .single();
+
+          if (pendingBooking) {
+            const { data: overlaps } = await supabase
+              .from("bookings")
+              .select("id, booking_ref")
+              .eq("room_id", pendingBooking.room_id)
+              .eq("status", "confirmed")
+              .neq("booking_ref", bookingRef)
+              .lt("check_in", pendingBooking.check_out)
+              .gt("check_out", pendingBooking.check_in);
+
+            if (overlaps && overlaps.length > 0) {
+              console.error(
+                `[Stripe Webhook] C-16: Overlap detected for booking ${bookingRef} on room ${pendingBooking.room_id}. Conflicting bookings: ${overlaps.map((o) => o.booking_ref).join(", ")}. Skipping confirmation.`
+              );
+              // Return 200 so Stripe does not retry — this is a business-logic conflict, not a transient error.
+              break;
+            }
+          }
+
           await withRetry(async () => {
             const { error } = await supabase
               .from("bookings")

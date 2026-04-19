@@ -12,5 +12,10 @@
       "path": "/api/cron/review-requests",
       "schedule": "0 10 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/stripe/webhook/route.ts": {
+      "maxDuration": 120
+    }
+  }
 }

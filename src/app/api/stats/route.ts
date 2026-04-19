@@ -35,10 +35,19 @@ export async function GET(request: NextRequest) {
     const periodParam = request.nextUrl.searchParams.get("period") || "7";
     const periodDays = parseInt(periodParam, 10) || 7;
 
+    // H-15: Add a date lower-bound to prevent full table scans.
+    // We need data from the start of last month (for month-over-month comparisons)
+    // through to future bookings. Use 2 months back as a safe floor.
+    const periodStart = new Date();
+    periodStart.setMonth(periodStart.getMonth() - 2);
+    periodStart.setDate(1);
+    periodStart.setHours(0, 0, 0, 0);
+
     const { data: bookings, error } = await supabase
       .from("bookings")
       .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms(name)")
-      .neq("status", "cancelled");
+      .neq("status", "cancelled")
+      .gte("check_in", periodStart.toISOString().split("T")[0]);
 
     if (error) throw error;
 

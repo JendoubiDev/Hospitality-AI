@@ -68,11 +68,11 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   useEffect(() => {
     const pid = propertyId ? `?propertyId=${propertyId}` : "";
     Promise.all([
-      fetch(`/api/extras${pid}`).then((r) => r.json()),
-      fetch(`/api/rooms${pid}`).then((r) => r.json()),
-      fetch(`/api/property/public${pid}`).then((r) => r.json()).catch(() => ({})),
-      fetch(`/api/property/cancellation-policy${pid}`).then((r) => r.json()).catch(() => null),
-      fetch(`/api/availability${pid}`).then((r) => r.json()).catch(() => ({ unavailable: [] })),
+      fetch(`/api/extras${pid}`).then((r) => { if (!r.ok) throw new Error(`extras: ${r.status}`); return r.json(); }),
+      fetch(`/api/rooms${pid}`).then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
+      fetch(`/api/property/public${pid}`).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+      fetch(`/api/property/cancellation-policy${pid}`).then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch(`/api/availability${pid}`).then((r) => r.ok ? r.json() : { unavailable: [] }).catch(() => ({ unavailable: [] })),
     ]).then(([extrasData, roomsData, propData, policyData, availData]) => {
       if (Array.isArray(extrasData)) {
         setExtras(extrasData.filter((e: WidgetExtra) => e.price > 0));
@@ -84,8 +84,9 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       if (propData?.marketingConsentEnabled) setMarketingConsentEnabled(true);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
-    }).catch(() => {})
-      .finally(() => setLoading(false));
+    }).catch((err) => {
+      console.error("[WidgetDataProvider] Failed to load widget data:", err);
+    }).finally(() => setLoading(false));
   }, [propertyId]);
 
   return (

@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,7 +41,8 @@ export async function createBooking(booking: {
   group_ref?: string;
 }) {
   const supabase = createAdminClient();
-  const ref = `CS-${Math.floor(1000 + Math.random() * 9000)}`;
+  // H-02: Use CSPRNG — Math.random() yields only ~9,000 possible values, enabling PII enumeration
+  const ref = `CS-${randomBytes(4).toString("hex").toUpperCase()}`;
   const { data, error } = await supabase
     .from("bookings")
     .insert({ ...booking, booking_ref: ref, status: "confirmed" })

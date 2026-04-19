@@ -20,6 +20,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { InfoPopover } from "@/components/manager/InfoPopover";
@@ -265,7 +266,7 @@ export default function BookingDetailPage() {
                   onClick={() => setShowDocPreview(true)}
                   className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
                 >
-                  <img src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} className="w-full h-full object-cover" />
+                  <Image src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} width={80} height={80} className="w-full h-full object-cover" />
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -309,7 +310,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.front_photo} alt="Document front" className="w-full" />
+                      <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}
@@ -317,7 +318,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.back_photo} alt="Document back" className="w-full" />
+                      <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}

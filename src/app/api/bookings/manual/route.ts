@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { manualBookingSchema } from "@/lib/validations";
@@ -43,8 +44,8 @@ export async function POST(request: NextRequest) {
     guestId = newGuest.id;
   }
 
-  // Generate booking ref
-  const ref = `CG-${Math.floor(1000 + Math.random() * 9000)}`;
+  // H-02: Use CSPRNG — Math.random() yields only ~9,000 values, enabling PII enumeration
+  const ref = `CG-${randomBytes(4).toString("hex").toUpperCase()}`;
 
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")

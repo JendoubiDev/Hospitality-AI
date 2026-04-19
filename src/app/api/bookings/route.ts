@@ -14,6 +14,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // IP-based rate limit: 10 requests per minute
+    const ip = request.headers.get("x-forwarded-for") || "unknown";
+    const rl = rateLimit(`bookings:${ip}`, 10, 60000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = guestBookingSchema.safeParse(body);
     if (!parsed.success) {

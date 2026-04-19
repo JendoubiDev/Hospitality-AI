@@ -4,6 +4,14 @@ import { createServerClient } from "@supabase/ssr";
 // Simple in-memory rate limiter for auth endpoints
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 
+const ALLOWED_ORIGINS = [
+  "https://bedly.io",
+  "https://staging.bedly.io",
+  "http://localhost:3000",
+];
+
+const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
+
 function checkAuthRateLimit(ip: string): boolean {
   const now = Date.now();
   const windowMs = 15 * 60 * 1000; // 15 minutes
@@ -20,6 +28,14 @@ function checkAuthRateLimit(ip: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // CSRF origin check for state-mutating methods
+  if (CSRF_METHODS.includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (origin !== null && !ALLOWED_ORIGINS.includes(origin)) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+  }
+
   // Rate limit login/signup POST attempts
   if (
     (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/signup") &&
@@ -31,7 +47,31 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
+  // Generate a per-request nonce for CSP
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io",
+    "frame-src 'self' https://js.stripe.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join("; ");
+
+  // Forward nonce to Server Components via request header
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  // Set CSP on the response for every route
+  response.headers.set("Content-Security-Policy", csp);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -67,7 +107,7 @@ export async function middleware(request: NextRequest) {
   // Geo-detection: set country cookie from Vercel header
   const country = request.headers.get("x-vercel-ip-country") || "unknown";
   response.cookies.set("country", country, {
-    httpOnly: false,
+    httpOnly: true,
     secure: true,
     sameSite: "lax",
     maxAge: 60 * 60 * 24, // 24h
@@ -77,5 +117,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/manager/:path*", "/login", "/signup"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

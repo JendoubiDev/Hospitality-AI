@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
+import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -96,16 +98,27 @@ export default function AccountSettingsPage() {
   const handleChangePassword = async () => {
     setError("");
     if (newPassword !== confirmPassword) { setError(t("account.passwordsMismatch")); return; }
-    if (newPassword.length < 6) { setError(t("account.passwordTooShort")); return; }
+    if (newPassword.length < 8) { setError(t("account.passwordTooShort")); return; }
     setSaving(true);
     try {
-      const res = await fetch("/api/auth/update-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
+      // C-10: Verify current password by re-authenticating before updating
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) throw new Error("Not authenticated");
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed");
+      if (signInError) {
+        setError(t("account.currentPasswordIncorrect") || "Current password is incorrect");
+        setSaving(false);
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) throw updateError;
+
       toast.success(t("account.passwordUpdated"));
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
     } catch (err) {

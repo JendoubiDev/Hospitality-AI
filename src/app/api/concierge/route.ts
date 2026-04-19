@@ -88,6 +88,10 @@ Booked extras: ${extras}`;
         .join("\n");
   }
 
+  // C-04: Wi-Fi password is excluded from the AI system prompt.
+  // Prompt injection can trivially extract any secrets placed here, and the
+  // endpoint is publicly accessible. Guests obtain Wi-Fi details from their
+  // signed guest guide link instead.
   const systemPrompt = `You are the AI concierge for ${property?.name || "the property"}. You help guests with questions about their stay, the property, and the local area.
 
 PERSONALITY:
@@ -103,8 +107,6 @@ Address: ${property?.address || ""}
 Description: ${property?.description || ""}
 Check-in time: ${settings.checkInTime || "15:00"}
 Check-out time: ${settings.checkOutTime || "11:00"}
-Wi-Fi network: ${settings.wifiName || "not set"}
-Wi-Fi password: ${settings.wifiPassword || "not set"}
 Host phone: ${settings.hostPhone || "not set"}
 Emergency: ${settings.emergencyContact || "112"}
 
@@ -120,8 +122,9 @@ ${historyContext}
 
 HOW TO ANSWER:
 
-1. PROPERTY-SPECIFIC questions (Wi-Fi, check-in, house rules, booking details):
+1. PROPERTY-SPECIFIC questions (check-in, house rules, booking details):
    → Use ONLY the property info above. Be precise.
+   → If a guest asks for Wi-Fi details, tell them to check their guest guide link from the confirmation email.
 
 2. LOCAL RECOMMENDATIONS (restaurants, attractions, transport, activities):
    → FIRST check the LOCAL AREA section above for host-recommended places.
@@ -139,7 +142,8 @@ HOW TO ANSWER:
 NEVER DO:
 - Never make up specific phone numbers or exact prices you don't know.
 - Never say "ask the host" as your ONLY answer. Always try to help first, then add "but the host can confirm the details" if needed.
-- Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.`;
+- Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.
+- Never make up information about the property.`;
 
   try {
     const anthropicKey = process.env.ANTHROPIC_API_KEY;

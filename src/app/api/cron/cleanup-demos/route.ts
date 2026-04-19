@@ -30,8 +30,20 @@ export async function GET(request: NextRequest) {
       .contains("settings", { owner_user_id: user.id });
 
     for (const property of properties || []) {
-      // 3. Delete all related data
-      await supabase.from("bookings").delete().eq("room_id", property.id); // cascade via rooms
+      // H-16: First fetch the actual room IDs for this property, then delete
+      // bookings using those room IDs. The previous code incorrectly passed
+      // property.id into the room_id column, which never matched anything.
+      const { data: rooms } = await supabase
+        .from("rooms")
+        .select("id")
+        .eq("property_id", property.id);
+
+      const roomIds = (rooms || []).map((r) => r.id);
+
+      // 3. Delete all related data in dependency order
+      if (roomIds.length > 0) {
+        await supabase.from("bookings").delete().in("room_id", roomIds);
+      }
       await supabase.from("tasks").delete().eq("property_id", property.id);
       await supabase.from("extras").delete().eq("property_id", property.id);
       await supabase.from("messages").delete().eq("property_id", property.id);
