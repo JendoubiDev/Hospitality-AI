@@ -2,23 +2,35 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { resend } from "@/lib/email/resend";
+import { validateGuideToken } from "@/lib/guide-token";
+import { rateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const submitSchema = z.object({
   bookingId: z.string().uuid(),
+  token: z.string().min(1),
   rating: z.number().min(1).max(5),
   comment: z.string().max(2000).optional(),
 });
 
-// POST — guest submits a review
+// POST — guest submits a review (requires signed guide token)
 export async function POST(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`review:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const body = await request.json();
   const parsed = submitSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
   }
 
-  const { bookingId, rating, comment } = parsed.data;
+  const { bookingId, token, rating, comment } = parsed.data;
+  if (!validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  }
   const supabase = createAdminClient();
 
   // Get booking + guest info
@@ -127,11 +139,21 @@ export async function POST(request: NextRequest) {
   });
 }
 
-// GET — fetch review for a booking
+// GET — fetch review for a booking (requires signed guide token)
 export async function GET(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`review-get:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const bookingId = request.nextUrl.searchParams.get("bookingId");
+  const token = request.nextUrl.searchParams.get("token");
   if (!bookingId) {
     return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
+  }
+  if (!token || !validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
 
   const supabase = createAdminClient();

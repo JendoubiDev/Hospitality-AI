@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
 import { notifySlack } from "@/lib/slack";
+import { rateLimit } from "@/lib/rate-limit";
 
 const orderSchema = z.object({
   name: z.string().min(1).max(200),
@@ -21,6 +22,12 @@ const PACKAGES = {
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = rateLimit(`services-order:${ip}`, 5, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = orderSchema.safeParse(body);
     if (!parsed.success) {

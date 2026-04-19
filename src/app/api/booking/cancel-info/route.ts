@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`cancel-info:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const ref = request.nextUrl.searchParams.get("ref");
   if (!ref) return NextResponse.json({ error: "Missing ref" }, { status: 400 });
 
@@ -19,6 +26,10 @@ export async function GET(request: NextRequest) {
 
   const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
   const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  // Mask guest name — first name + initial of last name only
+  const fullName = guest?.name || "Guest";
+  const parts = fullName.split(" ");
+  const maskedName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
 
   // Get cancellation policy from property settings
   let policyType = "flexible-48h";
@@ -53,7 +64,7 @@ export async function GET(request: NextRequest) {
     check_out: booking.check_out,
     total: booking.paid || booking.total || 0,
     status: booking.status,
-    guest_name: guest?.name || "Guest",
+    guest_name: maskedName,
     cancellation_policy: {
       type: policyType,
       label: policy.label,

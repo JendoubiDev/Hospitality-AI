@@ -1,4 +1,6 @@
 import { resend } from "./resend";
+import { generateGuideToken } from "@/lib/guide-token";
+import { escapeHtml } from "@/lib/utils/html-escape";
 
 interface ReviewRequestData {
   guestName: string;
@@ -14,8 +16,19 @@ export async function sendReviewRequest(data: ReviewRequestData) {
   if (!resend) return;
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
-  const reviewUrl = `${baseUrl}/review/${data.bookingId}`;
+
+  let reviewUrl = `${baseUrl}/review/${data.bookingId}`;
+  try {
+    const token = generateGuideToken(data.bookingId);
+    reviewUrl = `${baseUrl}/review/${data.bookingId}?token=${token}`;
+  } catch {
+    // GUIDE_TOKEN_SECRET not set — review link will 401
+  }
+
   const firstName = data.guestName.split(" ")[0];
+  const safePropertyName = escapeHtml(data.propertyName);
+  const safeFirstName = escapeHtml(firstName);
+  const safeRoomName = escapeHtml(data.roomName);
 
   const html = `
 <!DOCTYPE html>
@@ -25,7 +38,7 @@ export async function sendReviewRequest(data: ReviewRequestData) {
   <div style="max-width:520px;margin:0 auto;padding:40px 20px">
 
     <div style="text-align:center;margin-bottom:32px">
-      <h1 style="font-size:22px;font-weight:800;color:#1a1a1a;margin:0">${data.propertyName}</h1>
+      <h1 style="font-size:22px;font-weight:800;color:#1a1a1a;margin:0">${safePropertyName}</h1>
     </div>
 
     <div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
@@ -33,7 +46,7 @@ export async function sendReviewRequest(data: ReviewRequestData) {
         <div style="font-size:40px;margin-bottom:16px">&#11088;&#11088;&#11088;&#11088;&#11088;</div>
         <h2 style="font-size:20px;font-weight:700;color:#1a1a1a;margin:0">How was your stay?</h2>
         <p style="font-size:14px;color:#666;margin:12px 0 0;line-height:1.6">
-          Hi ${firstName}, thank you for staying at ${data.propertyName}!
+          Hi ${safeFirstName}, thank you for staying at ${safePropertyName}!
           We hope you had a wonderful time.
         </p>
         <p style="font-size:14px;color:#666;margin:8px 0 24px;line-height:1.6">
@@ -47,7 +60,7 @@ export async function sendReviewRequest(data: ReviewRequestData) {
 
       <div style="background:#f8f8f8;padding:16px 24px;border-top:1px solid #eee;text-align:center">
         <p style="font-size:12px;color:#888;margin:0">
-          ${data.roomName} &middot; ${formatDate(data.checkIn)} - ${formatDate(data.checkOut)}
+          ${safeRoomName} &middot; ${escapeHtml(formatDate(data.checkIn))} - ${escapeHtml(formatDate(data.checkOut))}
         </p>
       </div>
     </div>

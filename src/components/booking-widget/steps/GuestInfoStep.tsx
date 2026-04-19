@@ -41,10 +41,13 @@ export default function GuestInfoStep() {
     setPhonePrefix(getDefaultPhonePrefix());
   }, []);
 
+  // E.164-ish: optional +, 8–15 digits, allow spaces/dashes/parens as separators
+  const phoneDigits = guestInfo.phone.replace(/[^\d]/g, "");
   const isValid =
     guestInfo.name.length > 1 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestInfo.email) &&
-    guestInfo.phone.length > 7;
+    /^\+?[\d\s()\-]{8,20}$/.test(guestInfo.phone) &&
+    phoneDigits.length >= 8 && phoneDigits.length <= 15;
 
   const handleEmailBlur = useCallback(() => {
     if (!guestInfo.email || autoFilled) return;

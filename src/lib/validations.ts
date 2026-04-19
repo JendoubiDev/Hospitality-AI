@@ -79,6 +79,7 @@ export const sendMessageSchema = z.object({
 export const conciergeSchema = z.object({
   message: z.string().min(1).max(1000),
   bookingId: z.string().uuid().optional(),
+  token: z.string().optional(),
   conversationHistory: z.array(z.object({
     role: z.string(),
     text: z.string(),

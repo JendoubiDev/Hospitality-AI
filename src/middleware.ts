@@ -31,8 +31,25 @@ export async function middleware(request: NextRequest) {
   // CSRF origin check for state-mutating methods
   if (CSRF_METHODS.includes(request.method)) {
     const origin = request.headers.get("origin");
-    if (origin !== null && !ALLOWED_ORIGINS.includes(origin)) {
-      return new NextResponse("Forbidden", { status: 403 });
+    const referer = request.headers.get("referer");
+    const isApi = request.nextUrl.pathname.startsWith("/api/");
+
+    // Skip CSRF check for webhook endpoints (third parties can't send Origin)
+    const isWebhook = request.nextUrl.pathname.startsWith("/api/webhook") ||
+      request.nextUrl.pathname.startsWith("/api/stripe/webhook");
+
+    if (!isWebhook) {
+      if (origin !== null) {
+        if (!ALLOWED_ORIGINS.includes(origin)) {
+          return new NextResponse("Forbidden", { status: 403 });
+        }
+      } else if (isApi) {
+        // No Origin header — require a same-origin Referer for /api/* mutations
+        const refererOk = referer && ALLOWED_ORIGINS.some((o) => referer.startsWith(o + "/") || referer === o);
+        if (!refererOk) {
+          return new NextResponse("Forbidden", { status: 403 });
+        }
+      }
     }
   }
 

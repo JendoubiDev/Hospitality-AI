@@ -3,6 +3,10 @@ import { createHmac, timingSafeEqual } from "crypto";
 const SECRET = process.env.GUIDE_TOKEN_SECRET || "";
 const TOKEN_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
+if (process.env.NODE_ENV === "production" && !SECRET) {
+  throw new Error("GUIDE_TOKEN_SECRET must be set in production");
+}
+
 /**
  * Generates a signed, time-limited token for accessing a guest guide.
  * Token format: `{timestamp}.{hmac-sha256}`
@@ -17,7 +21,7 @@ export function generateGuideToken(bookingId: string): string {
 
 /**
  * Validates a guide token. Returns true only if the signature matches and
- * the token is not older than 48 hours.
+ * the token is not older than 14 days.
  */
 export function validateGuideToken(bookingId: string, token: string): boolean {
   if (!SECRET) return false;

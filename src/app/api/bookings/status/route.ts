@@ -59,7 +59,12 @@ export async function GET(request: NextRequest) {
     room_name: room?.name || "Room",
     check_in: checkIn,
     check_out: checkOut,
-    guest_name: guest?.name || "",
+    guest_name: (() => {
+      const n = guest?.name || "";
+      if (!n) return "";
+      const parts = n.split(" ");
+      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+    })(),
     total: data.paid || data.total || 0,
     nights,
     status: data.status,

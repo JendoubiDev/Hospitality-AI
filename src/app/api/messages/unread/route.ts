@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export async function GET() {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
     const { count, error } = await supabase
       .from("messages")
       .select("*", { count: "exact", head: true })
+      .eq("property_id", propertyId)
       .eq("direction", "inbound")
       .eq("read", false);
 
@@ -19,6 +22,7 @@ export async function GET() {
       const { count: fallbackCount } = await supabase
         .from("messages")
         .select("*", { count: "exact", head: true })
+        .eq("property_id", propertyId)
         .eq("direction", "inbound")
         .gte("sent_at", since);
 

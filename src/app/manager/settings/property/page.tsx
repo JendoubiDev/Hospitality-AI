@@ -189,17 +189,26 @@ export default function PropertySettingsPage() {
   const handleSave = async () => {
     if (!property) return;
     setSaving(true);
-    await fetch("/api/property", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
-      }),
-    });
-    setSavedSnapshot(currentSnapshot);
-    setSaving(false);
-    toast.success(t("toast.settingsSaved"));
+    try {
+      const res = await fetch("/api/property", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, address, description,
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to save settings. Please try again.");
+        return;
+      }
+      setSavedSnapshot(currentSnapshot);
+      toast.success(t("toast.settingsSaved"));
+    } catch {
+      toast.error("Failed to save settings. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) {

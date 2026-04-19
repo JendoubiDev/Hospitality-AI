@@ -1,13 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { validateGuideToken } from "@/lib/guide-token";
+import { rateLimit } from "@/lib/rate-limit";
 
-// POST — guest accepts the rental agreement
+// POST — guest accepts the rental agreement (via signed guide token)
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const { bookingId, method } = body;
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`agreement-accept:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
-  if (!bookingId) {
-    return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
+  const body = await request.json();
+  const { bookingId, token, method } = body;
+
+  if (!bookingId || !token) {
+    return NextResponse.json({ error: "Missing bookingId or token" }, { status: 400 });
+  }
+
+  if (!validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
 
   const supabase = createAdminClient();
@@ -28,7 +40,6 @@ export async function POST(request: NextRequest) {
   }
 
   // Get IP and user agent from request
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip") || "unknown";
   const userAgent = request.headers.get("user-agent") || "unknown";
 
   // Update agreement

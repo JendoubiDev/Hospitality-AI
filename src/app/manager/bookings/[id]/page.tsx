@@ -69,13 +69,12 @@ export default function BookingDetailPage() {
   const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/bookings-list`)
-      .then((r) => r.json())
-      .then((data) => {
-        const found = data.find((b: BookingDetail) => b.id === params.id);
-        setBooking(found || null);
-        if (found) {
-          getVerificationStatus(found.id).then(setVerificationStatus);
+    fetch(`/api/bookings-list/${params.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: BookingDetail | null) => {
+        setBooking(data);
+        if (data) {
+          getVerificationStatus(data.id).then(setVerificationStatus);
         }
       })
       .catch(() => {})

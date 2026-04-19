@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -17,6 +18,7 @@ export async function GET() {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
     const notifications: Array<{
       id: string;
       type: "booking" | "message" | "checkin" | "task";
@@ -29,10 +31,11 @@ export async function GET() {
     const todayStr = new Date().toISOString().split("T")[0];
     const yesterday = new Date(Date.now() - 86400000).toISOString();
 
-    // Recent bookings (last 24h)
+    // Recent bookings (last 24h) scoped to this property
     const { data: recentBookings } = await supabase
       .from("bookings")
-      .select("id, booking_ref, created_at, guests(name), rooms(name)")
+      .select("id, booking_ref, created_at, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
       .gte("created_at", yesterday)
       .order("created_at", { ascending: false })
       .limit(5);
@@ -52,10 +55,11 @@ export async function GET() {
       }
     }
 
-    // Unread messages
+    // Unread messages for this property
     const { data: unreadMessages } = await supabase
       .from("messages")
       .select("id, content, sent_at, guests(name)")
+      .eq("property_id", propertyId)
       .eq("direction", "inbound")
       .eq("read", false)
       .order("sent_at", { ascending: false })
@@ -75,10 +79,11 @@ export async function GET() {
       }
     }
 
-    // Today's check-ins
+    // Today's check-ins for this property
     const { data: todayCheckins } = await supabase
       .from("bookings")
-      .select("id, booking_ref, guests(name), rooms(name)")
+      .select("id, booking_ref, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
       .eq("check_in", todayStr)
       .eq("status", "confirmed");
 
@@ -97,10 +102,11 @@ export async function GET() {
       }
     }
 
-    // Overdue/pending tasks
+    // Tasks for this property
     const { data: dueTasks } = await supabase
       .from("tasks")
       .select("id, description, due_date, priority")
+      .eq("property_id", propertyId)
       .lte("due_date", todayStr)
       .neq("status", "done")
       .order("due_date", { ascending: true })
@@ -119,11 +125,12 @@ export async function GET() {
       }
     }
 
-    // Recent reviews (last 48h)
+    // Recent reviews for bookings in this property (last 48h)
     const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
     const { data: recentReviews } = await supabase
       .from("reviews")
-      .select("id, rating, comment, created_at, guests(name)")
+      .select("id, rating, comment, created_at, guests(name), bookings!inner(rooms!inner(property_id))")
+      .eq("bookings.rooms.property_id", propertyId)
       .gte("created_at", twoDaysAgo)
       .order("created_at", { ascending: false })
       .limit(5);

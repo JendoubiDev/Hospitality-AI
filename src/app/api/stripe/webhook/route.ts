@@ -417,25 +417,22 @@ export async function POST(request: NextRequest) {
         const customerId = invoice.customer as string | undefined;
 
         if (customerId && invoice.subscription) {
-          // Find the property owner
-          const { data: properties } = await supabase
+          // Find the property owner via indexed column
+          const { data: prop } = await supabase
             .from("properties")
-            .select("id, name, settings")
-            .limit(50);
-
-          const prop = properties?.find((p) => {
-            const s = (p.settings || {}) as Record<string, unknown>;
-            return s.stripe_customer_id === customerId;
-          });
+            .select("id, name, settings, owner_user_id, stripe_customer_id")
+            .eq("stripe_customer_id", customerId)
+            .maybeSingle();
 
           if (prop) {
             const settings = (prop.settings || {}) as Record<string, unknown>;
-            const ownerUserId = settings.owner_user_id as string | undefined;
+            const ownerUserId =
+              (prop.owner_user_id as string | null) ||
+              (settings.owner_user_id as string | undefined);
 
             if (ownerUserId) {
-              // Get owner email from Supabase Auth
-              const { data: { users } } = await supabase.auth.admin.listUsers();
-              const owner = users?.find((u) => u.id === ownerUserId);
+              const { data: ownerRes } = await supabase.auth.admin.getUserById(ownerUserId);
+              const owner = ownerRes?.user;
 
               if (owner?.email) {
                 // Send warning email via Resend

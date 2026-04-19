@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
+import { calcExtraPrice } from "@/lib/pricing/extras";
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,16 +79,17 @@ export async function POST(request: NextRequest) {
     if (extraIds.length > 0) {
       const { data: dbExtras } = await supabase
         .from("extras")
-        .select("id, name, price")
+        .select("id, name, price, unit")
         .in("id", extraIds);
 
       for (const extra of dbExtras || []) {
         if (extra.price > 0) {
+          const totalPrice = calcExtraPrice({ price: extra.price, unit: extra.unit }, nights);
           lineItems.push({
             price_data: {
               currency: "eur",
               product_data: { name: extra.name },
-              unit_amount: Math.round(extra.price * 100),
+              unit_amount: Math.round(totalPrice * 100),
             },
             quantity: 1,
           });

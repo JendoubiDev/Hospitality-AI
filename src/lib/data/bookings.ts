@@ -52,8 +52,29 @@ export async function createBooking(booking: {
   return data;
 }
 
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["checked-in", "cancelled"],
+  "checked-in": ["checked-out", "cancelled"],
+  "checked-out": [],
+  cancelled: [],
+};
+
 export async function updateBookingStatus(id: string, status: string) {
   const supabase = await createClient();
+
+  const { data: current, error: readErr } = await supabase
+    .from("bookings")
+    .select("status")
+    .eq("id", id)
+    .single();
+  if (readErr || !current) throw new Error("Booking not found");
+
+  const allowed = VALID_TRANSITIONS[current.status as string] ?? [];
+  if (current.status !== status && !allowed.includes(status)) {
+    throw new Error(`Invalid status transition: ${current.status} \u2192 ${status}`);
+  }
+
   const { error } = await supabase
     .from("bookings")
     .update({ status })

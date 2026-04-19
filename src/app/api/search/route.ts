@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
+
+function escapeIlike(s: string): string {
+  // Escape % and _ wildcards so user queries can't craft expensive patterns.
+  return s.replace(/[%_\\]/g, "\\$&");
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,32 +17,49 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
-    // Search guests first, then find their bookings
+    const safe = escapeIlike(q);
+
+    // Step 1: collect guest_ids that belong to my properties via RLS-scoped bookings.
+    // This lets us search the otherwise-shared `guests` table without leaking tenants.
+    const { data: myBookingGuests } = await supabase
+      .from("bookings")
+      .select("guest_id")
+      .not("guest_id", "is", null);
+    const myGuestIds = Array.from(
+      new Set((myBookingGuests || []).map((b) => b.guest_id).filter(Boolean))
+    ) as string[];
+
+    // Step 2: search guests (scoped) and rooms (RLS handles the property filter).
     const [guestsRes, roomsRes] = await Promise.all([
-      supabase
-        .from("guests")
-        .select("id, name, email, phone, visits_count")
-        .or(`name.ilike.%${q}%,email.ilike.%${q}%`)
-        .order("last_stay", { ascending: false, nullsFirst: false })
-        .limit(5),
+      myGuestIds.length > 0
+        ? supabase
+            .from("guests")
+            .select("id, name, email, phone, visits_count")
+            .in("id", myGuestIds)
+            .or(`name.ilike.%${safe}%,email.ilike.%${safe}%`)
+            .order("last_stay", { ascending: false, nullsFirst: false })
+            .limit(5)
+        : Promise.resolve({ data: [] as Array<{ id: string; name: string; email: string; phone: string; visits_count: number }> }),
       supabase
         .from("rooms")
         .select("id, name, type, price")
-        .or(`name.ilike.%${q}%,type.ilike.%${q}%`)
+        .eq("property_id", propertyId)
+        .or(`name.ilike.%${safe}%,type.ilike.%${safe}%`)
         .limit(5),
     ]);
 
     const guests = guestsRes.data || [];
     const guestIds = guests.map((g) => g.id);
 
-    // Search bookings by ref OR by guest IDs found above
     let bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string; status: string; total: number }> = [];
 
     if (guestIds.length > 0) {
       const { data } = await supabase
         .from("bookings")
-        .select("id, booking_ref, check_in, status, total, guests(name), rooms(name)")
+        .select("id, booking_ref, check_in, status, total, guests(name), rooms!inner(name, property_id)")
+        .eq("rooms.property_id", propertyId)
         .in("guest_id", guestIds)
         .order("created_at", { ascending: false })
         .limit(5);
@@ -54,11 +77,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Also search by booking_ref directly
+    // Search by booking_ref within my property
     const { data: refBookings } = await supabase
       .from("bookings")
-      .select("id, booking_ref, check_in, status, total, guests(name), rooms(name)")
-      .ilike("booking_ref", `%${q}%`)
+      .select("id, booking_ref, check_in, status, total, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
+      .ilike("booking_ref", `%${safe}%`)
       .order("created_at", { ascending: false })
       .limit(5);
 

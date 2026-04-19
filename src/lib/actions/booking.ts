@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
+import { calcExtraPrice } from "@/lib/pricing/extras";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -52,9 +53,12 @@ export async function submitBooking(data: {
     const extraIds = data.extras.map((e) => e.id);
     const { data: dbExtras } = await supabaseAdmin
       .from("extras")
-      .select("id, price")
+      .select("id, price, unit")
       .in("id", extraIds);
-    extrasTotal = (dbExtras || []).reduce((sum, e) => sum + (e.price || 0), 0);
+    extrasTotal = (dbExtras || []).reduce(
+      (sum, e) => sum + calcExtraPrice({ price: e.price || 0, unit: e.unit }, Math.max(nights, 1)),
+      0
+    );
   }
 
   const serverTotal = roomTotal + extrasTotal;

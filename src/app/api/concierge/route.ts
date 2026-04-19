@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
 import { rateLimit } from "@/lib/rate-limit";
 import { conciergeSchema } from "@/lib/validations";
+import { validateGuideToken } from "@/lib/guide-token";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || "unknown";
@@ -16,11 +17,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
 
-  const { message, bookingId, conversationHistory } = parsed.data;
+  const { message, bookingId, token, conversationHistory } = parsed.data;
 
   // bookingId is required — it's how we derive the property server-side
   if (!bookingId) {
     return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
+  }
+
+  // Require a signed guide token so enumeration of booking IDs can't trigger
+  // arbitrary Anthropic spend. Guests already have the token from their booking link.
+  if (!token || !validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
 
   const supabase = await createApiClient();

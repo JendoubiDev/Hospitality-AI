@@ -77,11 +77,13 @@ export default function GuestGuidePage() {
   const [guide, setGuide] = useState<GuideData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [token, setToken] = useState("");
 
   useEffect(() => {
     // C-03: Forward the signed token from the URL to the API
-    const token = new URLSearchParams(window.location.search).get("token") ?? "";
-    fetch(`/api/guide/${params.bookingId}?token=${encodeURIComponent(token)}`)
+    const tok = new URLSearchParams(window.location.search).get("token") ?? "";
+    setToken(tok);
+    fetch(`/api/guide/${params.bookingId}?token=${encodeURIComponent(tok)}`)
       .then((r) => {
         if (!r.ok) throw new Error();
         return r.json();
@@ -372,7 +374,7 @@ export default function GuestGuidePage() {
         </div>
       </div>
 
-      <ConciergeChat bookingId={params.bookingId as string} propertyName={guide.propertyName} />
+      <ConciergeChat bookingId={params.bookingId as string} propertyName={guide.propertyName} token={token} />
     </div>
   );
 }

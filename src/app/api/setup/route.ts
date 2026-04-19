@@ -85,10 +85,14 @@ export async function POST(request: NextRequest) {
       });
 
       if (!authError && authData.user) {
-        // Link property to user
+        // Link property to user — populate both top-level column (fast path)
+        // and JSONB field for backward compatibility.
         await supabase
           .from("properties")
-          .update({ settings: { owner_user_id: authData.user.id } })
+          .update({
+            owner_user_id: authData.user.id,
+            settings: { ...((property as { settings?: Record<string, unknown> }).settings || {}), owner_user_id: authData.user.id },
+          })
           .eq("id", property.id);
 
         // Send welcome email
