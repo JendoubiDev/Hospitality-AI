@@ -95,9 +95,16 @@ export default function BookingDetailPage() {
   const handleAction = async (action: (id: string) => Promise<void>, successMsg: string) => {
     if (!booking) return;
     setActing(true);
-    await action(booking.id);
-    toast.success(successMsg);
-    router.push("/manager/bookings");
+    try {
+      await action(booking.id);
+      toast.success(successMsg);
+      router.push("/manager/bookings");
+    } catch (err) {
+      console.error("[handleAction]", err);
+      toast.error("Action failed. Please try again.");
+    } finally {
+      setActing(false);
+    }
   };
 
   if (loading) return (

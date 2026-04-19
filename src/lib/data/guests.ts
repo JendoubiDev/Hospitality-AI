@@ -8,25 +8,44 @@ export async function findOrCreateGuest(guest: {
 }) {
   const supabase = createClient();
 
-  // H-11: Use upsert with onConflict to eliminate the check-then-insert race condition.
-  // On conflict (same email) we update name/phone and increment visits_count atomically.
-  const { data, error } = await supabase
+  // Check if guest already exists to properly increment visits_count
+  const { data: existing } = await supabase
     .from("guests")
-    .upsert(
-      {
+    .select("id, visits_count")
+    .eq("email", guest.email)
+    .single();
+
+  if (existing) {
+    // Update existing guest and increment visits_count
+    const { data, error } = await supabase
+      .from("guests")
+      .update({
         name: guest.name,
-        email: guest.email,
         phone: guest.phone,
-        visits_count: 1,
+        visits_count: (existing.visits_count || 0) + 1,
         last_stay: new Date().toISOString().split("T")[0],
         marketing_consent: guest.marketingConsent || false,
         marketing_consent_at: guest.marketingConsent ? new Date().toISOString() : null,
-      },
-      {
-        onConflict: "email",
-        ignoreDuplicates: false,
-      }
-    )
+      })
+      .eq("id", existing.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  // Insert new guest
+  const { data, error } = await supabase
+    .from("guests")
+    .insert({
+      name: guest.name,
+      email: guest.email,
+      phone: guest.phone,
+      visits_count: 1,
+      last_stay: new Date().toISOString().split("T")[0],
+      marketing_consent: guest.marketingConsent || false,
+      marketing_consent_at: guest.marketingConsent ? new Date().toISOString() : null,
+    })
     .select()
     .single();
 

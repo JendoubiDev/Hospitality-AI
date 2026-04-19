@@ -111,6 +111,9 @@ function calcNights(checkIn: Date | null, checkOut: Date | null): number {
 }
 
 function generateBookingId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return `CS-${crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  }
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let id = "CS-";
   for (let i = 0; i < 6; i++) {
@@ -257,7 +260,9 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         set({ pendingBooking: payloads[0] as PendingBooking });
         throw err;
       }
-      set({ bookingId: generateBookingId(), pendingBooking: null });
+      // Non-network errors: show error instead of fake booking ID
+      console.error("[confirmBooking] Non-network error:", err);
+      throw err;
     }
 
     if (typeof window !== "undefined") {

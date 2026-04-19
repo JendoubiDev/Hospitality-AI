@@ -43,8 +43,8 @@ export default function GuestInfoStep() {
 
   const isValid =
     guestInfo.name.length > 1 &&
-    guestInfo.email.includes("@") &&
-    guestInfo.phone.length > 5;
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestInfo.email) &&
+    guestInfo.phone.length > 7;
 
   const handleEmailBlur = useCallback(() => {
     if (!guestInfo.email || autoFilled) return;

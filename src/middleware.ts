@@ -56,8 +56,10 @@ export async function middleware(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com",
     "frame-src 'self' https://js.stripe.com",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
   ].join("; ");

@@ -45,7 +45,7 @@ export async function createBooking(booking: {
   const ref = `CS-${randomBytes(4).toString("hex").toUpperCase()}`;
   const { data, error } = await supabase
     .from("bookings")
-    .insert({ ...booking, booking_ref: ref, status: "confirmed" })
+    .insert({ ...booking, booking_ref: ref, status: "pending" })
     .select()
     .single();
   if (error) throw error;

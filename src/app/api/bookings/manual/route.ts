@@ -47,6 +47,19 @@ export async function POST(request: NextRequest) {
   // H-02: Use CSPRNG — Math.random() yields only ~9,000 values, enabling PII enumeration
   const ref = `CG-${randomBytes(4).toString("hex").toUpperCase()}`;
 
+  // Check availability: no overlapping bookings on the same room
+  const { data: overlap } = await supabase
+    .from("bookings")
+    .select("id")
+    .eq("room_id", room_id)
+    .in("status", ["confirmed", "checked-in", "pending"])
+    .lt("check_in", check_out)
+    .gt("check_out", check_in)
+    .limit(1);
+  if (overlap && overlap.length > 0) {
+    return NextResponse.json({ error: "Room is not available for the selected dates" }, { status: 409 });
+  }
+
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
     .insert({

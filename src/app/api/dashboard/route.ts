@@ -56,7 +56,7 @@ export async function GET() {
         .from("bookings")
         .select("room_id, rooms!inner(property_id)", { count: "exact", head: false })
         .eq("rooms.property_id", propertyId)
-        .eq("status", "confirmed")
+        .in("status", ["confirmed", "checked-in"])
         .lte("check_in", today)
         .gt("check_out", today),
 

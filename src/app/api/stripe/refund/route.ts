@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { z } from "zod";
@@ -27,6 +28,18 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = createAdminClient();
+    const propertyId = await getPropertyId();
+
+    // Verify booking belongs to this property
+    const { data: bookingCheck } = await supabase
+      .from("bookings")
+      .select("id, rooms!inner(property_id)")
+      .eq("id", parsed.data.bookingId)
+      .eq("rooms.property_id", propertyId)
+      .single();
+    if (!bookingCheck) {
+      return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
 
     // Get the payment record for this booking
     const { data: payment, error: paymentErr } = await supabase

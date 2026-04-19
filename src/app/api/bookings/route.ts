@@ -6,19 +6,12 @@ import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
-  // Rate limit: 10 bookings per 15 minutes per IP
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
-  }
-
   try {
-    // IP-based rate limit: 10 requests per minute
-    const ip = request.headers.get("x-forwarded-for") || "unknown";
-    const rl = rateLimit(`bookings:${ip}`, 10, 60000);
+    // Rate limit: 10 bookings per 15 minutes per IP
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
     if (!rl.success) {
-      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
     }
 
     const body = await request.json();

@@ -807,6 +807,11 @@ const translations = {
   "bookings.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
   "bookings.booked": { en: "Booked", it: "Prenotato", de: "Gebucht", fr: "Réservé" },
   "bookings.available": { en: "Available", it: "Disponibile", de: "Verfügbar", fr: "Disponible" },
+
+  // Error boundaries
+  "error.pageLoadFailed": { en: "Something went wrong loading this page.", it: "Si è verificato un errore nel caricamento della pagina.", de: "Beim Laden dieser Seite ist ein Fehler aufgetreten.", fr: "Une erreur est survenue lors du chargement de cette page." },
+  "error.tryAgain": { en: "Try again", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },
+  "error.goHome": { en: "Go home", it: "Vai alla home", de: "Zur Startseite", fr: "Accueil" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

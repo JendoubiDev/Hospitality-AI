@@ -46,6 +46,7 @@ export function HeroSplit({ title, subtitle, cta, secondaryCta, image }: HeroSpl
               alt={image.alt}
               width={600}
               height={420}
+              priority
               className="w-full h-[320px] lg:h-[420px] object-cover"
             />
           </div>

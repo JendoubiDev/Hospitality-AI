@@ -5,6 +5,7 @@ import { resend } from "@/lib/email/resend";
 import { setupSchema } from "@/lib/validations";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
+import { rateLimit } from "@/lib/rate-limit";
 
 function generatePassword(): string {
   return crypto.randomBytes(16).toString("base64url");
@@ -12,6 +13,13 @@ function generatePassword(): string {
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limit: max 3 setup requests per hour per IP
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = rateLimit(`setup:${ip}`, 3, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = setupSchema.safeParse(body);
     if (!parsed.success) {

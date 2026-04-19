@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
 const SECRET = process.env.GUIDE_TOKEN_SECRET || "";
-const TOKEN_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
+const TOKEN_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 /**
  * Generates a signed, time-limited token for accessing a guest guide.

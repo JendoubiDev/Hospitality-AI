@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 function getMonthBounds(offset = 0) {
   const now = new Date();
@@ -32,22 +32,22 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
     const periodParam = request.nextUrl.searchParams.get("period") || "7";
     const periodDays = parseInt(periodParam, 10) || 7;
 
     // H-15: Add a date lower-bound to prevent full table scans.
-    // We need data from the start of last month (for month-over-month comparisons)
-    // through to future bookings. Use 2 months back as a safe floor.
-    const periodStart = new Date();
-    periodStart.setMonth(periodStart.getMonth() - 2);
-    periodStart.setDate(1);
-    periodStart.setHours(0, 0, 0, 0);
+    const dateFloor = new Date();
+    dateFloor.setMonth(dateFloor.getMonth() - 2);
+    dateFloor.setDate(1);
+    dateFloor.setHours(0, 0, 0, 0);
 
     const { data: bookings, error } = await supabase
       .from("bookings")
-      .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms(name)")
+      .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
       .neq("status", "cancelled")
-      .gte("check_in", periodStart.toISOString().split("T")[0]);
+      .gte("check_in", dateFloor.toISOString().split("T")[0]);
 
     if (error) throw error;
 
@@ -58,14 +58,14 @@ export async function GET(request: NextRequest) {
     }>;
 
     // --- Period-based revenue ---
-    const { start: periodStart, end: periodEnd, prevStart, prevEnd } = getPeriodBounds(periodDays);
+    const { start: calcStart, end: periodEnd, prevStart, prevEnd } = getPeriodBounds(periodDays);
 
     let periodTotal = 0;
     let prevPeriodTotal = 0;
 
     for (const b of rows) {
       const checkIn = new Date(b.check_in);
-      if (checkIn >= periodStart && checkIn <= periodEnd) periodTotal += b.total ?? 0;
+      if (checkIn >= calcStart && checkIn <= periodEnd) periodTotal += b.total ?? 0;
       if (checkIn >= prevStart && checkIn <= prevEnd) prevPeriodTotal += b.total ?? 0;
     }
 
@@ -77,8 +77,8 @@ export async function GET(request: NextRequest) {
     const dailyRevenue: number[] = [];
     const dailyLabels: string[] = [];
     for (let i = 0; i < periodDays; i++) {
-      const day = new Date(periodStart);
-      day.setDate(periodStart.getDate() + i);
+      const day = new Date(calcStart);
+      day.setDate(calcStart.getDate() + i);
       const dayStr = day.toISOString().split("T")[0];
       let dayTotal = 0;
       for (const b of rows) {
@@ -101,6 +101,7 @@ export async function GET(request: NextRequest) {
     const { count: roomCount } = await supabase
       .from("rooms")
       .select("id", { count: "exact", head: true })
+      .eq("property_id", propertyId)
       .eq("active", true);
 
     const totalRooms = roomCount ?? 0;
@@ -137,7 +138,8 @@ export async function GET(request: NextRequest) {
     // --- Cancellation rate ---
     const { count: cancelledCount } = await supabase
       .from("bookings")
-      .select("id", { count: "exact", head: true })
+      .select("id, rooms!inner(property_id)", { count: "exact", head: true })
+      .eq("rooms.property_id", propertyId)
       .eq("status", "cancelled");
 
     const totalBookingsAll = rows.length + (cancelledCount ?? 0);

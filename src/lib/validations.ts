@@ -11,7 +11,10 @@ export const manualBookingSchema = z.object({
   channel: z.enum(["direct", "phone", "walk-in", "booking.com", "airbnb"]).default("direct"),
   total: z.number().positive().max(999999),
   notes: z.string().max(1000).optional().default(""),
-});
+}).refine(
+  (data) => data.check_in < data.check_out,
+  { message: "Check-in must be before check-out", path: ["check_out"] }
+);
 
 export const bookingStatusSchema = z.object({
   id: z.string().uuid(),
@@ -100,7 +103,16 @@ export const guestBookingSchema = z.object({
   total: z.number().positive().max(999999),
   payMethod: z.string().max(50).default("card"),
   group_ref: z.string().max(100).optional(),
-});
+}).refine(
+  (data) => data.check_in < data.check_out,
+  { message: "Check-in must be before check-out", path: ["check_out"] }
+).refine(
+  (data) => {
+    const today = new Date().toISOString().split("T")[0];
+    return data.check_in >= today;
+  },
+  { message: "Check-in date cannot be in the past", path: ["check_in"] }
+);
 
 // ── Extras manage ──
 export const updateExtraSchema = z.object({

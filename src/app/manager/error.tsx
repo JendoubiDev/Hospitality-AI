@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import Link from "next/link";
+import { useI18n } from "@/lib/i18n/context";
 
 export default function ManagerError({
   error,
@@ -12,6 +14,8 @@ export default function ManagerError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useI18n();
+
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -20,12 +24,17 @@ export default function ManagerError({
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 gap-4">
       <Alert variant="destructive" className="max-w-md">
         <AlertDescription>
-          Something went wrong loading this page. Please try again or contact support if the problem persists.
+          {t("error.pageLoadFailed")}
         </AlertDescription>
       </Alert>
-      <Button onClick={reset} variant="outline">
-        Try again
-      </Button>
+      <div className="flex gap-3">
+        <Button onClick={reset} variant="outline">
+          {t("error.tryAgain")}
+        </Button>
+        <Button variant="ghost" asChild>
+          <Link href="/manager/home">{t("error.goHome")}</Link>
+        </Button>
+      </div>
     </div>
   );
 }

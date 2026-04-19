@@ -34,6 +34,31 @@ export async function submitBooking(data: {
     throw new Error("Unable to process guest information. Please try again.");
   }
 
+  // Server-side price recalculation — never trust client-supplied total
+  const supabaseAdmin = createAdminClient();
+  const { data: room } = await supabaseAdmin
+    .from("rooms")
+    .select("price")
+    .eq("id", data.room_id)
+    .single();
+
+  const nights = Math.round(
+    (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
+  );
+  const roomTotal = (room?.price || 0) * Math.max(nights, 1);
+
+  let extrasTotal = 0;
+  if (data.extras.length > 0) {
+    const extraIds = data.extras.map((e) => e.id);
+    const { data: dbExtras } = await supabaseAdmin
+      .from("extras")
+      .select("id, price")
+      .in("id", extraIds);
+    extrasTotal = (dbExtras || []).reduce((sum, e) => sum + (e.price || 0), 0);
+  }
+
+  const serverTotal = roomTotal + extrasTotal;
+
   let booking: Awaited<ReturnType<typeof createBooking>>;
   try {
     booking = await createBooking({
@@ -41,8 +66,8 @@ export async function submitBooking(data: {
       guest_id: guest.id,
       check_in: data.check_in,
       check_out: data.check_out,
-      total: data.total,
-      paid: data.total,
+      total: serverTotal,
+      paid: 0,
       extras: data.extras,
       channel: "direct",
       group_ref: data.group_ref,
@@ -58,17 +83,12 @@ export async function submitBooking(data: {
     throw new Error("Unable to create booking. The room may no longer be available.");
   }
 
-  // Fetch room details for email
-  const supabase = createAdminClient();
-  const { data: room } = await supabase
+  // Fetch room details for email (reuse supabaseAdmin from above)
+  const { data: roomDetails } = await supabaseAdmin
     .from("rooms")
     .select("name, emoji")
     .eq("id", data.room_id)
     .single();
-
-  const nights = Math.round(
-    (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
-  );
 
   // Generate rental agreement PDF
   let agreementPdf: Buffer | undefined;
@@ -79,11 +99,11 @@ export async function submitBooking(data: {
       propertyAddress: property.address,
       guestName: data.guest.name,
       guestEmail: data.guest.email,
-      roomName: room?.name || "Room",
+      roomName: roomDetails?.name || "Room",
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: data.total,
+      total: serverTotal,
       bookingRef: booking.booking_ref,
       agreementText: template,
     });
@@ -98,12 +118,12 @@ export async function submitBooking(data: {
       guestEmail: data.guest.email,
       bookingRef: booking.booking_ref,
       bookingId: booking.id,
-      roomName: room?.name || "Room",
-      roomEmoji: room?.emoji || "🏠",
+      roomName: roomDetails?.name || "Room",
+      roomEmoji: roomDetails?.emoji || "🏠",
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: data.total,
+      total: serverTotal,
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,

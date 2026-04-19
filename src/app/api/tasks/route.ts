@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 
 export async function GET() {
@@ -7,10 +8,12 @@ export async function GET() {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
     const { data, error } = await supabase
       .from("tasks")
       .select("*")
-          .order("due_date", { ascending: true, nullsFirst: false });
+      .eq("property_id", propertyId)
+      .order("due_date", { ascending: true, nullsFirst: false });
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -53,11 +56,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
+    const propertyId = await getPropertyId();
     const { data, error } = await supabase
       .from("tasks")
       .insert({
-        property_id: prop?.id,
+        property_id: propertyId,
         ...parsed.data,
       })
       .select()
@@ -83,8 +86,9 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
-    const { error } = await supabase.from("tasks").update(updates).eq("id", id);
+    const { error } = await supabase.from("tasks").update(updates).eq("id", id).eq("property_id", propertyId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -101,7 +105,8 @@ export async function DELETE(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
+    const propertyId = await getPropertyId();
+    const { error } = await supabase.from("tasks").delete().eq("id", id).eq("property_id", propertyId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ success: true });
   } catch (err) {
