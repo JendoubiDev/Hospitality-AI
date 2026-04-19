@@ -1,5 +1,6 @@
 import { resend } from "./resend";
 import { escapeHtml } from "@/lib/utils/html-escape";
+import { safeFromName } from "./sanitize-from";
 
 export async function sendVerificationLink(data: {
   guestName: string;
@@ -78,7 +79,7 @@ export async function sendVerificationLink(data: {
 </html>`;
 
   await resend.emails.send({
-    from: `${data.propertyName} <security@bedly.io>`,
+    from: `${safeFromName(data.propertyName)} <security@bedly.io>`,
     to: data.guestEmail,
     subject: `Verify your identity for check-in — ${data.propertyName}`,
     html,

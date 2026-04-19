@@ -4,6 +4,7 @@ import { notifySlack } from "@/lib/slack";
 import { resend } from "@/lib/email/resend";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
+import { safeFromName } from "@/lib/email/sanitize-from";
 import { z } from "zod";
 
 const submitSchema = z.object({
@@ -15,12 +16,6 @@ const submitSchema = z.object({
 
 // POST — guest submits a review (requires signed guide token)
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`review:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  }
-
   const body = await request.json();
   const parsed = submitSchema.safeParse(body);
   if (!parsed.success) {
@@ -30,6 +25,12 @@ export async function POST(request: NextRequest) {
   const { bookingId, token, rating, comment } = parsed.data;
   if (!validateGuideToken(bookingId, token)) {
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`review:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
   const supabase = createAdminClient();
 
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
           const starsHtml = "&#11088;".repeat(rating) + "&#9734;".repeat(5 - rating);
 
           await resend.emails.send({
-            from: `${prop?.name || "Bedly"} <reviews@bedly.io>`,
+            from: `${safeFromName(prop?.name || "Bedly")} <reviews@bedly.io>`,
             to: owner.email,
             subject: `New ${rating}-star review from ${guest?.name || "a guest"}`,
             html: `
@@ -141,12 +142,6 @@ export async function POST(request: NextRequest) {
 
 // GET — fetch review for a booking (requires signed guide token)
 export async function GET(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`review-get:${ip}`, 20, 15 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  }
-
   const bookingId = request.nextUrl.searchParams.get("bookingId");
   const token = request.nextUrl.searchParams.get("token");
   if (!bookingId) {
@@ -154,6 +149,12 @@ export async function GET(request: NextRequest) {
   }
   if (!token || !validateGuideToken(bookingId, token)) {
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`review-get:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
   const supabase = createAdminClient();

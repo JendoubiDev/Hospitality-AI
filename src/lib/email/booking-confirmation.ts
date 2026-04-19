@@ -1,5 +1,6 @@
 import { resend } from "./resend";
 import { generateGuideToken } from "@/lib/guide-token";
+import { safeFromName } from "./sanitize-from";
 
 function escapeHtml(value: string | number): string {
   return String(value)
@@ -168,7 +169,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
     : [];
 
   await resend.emails.send({
-    from: `${escapeHtml(data.propertyName)} <booking@bedly.io>`,
+    from: `${safeFromName(data.propertyName)} <booking@bedly.io>`,
     to: data.guestEmail,
     subject: `Booking Confirmed — #${data.bookingRef} | ${data.propertyName}`,
     html,

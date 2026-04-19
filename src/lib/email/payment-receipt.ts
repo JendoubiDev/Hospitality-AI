@@ -1,5 +1,6 @@
 import { resend } from "./resend";
 import { generateReceiptPdf } from "@/lib/pdf/receipt";
+import { safeFromName } from "./sanitize-from";
 
 interface PaymentReceiptData {
   guestName: string;
@@ -125,7 +126,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
     : [];
 
   await resend.emails.send({
-    from: `${data.propertyName} <billing@bedly.io>`,
+    from: `${safeFromName(data.propertyName)} <billing@bedly.io>`,
     to: data.guestEmail,
     subject: `Payment Receipt — #${data.bookingRef} | ${data.propertyName}`,
     html,

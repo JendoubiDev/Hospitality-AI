@@ -1,4 +1,5 @@
 import { resend } from "./resend";
+import { safeFromName } from "./sanitize-from";
 import { generateGuideToken } from "@/lib/guide-token";
 import { escapeHtml } from "@/lib/utils/html-escape";
 
@@ -75,7 +76,7 @@ export async function sendReviewRequest(data: ReviewRequestData) {
 </html>`;
 
   await resend.emails.send({
-    from: `${data.propertyName} <reviews@bedly.io>`,
+    from: `${safeFromName(data.propertyName)} <reviews@bedly.io>`,
     to: data.guestEmail,
     subject: `How was your stay at ${data.propertyName}?`,
     html,
