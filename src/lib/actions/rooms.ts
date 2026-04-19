@@ -31,7 +31,21 @@ export async function createRoom(formData: FormData) {
   redirect("/manager/rooms");
 }
 
+async function assertRoomBelongsToUser(id: string): Promise<void> {
+  const propertyId = await getPropertyId();
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("rooms")
+    .select("property_id")
+    .eq("id", id)
+    .single();
+  if (!data || data.property_id !== propertyId) {
+    throw new Error("Not authorized for this room");
+  }
+}
+
 export async function updateRoom(id: string, formData: FormData) {
+  await assertRoomBelongsToUser(id);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -58,12 +72,14 @@ export async function updateRoom(id: string, formData: FormData) {
 }
 
 export async function toggleRoomActive(id: string, active: boolean) {
+  await assertRoomBelongsToUser(id);
   const supabase = await createClient();
   await supabase.from("rooms").update({ active }).eq("id", id);
   revalidatePath("/manager");
 }
 
 export async function deleteRoom(id: string) {
+  await assertRoomBelongsToUser(id);
   const supabase = createAdminClient();
   const { error } = await supabase.from("rooms").delete().eq("id", id);
   if (error) return { error: error.message };

@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { randomBytes } from "crypto";
+import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
 
 async function assertRoomInProperty(roomId: string, propertyId: string): Promise<boolean> {
   const admin = createAdminClient();
@@ -106,9 +107,10 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      new URL(url);
-    } catch {
-      return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
+      await assertExternalUrl(url);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Invalid URL";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     const { data, error } = await admin

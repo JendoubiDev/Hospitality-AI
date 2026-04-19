@@ -48,7 +48,13 @@ export async function createBooking(booking: {
     .insert({ ...booking, booking_ref: ref, status: "pending" })
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    // 23P01 = exclusion_violation (migration 020 overlap constraint).
+    if ((error as { code?: string }).code === "23P01") {
+      throw new Error("Those dates were just booked. Please pick different dates.");
+    }
+    throw error;
+  }
   return data;
 }
 

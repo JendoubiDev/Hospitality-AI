@@ -8,6 +8,7 @@ import { getProperty } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { nightsBetween } from "@/lib/utils/nights";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -43,10 +44,8 @@ export async function submitBooking(data: {
     .eq("id", data.room_id)
     .single();
 
-  const nights = Math.round(
-    (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
-  );
-  const roomTotal = (room?.price || 0) * Math.max(nights, 1);
+  const nights = nightsBetween(data.check_in, data.check_out);
+  const roomTotal = (room?.price || 0) * nights;
 
   let extrasTotal = 0;
   if (data.extras.length > 0) {
@@ -56,7 +55,7 @@ export async function submitBooking(data: {
       .select("id, price, unit")
       .in("id", extraIds);
     extrasTotal = (dbExtras || []).reduce(
-      (sum, e) => sum + calcExtraPrice({ price: e.price || 0, unit: e.unit }, Math.max(nights, 1)),
+      (sum, e) => sum + calcExtraPrice({ price: e.price || 0, unit: e.unit }, nights),
       0
     );
   }

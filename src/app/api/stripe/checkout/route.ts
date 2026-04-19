@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { nightsBetween } from "@/lib/utils/nights";
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,12 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Room not found" }, { status: 404 });
     }
 
-    const checkInDate = new Date(booking.check_in);
-    const checkOutDate = new Date(booking.check_out);
-    const nights = Math.max(
-      1,
-      Math.round((checkOutDate.getTime() - checkInDate.getTime()) / 86400000)
-    );
+    const nights = nightsBetween(booking.check_in, booking.check_out);
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 

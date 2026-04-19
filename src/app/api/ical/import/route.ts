@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
 
 export const maxDuration = 60;
 
@@ -30,10 +31,13 @@ export async function GET(request: NextRequest) {
     if (!feed.url) continue;
 
     try {
+      // SSRF guard: block non-http(s), private IPs, metadata endpoints.
+      const safeUrl = await assertExternalUrl(feed.url);
       // Fetch external iCal
-      const res = await fetch(feed.url, {
+      const res = await fetch(safeUrl, {
         headers: { "User-Agent": "Bedly/1.0 iCal Sync" },
         signal: AbortSignal.timeout(15000),
+        redirect: "manual",
       });
 
       if (!res.ok) {
