@@ -1,4 +1,4 @@
-export type Plan = "free" | "pro" | "business";
+export type Plan = "free" | "pro" | "business" | "enterprise";
 
 export type Feature =
   | "unlimited_rooms"
@@ -18,17 +18,25 @@ export type Feature =
   | "priority_support"
   | "dedicated_support"
   | "team_management"
-  | "csv_export";
+  | "csv_export"
+  | "api_access"
+  | "white_label"
+  | "sso_saml"
+  | "audit_trail"
+  | "sla_guarantee"
+  | "multi_property";
 
 export const PLAN_LIMITS: Record<Plan, { maxRooms: number; maxProperties: number; maxBookingsPerMonth: number; maxExtras: number }> = {
-  free: { maxRooms: 1, maxProperties: 1, maxBookingsPerMonth: 10, maxExtras: 2 },
-  pro: { maxRooms: 5, maxProperties: 1, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
-  business: { maxRooms: 10, maxProperties: Infinity, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
+  free: { maxRooms: 3, maxProperties: 1, maxBookingsPerMonth: 10, maxExtras: 2 },
+  pro: { maxRooms: 15, maxProperties: 1, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
+  business: { maxRooms: 50, maxProperties: 3, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
+  enterprise: { maxRooms: Infinity, maxProperties: Infinity, maxBookingsPerMonth: Infinity, maxExtras: Infinity },
 };
 
 export const PLAN_FEATURES: Record<Plan, Feature[]> = {
   free: [
     "csv_export",
+    "digital_guide",
   ],
   pro: [
     "csv_export",
@@ -41,8 +49,29 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "whatsapp",
     "priority_support",
     "team_management",
+    "custom_branding",
   ],
   business: [
+    "csv_export",
+    "unlimited_rooms",
+    "ai_replies",
+    "ai_translation",
+    "ai_concierge",
+    "ai_dynamic_pricing",
+    "task_management",
+    "smart_lock",
+    "digital_guide",
+    "whatsapp",
+    "ota_sync",
+    "pnl_analytics",
+    "loyalty_automation",
+    "custom_branding",
+    "priority_support",
+    "dedicated_support",
+    "team_management",
+    "multi_property",
+  ],
+  enterprise: [
     "csv_export",
     "unlimited_rooms",
     "unlimited_properties",
@@ -61,6 +90,12 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "priority_support",
     "dedicated_support",
     "team_management",
+    "api_access",
+    "white_label",
+    "sso_saml",
+    "audit_trail",
+    "sla_guarantee",
+    "multi_property",
   ],
 };
 
@@ -68,12 +103,14 @@ export const PLAN_LABELS: Record<Plan, string> = {
   free: "Free",
   pro: "Pro",
   business: "Business",
+  enterprise: "Enterprise",
 };
 
 export const PLAN_PRICES: Record<Plan, number> = {
   free: 0,
   pro: 29,
   business: 59,
+  enterprise: -1, // Contact us — custom pricing
 };
 
 export function hasFeature(plan: Plan, feature: Feature): boolean {
@@ -88,5 +125,6 @@ export function canAddRoom(plan: Plan, currentRoomCount: number): boolean {
 export function requiredPlan(feature: Feature): Plan {
   if (PLAN_FEATURES.free.includes(feature)) return "free";
   if (PLAN_FEATURES.pro.includes(feature)) return "pro";
-  return "business";
+  if (PLAN_FEATURES.business.includes(feature)) return "business";
+  return "enterprise";
 }
