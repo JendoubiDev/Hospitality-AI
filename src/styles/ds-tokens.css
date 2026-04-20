@@ -330,9 +330,9 @@
 
   /* Spacing overrides */
   --card-padding-sm: 1rem;
-  --card-padding: 2rem;
+  --card-padding: 1rem;
   --card-padding-compact-sm: 0.75rem;
-  --card-padding-compact: 1.25rem;
+  --card-padding-compact: 0.75rem;
   --button-h-default: 3rem;
   --button-h-sm: 2.5rem;
   --button-h-lg: 3.5rem;
