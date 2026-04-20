@@ -15,23 +15,28 @@ function VerifyEmailContent() {
 
   useEffect(() => {
     if (!token) {
-      setStatus("error");
-      setErrorReason("missing_token");
+      requestAnimationFrame(() => {
+        setStatus("error");
+        setErrorReason("missing_token");
+      });
       return;
     }
     fetch(`/api/guests/verify-email?token=${encodeURIComponent(token)}`)
       .then(async (r) => {
         const data = await r.json();
-        if (r.ok) setStatus("success");
-        else {
-          setStatus("error");
-          setErrorReason(data.error || "unknown");
-        }
+        if (r.ok) requestAnimationFrame(() => setStatus("success"));
+        else
+          requestAnimationFrame(() => {
+            setStatus("error");
+            setErrorReason(data.error || "unknown");
+          });
       })
-      .catch(() => {
-        setStatus("error");
-        setErrorReason("network");
-      });
+      .catch(() =>
+        requestAnimationFrame(() => {
+          setStatus("error");
+          setErrorReason("network");
+        })
+      );
   }, [token]);
 
   return (
