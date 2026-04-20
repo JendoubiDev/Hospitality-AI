@@ -26,14 +26,17 @@ export async function GET() {
       return NextResponse.json({
         role: member.role,
         name: member.name,
+        email: user.email,
         teamMemberId: member.id,
       });
     }
 
     // Not found in team_members — treat as property owner / manager
+    const fullName = (user.user_metadata?.full_name as string | undefined) || "Manager";
     return NextResponse.json({
       role: "manager",
-      name: "Manager",
+      name: fullName,
+      email: user.email,
       teamMemberId: null,
     });
   } catch {

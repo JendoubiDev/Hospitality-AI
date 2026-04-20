@@ -2,11 +2,20 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { LogoFull } from "@/components/Logo";
+import { createClient } from "@/lib/supabase/client";
 import {
   Menu,
   ChevronDown,
@@ -20,9 +29,18 @@ import {
   Sparkles,
   Star,
   Upload,
+  LogOut,
 } from "lucide-react";
 import { MegaMenu } from "@/components/ui/mega-menu";
 import { mt, type MarketingLocale, MARKETING_LOCALES } from "@/lib/i18n/marketing-translations";
+
+function initialsFrom(name?: string | null, email?: string | null) {
+  const base = (name || email || "").trim();
+  if (!base) return "?";
+  const parts = base.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return base.slice(0, 2).toUpperCase();
+}
 
 const LOCALE_LABELS: Record<MarketingLocale, string> = {
   en: "EN",
@@ -107,20 +125,59 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [accountName, setAccountName] = useState<string | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const t = mt[locale].nav;
   const ft = mt[locale].footer;
   const home = locale === "en" ? "/" : `/${locale}`;
   const prefix = locale === "en" ? "" : `/${locale}`;
+
+  // Dashboard label (localized once, reused by desktop + mobile dropdowns)
+  const dashboardLabel =
+    locale === "it" ? "Dashboard"
+      : locale === "de" ? "Dashboard"
+      : locale === "fr" ? "Tableau de bord"
+      : "Dashboard";
+  const signOutLabel =
+    locale === "it" ? "Esci"
+      : locale === "de" ? "Abmelden"
+      : locale === "fr" ? "Déconnexion"
+      : "Sign out";
 
   // Swap the Sign In / Get Started CTAs for a Dashboard link when the user
   // has an active session. Fetches once on mount, falls back to logged-out
   // state on error (API returns 401 for unauthenticated).
   useEffect(() => {
     fetch("/api/auth/role")
-      .then((r) => requestAnimationFrame(() => setIsLoggedIn(r.ok)))
+      .then(async (r) => {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then((data) => {
+        requestAnimationFrame(() => {
+          if (data) {
+            setIsLoggedIn(true);
+            setAccountName(data.name || null);
+            setAccountEmail(data.email || null);
+          } else {
+            setIsLoggedIn(false);
+          }
+        });
+      })
       .catch(() => requestAnimationFrame(() => setIsLoggedIn(false)));
   }, []);
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    // Soft refresh so the server re-reads cookies and the nav updates in place.
+    router.refresh();
+    setIsLoggedIn(false);
+    setAccountName(null);
+    setAccountEmail(null);
+  }
 
   const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/";
 
@@ -252,9 +309,39 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
           </div>
 
           {isLoggedIn ? (
-            <Button size="sm" asChild>
-              <Link href="/manager/home">{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="h-9 w-9 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {initialsFrom(accountName, accountEmail)}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {(accountName || accountEmail) && (
+                  <>
+                    <DropdownMenuLabel>
+                      <div className="font-medium text-foreground truncate">{accountName || accountEmail}</div>
+                      {accountName && accountEmail && (
+                        <div className="text-xs font-normal text-muted-foreground truncate">{accountEmail}</div>
+                      )}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link href="/manager/home">
+                    <LayoutDashboard size={16} /> {dashboardLabel}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={handleSignOut} className="text-destructive focus:text-destructive">
+                  <LogOut size={16} /> {signOutLabel}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
               <Button variant="ghost" size="sm" asChild>
@@ -270,9 +357,39 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
         {/* Mobile: CTA + hamburger */}
         <div className="flex md:hidden items-center gap-2">
           {isLoggedIn ? (
-            <Button size="sm" asChild>
-              <Link href="/manager/home">{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="h-9 w-9 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {initialsFrom(accountName, accountEmail)}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {(accountName || accountEmail) && (
+                  <>
+                    <DropdownMenuLabel>
+                      <div className="font-medium text-foreground truncate">{accountName || accountEmail}</div>
+                      {accountName && accountEmail && (
+                        <div className="text-xs font-normal text-muted-foreground truncate">{accountEmail}</div>
+                      )}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link href="/manager/home">
+                    <LayoutDashboard size={16} /> {dashboardLabel}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={handleSignOut} className="text-destructive focus:text-destructive">
+                  <LogOut size={16} /> {signOutLabel}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <Button size="sm" asChild>
               <Link href="/signup">{t.getStarted}</Link>
@@ -358,9 +475,18 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                 {/* Footer buttons */}
                 <div className="px-6 py-4 space-y-2 border-t border-border">
                   {isLoggedIn ? (
-                    <Button className="w-full" asChild>
-                      <Link href="/manager/home" onClick={() => setOpen(false)}>{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
-                    </Button>
+                    <>
+                      <Button className="w-full" asChild>
+                        <Link href="/manager/home" onClick={() => setOpen(false)}>{dashboardLabel}</Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="w-full text-destructive hover:text-destructive"
+                        onClick={() => { setOpen(false); handleSignOut(); }}
+                      >
+                        <LogOut size={16} /> {signOutLabel}
+                      </Button>
+                    </>
                   ) : (
                     <>
                       <Button variant="outline" className="w-full" asChild>
