@@ -1,15 +1,22 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 const CONSENT_KEY = "bedly-cookie-consent";
 
+// Paths where the booking widget or other modal dialogs are active.
+// We hide the cookie banner here because Radix dialogs trap focus and
+// swallow all clicks outside their DOM — the banner CTAs would do nothing.
+const HIDDEN_PATH_PREFIXES = ["/book/", "/booking/", "/guide/", "/verify", "/chat/", "/review/"];
+
 type Consent = "accepted" | "rejected" | null;
 
 export default function CookieBanner() {
+  const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(CONSENT_KEY);
@@ -26,6 +33,11 @@ export default function CookieBanner() {
     return () => clearTimeout(timer);
   }, [consent]);
 
+  // Bail out on pages that own the viewport with a modal/widget.
+  const onHiddenPath = HIDDEN_PATH_PREFIXES.some(
+    (p) => pathname === p || pathname?.startsWith(p)
+  );
+
   function accept() {
     localStorage.setItem(CONSENT_KEY, "accepted");
     setConsent("accepted");
@@ -38,7 +50,7 @@ export default function CookieBanner() {
     setVisible(false);
   }
 
-  if (!visible || consent) return null;
+  if (!visible || consent || onHiddenPath) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[60] p-4 sm:p-6">
