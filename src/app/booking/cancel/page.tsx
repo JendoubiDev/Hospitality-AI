@@ -6,7 +6,9 @@ import { Suspense, useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AlertTriangle, CheckCircle2, XCircle, Clock, Mail } from "lucide-react";
 
 interface BookingInfo {
   booking_ref: string;
@@ -42,6 +44,8 @@ function CancelContent() {
   const [cancelled, setCancelled] = useState(false);
   const [refundResult, setRefundResult] = useState<{ amount: number; percent: number; failed: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   useEffect(() => {
     if (!ref) {
@@ -59,13 +63,14 @@ function CancelContent() {
   }, [ref]);
 
   const handleCancel = async () => {
-    if (!ref) return;
+    if (!ref || !emailValid) return;
     setCancelling(true);
+    setError(null);
     try {
       const res = await fetch("/api/booking/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ref }),
+        body: JSON.stringify({ ref, email: email.trim() }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -75,6 +80,8 @@ function CancelContent() {
           failed: !!data.refund_failed,
         });
         setCancelled(true);
+      } else if (res.status === 404) {
+        setError("The email you entered doesn't match this booking. Check the address used at booking time.");
       } else {
         setError(data.error || "Cancellation failed");
       }
@@ -252,13 +259,40 @@ function CancelContent() {
             </div>
           )}
 
+          {/* Email verification */}
+          <div className="space-y-2 rounded-xl border border-border p-4">
+            <Label htmlFor="cancel-email" className="text-sm font-medium flex items-center gap-2">
+              <Mail size={14} className="text-muted-foreground" />
+              Verify your email to cancel
+            </Label>
+            <Input
+              id="cancel-email"
+              type="email"
+              autoComplete="email"
+              placeholder="The email used at booking time"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={cancelling}
+            />
+            <p className="text-xs text-muted-foreground">
+              We confirm it&apos;s really you before cancelling.
+            </p>
+          </div>
+
+          {/* Inline error */}
+          {error && (
+            <div className="rounded-xl bg-destructive/10 border border-destructive/30 p-3">
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
+
           {/* Actions */}
           <div className="space-y-2">
             <Button
               className="w-full"
               variant={refundIsFull ? "destructive" : "outline"}
               onClick={handleCancel}
-              disabled={cancelling}
+              disabled={cancelling || !emailValid}
             >
               {cancelling
                 ? "Cancelling..."
