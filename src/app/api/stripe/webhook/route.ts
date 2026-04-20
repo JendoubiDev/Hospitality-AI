@@ -109,10 +109,39 @@ export async function POST(request: NextRequest) {
             }
           }
 
+          // Distinguish deposit-only vs full payment based on metadata set in checkout
+          const paymentKind = (session.metadata?.payment_kind as "deposit" | "full") || "full";
+
+          // Pull the underlying PaymentIntent so we can capture the saved payment_method
+          // (needed for off-session balance charges later).
+          let savedPaymentMethod: string | null = null;
+          if (session.payment_intent) {
+            try {
+              const pi = await stripe.paymentIntents.retrieve(session.payment_intent as string);
+              savedPaymentMethod = (pi.payment_method as string) || null;
+            } catch (piErr) {
+              console.error("[Stripe Webhook] Failed to retrieve PaymentIntent:", piErr);
+            }
+          }
+
           await withRetry(async () => {
+            const update: Record<string, unknown> = { status: "confirmed" };
+            if (paymentKind === "deposit") {
+              // Deposit only — paid increments by amountPaid; balance comes later
+              const { data: current } = await supabase
+                .from("bookings")
+                .select("paid")
+                .eq("booking_ref", bookingRef)
+                .single();
+              update.paid = (current?.paid || 0) + amountPaid;
+              if (session.customer) update.stripe_customer_id = session.customer as string;
+              if (savedPaymentMethod) update.stripe_payment_method = savedPaymentMethod;
+            } else {
+              update.paid = amountPaid;
+            }
             const { error } = await supabase
               .from("bookings")
-              .update({ paid: amountPaid, status: "confirmed" })
+              .update(update)
               .eq("booking_ref", bookingRef);
             if (error) throw error;
           });
@@ -124,14 +153,38 @@ export async function POST(request: NextRequest) {
               .eq("booking_ref", bookingRef)
               .single();
             if (error) throw error;
+            if (!booking) return;
 
-            if (booking) {
+            // Look for an existing scheduled payment row of the right kind that we
+            // pre-created in submitBooking. If found, update it to 'completed';
+            // otherwise insert a fresh row (fallback for legacy / full payments).
+            const { data: scheduled } = await supabase
+              .from("payments")
+              .select("id")
+              .eq("booking_id", booking.id)
+              .eq("kind", paymentKind === "deposit" ? "deposit" : "full")
+              .eq("status", "scheduled")
+              .limit(1)
+              .maybeSingle();
+
+            if (scheduled) {
+              const { error: updErr } = await supabase
+                .from("payments")
+                .update({
+                  status: "completed",
+                  stripe_id: session.payment_intent as string,
+                  amount: amountPaid,
+                })
+                .eq("id", scheduled.id);
+              if (updErr) throw updErr;
+            } else {
               const { error: insertErr } = await supabase.from("payments").insert({
                 booking_id: booking.id,
                 amount: amountPaid,
                 method: session.payment_method_types?.[0] || "card",
                 stripe_id: session.payment_intent as string,
                 status: "completed",
+                kind: paymentKind === "deposit" ? "deposit" : "full",
               });
               if (insertErr) throw insertErr;
             }

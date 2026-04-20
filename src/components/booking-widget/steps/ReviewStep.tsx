@@ -44,7 +44,7 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -60,6 +60,21 @@ export default function ReviewStep() {
   );
 
   const grandTotal = roomTotal + extrasTotal;
+
+  // Compute deposit/balance split from the property's payment policy.
+  // Default to full payment when policy is missing (legacy widget).
+  const depositAmount = (() => {
+    if (!paymentPolicy || paymentPolicy.type === "full") return grandTotal;
+    if (paymentPolicy.type === "deposit_pct") {
+      return Math.round((grandTotal * paymentPolicy.deposit_amount) / 100);
+    }
+    return Math.min(paymentPolicy.deposit_amount, grandTotal);
+  })();
+  const balanceAmount = grandTotal - depositAmount;
+  const hasBalance = balanceAmount > 0;
+  const balanceDueDate = hasBalance && checkIn && paymentPolicy
+    ? new Date(checkIn.getTime() - paymentPolicy.balance_due_days_before_checkin * 86400000)
+    : null;
 
   const handlePay = async () => {
     if (selectedRooms.length === 0 || !checkIn || !checkOut) return;
@@ -268,6 +283,32 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
+        {/* Payment plan (deposit + balance) */}
+        {hasBalance && balanceDueDate && (
+          <Card className="mb-4 border-primary/20 bg-primary/5">
+            <CardContent className="p-4 space-y-2">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                  Payment plan
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-foreground">Pay now (deposit)</span>
+                <span className="font-medium text-foreground">&euro;{depositAmount}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  Balance due {balanceDueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                </span>
+                <span className="font-medium text-foreground">&euro;{balanceAmount}</span>
+              </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                We&apos;ll automatically charge the balance with the same card. You&apos;ll get a reminder 3 days before.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Cancellation policy with tier breakdown */}
         {cancellationPolicy && cancellationPolicy.tiers && cancellationPolicy.tiers.length > 0 && checkIn && (
           <details className="group rounded-xl bg-muted/50 px-4 py-3 mb-4">
@@ -365,7 +406,11 @@ export default function ReviewStep() {
             onClick={handlePay}
             className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
           >
-            {isProcessing ? "Processing..." : `Pay \u20AC${grandTotal}`}
+            {isProcessing
+              ? "Processing..."
+              : hasBalance
+                ? `Pay deposit \u20AC${depositAmount}`
+                : `Pay \u20AC${grandTotal}`}
           </Button>
         )}
 

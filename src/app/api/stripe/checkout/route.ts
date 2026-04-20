@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { calcExtraPrice } from "@/lib/pricing/extras";
 import { nightsBetween } from "@/lib/utils/nights";
+import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, rooms(name, price)")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, rooms(name, price, property_id)")
       .eq("booking_ref", bookingRef)
       .single();
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
-    const roomData = booking.rooms as { name: string; price: number } | { name: string; price: number }[] | null;
+    const roomData = booking.rooms as { name: string; price: number; property_id: string } | { name: string; price: number; property_id: string }[] | null;
     const room = Array.isArray(roomData) ? roomData[0] : roomData;
     if (!room) {
       return NextResponse.json({ error: "Room not found" }, { status: 404 });
@@ -94,17 +95,68 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Compute the booking total from the line items, then apply the payment
+    // policy snapshot to figure out what we charge NOW vs later.
+    const totalCents = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
+    const total = totalCents / 100;
+
+    // Prefer the snapshot stored on the booking. Fallback to the property's
+    // current policy for legacy bookings created before this column existed.
+    let paymentPolicy = booking.payment_policy_snapshot
+      ? readPaymentPolicy({ payment_policy: booking.payment_policy_snapshot })
+      : null;
+    if (!paymentPolicy && room.property_id) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("settings")
+        .eq("id", room.property_id)
+        .single();
+      paymentPolicy = readPaymentPolicy((prop?.settings || {}) as Record<string, unknown>);
+    }
+    if (!paymentPolicy) paymentPolicy = readPaymentPolicy({});
+
+    const split = calculateSplit(paymentPolicy, total, booking.check_in);
+
+    // If we're collecting a deposit only, replace the line items with a single
+    // "Deposit for booking #XXXX" line and stash the original breakdown in metadata.
+    const checkoutLineItems = split.has_balance
+      ? [
+          {
+            price_data: {
+              currency: "eur",
+              product_data: {
+                name: `Deposit · ${room.name}`,
+                description: `${nights} night${nights !== 1 ? "s" : ""} · balance €${split.balance_amount} due ${split.balance_due_at?.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`,
+              },
+              unit_amount: Math.round(split.deposit_amount * 100),
+            },
+            quantity: 1,
+          },
+        ]
+      : lineItems;
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
       customer_email: guestEmail,
-      line_items: lineItems,
+      customer_creation: split.has_balance ? "always" : undefined,
+      line_items: checkoutLineItems,
+      // Save the payment method off-session if we'll need to charge the balance later.
+      payment_intent_data: split.has_balance
+        ? {
+            setup_future_usage: "off_session",
+            metadata: { booking_ref: bookingRef, payment_kind: "deposit" },
+          }
+        : { metadata: { booking_ref: bookingRef, payment_kind: "full" } },
       metadata: {
         booking_ref: bookingRef,
         guest_name: guestName || "",
         guest_email: guestEmail,
         check_in: checkIn || booking.check_in,
         check_out: checkOut || booking.check_out,
+        payment_kind: split.has_balance ? "deposit" : "full",
+        deposit_amount: String(split.deposit_amount),
+        balance_amount: String(split.balance_amount),
       },
       success_url: `${baseUrl}/booking/success?session_id={CHECKOUT_SESSION_ID}&ref=${bookingRef}`,
       cancel_url: `${baseUrl}/booking/cancelled?ref=${bookingRef}`,

@@ -33,6 +33,15 @@ import {
   type PolicyPreset,
   type PolicyTier,
 } from "@/lib/cancellation-policy";
+import {
+  PRESETS as PAYMENT_PRESETS,
+  DEFAULT_POLICY as DEFAULT_PAYMENT_POLICY,
+  readPaymentPolicy,
+  validatePaymentPolicy,
+  describePolicy as describePaymentPolicy,
+  type PaymentPolicy,
+  type PaymentPolicyType,
+} from "@/lib/payment-policy";
 
 type PropertyData = {
   id: string;
@@ -48,6 +57,13 @@ type PropertyData = {
 };
 
 type SectionId = "general" | "branding" | "operations" | "guest" | "marketing" | "tax";
+
+function detectPaymentPreset(p: PaymentPolicy): string {
+  if (p.type === "full") return "full";
+  if (p.type === "deposit_pct" && p.deposit_amount === 30 && p.balance_due_days_before_checkin === 7) return "deposit-30pct-7d";
+  if (p.type === "deposit_pct" && p.deposit_amount === 50 && p.balance_due_days_before_checkin === 7) return "deposit-50pct-7d";
+  return "custom";
+}
 
 export default function PropertySettingsPage() {
   const { t } = useI18n();
@@ -76,6 +92,8 @@ export default function PropertySettingsPage() {
   const [vatNumber, setVatNumber] = useState("");
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
+  const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy>(DEFAULT_PAYMENT_POLICY);
+  const [paymentPreset, setPaymentPreset] = useState<string>("full");
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -164,6 +182,9 @@ export default function PropertySettingsPage() {
           setVatNumber(data.settings?.vatNumber || "");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(readPolicy(data.settings || {}));
+          const pp = readPaymentPolicy(data.settings || {});
+          setPaymentPolicy(pp);
+          setPaymentPreset(detectPaymentPreset(pp));
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
           setSavedSnapshot(JSON.stringify({
@@ -176,6 +197,7 @@ export default function PropertySettingsPage() {
             emergencyContact: data.settings?.emergencyContact || "", vatRate: data.settings?.vatRate?.toString() || "0",
             vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
             cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
+            paymentPolicy: JSON.stringify(readPaymentPolicy(data.settings || {})),
             conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
             googleReviewLink: data.settings?.google_review_link || "",
           }));
@@ -189,11 +211,13 @@ export default function PropertySettingsPage() {
     name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy: JSON.stringify(cancellationPolicy), conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
+    cancellationPolicy: JSON.stringify(cancellationPolicy),
+    paymentPolicy: JSON.stringify(paymentPolicy),
+    conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy, conciergeFaq, googleReviewLink]);
+    cancellationPolicy, paymentPolicy, conciergeFaq, googleReviewLink]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const handleSave = async () => {
@@ -203,6 +227,11 @@ export default function PropertySettingsPage() {
       toast.error(policyError);
       return;
     }
+    const paymentError = validatePaymentPolicy(paymentPolicy);
+    if (paymentError) {
+      toast.error(paymentError);
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/property", {
@@ -210,7 +239,7 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
         }),
       });
       if (!res.ok) {
@@ -223,6 +252,18 @@ export default function PropertySettingsPage() {
       toast.error("Failed to save settings. Please try again.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePaymentPresetChange = (preset: string) => {
+    setPaymentPreset(preset);
+    if (preset === "custom") {
+      // keep current values, just switch UI mode
+      if (paymentPolicy.type === "full") {
+        setPaymentPolicy({ type: "deposit_pct", deposit_amount: 30, balance_due_days_before_checkin: 7 });
+      }
+    } else {
+      setPaymentPolicy(PAYMENT_PRESETS[preset]);
     }
   };
 
@@ -553,6 +594,80 @@ export default function PropertySettingsPage() {
                   </div>
                 </div>
               )}
+            </div>
+
+            <Separator />
+
+            {/* Payment Policy */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-medium text-foreground">{t("property.paymentPolicy")}</h4>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("property.paymentPolicyLabel")}</Label>
+                <Select value={paymentPreset} onValueChange={handlePaymentPresetChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="full">{t("property.paymentFull")}</SelectItem>
+                    <SelectItem value="deposit-30pct-7d">{t("property.payment30pct7d")}</SelectItem>
+                    <SelectItem value="deposit-50pct-7d">{t("property.payment50pct7d")}</SelectItem>
+                    <SelectItem value="custom">{t("property.paymentCustom")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">{describePaymentPolicy(paymentPolicy)}</p>
+              </div>
+
+              {paymentPreset === "custom" && (
+                <div className="space-y-3 rounded-xl border border-border p-4 bg-muted/30">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">{t("property.depositType")}</Label>
+                      <Select
+                        value={paymentPolicy.type}
+                        onValueChange={(v) => setPaymentPolicy({ ...paymentPolicy, type: v as PaymentPolicyType })}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="deposit_pct">{t("property.depositPct")}</SelectItem>
+                          <SelectItem value="deposit_fixed">{t("property.depositFixed")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">
+                        {paymentPolicy.type === "deposit_pct" ? t("property.depositPercent") : t("property.depositEuros")}
+                      </Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max={paymentPolicy.type === "deposit_pct" ? 100 : undefined}
+                        value={paymentPolicy.deposit_amount}
+                        onChange={(e) => setPaymentPolicy({ ...paymentPolicy, deposit_amount: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">{t("property.balanceDueDays")}</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={paymentPolicy.balance_due_days_before_checkin}
+                        onChange={(e) => setPaymentPolicy({ ...paymentPolicy, balance_due_days_before_checkin: Number(e.target.value) })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="payment-custom-text" className="text-xs">{t("property.paymentAddendum")}</Label>
+                    <Textarea
+                      id="payment-custom-text"
+                      rows={2}
+                      value={paymentPolicy.description || ""}
+                      onChange={(e) => setPaymentPolicy({ ...paymentPolicy, description: e.target.value })}
+                      placeholder={t("property.paymentAddendumPlaceholder")}
+                    />
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">{t("property.paymentHint")}</p>
             </div>
           </CardContent>
           </details>

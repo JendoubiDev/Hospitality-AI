@@ -8,6 +8,7 @@ import { getProperty } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 import { readPolicy } from "@/lib/cancellation-policy";
+import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { calcExtraPrice } from "@/lib/pricing/extras";
 import { nightsBetween } from "@/lib/utils/nights";
 
@@ -37,9 +38,10 @@ export async function submitBooking(data: {
     throw new Error("Unable to process guest information. Please try again.");
   }
 
-  // Snapshot the property's cancellation policy onto the booking so future
-  // policy changes don't retroactively alter this guest's refund terms.
-  const policySnapshot = readPolicy(property.settings as Record<string, unknown>);
+  // Snapshot the property's cancellation + payment policies onto the booking so
+  // future policy changes don't retroactively alter this guest's terms.
+  const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
+  const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
 
   // Server-side price recalculation — never trust client-supplied total
   const supabaseAdmin = createAdminClient();
@@ -67,6 +69,9 @@ export async function submitBooking(data: {
 
   const serverTotal = roomTotal + extrasTotal;
 
+  // Compute deposit/balance split based on the property's payment policy.
+  const split = calculateSplit(paymentPolicy, serverTotal, data.check_in);
+
   let booking: Awaited<ReturnType<typeof createBooking>>;
   try {
     booking = await createBooking({
@@ -79,7 +84,8 @@ export async function submitBooking(data: {
       extras: data.extras,
       channel: "direct",
       group_ref: data.group_ref,
-      cancellation_policy_snapshot: policySnapshot,
+      cancellation_policy_snapshot: cancellationSnapshot,
+      payment_policy_snapshot: paymentPolicy,
     });
   } catch (err) {
     console.error("[submitBooking] Booking creation failed after guest upsert:", {
@@ -90,6 +96,37 @@ export async function submitBooking(data: {
       error: err,
     });
     throw new Error("Unable to create booking. The room may no longer be available.");
+  }
+
+  // Pre-create the payment schedule rows. Both start in 'scheduled' status;
+  // the deposit row gets updated to 'completed' by the Stripe webhook,
+  // and the balance row is processed by the daily charge-balances cron.
+  if (split.has_balance) {
+    await supabaseAdmin.from("payments").insert([
+      {
+        booking_id: booking.id,
+        amount: split.deposit_amount,
+        kind: "deposit",
+        status: "scheduled",
+        method: data.payMethod,
+      },
+      {
+        booking_id: booking.id,
+        amount: split.balance_amount,
+        kind: "balance",
+        status: "scheduled",
+        method: data.payMethod,
+        due_at: split.balance_due_at?.toISOString(),
+      },
+    ]);
+  } else {
+    await supabaseAdmin.from("payments").insert({
+      booking_id: booking.id,
+      amount: split.deposit_amount,
+      kind: "full",
+      status: "scheduled",
+      method: data.payMethod,
+    });
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)

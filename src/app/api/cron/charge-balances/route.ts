@@ -1,0 +1,176 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripe } from "@/lib/stripe";
+import { notifySlack } from "@/lib/slack";
+import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
+
+/**
+ * Daily cron — charge any scheduled balance payments whose due_at has passed.
+ * Configured in vercel.json: 09:00 UTC daily.
+ *
+ * Off-session charges may fail for many reasons (card expired, insufficient funds,
+ * 3DS required, etc.). We mark failed payments as 'failed' with a reason and let
+ * the manager handle them — no automatic retries here, the manager triggers
+ * a retry from the booking detail UI.
+ */
+
+const MAX_ATTEMPTS = 3;
+
+export async function GET(request: NextRequest) {
+  const authHeader = request.headers.get("authorization");
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const stripe = getStripe();
+  if (!stripe) {
+    return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
+  }
+
+  const supabase = createAdminClient();
+
+  // Find balance payments that are due and not yet processed.
+  const nowIso = new Date().toISOString();
+  const { data: due, error: dueErr } = await supabase
+    .from("payments")
+    .select("id, booking_id, amount, attempt_count, bookings!inner(booking_ref, stripe_customer_id, stripe_payment_method, paid, check_in, guests(name, email), rooms(property_id))")
+    .eq("kind", "balance")
+    .eq("status", "scheduled")
+    .lte("due_at", nowIso);
+
+  if (dueErr) {
+    return NextResponse.json({ error: dueErr.message }, { status: 500 });
+  }
+
+  let charged = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  // Helper to look up property name + guest details for emails
+  async function emailContext(booking: { check_in: string; guests: unknown; rooms: unknown }) {
+    const guest = Array.isArray(booking.guests) ? (booking.guests as Array<{ name?: string; email?: string }>)[0] : (booking.guests as { name?: string; email?: string } | null);
+    const room = Array.isArray(booking.rooms) ? (booking.rooms as Array<{ property_id?: string }>)[0] : (booking.rooms as { property_id?: string } | null);
+    let propertyName = "the property";
+    if (room?.property_id) {
+      const { data: prop } = await supabase.from("properties").select("name").eq("id", room.property_id).single();
+      if (prop?.name) propertyName = prop.name;
+    }
+    return {
+      guestName: guest?.name || "Guest",
+      guestEmail: guest?.email || "",
+      propertyName,
+      checkIn: booking.check_in,
+    };
+  }
+
+  for (const payment of due || []) {
+    const booking = Array.isArray(payment.bookings) ? payment.bookings[0] : payment.bookings;
+    if (!booking?.stripe_customer_id || !booking.stripe_payment_method) {
+      // No saved payment method — skip and mark failed so manager sees it.
+      await supabase
+        .from("payments")
+        .update({
+          status: "failed",
+          failure_reason: "missing_customer_or_payment_method",
+          last_attempt_at: nowIso,
+          attempt_count: (payment.attempt_count || 0) + 1,
+        })
+        .eq("id", payment.id);
+      failed++;
+      errors.push(`${booking?.booking_ref}: no saved payment method`);
+      continue;
+    }
+
+    if ((payment.attempt_count || 0) >= MAX_ATTEMPTS) {
+      // Already retried the max number of times — leave it for manager.
+      continue;
+    }
+
+    try {
+      const intent = await stripe.paymentIntents.create({
+        amount: Math.round(payment.amount * 100),
+        currency: "eur",
+        customer: booking.stripe_customer_id,
+        payment_method: booking.stripe_payment_method,
+        off_session: true,
+        confirm: true,
+        metadata: {
+          booking_ref: booking.booking_ref,
+          payment_kind: "balance",
+        },
+      });
+
+      if (intent.status === "succeeded") {
+        await supabase
+          .from("payments")
+          .update({
+            status: "completed",
+            stripe_id: intent.id,
+            last_attempt_at: nowIso,
+            attempt_count: (payment.attempt_count || 0) + 1,
+          })
+          .eq("id", payment.id);
+
+        await supabase
+          .from("bookings")
+          .update({ paid: (booking.paid || 0) + payment.amount })
+          .eq("id", payment.booking_id);
+
+        notifySlack(`Balance charged: €${payment.amount} for booking ${booking.booking_ref}`, "payment");
+        charged++;
+
+        try {
+          const ctx = await emailContext(booking);
+          if (ctx.guestEmail) {
+            await sendBalanceCharged({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount });
+          }
+        } catch (emailErr) {
+          console.error("[charge-balances] email send failed:", emailErr);
+        }
+      } else {
+        // requires_action / requires_confirmation — needs guest interaction (3DS)
+        await supabase
+          .from("payments")
+          .update({
+            status: "failed",
+            failure_reason: `stripe_status_${intent.status}`,
+            last_attempt_at: nowIso,
+            attempt_count: (payment.attempt_count || 0) + 1,
+          })
+          .eq("id", payment.id);
+        failed++;
+        errors.push(`${booking.booking_ref}: requires customer action (${intent.status})`);
+      }
+    } catch (err) {
+      const stripeErr = err as { code?: string; message?: string };
+      await supabase
+        .from("payments")
+        .update({
+          status: "failed",
+          failure_reason: stripeErr.code || "unknown_error",
+          last_attempt_at: nowIso,
+          attempt_count: (payment.attempt_count || 0) + 1,
+        })
+        .eq("id", payment.id);
+      failed++;
+      errors.push(`${booking.booking_ref}: ${stripeErr.code || stripeErr.message}`);
+      notifySlack(`Balance charge FAILED for ${booking.booking_ref}: ${stripeErr.code || "error"}`, "payment");
+
+      try {
+        const ctx = await emailContext(booking);
+        if (ctx.guestEmail) {
+          await sendBalanceFailed({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount, reason: stripeErr.code });
+        }
+      } catch (emailErr) {
+        console.error("[charge-balances] failure email send failed:", emailErr);
+      }
+    }
+  }
+
+  return NextResponse.json({
+    processed: (due || []).length,
+    charged,
+    failed,
+    errors,
+  });
+}

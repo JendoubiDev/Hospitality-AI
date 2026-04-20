@@ -125,6 +125,14 @@ export async function POST(request: NextRequest) {
     })
     .eq("id", booking.id);
 
+  // Cancel any scheduled balance charge so the cron doesn't run it after cancellation.
+  await supabase
+    .from("payments")
+    .update({ status: "cancelled" })
+    .eq("booking_id", booking.id)
+    .eq("kind", "balance")
+    .eq("status", "scheduled");
+
   const refundMsg = refundedAmount > 0
     ? `(refunded €${refundedAmount} / ${refundCalc.refund_percent}%)`
     : refundFailed

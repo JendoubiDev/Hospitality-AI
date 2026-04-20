@@ -40,6 +40,7 @@ export async function createBooking(booking: {
   channel?: string;
   group_ref?: string;
   cancellation_policy_snapshot?: unknown;
+  payment_policy_snapshot?: unknown;
 }) {
   const supabase = createAdminClient();
   // H-02: Use CSPRNG — Math.random() yields only ~9,000 possible values, enabling PII enumeration

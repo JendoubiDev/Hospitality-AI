@@ -1,0 +1,127 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripe } from "@/lib/stripe";
+import { notifySlack } from "@/lib/slack";
+
+/**
+ * Manager-triggered manual balance charge.
+ * Used when the manager wants to charge the balance early (before due_at)
+ * or to retry a failed scheduled charge.
+ */
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const body = await request.json();
+  const { booking_id } = body;
+  if (!booking_id) return NextResponse.json({ error: "Missing booking_id" }, { status: 400 });
+
+  const stripe = getStripe();
+  if (!stripe) return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
+
+  const supabase = createAdminClient();
+
+  // Fetch booking + its scheduled/failed balance payment row
+  const { data: booking, error: bookingErr } = await supabase
+    .from("bookings")
+    .select("id, booking_ref, paid, stripe_customer_id, stripe_payment_method")
+    .eq("id", booking_id)
+    .single();
+
+  if (bookingErr || !booking) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  if (!booking.stripe_customer_id || !booking.stripe_payment_method) {
+    return NextResponse.json(
+      { error: "No saved payment method for this booking. Send the guest a payment link instead." },
+      { status: 400 }
+    );
+  }
+
+  const { data: balanceRow, error: balanceErr } = await supabase
+    .from("payments")
+    .select("id, amount, attempt_count")
+    .eq("booking_id", booking.id)
+    .eq("kind", "balance")
+    .in("status", ["scheduled", "failed"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (balanceErr || !balanceRow) {
+    return NextResponse.json({ error: "No outstanding balance to charge" }, { status: 404 });
+  }
+
+  const nowIso = new Date().toISOString();
+
+  try {
+    const intent = await stripe.paymentIntents.create({
+      amount: Math.round(balanceRow.amount * 100),
+      currency: "eur",
+      customer: booking.stripe_customer_id,
+      payment_method: booking.stripe_payment_method,
+      off_session: true,
+      confirm: true,
+      metadata: {
+        booking_ref: booking.booking_ref,
+        payment_kind: "balance",
+        triggered_by: "manager_manual",
+      },
+    });
+
+    if (intent.status === "succeeded") {
+      await supabase
+        .from("payments")
+        .update({
+          status: "completed",
+          stripe_id: intent.id,
+          last_attempt_at: nowIso,
+          attempt_count: (balanceRow.attempt_count || 0) + 1,
+        })
+        .eq("id", balanceRow.id);
+
+      await supabase
+        .from("bookings")
+        .update({ paid: (booking.paid || 0) + balanceRow.amount })
+        .eq("id", booking.id);
+
+      notifySlack(`Balance charged manually: €${balanceRow.amount} for booking ${booking.booking_ref}`, "payment");
+
+      return NextResponse.json({ success: true, charged: balanceRow.amount });
+    }
+
+    await supabase
+      .from("payments")
+      .update({
+        status: "failed",
+        failure_reason: `stripe_status_${intent.status}`,
+        last_attempt_at: nowIso,
+        attempt_count: (balanceRow.attempt_count || 0) + 1,
+      })
+      .eq("id", balanceRow.id);
+
+    return NextResponse.json(
+      { error: `Charge requires customer action (${intent.status}). Send the guest a payment link.` },
+      { status: 402 }
+    );
+  } catch (err) {
+    const stripeErr = err as { code?: string; message?: string };
+    await supabase
+      .from("payments")
+      .update({
+        status: "failed",
+        failure_reason: stripeErr.code || "unknown_error",
+        last_attempt_at: nowIso,
+        attempt_count: (balanceRow.attempt_count || 0) + 1,
+      })
+      .eq("id", balanceRow.id);
+
+    return NextResponse.json(
+      { error: stripeErr.message || "Charge failed" },
+      { status: 500 }
+    );
+  }
+}
