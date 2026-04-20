@@ -69,6 +69,21 @@ export default function GuestInfoStep() {
     setOtpError(null);
     setOtpStage("sending");
     try {
+      // Step 1: check if this guest is already phone-verified from a previous booking
+      // If yes, skip the OTP flow entirely — zero friction for returning guests.
+      const checkRes = await fetch(
+        `/api/guests/check-verification?email=${encodeURIComponent(guestInfo.email)}`
+      );
+      if (checkRes.ok) {
+        const checkData = await checkRes.json();
+        if (checkData.phone_verified) {
+          analytics.bookingGuestInfoCompleted();
+          next();
+          return;
+        }
+      }
+
+      // Step 2: new/unverified guest → trigger SMS OTP
       const res = await fetch("/api/verify/phone/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -82,6 +97,11 @@ export default function GuestInfoStep() {
       setOtpError((err as Error).message);
       setOtpStage("idle");
     }
+  };
+
+  const skipOtp = () => {
+    analytics.bookingGuestInfoCompleted();
+    next();
   };
 
   const checkOtp = async () => {
@@ -246,19 +266,28 @@ export default function GuestInfoStep() {
             </Button>
           </div>
           {otpError && <p className="text-xs text-destructive">{otpError}</p>}
-          <button
-            type="button"
-            onClick={sendOtp}
-            className="text-xs text-muted-foreground hover:text-foreground underline"
-          >
-            Resend code
-          </button>
+          <div className="flex items-center justify-between gap-4 pt-1">
+            <button
+              type="button"
+              onClick={sendOtp}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Resend code
+            </button>
+            <button
+              type="button"
+              onClick={skipOtp}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Skip for now
+            </button>
+          </div>
         </div>
       ) : null}
 
       {/* Bottom bar */}
       {otpStage !== "code" && otpStage !== "checking" && (
-        <div className="border-t border-border px-6 py-4 bg-card">
+        <div className="border-t border-border px-6 py-4 bg-card space-y-2">
           <Button
             disabled={!isValid || otpStage === "sending"}
             onClick={() => {
@@ -273,14 +302,23 @@ export default function GuestInfoStep() {
             className="w-full rounded-xl py-3.5 h-auto"
           >
             {otpStage === "sending" ? (
-              <><Loader2 size={14} className="animate-spin mr-1.5" /> Sending code…</>
+              <><Loader2 size={14} className="animate-spin mr-1.5" /> Checking…</>
             ) : phoneVerificationRequired ? (
               "Continue — verify phone"
             ) : (
               "Review Booking"
             )}
           </Button>
-          {otpError && <p className="text-xs text-destructive mt-2">{otpError}</p>}
+          {otpError && <p className="text-xs text-destructive">{otpError}</p>}
+          {phoneVerificationRequired && otpStage === "idle" && isValid && (
+            <button
+              type="button"
+              onClick={skipOtp}
+              className="w-full text-center text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Skip phone verification
+            </button>
+          )}
         </div>
       )}
     </div>
