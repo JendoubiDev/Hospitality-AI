@@ -141,7 +141,8 @@ export default function SignupPage() {
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border accent-primary"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary"
+                style={{ fontSize: "14px" }}
               />
               <span className="text-sm text-muted-foreground leading-relaxed">
                 I agree to the{" "}
@@ -156,9 +157,10 @@ export default function SignupPage() {
                 type="checkbox"
                 checked={marketingConsent}
                 onChange={(e) => setMarketingConsent(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border accent-primary"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary"
+                style={{ fontSize: "14px" }}
               />
-              <span className="text-xs text-muted-foreground leading-relaxed">
+              <span className="text-sm text-muted-foreground leading-relaxed">
                 I&apos;d like to receive product updates, tips, and offers from Bedly. You can unsubscribe anytime.
               </span>
             </label>
