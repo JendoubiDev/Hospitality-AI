@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { readBankTransfer } from "@/lib/bank-transfer";
+import { rateLimit } from "@/lib/rate-limit";
+import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
+
+/**
+ * Mark a newly-created booking as "pending non-Stripe payment" and compute the
+ * payment deadline. Called by the widget when the guest picks "Pay at property"
+ * or "Bank transfer" instead of going through Stripe Checkout.
+ */
+
+export async function POST(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`pending-method:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+
+  const body = await request.json();
+  const { ref, method } = body;
+  if (!ref || !["on_arrival", "bank_transfer"].includes(method)) {
+    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  }
+
+  const supabase = createAdminClient();
+
+  // Look up the booking by booking_ref (client only has the ref, not the UUID).
+  const { data: booking } = await supabase
+    .from("bookings")
+    .select("id, booking_ref, total, check_in, guests(name, email), rooms(property_id)")
+    .eq("booking_ref", ref)
+    .single();
+
+  if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+
+  const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  let bankConfig = readBankTransfer({});
+  let propertyName = "the property";
+  if (room?.property_id) {
+    const { data: prop } = await supabase
+      .from("properties")
+      .select("name, settings")
+      .eq("id", room.property_id)
+      .single();
+    if (prop?.name) propertyName = prop.name;
+    bankConfig = readBankTransfer((prop?.settings || {}) as Record<string, unknown>);
+  }
+
+  const dueAt =
+    method === "bank_transfer"
+      ? new Date(Date.now() + bankConfig.deadline_days * 86400000).toISOString()
+      : null;
+
+  const { error } = await supabase
+    .from("bookings")
+    .update({
+      pending_payment_method: method,
+      payment_due_at: dueAt,
+      status: "pending",
+    })
+    .eq("id", booking.id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Fire-and-forget instruction email for bank transfers
+  if (method === "bank_transfer" && dueAt && bankConfig.enabled) {
+    const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
+    if (guest?.email) {
+      try {
+        await sendBankTransferInstructions({
+          guestName: guest.name || "",
+          guestEmail: guest.email,
+          bookingRef: booking.booking_ref,
+          propertyName,
+          amount: booking.total || 0,
+          checkIn: booking.check_in,
+          dueAt,
+          bank: bankConfig,
+        });
+      } catch (err) {
+        console.error("[pending-method] bank transfer email failed:", err);
+      }
+    }
+  }
+
+  return NextResponse.json({ success: true, payment_due_at: dueAt });
+}

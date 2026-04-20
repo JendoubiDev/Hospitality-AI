@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { PaymentSchedule } from "@/components/manager/PaymentSchedule";
+import { BankTransferPending } from "@/components/manager/BankTransferPending";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -357,6 +358,7 @@ export default function BookingDetailPage() {
 
           {/* Rental Agreement */}
           <Separator />
+          <BankTransferPending bookingId={params.id as string} />
           <AgreementCard bookingId={params.id as string} />
           <PaymentSchedule bookingId={params.id as string} />
 

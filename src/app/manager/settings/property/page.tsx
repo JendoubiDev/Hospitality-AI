@@ -42,6 +42,13 @@ import {
   type PaymentPolicy,
   type PaymentPolicyType,
 } from "@/lib/payment-policy";
+import {
+  DEFAULT_BANK_TRANSFER,
+  readBankTransfer,
+  validateBankTransfer,
+  formatIban,
+  type BankTransferConfig,
+} from "@/lib/bank-transfer";
 
 type PropertyData = {
   id: string;
@@ -95,6 +102,7 @@ export default function PropertySettingsPage() {
   const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy>(DEFAULT_PAYMENT_POLICY);
   const [paymentPreset, setPaymentPreset] = useState<string>("full");
   const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
+  const [bankTransfer, setBankTransfer] = useState<BankTransferConfig>(DEFAULT_BANK_TRANSFER);
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -187,6 +195,7 @@ export default function PropertySettingsPage() {
           setPaymentPolicy(pp);
           setPaymentPreset(detectPaymentPreset(pp));
           setAllowPayAtProperty(data.settings?.allow_pay_at_property === true);
+          setBankTransfer(readBankTransfer(data.settings || {}));
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
           setSavedSnapshot(JSON.stringify({
@@ -201,6 +210,7 @@ export default function PropertySettingsPage() {
             cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
             paymentPolicy: JSON.stringify(readPaymentPolicy(data.settings || {})),
             allowPayAtProperty: data.settings?.allow_pay_at_property === true,
+            bankTransfer: JSON.stringify(readBankTransfer(data.settings || {})),
             conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
             googleReviewLink: data.settings?.google_review_link || "",
           }));
@@ -217,11 +227,12 @@ export default function PropertySettingsPage() {
     cancellationPolicy: JSON.stringify(cancellationPolicy),
     paymentPolicy: JSON.stringify(paymentPolicy),
     allowPayAtProperty,
+    bankTransfer: JSON.stringify(bankTransfer),
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy, paymentPolicy, allowPayAtProperty, conciergeFaq, googleReviewLink]);
+    cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const handleSave = async () => {
@@ -236,6 +247,11 @@ export default function PropertySettingsPage() {
       toast.error(paymentError);
       return;
     }
+    const bankError = validateBankTransfer(bankTransfer);
+    if (bankError) {
+      toast.error(bankError);
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/property", {
@@ -243,7 +259,7 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
         }),
       });
       if (!res.ok) {
@@ -679,6 +695,84 @@ export default function PropertySettingsPage() {
                   <p className="text-xs text-muted-foreground mt-1">{t("property.payAtPropertyDesc")}</p>
                 </div>
                 <Switch checked={allowPayAtProperty} onCheckedChange={setAllowPayAtProperty} />
+              </div>
+
+              {/* Bank transfer (IBAN) */}
+              <div className="pt-3 border-t border-border space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <Label>{t("property.bankTransferLabel")}</Label>
+                    <p className="text-xs text-muted-foreground mt-1">{t("property.bankTransferDesc")}</p>
+                  </div>
+                  <Switch
+                    checked={bankTransfer.enabled}
+                    onCheckedChange={(v) => setBankTransfer({ ...bankTransfer, enabled: v })}
+                  />
+                </div>
+                {bankTransfer.enabled && (
+                  <div className="rounded-xl border border-border p-4 bg-muted/30 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <Label htmlFor="bt-iban" className="text-xs">{t("property.bankIban")}</Label>
+                        <Input
+                          id="bt-iban"
+                          value={formatIban(bankTransfer.iban)}
+                          onChange={(e) => setBankTransfer({ ...bankTransfer, iban: e.target.value.replace(/\s+/g, "") })}
+                          placeholder="IT60 X054 2811 1010 0000 0123 456"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="bt-holder" className="text-xs">{t("property.bankHolder")}</Label>
+                        <Input
+                          id="bt-holder"
+                          value={bankTransfer.account_holder}
+                          onChange={(e) => setBankTransfer({ ...bankTransfer, account_holder: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="bt-bank" className="text-xs">{t("property.bankName")}</Label>
+                        <Input
+                          id="bt-bank"
+                          value={bankTransfer.bank_name || ""}
+                          onChange={(e) => setBankTransfer({ ...bankTransfer, bank_name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="bt-bic" className="text-xs">{t("property.bankBic")}</Label>
+                        <Input
+                          id="bt-bic"
+                          value={bankTransfer.bic || ""}
+                          onChange={(e) => setBankTransfer({ ...bankTransfer, bic: e.target.value.toUpperCase() })}
+                          placeholder="UNCRITMM"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="bt-deadline" className="text-xs">{t("property.bankDeadline")}</Label>
+                        <Input
+                          id="bt-deadline"
+                          type="number"
+                          min="1"
+                          max="30"
+                          value={bankTransfer.deadline_days}
+                          onChange={(e) => setBankTransfer({ ...bankTransfer, deadline_days: Number(e.target.value) })}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="bt-instructions" className="text-xs">{t("property.bankInstructions")}</Label>
+                      <Textarea
+                        id="bt-instructions"
+                        rows={2}
+                        value={bankTransfer.instructions || ""}
+                        onChange={(e) => setBankTransfer({ ...bankTransfer, instructions: e.target.value })}
+                        placeholder={t("property.bankInstructionsPlaceholder")}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t("property.bankHint")}</p>
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>

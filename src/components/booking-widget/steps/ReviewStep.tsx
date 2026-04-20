@@ -44,11 +44,11 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
-  const [payOption, setPayOption] = useState<"now" | "at_property">("now");
+  const [payOption, setPayOption] = useState<"now" | "at_property" | "bank_transfer">("now");
 
   const roomTotal = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
 
@@ -119,7 +119,24 @@ export default function ReviewStep() {
       // Pay-at-property path: skip Stripe entirely, go straight to confirmation.
       // The booking is already created in submitBooking() with paid=0.
       if (payOption === "at_property") {
+        await fetch("/api/bookings/pending-method", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ref: currentBookingId, method: "on_arrival" }),
+        }).catch(() => {});
         goTo("confirmation");
+        return;
+      }
+
+      // Bank transfer: mark the booking as pending and redirect to the
+      // instructions page where the guest sees IBAN + reference code.
+      if (payOption === "bank_transfer") {
+        await fetch("/api/bookings/pending-method", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ref: currentBookingId, method: "bank_transfer" }),
+        }).catch(() => {});
+        window.location.href = `/booking/bank-transfer/${currentBookingId}`;
         return;
       }
 
@@ -291,14 +308,14 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
-        {/* Pay option toggle — shown when the host allows pay-at-property */}
-        {allowPayAtProperty && (
+        {/* Pay option toggle — shown when the host allows pay-at-property or bank transfer */}
+        {(allowPayAtProperty || allowBankTransfer) && (
           <Card className="mb-4">
             <CardContent className="p-4 space-y-2">
               <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 How do you want to pay?
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => setPayOption("now")}
@@ -309,24 +326,45 @@ export default function ReviewStep() {
                   }`}
                 >
                   <div className="text-sm font-medium">Pay online now</div>
-                  <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal…</div>
+                  <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal, SEPA…</div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPayOption("at_property")}
-                  className={`rounded-lg border px-3 py-2.5 text-left transition ${
-                    payOption === "at_property"
-                      ? "border-primary bg-primary/5 text-foreground"
-                      : "border-border text-muted-foreground hover:border-foreground/30"
-                  }`}
-                >
-                  <div className="text-sm font-medium">Pay at the property</div>
-                  <div className="text-xs text-muted-foreground">On arrival</div>
-                </button>
+                {allowBankTransfer && (
+                  <button
+                    type="button"
+                    onClick={() => setPayOption("bank_transfer")}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition ${
+                      payOption === "bank_transfer"
+                        ? "border-primary bg-primary/5 text-foreground"
+                        : "border-border text-muted-foreground hover:border-foreground/30"
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Bank transfer (IBAN)</div>
+                    <div className="text-xs text-muted-foreground">We&apos;ll show you the IBAN after you reserve</div>
+                  </button>
+                )}
+                {allowPayAtProperty && (
+                  <button
+                    type="button"
+                    onClick={() => setPayOption("at_property")}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition ${
+                      payOption === "at_property"
+                        ? "border-primary bg-primary/5 text-foreground"
+                        : "border-border text-muted-foreground hover:border-foreground/30"
+                    }`}
+                  >
+                    <div className="text-sm font-medium">Pay at the property</div>
+                    <div className="text-xs text-muted-foreground">On arrival (cash, card, or transfer)</div>
+                  </button>
+                )}
               </div>
               {payOption === "at_property" && (
                 <p className="text-xs text-muted-foreground pt-1">
                   Your booking will be held. The host will contact you to confirm and arrange payment on arrival.
+                </p>
+              )}
+              {payOption === "bank_transfer" && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  After you reserve we&apos;ll show the IBAN and a reference code. Your booking is held until the transfer arrives.
                 </p>
               )}
             </CardContent>
@@ -460,9 +498,11 @@ export default function ReviewStep() {
               ? "Processing..."
               : payOption === "at_property"
                 ? "Reserve & pay on arrival"
-                : hasBalance
-                  ? `Pay deposit \u20AC${depositAmount}`
-                  : `Pay \u20AC${grandTotal}`}
+                : payOption === "bank_transfer"
+                  ? "Reserve & get IBAN"
+                  : hasBalance
+                    ? `Pay deposit \u20AC${depositAmount}`
+                    : `Pay \u20AC${grandTotal}`}
           </Button>
         )}
 
