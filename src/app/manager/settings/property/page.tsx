@@ -94,6 +94,7 @@ export default function PropertySettingsPage() {
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
   const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy>(DEFAULT_PAYMENT_POLICY);
   const [paymentPreset, setPaymentPreset] = useState<string>("full");
+  const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -185,6 +186,7 @@ export default function PropertySettingsPage() {
           const pp = readPaymentPolicy(data.settings || {});
           setPaymentPolicy(pp);
           setPaymentPreset(detectPaymentPreset(pp));
+          setAllowPayAtProperty(data.settings?.allow_pay_at_property === true);
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
           setSavedSnapshot(JSON.stringify({
@@ -198,6 +200,7 @@ export default function PropertySettingsPage() {
             vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
             cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
             paymentPolicy: JSON.stringify(readPaymentPolicy(data.settings || {})),
+            allowPayAtProperty: data.settings?.allow_pay_at_property === true,
             conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
             googleReviewLink: data.settings?.google_review_link || "",
           }));
@@ -213,11 +216,12 @@ export default function PropertySettingsPage() {
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy: JSON.stringify(cancellationPolicy),
     paymentPolicy: JSON.stringify(paymentPolicy),
+    allowPayAtProperty,
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy, paymentPolicy, conciergeFaq, googleReviewLink]);
+    cancellationPolicy, paymentPolicy, allowPayAtProperty, conciergeFaq, googleReviewLink]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const handleSave = async () => {
@@ -239,7 +243,7 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
         }),
       });
       if (!res.ok) {
@@ -668,6 +672,14 @@ export default function PropertySettingsPage() {
                 </div>
               )}
               <p className="text-xs text-muted-foreground">{t("property.paymentHint")}</p>
+
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-border">
+                <div>
+                  <Label>{t("property.payAtPropertyLabel")}</Label>
+                  <p className="text-xs text-muted-foreground mt-1">{t("property.payAtPropertyDesc")}</p>
+                </div>
+                <Switch checked={allowPayAtProperty} onCheckedChange={setAllowPayAtProperty} />
+              </div>
             </div>
           </CardContent>
           </details>

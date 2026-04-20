@@ -44,10 +44,11 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
+  const [payOption, setPayOption] = useState<"now" | "at_property">("now");
 
   const roomTotal = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
 
@@ -114,6 +115,13 @@ export default function ReviewStep() {
 
       // Get the bookingRef that was just created
       const currentBookingId = useBookingStore.getState().bookingId;
+
+      // Pay-at-property path: skip Stripe entirely, go straight to confirmation.
+      // The booking is already created in submitBooking() with paid=0.
+      if (payOption === "at_property") {
+        goTo("confirmation");
+        return;
+      }
 
       const stripeRes = await fetch("/api/stripe/checkout", {
         method: "POST",
@@ -283,8 +291,50 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
-        {/* Payment plan (deposit + balance) */}
-        {hasBalance && balanceDueDate && (
+        {/* Pay option toggle — shown when the host allows pay-at-property */}
+        {allowPayAtProperty && (
+          <Card className="mb-4">
+            <CardContent className="p-4 space-y-2">
+              <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                How do you want to pay?
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPayOption("now")}
+                  className={`rounded-lg border px-3 py-2.5 text-left transition ${
+                    payOption === "now"
+                      ? "border-primary bg-primary/5 text-foreground"
+                      : "border-border text-muted-foreground hover:border-foreground/30"
+                  }`}
+                >
+                  <div className="text-sm font-medium">Pay online now</div>
+                  <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal…</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayOption("at_property")}
+                  className={`rounded-lg border px-3 py-2.5 text-left transition ${
+                    payOption === "at_property"
+                      ? "border-primary bg-primary/5 text-foreground"
+                      : "border-border text-muted-foreground hover:border-foreground/30"
+                  }`}
+                >
+                  <div className="text-sm font-medium">Pay at the property</div>
+                  <div className="text-xs text-muted-foreground">On arrival</div>
+                </button>
+              </div>
+              {payOption === "at_property" && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  Your booking will be held. The host will contact you to confirm and arrange payment on arrival.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Payment plan (deposit + balance) — hidden when paying at property */}
+        {hasBalance && balanceDueDate && payOption === "now" && (
           <Card className="mb-4 border-primary/20 bg-primary/5">
             <CardContent className="p-4 space-y-2">
               <div className="flex items-center gap-2 mb-1">
@@ -408,9 +458,11 @@ export default function ReviewStep() {
           >
             {isProcessing
               ? "Processing..."
-              : hasBalance
-                ? `Pay deposit \u20AC${depositAmount}`
-                : `Pay \u20AC${grandTotal}`}
+              : payOption === "at_property"
+                ? "Reserve & pay on arrival"
+                : hasBalance
+                  ? `Pay deposit \u20AC${depositAmount}`
+                  : `Pay \u20AC${grandTotal}`}
           </Button>
         )}
 

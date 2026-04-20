@@ -25,5 +25,6 @@ export async function GET(request: NextRequest) {
     address: data.address,
     marketingConsentEnabled: settings.marketing_consent_enabled === true,
     payment_policy: readPaymentPolicy(settings),
+    allow_pay_at_property: settings.allow_pay_at_property === true,
   });
 }

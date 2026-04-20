@@ -136,7 +136,13 @@ export async function POST(request: NextRequest) {
       : lineItems;
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
+      // Omit payment_method_types → Stripe uses the Dashboard's dynamic
+      // payment methods (card, Apple/Google Pay, Link, PayPal, SEPA, Klarna,
+      // Bancontact, iDEAL, Giropay, Sofort, Twint CH-only, etc.) and shows
+      // each guest only the methods available in their country/currency.
+      // When setup_future_usage=off_session is set (deposit flow), Stripe
+      // automatically filters out methods that don't support off-session
+      // future charges — effectively falling back to card + SEPA only.
       mode: "payment",
       customer_email: guestEmail,
       customer_creation: split.has_balance ? "always" : undefined,

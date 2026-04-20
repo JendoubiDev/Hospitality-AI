@@ -50,6 +50,7 @@ interface WidgetDataContextType {
   propertyName: string;
   cancellationPolicy: CancellationPolicy | null;
   paymentPolicy: PaymentPolicy | null;
+  allowPayAtProperty: boolean;
   unavailableDates: Set<string>;
   marketingConsentEnabled: boolean;
   demoMode: boolean;
@@ -63,6 +64,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   propertyName: "",
   cancellationPolicy: null,
   paymentPolicy: null,
+  allowPayAtProperty: false,
   unavailableDates: new Set(),
   marketingConsentEnabled: false,
   demoMode: false,
@@ -74,6 +76,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [propertyName, setPropertyName] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy | null>(null);
   const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy | null>(null);
+  const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -93,10 +96,11 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       if (Array.isArray(roomsData) && roomsData.length > 0) {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
-      const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy } | null;
+      const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean } | null;
       if (prop?.name) setPropertyName(prop.name);
       if (prop?.marketingConsentEnabled) setMarketingConsentEnabled(true);
       if (prop?.payment_policy) setPaymentPolicy(prop.payment_policy);
+      if (prop?.allow_pay_at_property) setAllowPayAtProperty(true);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch((err) => {
@@ -105,7 +109,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, unavailableDates, marketingConsentEnabled, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, unavailableDates, marketingConsentEnabled, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );
