@@ -44,7 +44,7 @@ export default function ReviewStep() {
     confirmBooking,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -308,29 +308,31 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
-        {/* Optional ID verification CTA — host trust signal */}
-        <Card className="mb-4 border-dashed">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">
-                  Verify your ID for instant confirmation
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Optional — adds a verified badge for the host and skips ID checks at check-in.
-                </p>
+        {/* Optional ID verification CTA — host trust signal (Pro+ only) */}
+        {idPreBookingAvailable && (
+          <Card className="mb-4 border-dashed">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    Verify your ID for instant confirmation
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Optional — adds a verified badge for the host and skips ID checks at check-in.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" className="shrink-0" onClick={() => {
+                  // Open the existing verification flow in a new tab so the booking flow stays intact
+                  const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
+                  window.open(verifyUrl, "_blank", "noopener,noreferrer");
+                }}>
+                  Verify
+                </Button>
               </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => {
-                // Open the existing verification flow in a new tab so the booking flow stays intact
-                const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
-                window.open(verifyUrl, "_blank", "noopener,noreferrer");
-              }}>
-                Verify
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Pay option toggle — shown when the host allows pay-at-property or bank transfer */}
         {(allowPayAtProperty || allowBankTransfer) && (

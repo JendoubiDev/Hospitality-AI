@@ -25,7 +25,9 @@ export type Feature =
   | "sso_saml"
   | "audit_trail"
   | "sla_guarantee"
-  | "multi_property";
+  | "multi_property"
+  | "phone_verification"
+  | "id_pre_booking";
 
 export const PLAN_LIMITS: Record<Plan, { maxRooms: number; maxProperties: number; maxBookingsPerMonth: number; maxExtras: number }> = {
   free: { maxRooms: 3, maxProperties: 1, maxBookingsPerMonth: 10, maxExtras: 2 },
@@ -52,6 +54,8 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "priority_support",
     "team_management",
     "custom_branding",
+    "phone_verification",
+    "id_pre_booking",
   ],
   business: [
     "csv_export",
@@ -73,6 +77,8 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "dedicated_support",
     "team_management",
     "multi_property",
+    "phone_verification",
+    "id_pre_booking",
   ],
   enterprise: [
     "csv_export",
@@ -100,6 +106,8 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "audit_trail",
     "sla_guarantee",
     "multi_property",
+    "phone_verification",
+    "id_pre_booking",
   ],
 };
 

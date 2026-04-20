@@ -52,6 +52,8 @@ interface WidgetDataContextType {
   paymentPolicy: PaymentPolicy | null;
   allowPayAtProperty: boolean;
   allowBankTransfer: boolean;
+  phoneVerificationRequired: boolean;
+  idPreBookingAvailable: boolean;
   unavailableDates: Set<string>;
   marketingConsentEnabled: boolean;
   demoMode: boolean;
@@ -67,6 +69,8 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   paymentPolicy: null,
   allowPayAtProperty: false,
   allowBankTransfer: false,
+  phoneVerificationRequired: false,
+  idPreBookingAvailable: false,
   unavailableDates: new Set(),
   marketingConsentEnabled: false,
   demoMode: false,
@@ -80,6 +84,8 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy | null>(null);
   const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
   const [allowBankTransfer, setAllowBankTransfer] = useState(false);
+  const [phoneVerificationRequired, setPhoneVerificationRequired] = useState(false);
+  const [idPreBookingAvailable, setIdPreBookingAvailable] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -99,12 +105,14 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       if (Array.isArray(roomsData) && roomsData.length > 0) {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
       }
-      const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean } | null;
+      const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean } | null;
       if (prop?.name) setPropertyName(prop.name);
       if (prop?.marketingConsentEnabled) setMarketingConsentEnabled(true);
       if (prop?.payment_policy) setPaymentPolicy(prop.payment_policy);
       if (prop?.allow_pay_at_property) setAllowPayAtProperty(true);
       if (prop?.bank_transfer_enabled) setAllowBankTransfer(true);
+      if (prop?.phone_verification_required) setPhoneVerificationRequired(true);
+      if (prop?.id_pre_booking_available) setIdPreBookingAvailable(true);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch((err) => {
@@ -113,7 +121,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, unavailableDates, marketingConsentEnabled, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

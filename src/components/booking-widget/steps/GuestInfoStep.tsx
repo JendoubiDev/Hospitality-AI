@@ -35,7 +35,7 @@ function getDefaultPhonePrefix(): string {
 
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, marketingConsent, setMarketingConsent, next } = useBookingStore();
-  const { propertyName, marketingConsentEnabled } = useWidgetData();
+  const { propertyName, marketingConsentEnabled, phoneVerificationRequired } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
 
@@ -261,13 +261,23 @@ export default function GuestInfoStep() {
         <div className="border-t border-border px-6 py-4 bg-card">
           <Button
             disabled={!isValid || otpStage === "sending"}
-            onClick={sendOtp}
+            onClick={() => {
+              // Free plan: skip OTP entirely and go straight to Review
+              if (!phoneVerificationRequired) {
+                analytics.bookingGuestInfoCompleted();
+                next();
+                return;
+              }
+              sendOtp();
+            }}
             className="w-full rounded-xl py-3.5 h-auto"
           >
             {otpStage === "sending" ? (
               <><Loader2 size={14} className="animate-spin mr-1.5" /> Sending code…</>
-            ) : (
+            ) : phoneVerificationRequired ? (
               "Continue — verify phone"
+            ) : (
+              "Review Booking"
             )}
           </Button>
           {otpError && <p className="text-xs text-destructive mt-2">{otpError}</p>}
