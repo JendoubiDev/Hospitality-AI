@@ -46,11 +46,22 @@ export async function POST(request: NextRequest) {
 
     const { type, context } = parsed.data;
 
-    // Fetch property info server-side — never trust client-supplied property identity
-    const property = await getProperty();
+    // Only fetch property info for the prompts that actually reference it.
+    // During initial /setup the guest has no property yet so getProperty()
+    // throws — skip it for types that don't need property context.
+    const needsProperty = type === "description" || type === "roomDescription" || type === "suggestPrice";
+    let propertyName = String(context.propertyName || "Your Property");
+    let propertyAddress = String(context.propertyAddress || "Europe");
+    if (needsProperty) {
+      try {
+        const property = await getProperty();
+        if (property.name) propertyName = property.name;
+        if (property.address) propertyAddress = property.address;
+      } catch {
+        // No property yet (setup wizard): fall back to context or defaults above.
+      }
+    }
 
-    // Room-level fields come from the form (may not be persisted yet).
-    // Property-level fields (name, address) are always rebuilt from server.
     const roomName = String(context.name || "").slice(0, 200);
     const roomType = String(context.type || "Double").slice(0, 50);
     const roomSize = String(context.sizeSqm || 25).slice(0, 10);
@@ -58,11 +69,11 @@ export async function POST(request: NextRequest) {
     const amenities = String(context.amenities || "Wi-Fi").slice(0, 500);
 
     const prompts: Record<string, string> = {
-      description: `Write a short, inviting description (2-3 sentences) for a hospitality property called "${property.name}" located at "${property.address}". Make it warm and appealing to travelers. Do not use quotes. Respond with ONLY the description text, nothing else.`,
+      description: `Write a short, inviting description (2-3 sentences) for a hospitality property called "${propertyName}" located at "${propertyAddress}". Make it warm and appealing to travelers. Do not use quotes. Respond with ONLY the description text, nothing else.`,
       roomDescription: `Write a short, inviting description (1-2 sentences) for a hotel room called "${roomName}" which is a ${roomType} room, ${roomSize}m², max ${maxGuests} guests, with amenities: ${amenities}. Make it appealing. Respond with ONLY the description text.`,
       suggestAmenities: `Suggest 6-8 common amenities for a ${roomType} hotel room that is ${roomSize}m². Return ONLY a comma-separated list like: Wi-Fi, A/C, TV, Mini Bar. No other text.`,
-      suggestPrice: `Suggest a fair nightly price in EUR for a ${roomType} hotel room, ${roomSize}m², with amenities: ${amenities}, located in ${property.address || "Europe"}. Consider it's a small B&B. Return ONLY a number like: 85. No currency symbol, no other text.`,
-      suggestExtras: `Suggest 4-5 common extras/add-ons for a small B&B with pricing. Return ONLY a JSON array like: [{"name":"Breakfast","price":12,"unit":"person/night","icon":"🥐"},{"name":"Parking","price":8,"unit":"night","icon":"🅿️"}]. Valid units: person/night, night, one-way, flat.`,
+      suggestPrice: `Suggest a fair nightly price in EUR for a ${roomType} hotel room, ${roomSize}m², with amenities: ${amenities}, located in ${propertyAddress}. Consider it's a small B&B. Return ONLY a number like: 85. No currency symbol, no other text.`,
+      suggestExtras: `Suggest 4-5 common extras/add-ons for a small B&B with pricing. Return ONLY a JSON array (no code fences, no prose) like: [{"name":"Breakfast","price":12,"unit":"person/night","icon":"🥐"},{"name":"Parking","price":8,"unit":"night","icon":"🅿️"}]. Valid units: person/night, night, one-way, flat.`,
     };
 
     const prompt = prompts[type];

@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,12 +29,8 @@ import {
   Sparkles,
   Plus,
   Trash2,
-  Copy,
-  Check,
   ArrowRight,
   ArrowLeft,
-  Link,
-  Code,
   MessageCircle,
 } from "lucide-react";
 
@@ -83,6 +81,7 @@ async function aiGenerate(type: string, context: any): Promise<string> {
 }
 
 export default function SetupPage() {
+  const router = useRouter();
   const [step, setStep] = useState(0);
 
   // Property
@@ -90,6 +89,21 @@ export default function SetupPage() {
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [description, setDescription] = useState("");
+  const [emailLocked, setEmailLocked] = useState(false);
+
+  // Auto-fill email from the logged-in Supabase session, and lock the field.
+  // The host shouldn't have to re-type an email we already know.
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email) {
+        requestAnimationFrame(() => {
+          setEmail(data.user!.email!);
+          setEmailLocked(true);
+        });
+      }
+    });
+  }, []);
 
   // Rooms
   const [rooms, setRooms] = useState<RoomData[]>([emptyRoom()]);
@@ -105,9 +119,6 @@ export default function SetupPage() {
 
   // Setup complete
   const [creating, setCreating] = useState(false);
-  const [created, setCreated] = useState(false);
-  const [propertyId, setPropertyId] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
 
   // Helpers
   const updateRoom = (i: number, field: string, value: any) => {
@@ -164,11 +175,26 @@ export default function SetupPage() {
     setAiLoading("extras");
     const result = await aiGenerate("suggestExtras", {});
     try {
-      const parsed = JSON.parse(result);
-      if (Array.isArray(parsed)) {
+      // Claude sometimes wraps JSON in ```json ... ``` fences even when asked not to.
+      const jsonMatch = result.match(/\[[\s\S]*\]/);
+      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : result);
+      if (Array.isArray(parsed) && parsed.length > 0) {
         setExtras(parsed.map((e: any) => ({ name: e.name, price: String(e.price), unit: e.unit, icon: e.icon || "🎁" })));
+      } else {
+        // Fallback so the user always sees something
+        setExtras([
+          { name: "Breakfast", price: "12", unit: "person/night", icon: "🥐" },
+          { name: "Parking", price: "8", unit: "night", icon: "🅿️" },
+          { name: "Airport transfer", price: "35", unit: "one-way", icon: "🚕" },
+        ]);
       }
-    } catch { /* ignore */ }
+    } catch {
+      setExtras([
+        { name: "Breakfast", price: "12", unit: "person/night", icon: "🥐" },
+        { name: "Parking", price: "8", unit: "night", icon: "🅿️" },
+        { name: "Airport transfer", price: "35", unit: "one-way", icon: "🚕" },
+      ]);
+    }
     setAiLoading(null);
   };
 
@@ -183,20 +209,18 @@ export default function SetupPage() {
       });
       const data = await createRes.json();
       if (data.success) {
-        setPropertyId(data.propertyId);
-        setCreated(true);
+        // Full-page celebration on a dedicated URL — lets the user reload,
+        // share, or bookmark the "you're live" step without resubmitting.
+        const params = new URLSearchParams({
+          propertyId: data.propertyId,
+          name: propertyName,
+        });
+        router.push(`/setup/success?${params.toString()}`);
+        return;
       }
     } catch { /* ignore */ }
     setCreating(false);
   };
-
-  const handleCopy = (text: string, type: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(type);
-    setTimeout(() => setCopied(null), 2000);
-  };
-
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -220,7 +244,7 @@ export default function SetupPage() {
             </div>
 
             <Card>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="p-4 space-y-4">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="prop-name">Property Name <span className="text-destructive">*</span></Label>
                   <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
@@ -233,12 +257,14 @@ export default function SetupPage() {
                   {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="email">Your Email <span className="text-destructive">*</span></Label>
-                  <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={cn(showErrors && !email.includes("@") && "border-destructive")} />
-                  {showErrors && !email.includes("@") && <p className="text-xs text-destructive">Valid email required</p>}
-                  <p className="text-xs text-muted-foreground">We&apos;ll send your dashboard login credentials here.</p>
-                </div>
+                {!emailLocked && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="email">Your Email <span className="text-destructive">*</span></Label>
+                    <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={cn(showErrors && !email.includes("@") && "border-destructive")} />
+                    {showErrors && !email.includes("@") && <p className="text-xs text-destructive">Valid email required</p>}
+                    <p className="text-xs text-muted-foreground">We&apos;ll send your dashboard login credentials here.</p>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
@@ -265,7 +291,7 @@ export default function SetupPage() {
 
             {rooms.map((room, i) => (
               <Card key={i}>
-                <CardContent className="p-5 space-y-4">
+                <CardContent className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-foreground">Room {i + 1}</h3>
                     {rooms.length > 1 && (
@@ -443,7 +469,7 @@ export default function SetupPage() {
             </div>
 
             <Card>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Property</h3>
                   <Button variant="ghost" size="sm" onClick={() => setStep(0)}>Edit</Button>
@@ -457,7 +483,7 @@ export default function SetupPage() {
             </Card>
 
             <Card>
-              <CardContent className="p-5 space-y-3">
+              <CardContent className="p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rooms ({rooms.filter(r => r.name.trim()).length})</h3>
                   <Button variant="ghost" size="sm" onClick={() => setStep(1)}>Edit</Button>
@@ -479,7 +505,7 @@ export default function SetupPage() {
 
             {extras.filter(e => e.name.trim()).length > 0 && (
               <Card>
-                <CardContent className="p-5 space-y-3">
+                <CardContent className="p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Extras ({extras.filter(e => e.name.trim()).length})</h3>
                     <Button variant="ghost" size="sm" onClick={() => setStep(2)}>Edit</Button>
@@ -497,65 +523,12 @@ export default function SetupPage() {
           </div>
         )}
 
-        {/* Success — shown after creation */}
-        {created && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
-                <Check size={32} className="text-green-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-foreground">You&apos;re live!</h2>
-              <p className="text-muted-foreground mt-1">{propertyName} is now ready to accept bookings.</p>
-            </div>
-
-            <Card>
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Link size={14} className="text-primary" /> Widget Link
-                </div>
-                <p className="text-sm text-muted-foreground">Share this link with your guests or add it to your Instagram bio, WhatsApp status, or QR code.</p>
-                <div className="flex gap-2">
-                  <Input value={`${baseUrl}/book/${propertyId}`} readOnly className="text-xs font-mono" />
-                  <Button size="icon" variant="outline" onClick={() => handleCopy(`${baseUrl}/book/${propertyId}`, "link")}>
-                    {copied === "link" ? <Check size={16} /> : <Copy size={16} />}
-                  </Button>
-                </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <Code size={14} className="text-primary" /> Embed on your website
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => handleCopy(`<iframe src="${baseUrl}/book/${propertyId}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`, "embed")} className="h-7 text-xs">
-                    {copied === "embed" ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy</>}
-                  </Button>
-                </div>
-                <pre className="text-xs font-mono bg-muted/50 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
-                  {`<iframe src="${baseUrl}/book/${propertyId}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`}
-                </pre>
-
-                <Separator />
-
-                <div className="flex gap-2">
-                  <Button asChild className="flex-1">
-                    <a href="/manager/login">Open Dashboard</a>
-                  </Button>
-                  <Button variant="outline" asChild className="flex-1">
-                    <a href={`/book/${propertyId}`} target="_blank">Test Widget</a>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <p className="text-center text-sm text-muted-foreground">
-              Prefer to chat? <a href="/onboarding" className="text-primary font-medium hover:underline">Set up with AI assistant</a>
-            </p>
-          </div>
-        )}
+        {/* Success state now lives on /setup/success — the router pushes there
+            after handleCreate() succeeds. Kept out of this wizard page so the
+            celebration gets its own animation + shareable URL. */}
 
         {/* Navigation */}
-        {!created && (
+        {(
           <>
             <Separator className="my-8" />
             <div className="flex gap-3">
