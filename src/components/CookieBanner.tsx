@@ -37,22 +37,24 @@ export default function CookieBanner() {
 
   useEffect(() => {
     // Read consent + current path only on the client to avoid any SSR / hydration issues.
+    let stored: Consent = null;
     try {
-      const stored = localStorage.getItem(CONSENT_KEY);
-      if (stored === "accepted" || stored === "rejected") {
-        setConsent(stored);
-      }
+      const raw = localStorage.getItem(CONSENT_KEY);
+      if (raw === "accepted" || raw === "rejected") stored = raw;
     } catch {
       // ignore — private browsing or storage blocked
     }
     const path = window.location.pathname;
     const hidden = HIDDEN_PATH_PREFIXES.some((p) => path === p || path.startsWith(p));
-    setOnHiddenPath(hidden);
+    requestAnimationFrame(() => {
+      setConsent(stored);
+      setOnHiddenPath(hidden);
+    });
   }, []);
 
   useEffect(() => {
     if (consent || onHiddenPath) return;
-    const timer = setTimeout(() => setVisible(true), 1000);
+    const timer = setTimeout(() => requestAnimationFrame(() => setVisible(true)), 1000);
     return () => clearTimeout(timer);
   }, [consent, onHiddenPath]);
 
