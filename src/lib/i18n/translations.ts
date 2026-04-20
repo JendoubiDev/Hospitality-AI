@@ -890,6 +890,14 @@ const translations = {
   "visibility.guide.airbnb.step6.desc": { en: "Review everything and click Publish. Your listing goes live immediately.", it: "Rivedi tutto e clicca Pubblica. La tua inserzione sarà subito online.", de: "Überprüfen Sie alles und klicken Sie auf Veröffentlichen. Ihr Inserat geht sofort online.", fr: "Vérifiez tout et cliquez sur Publier. Votre annonce est immédiatement en ligne." },
   "visibility.guide.airbnb.step7.title": { en: "Sync your calendar", it: "Sincronizza il calendario", de: "Kalender synchronisieren", fr: "Synchroniser le calendrier" },
   "visibility.guide.airbnb.step7.desc": { en: "Go to Calendar > Availability > Import/Export and copy the iCal URL. Paste it in Bedly.", it: "Vai su Calendario > Disponibilità > Import/Export e copia l'URL iCal. Incollalo in Bedly.", de: "Gehen Sie zu Kalender > Verfügbarkeit > Import/Export und kopieren Sie die iCal-URL. Fügen Sie sie in Bedly ein.", fr: "Allez dans Calendrier > Disponibilité > Import/Export et copiez l'URL iCal. Collez-la dans Bedly." },
+
+  // Account
+  "account.currentPasswordIncorrect": { en: "Current password is incorrect", it: "Password attuale non corretta", de: "Aktuelles Passwort ist nicht korrekt", fr: "Mot de passe actuel incorrect" },
+
+  // Error boundaries
+  "error.pageLoadFailed": { en: "Something went wrong loading this page.", it: "Si è verificato un errore nel caricamento della pagina.", de: "Beim Laden dieser Seite ist ein Fehler aufgetreten.", fr: "Une erreur est survenue lors du chargement de cette page." },
+  "error.tryAgain": { en: "Try again", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },
+  "error.goHome": { en: "Go home", it: "Vai alla home", de: "Zur Startseite", fr: "Accueil" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

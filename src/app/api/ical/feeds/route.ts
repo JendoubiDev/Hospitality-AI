@@ -3,6 +3,29 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { randomBytes } from "crypto";
+import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
+
+async function assertRoomInProperty(roomId: string, propertyId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("rooms")
+    .select("id")
+    .eq("id", roomId)
+    .eq("property_id", propertyId)
+    .maybeSingle();
+  return !!data;
+}
+
+async function assertFeedInProperty(feedId: string, propertyId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("ical_feeds")
+    .select("id")
+    .eq("id", feedId)
+    .eq("property_id", propertyId)
+    .maybeSingle();
+  return !!data;
+}
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth();
@@ -13,14 +36,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing roomId" }, { status: 400 });
   }
 
+  const propertyId = await getPropertyId();
+  if (!(await assertRoomInProperty(roomId, propertyId))) {
+    return NextResponse.json({ error: "Room not found in your property" }, { status: 403 });
+  }
+
   const { supabase } = auth;
   const { data, error } = await supabase
     .from("ical_feeds")
     .select("*")
     .eq("room_id", roomId)
+    .eq("property_id", propertyId)
     .order("created_at");
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Failed to load feeds" }, { status: 500 });
   return NextResponse.json(data || []);
 }
 
@@ -35,16 +64,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing roomId or direction" }, { status: 400 });
   }
 
-  const { supabase } = auth;
-  const { data: prop } = await supabase.from("properties").select("id").limit(1).single();
-  const propertyId = prop?.id;
-  if (!propertyId) {
-    return NextResponse.json({ error: "No property found" }, { status: 404 });
+  const propertyId = await getPropertyId();
+  if (!(await assertRoomInProperty(roomId, propertyId))) {
+    return NextResponse.json({ error: "Room not found in your property" }, { status: 403 });
   }
+
   const admin = createAdminClient();
 
   if (direction === "export") {
-    // Check if export feed already exists
     const { data: existing } = await admin
       .from("ical_feeds")
       .select("id, export_token")
@@ -56,7 +83,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(existing);
     }
 
-    // Create export feed with unique token
     const exportToken = randomBytes(24).toString("hex");
     const { data, error } = await admin
       .from("ical_feeds")
@@ -71,7 +97,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: "Failed to create export feed" }, { status: 500 });
     return NextResponse.json(data);
   }
 
@@ -80,11 +106,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing url or channel for import" }, { status: 400 });
     }
 
-    // Validate URL
     try {
-      new URL(url);
-    } catch {
-      return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
+      await assertExternalUrl(url);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Invalid URL";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     const { data, error } = await admin
@@ -100,7 +126,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: "Failed to create import feed" }, { status: 500 });
     return NextResponse.json(data);
   }
 
@@ -116,12 +142,15 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Missing feed id" }, { status: 400 });
   }
 
-  const admin = createAdminClient();
+  const propertyId = await getPropertyId();
+  if (!(await assertFeedInProperty(feedId, propertyId))) {
+    return NextResponse.json({ error: "Feed not found in your property" }, { status: 403 });
+  }
 
-  // Delete blocks first, then feed
+  const admin = createAdminClient();
   await admin.from("ical_blocks").delete().eq("feed_id", feedId);
   const { error } = await admin.from("ical_feeds").delete().eq("id", feedId);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Failed to delete feed" }, { status: 500 });
   return NextResponse.json({ success: true });
 }

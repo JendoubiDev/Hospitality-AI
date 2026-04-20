@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .mcp.json
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/worktrees/
+
+# Lockfile from other package managers (this project uses pnpm)
+package-lock.json

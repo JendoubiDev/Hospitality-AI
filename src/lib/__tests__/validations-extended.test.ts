@@ -18,10 +18,11 @@ const UUID = "fd59305d-9856-4630-8fc8-d8e5c790f7e9";
 
 /* ── Guest Booking ── */
 describe("guestBookingSchema", () => {
+  // Use far-future dates so the check_in >= today refinement always passes
   const valid = {
     room_id: UUID,
-    check_in: "2026-04-15",
-    check_out: "2026-04-18",
+    check_in: "2030-04-15",
+    check_out: "2030-04-18",
     guest: { name: "Marco", email: "marco@test.com" },
     total: 267,
   };

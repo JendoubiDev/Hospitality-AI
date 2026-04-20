@@ -5,37 +5,38 @@ import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 
-// GET — fetch agreement for a booking
+async function assertBookingInProperty(bookingId: string, propertyId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("bookings")
+    .select("id, rooms!inner(property_id)")
+    .eq("id", bookingId)
+    .eq("rooms.property_id", propertyId)
+    .maybeSingle();
+  return !!data;
+}
+
+// GET — fetch agreement for a booking (manager only, scoped to property)
 export async function GET(request: NextRequest) {
   const bookingId = request.nextUrl.searchParams.get("bookingId");
   if (!bookingId) {
     return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
   }
 
-  // Allow both authenticated managers and guests (via token)
-  const token = request.nextUrl.searchParams.get("token");
-  const supabase = createAdminClient();
-
-  if (token) {
-    // Guest access via token
-    const { data } = await supabase
-      .from("rental_agreements")
-      .select("*")
-      .eq("booking_id", bookingId)
-      .single();
-
-    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json(data);
-  }
-
-  // Manager access
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
+  const propertyId = await getPropertyId();
+  if (!(await assertBookingInProperty(bookingId, propertyId))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  const supabase = createAdminClient();
   const { data } = await supabase
     .from("rental_agreements")
     .select("*")
     .eq("booking_id", bookingId)
+    .eq("property_id", propertyId)
     .single();
 
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -54,8 +55,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
   const propertyId = await getPropertyId();
+  if (!(await assertBookingInProperty(bookingId, propertyId))) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  const supabase = createAdminClient();
 
   // Check if agreement already exists
   const { data: existing } = await supabase

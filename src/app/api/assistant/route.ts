@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAssistantTools } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
 import { rateLimit } from "@/lib/rate-limit";
+import { getProperty } from "@/lib/supabase/get-property-id";
 
 export const maxDuration = 30;
 
@@ -23,18 +24,14 @@ export async function POST(request: Request) {
 
     const { messages } = await request.json();
 
-    // Get property name for system prompt
-    const { data: property } = await supabase
-      .from("properties")
-      .select("name")
-      .limit(1)
-      .single();
+    // Get property scoped to authenticated user — never use unscoped .limit(1).single()
+    const property = await getProperty();
 
     const tools = createAssistantTools(supabase);
 
     const agent = new ToolLoopAgent({
       model: anthropic("claude-sonnet-4-20250514"),
-      instructions: buildSystemPrompt(property?.name),
+      instructions: buildSystemPrompt(property.name),
       tools,
       stopWhen: stepCountIs(5),
     });

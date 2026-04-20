@@ -13,7 +13,10 @@ export function DemoBanner() {
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user?.email?.endsWith("@bedly.demo")) {
+      if (
+        data.user?.email?.includes("demo") ||
+        data.user?.user_metadata?.is_demo === true
+      ) {
         setIsDemo(true);
       }
     });

@@ -4,8 +4,18 @@
  */
 const requests = new Map<string, { count: number; resetAt: number }>();
 
+function evictExpired(now: number) {
+  for (const [key, entry] of requests) {
+    if (now > entry.resetAt) requests.delete(key);
+  }
+}
+
 export function rateLimit(key: string, maxRequests: number, windowMs: number): { success: boolean; remaining: number } {
   const now = Date.now();
+
+  // Inline TTL cleanup on every call to prevent unbounded Map growth
+  evictExpired(now);
+
   const entry = requests.get(key);
 
   if (!entry || now > entry.resetAt) {
@@ -21,12 +31,13 @@ export function rateLimit(key: string, maxRequests: number, windowMs: number): {
   return { success: true, remaining: maxRequests - entry.count };
 }
 
-// Clean up stale entries every 5 minutes
+export function rateLimitByUserId(userId: string, limit: number, windowMs: number): { success: boolean; remaining: number } {
+  return rateLimit(`uid:${userId}`, limit, windowMs);
+}
+
+// Also clean up stale entries every 5 minutes as a safety net
 if (typeof setInterval !== "undefined") {
   setInterval(() => {
-    const now = Date.now();
-    for (const [key, entry] of requests) {
-      if (now > entry.resetAt) requests.delete(key);
-    }
+    evictExpired(Date.now());
   }, 5 * 60 * 1000);
 }

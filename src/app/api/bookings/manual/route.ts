@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { manualBookingSchema } from "@/lib/validations";
@@ -44,8 +45,21 @@ export async function POST(request: NextRequest) {
     guestId = newGuest.id;
   }
 
-  // Generate booking ref
-  const ref = `CG-${Math.floor(1000 + Math.random() * 9000)}`;
+  // H-02: Use CSPRNG — Math.random() yields only ~9,000 values, enabling PII enumeration
+  const ref = `CG-${randomBytes(4).toString("hex").toUpperCase()}`;
+
+  // Check availability: no overlapping bookings on the same room
+  const { data: overlap } = await supabase
+    .from("bookings")
+    .select("id")
+    .eq("room_id", room_id)
+    .in("status", ["confirmed", "checked-in", "pending"])
+    .lt("check_in", check_out)
+    .gt("check_out", check_in)
+    .limit(1);
+  if (overlap && overlap.length > 0) {
+    return NextResponse.json({ error: "Room is not available for the selected dates" }, { status: 409 });
+  }
 
   // Snapshot the property's current cancellation policy onto the booking
   const { data: room } = await supabase

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FadeIn } from "./FadeIn";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 interface HeroSplitProps {
   title: string;
@@ -21,10 +22,9 @@ export function HeroSplit({ title, subtitle, cta, secondaryCta, image }: HeroSpl
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.08]">
             {title}
           </h1>
-          <p
-            className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg"
-            dangerouslySetInnerHTML={{ __html: subtitle }}
-          />
+          <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-lg">
+            <span>{subtitle}</span>
+          </p>
           <div className="mt-10 flex items-center gap-4">
             <Button size="lg" asChild>
               <Link href={cta.href}>{cta.label}</Link>
@@ -41,9 +41,12 @@ export function HeroSplit({ title, subtitle, cta, secondaryCta, image }: HeroSpl
 
         <FadeIn delay={200}>
           <div className="rounded-2xl overflow-hidden">
-            <img
+            <Image
               src={image.src}
               alt={image.alt}
+              width={600}
+              height={420}
+              priority
               className="w-full h-[320px] lg:h-[420px] object-cover"
             />
           </div>

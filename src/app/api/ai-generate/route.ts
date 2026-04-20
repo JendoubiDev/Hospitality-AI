@@ -2,11 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { aiGenerateSchema } from "@/lib/validations";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { rateLimitByUserId } from "@/lib/rate-limit";
+import { getProperty } from "@/lib/supabase/get-property-id";
 
 export const maxDuration = 30;
 
 export async function POST(request: NextRequest) {
   try {
+    // Auth check
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() { return cookieStore.getAll(); },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          },
+        },
+      }
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Per-user rate limit: 5 req/min
+    const rl = rateLimitByUserId(user.id, 5, 60000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = aiGenerateSchema.safeParse(body);
     if (!parsed.success) {
@@ -15,11 +46,22 @@ export async function POST(request: NextRequest) {
 
     const { type, context } = parsed.data;
 
+    // Fetch property info server-side — never trust client-supplied property identity
+    const property = await getProperty();
+
+    // Room-level fields come from the form (may not be persisted yet).
+    // Property-level fields (name, address) are always rebuilt from server.
+    const roomName = String(context.name || "").slice(0, 200);
+    const roomType = String(context.type || "Double").slice(0, 50);
+    const roomSize = String(context.sizeSqm || 25).slice(0, 10);
+    const maxGuests = String(context.maxGuests || 2).slice(0, 5);
+    const amenities = String(context.amenities || "Wi-Fi").slice(0, 500);
+
     const prompts: Record<string, string> = {
-      description: `Write a short, inviting description (2-3 sentences) for a hospitality property called "${context.name}" located at "${context.address}". Make it warm and appealing to travelers. Do not use quotes. Respond with ONLY the description text, nothing else.`,
-      roomDescription: `Write a short, inviting description (1-2 sentences) for a hotel room called "${context.name}" which is a ${context.type} room, ${context.sizeSqm || ""}m², max ${context.maxGuests || 2} guests, with amenities: ${context.amenities || "Wi-Fi"}. Make it appealing. Respond with ONLY the description text.`,
-      suggestAmenities: `Suggest 6-8 common amenities for a ${context.type || "Double"} hotel room that is ${context.sizeSqm || 25}m². Return ONLY a comma-separated list like: Wi-Fi, A/C, TV, Mini Bar. No other text.`,
-      suggestPrice: `Suggest a fair nightly price in EUR for a ${context.type || "Double"} hotel room, ${context.sizeSqm || 25}m², with amenities: ${context.amenities || "Wi-Fi, A/C"}, located in ${context.location || "Europe"}. Consider it's a small B&B. Return ONLY a number like: 85. No currency symbol, no other text.`,
+      description: `Write a short, inviting description (2-3 sentences) for a hospitality property called "${property.name}" located at "${property.address}". Make it warm and appealing to travelers. Do not use quotes. Respond with ONLY the description text, nothing else.`,
+      roomDescription: `Write a short, inviting description (1-2 sentences) for a hotel room called "${roomName}" which is a ${roomType} room, ${roomSize}m², max ${maxGuests} guests, with amenities: ${amenities}. Make it appealing. Respond with ONLY the description text.`,
+      suggestAmenities: `Suggest 6-8 common amenities for a ${roomType} hotel room that is ${roomSize}m². Return ONLY a comma-separated list like: Wi-Fi, A/C, TV, Mini Bar. No other text.`,
+      suggestPrice: `Suggest a fair nightly price in EUR for a ${roomType} hotel room, ${roomSize}m², with amenities: ${amenities}, located in ${property.address || "Europe"}. Consider it's a small B&B. Return ONLY a number like: 85. No currency symbol, no other text.`,
       suggestExtras: `Suggest 4-5 common extras/add-ons for a small B&B with pricing. Return ONLY a JSON array like: [{"name":"Breakfast","price":12,"unit":"person/night","icon":"🥐"},{"name":"Parking","price":8,"unit":"night","icon":"🅿️"}]. Valid units: person/night, night, one-way, flat.`,
     };
 

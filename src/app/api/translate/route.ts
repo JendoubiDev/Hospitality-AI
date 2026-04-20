@@ -2,18 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { rateLimitByUserId } from "@/lib/rate-limit";
 
 export const maxDuration = 15;
+const MAX_TEXT_LENGTH = 5000;
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+
+  const userId = auth.user?.id;
+  if (userId) {
+    const rl = rateLimitByUserId(`translate:${userId}`, 30, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+  }
 
   const body = await request.json();
   const { text, targetLanguage } = body;
 
   if (!text || !targetLanguage) {
     return NextResponse.json({ error: "Missing text or targetLanguage" }, { status: 400 });
+  }
+
+  if (typeof text !== "string" || text.length > MAX_TEXT_LENGTH) {
+    return NextResponse.json({ error: `Text too long (max ${MAX_TEXT_LENGTH} chars)` }, { status: 400 });
   }
 
   try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useBookingStore, checkReturningGuest } from "../store";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,16 +16,38 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+function getDefaultPhonePrefix(): string {
+  if (typeof document === "undefined") return "+1";
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("country="));
+  const country = match?.split("=")[1]?.toUpperCase();
+  const prefixMap: Record<string, string> = {
+    IT: "+39",
+    DE: "+49",
+    FR: "+33",
+    CH: "+41",
+  };
+  return prefixMap[country ?? ""] ?? "+1";
+}
+
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, marketingConsent, setMarketingConsent, next } = useBookingStore();
   const { propertyName, marketingConsentEnabled } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
 
+  useEffect(() => {
+    requestAnimationFrame(() => setPhonePrefix(getDefaultPhonePrefix()));
+  }, []);
+
+  // E.164-ish: optional +, 8–15 digits, allow spaces/dashes/parens as separators
+  const phoneDigits = guestInfo.phone.replace(/[^\d]/g, "");
   const isValid =
     guestInfo.name.length > 1 &&
-    guestInfo.email.includes("@") &&
-    guestInfo.phone.length > 5;
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestInfo.email) &&
+    /^\+?[\d\s()\-]{8,20}$/.test(guestInfo.phone) &&
+    phoneDigits.length >= 8 && phoneDigits.length <= 15;
 
   const handleEmailBlur = useCallback(() => {
     if (!guestInfo.email || autoFilled) return;

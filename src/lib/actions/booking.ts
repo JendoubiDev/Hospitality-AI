@@ -8,6 +8,8 @@ import { getProperty } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 import { readPolicy } from "@/lib/cancellation-policy";
+import { calcExtraPrice } from "@/lib/pricing/extras";
+import { nightsBetween } from "@/lib/utils/nights";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -19,38 +21,83 @@ export async function submitBooking(data: {
   payMethod: string;
   group_ref?: string;
 }) {
-  const [guest, property] = await Promise.all([
-    findOrCreateGuest(data.guest),
-    getProperty(),
-  ]);
+  // H-12: Wrap the entire flow in try/catch so a booking creation failure
+  // after a guest upsert is logged and returns a proper error response
+  // rather than throwing an unhandled rejection.
+  let guest: Awaited<ReturnType<typeof findOrCreateGuest>>;
+  let property: Awaited<ReturnType<typeof getProperty>>;
 
+  try {
+    [guest, property] = await Promise.all([
+      findOrCreateGuest(data.guest),
+      getProperty(),
+    ]);
+  } catch (err) {
+    console.error("[submitBooking] Failed to resolve guest or property:", err);
+    throw new Error("Unable to process guest information. Please try again.");
+  }
+
+  // Snapshot the property's cancellation policy onto the booking so future
+  // policy changes don't retroactively alter this guest's refund terms.
   const policySnapshot = readPolicy(property.settings as Record<string, unknown>);
 
-  const booking = await createBooking({
-    room_id: data.room_id,
-    guest_id: guest.id,
-    check_in: data.check_in,
-    check_out: data.check_out,
-    total: data.total,
-    paid: data.total,
-    extras: data.extras,
-    channel: "direct",
-    group_ref: data.group_ref,
-    cancellation_policy_snapshot: policySnapshot,
-  });
+  // Server-side price recalculation — never trust client-supplied total
+  const supabaseAdmin = createAdminClient();
+  const { data: room } = await supabaseAdmin
+    .from("rooms")
+    .select("price")
+    .eq("id", data.room_id)
+    .single();
 
-  // Fetch room details for email
-  const supabase = createAdminClient();
-  const { data: room } = await supabase
+  const nights = nightsBetween(data.check_in, data.check_out);
+  const roomTotal = (room?.price || 0) * nights;
+
+  let extrasTotal = 0;
+  if (data.extras.length > 0) {
+    const extraIds = data.extras.map((e) => e.id);
+    const { data: dbExtras } = await supabaseAdmin
+      .from("extras")
+      .select("id, price, unit")
+      .in("id", extraIds);
+    extrasTotal = (dbExtras || []).reduce(
+      (sum, e) => sum + calcExtraPrice({ price: e.price || 0, unit: e.unit }, nights),
+      0
+    );
+  }
+
+  const serverTotal = roomTotal + extrasTotal;
+
+  let booking: Awaited<ReturnType<typeof createBooking>>;
+  try {
+    booking = await createBooking({
+      room_id: data.room_id,
+      guest_id: guest.id,
+      check_in: data.check_in,
+      check_out: data.check_out,
+      total: serverTotal,
+      paid: 0,
+      extras: data.extras,
+      channel: "direct",
+      group_ref: data.group_ref,
+      cancellation_policy_snapshot: policySnapshot,
+    });
+  } catch (err) {
+    console.error("[submitBooking] Booking creation failed after guest upsert:", {
+      guest_id: guest.id,
+      room_id: data.room_id,
+      check_in: data.check_in,
+      check_out: data.check_out,
+      error: err,
+    });
+    throw new Error("Unable to create booking. The room may no longer be available.");
+  }
+
+  // Fetch room details for email (reuse supabaseAdmin from above)
+  const { data: roomDetails } = await supabaseAdmin
     .from("rooms")
     .select("name, emoji")
     .eq("id", data.room_id)
     .single();
-
-  // Send confirmation email (non-blocking)
-  const nights = Math.round(
-    (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86400000
-  );
 
   // Generate rental agreement PDF
   let agreementPdf: Buffer | undefined;
@@ -61,11 +108,11 @@ export async function submitBooking(data: {
       propertyAddress: property.address,
       guestName: data.guest.name,
       guestEmail: data.guest.email,
-      roomName: room?.name || "Room",
+      roomName: roomDetails?.name || "Room",
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: data.total,
+      total: serverTotal,
       bookingRef: booking.booking_ref,
       agreementText: template,
     });
@@ -73,19 +120,19 @@ export async function submitBooking(data: {
     // PDF failure should not block booking
   }
 
-  // Send confirmation email with agreement PDF attached
+  // Send confirmation email with agreement PDF attached (awaited to ensure delivery, but never blocks booking)
   try {
     await sendBookingConfirmation({
       guestName: data.guest.name,
       guestEmail: data.guest.email,
       bookingRef: booking.booking_ref,
       bookingId: booking.id,
-      roomName: room?.name || "Room",
-      roomEmoji: room?.emoji || "🏠",
+      roomName: roomDetails?.name || "Room",
+      roomEmoji: roomDetails?.emoji || "🏠",
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: data.total,
+      total: serverTotal,
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,

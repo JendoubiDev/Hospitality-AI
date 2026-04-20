@@ -3,24 +3,43 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  // Rate limit cancellation attempts
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`cancel:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const body = await request.json();
-  const { ref } = body;
+  const { ref, email } = body;
 
   if (!ref) return NextResponse.json({ error: "Missing booking ref" }, { status: 400 });
+  if (!email) return NextResponse.json({ error: "Email required for verification" }, { status: 400 });
 
   const supabase = createAdminClient();
 
   const { data: booking, error: bookingErr } = await supabase
     .from("bookings")
     .select(
-      "id, booking_ref, check_in, status, paid, cancellation_policy_snapshot, rooms(property_id)"
+      "id, booking_ref, check_in, status, paid, guest_id, cancellation_policy_snapshot, rooms(property_id)"
     )
     .eq("booking_ref", ref)
     .single();
 
   if (bookingErr || !booking) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  // Verify email matches the guest for this booking
+  const { data: guest } = await supabase
+    .from("guests")
+    .select("email")
+    .eq("id", (booking as Record<string, unknown>).guest_id as string)
+    .single();
+  if (!guest || guest.email?.toLowerCase() !== email.toLowerCase()) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 

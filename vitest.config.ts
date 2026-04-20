@@ -3,9 +3,16 @@ import path from "path";
 
 export default defineConfig({
   test: {
-    environment: "node",
+    environment: "jsdom",
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      thresholds: {
+        lines: 80,
+        branches: 70,
+        functions: 80,
+      },
+    },
   },
   resolve: {
     alias: {

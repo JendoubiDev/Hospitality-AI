@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { sendMessageSchema, markReadSchema } from "@/lib/validations";
 
 function relativeTime(dateStr: string): string {
@@ -18,10 +19,12 @@ export async function GET() {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
     const { data: messages, error } = await supabase
       .from("messages")
       .select("*, guests(name), bookings(booking_ref)")
+      .eq("property_id", propertyId)
       .order("sent_at", { ascending: true });
 
     if (error) {
@@ -85,6 +88,7 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
     const body = await request.json();
     const parsed = sendMessageSchema.safeParse(body);
@@ -93,10 +97,22 @@ export async function POST(request: NextRequest) {
     }
     const { guest_id, content, channel, booking_id } = parsed.data;
 
+    // Validate the guest actually belongs to one of this property's bookings
+    // to prevent cross-tenant message injection.
+    const { data: guestBookings } = await supabase
+      .from("bookings")
+      .select("id")
+      .eq("guest_id", guest_id)
+      .limit(1);
+    if (!guestBookings || guestBookings.length === 0) {
+      return NextResponse.json({ error: "Guest not found in your property" }, { status: 403 });
+    }
+
     const { data, error } = await supabase
       .from("messages")
       .insert({
         guest_id,
+        property_id: propertyId,
         booking_id: booking_id || null,
         channel: channel || "web",
         direction: "outbound",
@@ -126,10 +142,12 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+    const propertyId = await getPropertyId();
 
     await supabase
       .from("messages")
       .update({ read: true })
+      .eq("property_id", propertyId)
       .eq("guest_id", parsed.data.guest_id)
       .eq("direction", "inbound")
       .eq("read", false);

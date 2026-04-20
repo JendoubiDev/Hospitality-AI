@@ -2,8 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bookingStatusSchema } from "@/lib/validations";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
+  // Rate limit to prevent enumeration
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`booking-status:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const ref = request.nextUrl.searchParams.get("ref");
   if (!ref) {
     return NextResponse.json({ error: "Missing ref" }, { status: 400 });
@@ -12,7 +21,7 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("booking_ref, check_in, check_out, total, status, paid, guest:guests(name, email), room:rooms(name, property_id)")
+    .select("booking_ref, check_in, check_out, total, status, paid, guest:guests(name), room:rooms(name, property_id)")
     .eq("booking_ref", ref)
     .single();
 
@@ -44,13 +53,18 @@ export async function GET(request: NextRequest) {
     (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 60 * 60 * 24)
   );
 
+  // Return limited data — no guest email/phone for unauthenticated requests
   return NextResponse.json({
     booking_ref: data.booking_ref,
     room_name: room?.name || "Room",
     check_in: checkIn,
     check_out: checkOut,
-    guest_name: guest?.name || "",
-    guest_email: guest?.email || "",
+    guest_name: (() => {
+      const n = guest?.name || "";
+      if (!n) return "";
+      const parts = n.split(" ");
+      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+    })(),
     total: data.paid || data.total || 0,
     nights,
     status: data.status,
@@ -62,6 +76,7 @@ export async function PATCH(request: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
   const { supabase } = auth;
+  const propertyId = await getPropertyId();
 
   const body = await request.json();
   const parsed = bookingStatusSchema.safeParse(body);
@@ -74,6 +89,15 @@ export async function PATCH(request: NextRequest) {
   if (updates.status) allowed.status = updates.status;
   if (updates.check_out) allowed.check_out = updates.check_out;
   if (updates.check_in) allowed.check_in = updates.check_in;
+
+  // Verify booking belongs to this property before updating
+  const { data: booking } = await supabase
+    .from("bookings")
+    .select("id, rooms!inner(property_id)")
+    .eq("id", id)
+    .eq("rooms.property_id", propertyId)
+    .single();
+  if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
   const { error } = await supabase.from("bookings").update(allowed).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

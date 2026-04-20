@@ -20,6 +20,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { InfoPopover } from "@/components/manager/InfoPopover";
@@ -68,13 +69,12 @@ export default function BookingDetailPage() {
   const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/bookings-list`)
-      .then((r) => r.json())
-      .then((data) => {
-        const found = data.find((b: BookingDetail) => b.id === params.id);
-        setBooking(found || null);
-        if (found) {
-          getVerificationStatus(found.id).then(setVerificationStatus);
+    fetch(`/api/bookings-list/${params.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: BookingDetail | null) => {
+        setBooking(data);
+        if (data) {
+          getVerificationStatus(data.id).then(setVerificationStatus);
         }
       })
       .catch(() => {})
@@ -94,9 +94,16 @@ export default function BookingDetailPage() {
   const handleAction = async (action: (id: string) => Promise<void>, successMsg: string) => {
     if (!booking) return;
     setActing(true);
-    await action(booking.id);
-    toast.success(successMsg);
-    router.push("/manager/bookings");
+    try {
+      await action(booking.id);
+      toast.success(successMsg);
+      router.push("/manager/bookings");
+    } catch (err) {
+      console.error("[handleAction]", err);
+      toast.error("Action failed. Please try again.");
+    } finally {
+      setActing(false);
+    }
   };
 
   if (loading) return (
@@ -265,7 +272,7 @@ export default function BookingDetailPage() {
                   onClick={() => setShowDocPreview(true)}
                   className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
                 >
-                  <img src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} className="w-full h-full object-cover" />
+                  <Image src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} width={80} height={80} className="w-full h-full object-cover" />
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -309,7 +316,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.front_photo} alt="Document front" className="w-full" />
+                      <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}
@@ -317,7 +324,7 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <img src={verificationStatus.back_photo} alt="Document back" className="w-full" />
+                      <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
                     </div>
                   </div>
                 )}

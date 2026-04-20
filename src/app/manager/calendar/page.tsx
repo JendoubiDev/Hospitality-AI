@@ -163,7 +163,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/rooms").then((r) => r.json()),
+      fetch("/api/rooms?all=true").then((r) => r.json()),
       fetch("/api/bookings-list").then((r) => r.json()),
     ]).then(([r, b]) => {
       setRooms(Array.isArray(r) ? r : []);

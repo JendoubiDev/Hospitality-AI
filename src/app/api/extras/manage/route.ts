@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createExtraSchema, updateExtraSchema, deleteExtraSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
@@ -13,10 +14,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
+    const propertyId = await getPropertyId();
     const { data, error } = await supabase
       .from("extras")
       .insert({
-        property_id: (await supabase.from("properties").select("id").limit(1).single()).data?.id,
+        property_id: propertyId,
         name: parsed.data.name,
         price: parsed.data.price,
         unit: parsed.data.unit,
@@ -46,10 +48,12 @@ export async function PUT(request: NextRequest) {
     }
     const { id, ...updates } = parsed.data;
 
+    const propertyId = await getPropertyId();
     const { data, error } = await supabase
       .from("extras")
       .update(updates)
       .eq("id", id)
+      .eq("property_id", propertyId)
       .select()
       .single();
 
@@ -72,7 +76,8 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { error } = await supabase.from("extras").delete().eq("id", parsed.data.id);
+    const propertyId = await getPropertyId();
+    const { error } = await supabase.from("extras").delete().eq("id", parsed.data.id).eq("property_id", propertyId);
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
 import { publicMessageSchema } from "@/lib/validations";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,16 +10,16 @@ export async function GET(request: NextRequest) {
     if (auth.error) return auth.error;
 
     const bookingId = request.nextUrl.searchParams.get("bookingId");
-    const propertyId = request.nextUrl.searchParams.get("propertyId");
     const limitParam = request.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
     const { supabase } = auth;
 
-    let query = supabase.from("messages").select("*").order("created_at", { ascending: true }).limit(limit);
+    // Always scope to the authenticated user's property
+    const propertyId = await getPropertyId();
+
+    let query = supabase.from("messages").select("*").eq("property_id", propertyId).order("created_at", { ascending: true }).limit(limit);
 
     if (bookingId) query = query.eq("booking_id", bookingId);
-    else if (propertyId) query = query.eq("property_id", propertyId);
-    else return NextResponse.json([]);
 
     const { data, error } = await query;
     if (error) return NextResponse.json([], { status: 500 });
@@ -37,15 +38,50 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
+    // Determine sender from auth state — never trust client-provided sender field
+    let sender: "guest" | "manager" = "guest";
+    try {
+      const { requireAuth } = await import("@/lib/supabase/auth-guard");
+      const auth = await requireAuth();
+      if (!auth.error && auth.user) {
+        // Authenticated users sending messages are managers/staff
+        sender = "manager";
+      }
+    } catch {
+      // Not authenticated — sender stays "guest"
+    }
+
     const supabase = await createApiClient();
+
+    // For guest messages, validate the booking exists and belongs to the property
+    let verifiedPropertyId = parsed.data.propertyId;
+    if (sender === "guest" && parsed.data.bookingId) {
+      const { data: bookingCheck } = await supabase
+        .from("bookings")
+        .select("id, rooms!inner(property_id)")
+        .eq("id", parsed.data.bookingId)
+        .single();
+      if (!bookingCheck) {
+        return NextResponse.json({ error: "Invalid booking" }, { status: 400 });
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const roomData = (bookingCheck as any).rooms;
+      const propId = Array.isArray(roomData) ? roomData[0]?.property_id : roomData?.property_id;
+      if (propId) verifiedPropertyId = propId;
+    } else if (sender === "manager") {
+      // Manager: use their own property
+      try {
+        verifiedPropertyId = await getPropertyId();
+      } catch { /* keep parsed value */ }
+    }
 
     const { data, error } = await supabase
       .from("messages")
       .insert({
         booking_id: parsed.data.bookingId || null,
-        property_id: parsed.data.propertyId,
+        property_id: verifiedPropertyId,
         guest_id: parsed.data.guestId || null,
-        sender: parsed.data.sender,
+        sender,
         content: parsed.data.content.trim(),
         channel: parsed.data.channel || "web",
       })

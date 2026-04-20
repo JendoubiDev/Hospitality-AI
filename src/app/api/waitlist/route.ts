@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
 import { notifySlack } from "@/lib/slack";
+import { rateLimit } from "@/lib/rate-limit";
 
 const waitlistSchema = z.object({
   email: z.string().email(),
@@ -9,6 +10,12 @@ const waitlistSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = rateLimit(`waitlist:${ip}`, 10, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = waitlistSchema.safeParse(body);
     if (!parsed.success) {

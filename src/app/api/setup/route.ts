@@ -1,21 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resend } from "@/lib/email/resend";
 import { setupSchema } from "@/lib/validations";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
+import { rateLimit } from "@/lib/rate-limit";
 
 function generatePassword(): string {
-  const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-  let pw = "";
-  for (let i = 0; i < 10; i++) {
-    pw += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return pw;
+  return crypto.randomBytes(16).toString("base64url");
 }
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limit: max 3 setup requests per hour per IP
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = rateLimit(`setup:${ip}`, 3, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    }
+
     const body = await request.json();
     const parsed = setupSchema.safeParse(body);
     if (!parsed.success) {
@@ -81,10 +85,14 @@ export async function POST(request: NextRequest) {
       });
 
       if (!authError && authData.user) {
-        // Link property to user
+        // Link property to user — populate both top-level column (fast path)
+        // and JSONB field for backward compatibility.
         await supabase
           .from("properties")
-          .update({ settings: { owner_user_id: authData.user.id } })
+          .update({
+            owner_user_id: authData.user.id,
+            settings: { ...((property as { settings?: Record<string, unknown> }).settings || {}), owner_user_id: authData.user.id },
+          })
           .eq("id", property.id);
 
         // Send welcome email

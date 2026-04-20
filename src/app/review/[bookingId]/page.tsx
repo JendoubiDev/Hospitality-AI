@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ interface BookingInfo {
 
 export default function ReviewPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const bookingId = params.bookingId as string;
+  const token = searchParams.get("token") || "";
 
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ export default function ReviewPage() {
 
   useEffect(() => {
     // Fetch booking info for display
-    fetch(`/api/review-info?bookingId=${bookingId}`)
+    fetch(`/api/review-info?bookingId=${bookingId}&token=${encodeURIComponent(token)}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.error) throw new Error();
@@ -43,7 +45,7 @@ export default function ReviewPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [bookingId]);
+  }, [bookingId, token]);
 
   const handleSubmit = async () => {
     if (rating === 0) return;
@@ -52,7 +54,7 @@ export default function ReviewPage() {
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, rating, comment }),
+        body: JSON.stringify({ bookingId, token, rating, comment }),
       });
       const data = await res.json();
       if (res.ok) {

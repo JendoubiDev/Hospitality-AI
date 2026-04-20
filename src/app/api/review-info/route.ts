@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { validateGuideToken } from "@/lib/guide-token";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   const bookingId = request.nextUrl.searchParams.get("bookingId");
+  const token = request.nextUrl.searchParams.get("token");
   if (!bookingId) return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
+  if (!token || !validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`review-info:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const supabase = createAdminClient();
 
@@ -45,10 +57,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Mask guest name — first name + initial only
+  const firstName = (guest?.name || "Guest").split(" ")[0];
+
   return NextResponse.json({
     propertyName,
     propertyPhoto,
-    guestName: guest?.name || "Guest",
+    guestName: firstName,
     roomName: room?.name || "Room",
     checkIn: booking.check_in,
     checkOut: booking.check_out,

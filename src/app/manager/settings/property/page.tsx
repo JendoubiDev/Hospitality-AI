@@ -204,17 +204,26 @@ export default function PropertySettingsPage() {
       return;
     }
     setSaving(true);
-    await fetch("/api/property", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
-      }),
-    });
-    setSavedSnapshot(currentSnapshot);
-    setSaving(false);
-    toast.success(t("toast.settingsSaved"));
+    try {
+      const res = await fetch("/api/property", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, address, description,
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to save settings. Please try again.");
+        return;
+      }
+      setSavedSnapshot(currentSnapshot);
+      toast.success(t("toast.settingsSaved"));
+    } catch {
+      toast.error("Failed to save settings. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handlePresetChange = (preset: PolicyPreset) => {
@@ -292,6 +301,7 @@ export default function PropertySettingsPage() {
           </button>
         ))}
       </nav>
+
 
       {/* ══════ GENERAL ══════ */}
       <div ref={(el) => { sectionRefs.current.general = el; }} className="scroll-mt-24">
@@ -425,6 +435,7 @@ export default function PropertySettingsPage() {
             <div className="h-9 w-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
               <Clock size={18} className="text-amber-500" />
             </div>
+
             <div>
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionOperations")}</h3>
               <p className="text-sm text-muted-foreground">{t("home.setTimesDesc")}</p>

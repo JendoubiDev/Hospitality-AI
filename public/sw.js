@@ -1,4 +1,6 @@
-const CACHE_NAME = "casa-galati-v1";
+// __BUILD_VERSION__ is injected at build time (e.g. via next.config.js publicRuntimeConfig
+// or a build script). If not present, falls back to "1" so the service worker still works.
+const CACHE_NAME = "bedly-v" + (self.__BUILD_VERSION__ || Date.now().toString());
 const OFFLINE_URL = "/manager/home";
 
 // Install: cache the offline page

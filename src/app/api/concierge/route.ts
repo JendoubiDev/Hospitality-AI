@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
 import { rateLimit } from "@/lib/rate-limit";
 import { conciergeSchema } from "@/lib/validations";
+import { validateGuideToken } from "@/lib/guide-token";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || "unknown";
@@ -16,30 +17,39 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
 
-  const { message, bookingId, conversationHistory } = parsed.data;
+  const { message, bookingId, token, conversationHistory } = parsed.data;
+
+  // bookingId is required — it's how we derive the property server-side
+  if (!bookingId) {
+    return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
+  }
+
+  // Require a signed guide token so enumeration of booking IDs can't trigger
+  // arbitrary Anthropic spend. Guests already have the token from their booking link.
+  if (!token || !validateGuideToken(bookingId, token)) {
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  }
 
   const supabase = await createApiClient();
 
-  // Get property ID from booking
-  let propertyId: string | null = null;
-  if (bookingId) {
-    const { data: bookingRoom } = await supabase
-      .from("bookings")
-      .select("rooms(property_id)")
-      .eq("id", bookingId)
-      .single();
-    const roomData = (bookingRoom as Record<string, unknown>)?.rooms as { property_id: string } | null;
-    propertyId = roomData?.property_id || null;
+  // Derive property_id from the booking's room — never trust client-supplied property
+  const { data: bookingRoom } = await supabase
+    .from("bookings")
+    .select("rooms(property_id)")
+    .eq("id", bookingId)
+    .single();
+  const roomData = (bookingRoom as Record<string, unknown>)?.rooms as { property_id: string } | null;
+  const propertyId = roomData?.property_id;
+  if (!propertyId) {
+    return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
   }
 
-  // Fetch property info for context
-  let propertyQuery = supabase
+  // Fetch property info scoped to derived property_id
+  const { data: property } = await supabase
     .from("properties")
-    .select("name, address, description, settings");
-  if (propertyId) {
-    propertyQuery = propertyQuery.eq("id", propertyId);
-  }
-  const { data: property } = await propertyQuery.limit(1).single();
+    .select("name, address, description, settings")
+    .eq("id", propertyId)
+    .single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;
 
@@ -88,6 +98,10 @@ Booked extras: ${extras}`;
         .join("\n");
   }
 
+  // C-04: Wi-Fi password is excluded from the AI system prompt.
+  // Prompt injection can trivially extract any secrets placed here, and the
+  // endpoint is publicly accessible. Guests obtain Wi-Fi details from their
+  // signed guest guide link instead.
   const systemPrompt = `You are the AI concierge for ${property?.name || "the property"}. You help guests with questions about their stay, the property, and the local area.
 
 PERSONALITY:
@@ -103,9 +117,7 @@ Address: ${property?.address || ""}
 Description: ${property?.description || ""}
 Check-in time: ${settings.checkInTime || "15:00"}
 Check-out time: ${settings.checkOutTime || "11:00"}
-Wi-Fi network: ${settings.wifiName || "not set"}
-Wi-Fi password: ${settings.wifiPassword || "not set"}
-Host phone: ${settings.hostPhone || "not set"}
+Host contact: Guests can reach the host through the messaging system on the guest guide page.
 Emergency: ${settings.emergencyContact || "112"}
 
 HOUSE RULES:
@@ -120,8 +132,9 @@ ${historyContext}
 
 HOW TO ANSWER:
 
-1. PROPERTY-SPECIFIC questions (Wi-Fi, check-in, house rules, booking details):
+1. PROPERTY-SPECIFIC questions (check-in, house rules, booking details):
    → Use ONLY the property info above. Be precise.
+   → If a guest asks for Wi-Fi details, tell them to check their guest guide link from the confirmation email.
 
 2. LOCAL RECOMMENDATIONS (restaurants, attractions, transport, activities):
    → FIRST check the LOCAL AREA section above for host-recommended places.
@@ -139,7 +152,8 @@ HOW TO ANSWER:
 NEVER DO:
 - Never make up specific phone numbers or exact prices you don't know.
 - Never say "ask the host" as your ONLY answer. Always try to help first, then add "but the host can confirm the details" if needed.
-- Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.`;
+- Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.
+- Never make up information about the property.`;
 
   try {
     const anthropicKey = process.env.ANTHROPIC_API_KEY;

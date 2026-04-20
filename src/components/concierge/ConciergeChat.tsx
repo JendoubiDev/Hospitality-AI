@@ -20,7 +20,7 @@ const SUGGESTIONS = [
   "How do I get to the property?",
 ];
 
-export default function ConciergeChat({ bookingId, propertyName }: { bookingId?: string; propertyName?: string }) {
+export default function ConciergeChat({ bookingId, propertyName, token }: { bookingId?: string; propertyName?: string; token?: string }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -48,6 +48,7 @@ export default function ConciergeChat({ bookingId, propertyName }: { bookingId?:
         body: JSON.stringify({
           message: text,
           bookingId,
+          token,
           conversationHistory: messages.slice(-10).map((m) => ({
             role: m.role === "user" ? "guest" : "concierge",
             text: m.text,
