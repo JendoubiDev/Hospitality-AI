@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -14,45 +13,48 @@ const CONSENT_KEY = "bedly-cookie-consent";
 // focus and swallows outside clicks) or because it's just visual clutter
 // in a signed-in product experience.
 const HIDDEN_PATH_PREFIXES = [
-  "/manager",        // entire dashboard
-  "/book/",          // booking widget
-  "/booking/",       // booking-specific pages (cancel, success, bank-transfer, etc.)
-  "/guide/",         // guest digital guide
-  "/verify",         // ID verification flow (also catches /verify-email)
-  "/chat/",          // guest chat
-  "/review/",        // post-stay review
-  "/setup",          // property setup wizard
-  "/signup",         // registration
-  "/login",          // login
+  "/manager",
+  "/book/",
+  "/booking/",
+  "/guide/",
+  "/verify",
+  "/chat/",
+  "/review/",
+  "/setup",
+  "/signup",
+  "/login",
   "/forgot-password",
   "/reset-password",
-  "/onboarding",     // AI onboarding chat
+  "/onboarding",
 ];
 
 type Consent = "accepted" | "rejected" | null;
 
 export default function CookieBanner() {
-  const pathname = usePathname();
-  const [consent, setConsent] = useState<Consent>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(CONSENT_KEY);
-      if (stored) return stored as Consent;
-    }
-    return null;
-  });
+  const [consent, setConsent] = useState<Consent>(null);
   const [visible, setVisible] = useState(false);
+  const [onHiddenPath, setOnHiddenPath] = useState(true); // hide until we know client-side
 
   useEffect(() => {
-    if (consent) return;
-    // Show banner after a short delay
+    // Read consent + current path only on the client to avoid any SSR / hydration issues.
+    try {
+      const stored = localStorage.getItem(CONSENT_KEY);
+      if (stored === "accepted" || stored === "rejected") {
+        setConsent(stored);
+      }
+    } catch {
+      // ignore — private browsing or storage blocked
+    }
+    const path = window.location.pathname;
+    const hidden = HIDDEN_PATH_PREFIXES.some((p) => path === p || path.startsWith(p));
+    setOnHiddenPath(hidden);
+  }, []);
+
+  useEffect(() => {
+    if (consent || onHiddenPath) return;
     const timer = setTimeout(() => setVisible(true), 1000);
     return () => clearTimeout(timer);
-  }, [consent]);
-
-  // Bail out on pages that own the viewport with a modal/widget.
-  const onHiddenPath = HIDDEN_PATH_PREFIXES.some(
-    (p) => pathname === p || pathname?.startsWith(p)
-  );
+  }, [consent, onHiddenPath]);
 
   function accept() {
     localStorage.setItem(CONSENT_KEY, "accepted");
