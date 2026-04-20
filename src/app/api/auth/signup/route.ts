@@ -69,16 +69,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Welcome email via Resend (fire-and-forget).
+  // Welcome email via Resend. Awaited (with a short timeout) so failures
+  // surface in Vercel logs with a response code + message — fire-and-forget
+  // was swallowing "domain not verified" / "invalid API key" errors.
   if (resend) {
     const from = safeFromName("Bedly");
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
-    resend.emails
-      .send({
-        from: `${from} <welcome@bedly.io>`,
-        to: email,
-        subject: "Welcome to Bedly — your account is ready",
-        html: `
+    try {
+      const res = await Promise.race([
+        resend.emails.send({
+          from: `${from} <welcome@bedly.io>`,
+          to: email,
+          subject: "Welcome to Bedly — your account is ready",
+          html: `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 20px;color:#1a1a1a">
             <h1 style="font-size:22px;margin:0 0 12px">Welcome to Bedly, ${name.split(" ")[0]}!</h1>
             <p style="line-height:1.6;color:#444">Your account is ready. You're signed in — next step is setting up your property.</p>
@@ -88,8 +91,19 @@ export async function POST(request: NextRequest) {
             </p>
           </div>
         `,
-      })
-      .catch((err) => console.error("[signup] welcome email failed:", err));
+        }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("resend timeout")), 5000)),
+      ]);
+      if ((res as { error?: unknown })?.error) {
+        console.error("[signup] welcome email rejected:", (res as { error: unknown }).error);
+      } else {
+        console.log("[signup] welcome email sent to", email);
+      }
+    } catch (err) {
+      console.error("[signup] welcome email failed:", err);
+    }
+  } else {
+    console.warn("[signup] skipped welcome email — resend client is null");
   }
 
   return NextResponse.json({ success: true, userId: created.user.id });

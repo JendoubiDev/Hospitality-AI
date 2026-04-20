@@ -7,9 +7,9 @@ export async function GET() {
   const checks: Record<string, "ok" | "error"> = {
     api: "ok",
     database: "error",
+    resend: process.env.RESEND_API_KEY ? "ok" : "error",
   };
 
-  // Check database connectivity
   try {
     const supabase = createAdminClient();
     const { error } = await supabase.from("properties").select("id").limit(1);
