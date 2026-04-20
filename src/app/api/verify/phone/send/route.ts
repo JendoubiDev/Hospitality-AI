@@ -32,9 +32,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Twilio requires E.164 format with no whitespace.
+    const cleaned = phone.replace(/[\s()-]/g, "");
+    const e164 = cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
     await twilio.verify.v2
       .services(serviceSid)
-      .verifications.create({ to: phone.startsWith("+") ? phone : `+${phone.replace(/\s+/g, "")}`, channel: "sms" });
+      .verifications.create({ to: e164, channel: "sms" });
     return NextResponse.json({ success: true });
   } catch (err) {
     const e = err as { code?: number; message?: string };

@@ -33,9 +33,11 @@ export async function POST(request: NextRequest) {
     approved = code === "000000";
   } else {
     try {
+      const cleaned = phone.replace(/[\s()-]/g, "");
+      const e164 = cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
       const result = await twilio.verify.v2
         .services(serviceSid)
-        .verificationChecks.create({ to: phone.startsWith("+") ? phone : `+${phone.replace(/\s+/g, "")}`, code });
+        .verificationChecks.create({ to: e164, code });
       approved = result.status === "approved";
     } catch (err) {
       const e = err as { code?: number; message?: string };
