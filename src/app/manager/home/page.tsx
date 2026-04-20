@@ -257,7 +257,7 @@ export default function HomePage() {
 
       {/* Quick stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+        <Card className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
           <button onClick={() => router.push("/manager/bookings")} className="w-full text-left focus:outline-none">
             <CardContent>
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -268,7 +268,7 @@ export default function HomePage() {
             </CardContent>
           </button>
         </Card>
-        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+        <Card className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
           <button onClick={() => router.push("/manager/bookings")} className="w-full text-left focus:outline-none">
             <CardContent>
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -279,7 +279,7 @@ export default function HomePage() {
             </CardContent>
           </button>
         </Card>
-        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+        <Card className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
           <button onClick={() => router.push("/manager/inbox")} className="w-full text-left focus:outline-none">
             <CardContent>
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -290,7 +290,7 @@ export default function HomePage() {
             </CardContent>
           </button>
         </Card>
-        <Card density="compact" className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
+        <Card className="overflow-hidden transition-colors hover:bg-muted/50 focus-within:ring-2 focus-within:ring-ring">
           <button onClick={() => router.push("/manager/stats")} className="w-full text-left focus:outline-none">
             <CardContent>
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -306,7 +306,7 @@ export default function HomePage() {
       {/* Arrivals */}
       {hasArrivals && (
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <LogIn size={16} className="text-primary" />
@@ -323,7 +323,7 @@ export default function HomePage() {
               <button
                 key={b.id}
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
-                className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-6 px-6"
+                className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-card-current px-card-current"
               >
                 <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
@@ -344,7 +344,7 @@ export default function HomePage() {
       {/* Departures */}
       {hasDepartures && (
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <LogOut size={16} className="text-primary" />
@@ -358,7 +358,7 @@ export default function HomePage() {
               <button
                 key={b.id}
                 onClick={() => router.push(`/manager/bookings/${b.id}`)}
-                className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-6 px-6"
+                className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-card-current px-card-current"
               >
                 <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
                   {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
@@ -379,7 +379,7 @@ export default function HomePage() {
       {/* No arrivals/departures */}
       {!hasArrivals && !hasDepartures && (
         <Card>
-          <CardContent className="py-8 text-center">
+          <CardContent className="text-center">
             <CalendarCheck size={32} className="mx-auto text-muted-foreground/30 mb-2" />
             <p className="text-sm text-muted-foreground">{t("home.noArrivals")}</p>
           </CardContent>
@@ -390,7 +390,7 @@ export default function HomePage() {
       <div className="lg:grid lg:grid-cols-2 lg:gap-6 space-y-6 lg:space-y-0">
         {/* Room status — compact dots */}
         <Card>
-          <CardHeader className="pb-3">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BedDouble size={16} className="text-primary" />
@@ -424,7 +424,7 @@ export default function HomePage() {
 
         {/* Tasks to do */}
         <Card>
-          <CardHeader className="pb-3">
+          <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ClipboardList size={16} className="text-primary" />
@@ -442,7 +442,7 @@ export default function HomePage() {
           </CardHeader>
           <CardContent>
             {overdueTasks.length === 0 && todayTasks.length === 0 ? (
-              <div className="py-4 text-center text-sm text-muted-foreground">
+              <div className="text-center text-sm text-muted-foreground">
                 {t("home.allCaughtUp")}
               </div>
             ) : (
