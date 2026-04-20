@@ -1,23 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { resend } from "@/lib/email/resend";
 import { setupSchema } from "@/lib/validations";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 
-function generatePassword(): string {
-  return crypto.randomBytes(16).toString("base64url");
-}
-
 export async function POST(request: NextRequest) {
   try {
-    // Rate limit: max 3 setup requests per hour per IP
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
     const rl = rateLimit(`setup:${ip}`, 3, 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    }
+
+    // The user is already authenticated via /api/auth/signup before hitting setup.
+    // Use the session user directly — never create a new auth user here.
+    const session = await createClient();
+    const { data: { user } } = await session.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -26,13 +29,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { propertyName, address, email, description, rooms, extras } = parsed.data;
+    const { propertyName, address, description, rooms, extras } = parsed.data;
+    const email = user.email!;
     const supabase = createAdminClient();
 
-    // 1. Create property
+    // 1. Create property linked to the current session user so RLS grants access.
     const { data: property, error: propError } = await supabase
       .from("properties")
-      .insert({ name: propertyName, address, description })
+      .insert({
+        name: propertyName,
+        address,
+        description,
+        owner_user_id: user.id,
+        settings: { owner_user_id: user.id },
+      })
       .select("id")
       .single();
 
@@ -72,49 +82,30 @@ export async function POST(request: NextRequest) {
       extrasSummary.push({ name: extra.name, price });
     }
 
-    // 4. Create user account (if email provided)
+    // 4. "Property is live" confirmation email. The user already has credentials
+    // from /api/auth/signup, so no password is included here — just the summary
+    // and the booking link they can share.
     let emailSent = false;
-    if (email) {
-      const password = generatePassword();
+    if (resend) {
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
 
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { role: "manager" },
-      });
+      const roomsHtml = roomsSummary.map(r =>
+        `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+      ).join("");
 
-      if (!authError && authData.user) {
-        // Link property to user — populate both top-level column (fast path)
-        // and JSONB field for backward compatibility.
-        await supabase
-          .from("properties")
-          .update({
-            owner_user_id: authData.user.id,
-            settings: { ...((property as { settings?: Record<string, unknown> }).settings || {}), owner_user_id: authData.user.id },
-          })
-          .eq("id", property.id);
+      const extrasHtml = extrasSummary.length > 0
+        ? `<div style="margin-top:16px;">
+            <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
+            ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — €${e.price}</p>`).join("")}
+          </div>`
+        : "";
 
-        // Send welcome email
-        if (resend) {
-          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
-
-          const roomsHtml = roomsSummary.map(r =>
-            `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
-          ).join("");
-
-          const extrasHtml = extrasSummary.length > 0
-            ? `<div style="margin-top:16px;">
-                <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
-                ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — €${e.price}</p>`).join("")}
-              </div>`
-            : "";
-
-          await resend.emails.send({
-            from: "Bedly <onboarding@bedly.io>",
-            to: email,
-            subject: `Welcome to Bedly — ${propertyName} is live!`,
-            html: `
+      try {
+        await resend.emails.send({
+          from: "Bedly <onboarding@bedly.io>",
+          to: email,
+          subject: `${propertyName} is live on Bedly 🎉`,
+          html: `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -122,27 +113,18 @@ export async function POST(request: NextRequest) {
   <div style="max-width:480px;margin:40px auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
 
     <div style="background:hsl(349,100%,44%);padding:32px;text-align:center;">
-      <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Welcome to Bedly</h1>
-      <p style="margin:8px 0 0;color:rgba(255,255,255,0.8);font-size:14px;">${escapeHtml(propertyName)} is now live</p>
+      <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">You&apos;re live! 🎉</h1>
+      <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">${escapeHtml(propertyName)} is ready to accept bookings</p>
     </div>
 
     <div style="padding:32px;">
       <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
-        Your property is set up and ready to accept bookings. Here are your dashboard credentials and a summary of what was created.
+        Your property is set up and your booking page is live. Share the link below with your guests, or add it to Instagram, WhatsApp, or a QR code.
       </p>
 
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
-        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your login credentials</p>
-        <table style="width:100%;font-size:15px;color:#222;">
-          <tr>
-            <td style="padding:4px 0;color:#888;width:80px;">Email</td>
-            <td style="padding:4px 0;font-weight:600;">${email}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px 0;color:#888;">Password</td>
-            <td style="padding:4px 0;font-weight:600;font-family:monospace;background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e5e0d8;">${password}</td>
-          </tr>
-        </table>
+        <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your booking link</p>
+        <a href="${baseUrl}/book/${property.id}" style="word-break:break-all;font-size:14px;color:hsl(349,100%,44%);text-decoration:underline;">${baseUrl}/book/${property.id}</a>
       </div>
 
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
@@ -159,20 +141,10 @@ export async function POST(request: NextRequest) {
       </div>
 
       <div style="text-align:center;margin:0 0 16px;">
-        <a href="${baseUrl}/manager/login" style="display:inline-block;background:hsl(349,100%,44%);color:#fff;font-size:15px;font-weight:600;padding:14px 32px;border-radius:999px;text-decoration:none;">
+        <a href="${baseUrl}/manager/home" style="display:inline-block;background:hsl(349,100%,44%);color:#fff;font-size:15px;font-weight:600;padding:14px 32px;border-radius:999px;text-decoration:none;">
           Open Dashboard
         </a>
       </div>
-
-      <div style="text-align:center;margin:0 0 24px;">
-        <a href="${baseUrl}/book/${property.id}" style="font-size:14px;color:hsl(349,100%,44%);text-decoration:underline;">
-          View your booking page
-        </a>
-      </div>
-
-      <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
-        We recommend changing your password after your first login.
-      </p>
     </div>
 
     <div style="border-top:1px solid #f0ebe3;padding:20px 32px;text-align:center;">
@@ -181,14 +153,14 @@ export async function POST(request: NextRequest) {
   </div>
 </body>
 </html>`.trim(),
-          });
-
-          emailSent = true;
-        }
+        });
+        emailSent = true;
+      } catch (err) {
+        console.error("[api/setup] confirmation email failed:", err);
       }
     }
 
-    notifySlack(`New signup: ${propertyName} (${email || "no email"})`, "signup");
+    notifySlack(`Property live: ${propertyName} (${email})`, "signup");
 
     return NextResponse.json({ success: true, propertyId: property.id, emailSent });
   } catch (err) {

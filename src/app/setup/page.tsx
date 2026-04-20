@@ -92,7 +92,8 @@ export default function SetupPage() {
   const [emailLocked, setEmailLocked] = useState(false);
 
   // Auto-fill email from the logged-in Supabase session, and lock the field.
-  // The host shouldn't have to re-type an email we already know.
+  // The host shouldn't have to re-type an email we already know. If no session
+  // is found at all, bounce to login — the setup API requires an auth user.
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
@@ -101,9 +102,11 @@ export default function SetupPage() {
           setEmail(data.user!.email!);
           setEmailLocked(true);
         });
+      } else {
+        router.replace("/login?next=/setup");
       }
     });
-  }, []);
+  }, [router]);
 
   // Rooms
   const [rooms, setRooms] = useState<RoomData[]>([emptyRoom()]);
@@ -205,7 +208,7 @@ export default function SetupPage() {
       const createRes = await fetch("/api/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyName, address, email, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
+        body: JSON.stringify({ propertyName, address, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
       });
       const data = await createRes.json();
       if (data.success) {
@@ -262,7 +265,7 @@ export default function SetupPage() {
                     <Label htmlFor="email">Your Email <span className="text-destructive">*</span></Label>
                     <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={cn(showErrors && !email.includes("@") && "border-destructive")} />
                     {showErrors && !email.includes("@") && <p className="text-xs text-destructive">Valid email required</p>}
-                    <p className="text-xs text-muted-foreground">We&apos;ll send your dashboard login credentials here.</p>
+                    <p className="text-xs text-muted-foreground">We&apos;ll send your booking notifications here.</p>
                   </div>
                 )}
 
