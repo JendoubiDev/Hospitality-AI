@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -106,11 +106,21 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
   const [open, setOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const pathname = usePathname();
   const t = mt[locale].nav;
   const ft = mt[locale].footer;
   const home = locale === "en" ? "/" : `/${locale}`;
   const prefix = locale === "en" ? "" : `/${locale}`;
+
+  // Swap the Sign In / Get Started CTAs for a Dashboard link when the user
+  // has an active session. Fetches once on mount, falls back to logged-out
+  // state on error (API returns 401 for unauthenticated).
+  useEffect(() => {
+    fetch("/api/auth/role")
+      .then((r) => requestAnimationFrame(() => setIsLoggedIn(r.ok)))
+      .catch(() => requestAnimationFrame(() => setIsLoggedIn(false)));
+  }, []);
 
   const basePath = pathname.replace(/^\/(it|de|fr)/, "") || "/";
 
@@ -241,19 +251,33 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
             )}
           </div>
 
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/login">{t.signIn}</Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href="/signup">{t.getStarted}</Link>
-          </Button>
+          {isLoggedIn ? (
+            <Button size="sm" asChild>
+              <Link href="/manager/home">{t.dashboard ?? "Dashboard"}</Link>
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/login">{t.signIn}</Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href="/signup">{t.getStarted}</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Mobile: CTA + hamburger */}
         <div className="flex md:hidden items-center gap-2">
-          <Button size="sm" asChild>
-            <Link href="/signup">{t.getStarted}</Link>
-          </Button>
+          {isLoggedIn ? (
+            <Button size="sm" asChild>
+              <Link href="/manager/home">{t.dashboard ?? "Dashboard"}</Link>
+            </Button>
+          ) : (
+            <Button size="sm" asChild>
+              <Link href="/signup">{t.getStarted}</Link>
+            </Button>
+          )}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -333,12 +357,20 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
                 {/* Footer buttons */}
                 <div className="px-6 py-4 space-y-2 border-t border-border">
-                  <Button variant="outline" className="w-full" asChild>
-                    <Link href="/login" onClick={() => setOpen(false)}>{t.signIn}</Link>
-                  </Button>
-                  <Button className="w-full" asChild>
-                    <Link href="/signup" onClick={() => setOpen(false)}>{t.getStarted}</Link>
-                  </Button>
+                  {isLoggedIn ? (
+                    <Button className="w-full" asChild>
+                      <Link href="/manager/home" onClick={() => setOpen(false)}>{t.dashboard ?? "Dashboard"}</Link>
+                    </Button>
+                  ) : (
+                    <>
+                      <Button variant="outline" className="w-full" asChild>
+                        <Link href="/login" onClick={() => setOpen(false)}>{t.signIn}</Link>
+                      </Button>
+                      <Button className="w-full" asChild>
+                        <Link href="/signup" onClick={() => setOpen(false)}>{t.getStarted}</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>
