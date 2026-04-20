@@ -165,17 +165,17 @@ export default function GuestInfoStep() {
                 const localNum = guestInfo.phone.replace(/^\+\d+\s?/, "");
                 setGuestInfo({ phone: localNum ? `${val} ${localNum}` : "" });
               }}>
-                <SelectTrigger className="w-[90px] h-11 rounded-xl shrink-0">
+                <SelectTrigger className="w-[110px] h-12 rounded-xl shrink-0 text-base">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="+39">+39 IT</SelectItem>
-                  <SelectItem value="+41">+41 CH</SelectItem>
-                  <SelectItem value="+49">+49 DE</SelectItem>
-                  <SelectItem value="+33">+33 FR</SelectItem>
-                  <SelectItem value="+43">+43 AT</SelectItem>
-                  <SelectItem value="+44">+44 UK</SelectItem>
-                  <SelectItem value="+34">+34 ES</SelectItem>
+                <SelectContent className="max-h-[70vh]">
+                  <SelectItem value="+39" className="text-base py-3">+39 IT</SelectItem>
+                  <SelectItem value="+41" className="text-base py-3">+41 CH</SelectItem>
+                  <SelectItem value="+49" className="text-base py-3">+49 DE</SelectItem>
+                  <SelectItem value="+33" className="text-base py-3">+33 FR</SelectItem>
+                  <SelectItem value="+43" className="text-base py-3">+43 AT</SelectItem>
+                  <SelectItem value="+44" className="text-base py-3">+44 UK</SelectItem>
+                  <SelectItem value="+34" className="text-base py-3">+34 ES</SelectItem>
                 </SelectContent>
               </Select>
               <Input
@@ -184,7 +184,7 @@ export default function GuestInfoStep() {
                 value={guestInfo.phone.replace(/^\+\d+\s?/, "")}
                 onChange={(e) => setGuestInfo({ phone: `${phonePrefix} ${e.target.value}` })}
                 placeholder="79 123 45 67"
-                className="h-11 rounded-xl flex-1"
+                className="h-12 rounded-xl flex-1 text-base"
               />
             </div>
           </div>
