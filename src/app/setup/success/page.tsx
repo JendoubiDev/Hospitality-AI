@@ -129,13 +129,6 @@ function SuccessContent() {
             </a>
           </Button>
         </div>
-
-        <p className="text-center text-sm text-muted-foreground success-footnote">
-          Prefer to chat?{" "}
-          <Link href="/onboarding" className="text-primary font-medium hover:underline">
-            Set up with AI assistant
-          </Link>
-        </p>
       </div>
 
       <style jsx global>{`
@@ -170,9 +163,6 @@ function SuccessContent() {
         }
         .success-ctas {
           animation: successFadeUp 480ms ease-out 460ms both;
-        }
-        .success-footnote {
-          animation: successFadeUp 480ms ease-out 560ms both;
         }
         .confetti-dot {
           animation: confettiBurst 1200ms ease-out both;
