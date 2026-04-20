@@ -3,9 +3,9 @@ import { createHmac, timingSafeEqual } from "crypto";
 const SECRET = process.env.GUIDE_TOKEN_SECRET || "";
 const TOKEN_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
-if (process.env.NODE_ENV === "production" && !SECRET) {
-  throw new Error("GUIDE_TOKEN_SECRET must be set in production");
-}
+// Note: we don't throw at import time because that breaks `next build`
+// during the page-data collection phase. The per-function guards below
+// fail loudly enough when a token is actually requested in production.
 
 /**
  * Generates a signed, time-limited token for accessing a guest guide.
