@@ -253,7 +253,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
 
           {isLoggedIn ? (
             <Button size="sm" asChild>
-              <Link href="/manager/home">{t.dashboard ?? "Dashboard"}</Link>
+              <Link href="/manager/home">{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
             </Button>
           ) : (
             <>
@@ -271,7 +271,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
         <div className="flex md:hidden items-center gap-2">
           {isLoggedIn ? (
             <Button size="sm" asChild>
-              <Link href="/manager/home">{t.dashboard ?? "Dashboard"}</Link>
+              <Link href="/manager/home">{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
             </Button>
           ) : (
             <Button size="sm" asChild>
@@ -359,7 +359,7 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
                 <div className="px-6 py-4 space-y-2 border-t border-border">
                   {isLoggedIn ? (
                     <Button className="w-full" asChild>
-                      <Link href="/manager/home" onClick={() => setOpen(false)}>{t.dashboard ?? "Dashboard"}</Link>
+                      <Link href="/manager/home" onClick={() => setOpen(false)}>{locale === "it" ? "Dashboard" : locale === "de" ? "Dashboard" : locale === "fr" ? "Tableau de bord" : "Dashboard"}</Link>
                     </Button>
                   ) : (
                     <>
