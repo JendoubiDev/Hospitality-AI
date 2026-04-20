@@ -26,6 +26,8 @@ interface BookingEmailData {
   propertyName: string;
   propertyAddress: string;
   agreementPdf?: Buffer;
+  /** When set, a "Verify your email" call-to-action is prepended to the email body. */
+  emailVerificationToken?: string;
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
@@ -62,12 +64,26 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
 
       <!-- Success Banner -->
       <div style="background:#FF385C;padding:24px;text-align:center">
-        <div style="font-size:36px;margin-bottom:8px">✓</div>
-        <h2 style="color:#fff;font-size:20px;font-weight:700;margin:0">Booking Confirmed!</h2>
+        <div style="font-size:36px;margin-bottom:8px">${data.emailVerificationToken ? "⏳" : "✓"}</div>
+        <h2 style="color:#fff;font-size:20px;font-weight:700;margin:0">${data.emailVerificationToken ? "One more step" : "Booking Confirmed!"}</h2>
         <p style="color:rgba(255,255,255,0.85);font-size:14px;margin:8px 0 0">
-          Thank you, ${escapeHtml(data.guestName.split(" ")[0])}!
+          ${data.emailVerificationToken ? "Verify your email to confirm the booking." : `Thank you, ${escapeHtml(data.guestName.split(" ")[0])}!`}
         </p>
       </div>
+
+      ${data.emailVerificationToken ? `
+      <!-- Email verification CTA -->
+      <div style="padding:24px;text-align:center;background:#fff8ef;border-bottom:1px solid #eee">
+        <p style="font-size:14px;color:#1a1a1a;margin:0 0 12px">
+          Click below to confirm <strong>${escapeHtml(data.guestEmail)}</strong> is yours.
+          The link expires in 6 hours.
+        </p>
+        <a href="${baseUrl}/verify-email?token=${encodeURIComponent(data.emailVerificationToken)}"
+           style="display:inline-block;background:#FF385C;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:700">
+          Verify my email
+        </a>
+      </div>
+      ` : ""}
 
       <!-- Booking Details -->
       <div style="padding:24px">

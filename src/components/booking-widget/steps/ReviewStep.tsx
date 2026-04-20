@@ -6,7 +6,7 @@ import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown } from "lucide-react";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 
 function formatDate(d: Date | null): string {
@@ -304,6 +304,30 @@ export default function ReviewStep() {
               <span className="text-xl font-bold text-foreground">
                 &euro;{grandTotal}
               </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Optional ID verification CTA — host trust signal */}
+        <Card className="mb-4 border-dashed">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  Verify your ID for instant confirmation
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Optional — adds a verified badge for the host and skips ID checks at check-in.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => {
+                // Open the existing verification flow in a new tab so the booking flow stays intact
+                const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
+                window.open(verifyUrl, "_blank", "noopener,noreferrer");
+              }}>
+                Verify
+              </Button>
             </div>
           </CardContent>
         </Card>

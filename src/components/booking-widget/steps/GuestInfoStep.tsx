@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useWidgetData } from "../WidgetDataProvider";
 import { analytics } from "@/lib/analytics/events";
+import { ShieldCheck, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -37,6 +39,11 @@ export default function GuestInfoStep() {
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
 
+  // Phone OTP state
+  const [otpStage, setOtpStage] = useState<"idle" | "sending" | "code" | "checking" | "verified">("idle");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+
   useEffect(() => {
     requestAnimationFrame(() => setPhonePrefix(getDefaultPhonePrefix()));
   }, []);
@@ -57,6 +64,45 @@ export default function GuestInfoStep() {
       setAutoFilled(true);
     }
   }, [guestInfo.email, autoFilled, setGuestInfo]);
+
+  const sendOtp = async () => {
+    setOtpError(null);
+    setOtpStage("sending");
+    try {
+      const res = await fetch("/api/verify/phone/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: guestInfo.phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send code");
+      setOtpStage("code");
+      if (data.dev_mode) toast.info("Dev mode: enter 000000 as the code");
+    } catch (err) {
+      setOtpError((err as Error).message);
+      setOtpStage("idle");
+    }
+  };
+
+  const checkOtp = async () => {
+    setOtpError(null);
+    setOtpStage("checking");
+    try {
+      const res = await fetch("/api/verify/phone/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: guestInfo.phone, code: otpCode, email: guestInfo.email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid code");
+      setOtpStage("verified");
+      analytics.bookingGuestInfoCompleted();
+      next();
+    } catch (err) {
+      setOtpError((err as Error).message);
+      setOtpStage("code");
+    }
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -170,16 +216,63 @@ export default function GuestInfoStep() {
         </div>
       )}
 
+      {/* OTP code entry */}
+      {otpStage === "code" || otpStage === "checking" ? (
+        <div className="border-t border-border px-6 py-4 bg-muted/30 space-y-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={14} className="text-primary shrink-0" />
+            <p className="text-sm text-foreground font-medium">
+              Enter the 6-digit code we sent to {guestInfo.phone}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+              placeholder="000000"
+              className="h-11 rounded-xl text-center font-mono text-lg tracking-widest"
+            />
+            <Button
+              onClick={checkOtp}
+              disabled={otpStage === "checking" || otpCode.length < 4}
+              className="rounded-xl"
+            >
+              {otpStage === "checking" ? <Loader2 size={14} className="animate-spin" /> : "Verify"}
+            </Button>
+          </div>
+          {otpError && <p className="text-xs text-destructive">{otpError}</p>}
+          <button
+            type="button"
+            onClick={sendOtp}
+            className="text-xs text-muted-foreground hover:text-foreground underline"
+          >
+            Resend code
+          </button>
+        </div>
+      ) : null}
+
       {/* Bottom bar */}
-      <div className="border-t border-border px-6 py-4 bg-card">
-        <Button
-          disabled={!isValid}
-          onClick={() => { analytics.bookingGuestInfoCompleted(); next(); }}
-          className="w-full rounded-xl py-3.5 h-auto"
-        >
-          Review Booking
-        </Button>
-      </div>
+      {otpStage !== "code" && otpStage !== "checking" && (
+        <div className="border-t border-border px-6 py-4 bg-card">
+          <Button
+            disabled={!isValid || otpStage === "sending"}
+            onClick={sendOtp}
+            className="w-full rounded-xl py-3.5 h-auto"
+          >
+            {otpStage === "sending" ? (
+              <><Loader2 size={14} className="animate-spin mr-1.5" /> Sending code…</>
+            ) : (
+              "Continue — verify phone"
+            )}
+          </Button>
+          {otpError && <p className="text-xs text-destructive mt-2">{otpError}</p>}
+        </div>
+      )}
     </div>
   );
 }

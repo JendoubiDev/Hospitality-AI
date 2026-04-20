@@ -44,7 +44,7 @@ type BookingDetail = {
   extras: Array<{ id: string; name: string; price: number }>;
   channel: string;
   rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number; photos: string[] } | null;
-  guests: { name: string; email: string; phone: string } | null;
+  guests: { name: string; email: string; phone: string; email_verified?: boolean; phone_verified?: boolean; id_verified?: boolean; visits_count?: number } | null;
 };
 
 export default function BookingDetailPage() {
@@ -178,6 +178,23 @@ export default function BookingDetailPage() {
                   {booking.guests.phone}
                 </div>
               )}
+              {/* Trust badges */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <Badge variant={booking.guests?.email_verified ? "success" : "secondary"} className="text-xs">
+                  {booking.guests?.email_verified ? "✓" : "○"} Email
+                </Badge>
+                <Badge variant={booking.guests?.phone_verified ? "success" : "secondary"} className="text-xs">
+                  {booking.guests?.phone_verified ? "✓" : "○"} Phone
+                </Badge>
+                <Badge variant={booking.guests?.id_verified ? "success" : "secondary"} className="text-xs">
+                  {booking.guests?.id_verified ? "✓" : "○"} ID
+                </Badge>
+                {booking.guests?.visits_count && booking.guests.visits_count > 1 && (
+                  <Badge variant="outline" className="text-xs">
+                    Stay #{booking.guests.visits_count}
+                  </Badge>
+                )}
+              </div>
             </div>
             <div className="text-right shrink-0 space-y-1">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>

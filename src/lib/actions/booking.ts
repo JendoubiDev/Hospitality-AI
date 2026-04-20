@@ -11,6 +11,7 @@ import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { calcExtraPrice } from "@/lib/pricing/extras";
 import { nightsBetween } from "@/lib/utils/nights";
+import { createEmailVerification } from "@/lib/email-verification";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -157,6 +158,23 @@ export async function submitBooking(data: {
     // PDF failure should not block booking
   }
 
+  // Generate an email verification token. If the guest has not previously verified
+  // their email, the booking starts in 'pending' and the confirmation email asks
+  // them to click a magic link before the booking is activated.
+  let emailVerificationToken: string | undefined;
+  if (!guest.email_verified) {
+    try {
+      emailVerificationToken = await createEmailVerification(booking.id, guest.id);
+      // Force the booking back to 'pending' until the token is clicked.
+      await supabaseAdmin
+        .from("bookings")
+        .update({ status: "pending" })
+        .eq("id", booking.id);
+    } catch (err) {
+      console.error("[submitBooking] Failed to create email verification token:", err);
+    }
+  }
+
   // Send confirmation email with agreement PDF attached (awaited to ensure delivery, but never blocks booking)
   try {
     await sendBookingConfirmation({
@@ -174,6 +192,7 @@ export async function submitBooking(data: {
       propertyName: property.name,
       propertyAddress: property.address,
       agreementPdf,
+      emailVerificationToken,
     });
   } catch {
     // Email failure should not block booking

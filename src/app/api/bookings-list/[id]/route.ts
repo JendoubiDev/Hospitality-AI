@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
     const { data, error } = await supabase
       .from("bookings")
-      .select("*, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone)")
+      .select("*, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone, email_verified, phone_verified, id_verified, visits_count)")
       .eq("id", id)
       .eq("rooms.property_id", propertyId)
       .single();
