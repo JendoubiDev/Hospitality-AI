@@ -8,10 +8,26 @@ import Link from "next/link";
 
 const CONSENT_KEY = "bedly-cookie-consent";
 
-// Paths where the booking widget or other modal dialogs are active.
-// We hide the cookie banner here because Radix dialogs trap focus and
-// swallow all clicks outside their DOM — the banner CTAs would do nothing.
-const HIDDEN_PATH_PREFIXES = ["/book/", "/booking/", "/guide/", "/verify", "/chat/", "/review/"];
+// Banner appears only on marketing/landing pages. Hide everywhere the user
+// is in a focused flow (dashboard, auth, booking widget, guest journey) —
+// either because the banner would overlap with modal dialogs (Radix traps
+// focus and swallows outside clicks) or because it's just visual clutter
+// in a signed-in product experience.
+const HIDDEN_PATH_PREFIXES = [
+  "/manager",        // entire dashboard
+  "/book/",          // booking widget
+  "/booking/",       // booking-specific pages (cancel, success, bank-transfer, etc.)
+  "/guide/",         // guest digital guide
+  "/verify",         // ID verification flow (also catches /verify-email)
+  "/chat/",          // guest chat
+  "/review/",        // post-stay review
+  "/setup",          // property setup wizard
+  "/signup",         // registration
+  "/login",          // login
+  "/forgot-password",
+  "/reset-password",
+  "/onboarding",     // AI onboarding chat
+];
 
 type Consent = "accepted" | "rejected" | null;
 
