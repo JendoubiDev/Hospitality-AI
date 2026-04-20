@@ -71,8 +71,8 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "For boutique hotels up to 50 rooms" },
     },
     features: {
-      free: ["3 rooms", "10 bookings/month", "2 extras", "Booking widget", "Dashboard & calendar", "Guest CRM", "Email confirmations", "iCal export"],
-      pro: ["15 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI concierge", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
+      free: ["3 rooms", "10 bookings/month", "2 extras", "Booking widget", "Dashboard & calendar", "Guest CRM", "Email confirmations", "Email verification (anti-fraud)", "iCal export"],
+      pro: ["15 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI concierge", "Verified guests (phone OTP + ID)", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
       business: ["50 rooms", "5 team members", "Everything in Pro", "Multi-property", "White-label branding", "Unlimited iCal channels", "Priority support"],
     },
     limitations: { free: "5% booking fee", pro: null, business: null },
@@ -109,6 +109,16 @@ const translations: Record<Locale, {
           ],
         },
         {
+          name: "Trust & Verification",
+          features: [
+            { name: "Email verification (magic link)", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Phone verification (SMS OTP)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Pre-booking ID verification", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "AI ID check at check-in", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Verified guest badges (host view)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+          ],
+        },
+        {
           name: "Branding & Team",
           features: [
             { name: "Custom branding", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -138,7 +148,8 @@ const translations: Record<Locale, {
       { q: "Can I switch plans anytime?", a: "Yes. Upgrade or downgrade from Settings \u2192 Account. Upgrades are immediate. Downgrades take effect at the end of your billing period." },
       { q: "What happens when I exceed my room limit?", a: "You won\u2019t be able to add more rooms. Existing rooms and bookings continue to work. Upgrade to add more." },
       { q: "Do you offer annual billing?", a: "Yes. Annual billing saves 20%. Pro: \u20ac39/month (\u20ac468/year). Business: \u20ac119/month (\u20ac1,428/year)." },
-      { q: "What payment methods do you accept?", a: "We accept all major credit/debit cards, Apple Pay, and Google Pay via Stripe." },
+      { q: "What payment methods do you accept?", a: "Cards, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) via Stripe — plus optional bank transfer (IBAN) and pay-on-arrival if the host enables them." },
+      { q: "How do you protect hosts from fraud and no-shows?", a: "Email verification on every booking (free plan) plus phone OTP and pre-booking ID verification on Pro+. Hosts see verified-guest badges before accepting." },
       { q: "Is there a contract or commitment?", a: "No. All plans are month-to-month (or year-to-year with annual billing). Cancel anytime, no questions asked." },
       { q: "What\u2019s the difference between Pro and Business?", a: "Business adds multi-property support, 5 team members (vs 2), white-label branding, unlimited iCal channels, and priority support." },
     ],
@@ -166,8 +177,8 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "Per gestori multi-struttura" },
     },
     features: {
-      free: ["3 camere", "10 prenotazioni/mese", "2 extra", "Widget prenotazione", "Dashboard e calendario", "CRM ospiti", "Conferme email", "Esportazione iCal"],
-      pro: ["15 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Concierge AI", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
+      free: ["3 camere", "10 prenotazioni/mese", "2 extra", "Widget prenotazione", "Dashboard e calendario", "CRM ospiti", "Conferme email", "Verifica email (anti-frode)", "Esportazione iCal"],
+      pro: ["15 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Concierge AI", "Ospiti verificati (OTP telefono + ID)", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
       business: ["50 camere", "5 membri del team", "Tutto incluso in Pro", "Multi-struttura", "Branding white-label", "Canali iCal illimitati", "Supporto prioritario"],
     },
     limitations: { free: "5% commissione", pro: null, business: null },
@@ -204,6 +215,16 @@ const translations: Record<Locale, {
           ],
         },
         {
+          name: "Fiducia e Verifica",
+          features: [
+            { name: "Verifica email (magic link)", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Verifica telefono (OTP SMS)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Verifica ID pre-prenotazione", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Verifica AI documento al check-in", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Badge ospiti verificati (host)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+          ],
+        },
+        {
           name: "Branding e Team",
           features: [
             { name: "Branding personalizzato", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -233,7 +254,8 @@ const translations: Record<Locale, {
       { q: "Posso cambiare piano in qualsiasi momento?", a: "S\u00ec. Upgrade o downgrade da Impostazioni \u2192 Account. Gli upgrade sono immediati. I downgrade hanno effetto alla fine del periodo di fatturazione." },
       { q: "Cosa succede se supero il limite di camere?", a: "Non potrai aggiungere altre camere. Le camere e prenotazioni esistenti continuano a funzionare. Esegui l\u2019upgrade per aggiungerne altre." },
       { q: "Offrite fatturazione annuale?", a: "S\u00ec. La fatturazione annuale fa risparmiare il 20%. Pro: \u20ac39/mese (\u20ac468/anno). Business: \u20ac119/mese (\u20ac1.428/anno)." },
-      { q: "Quali metodi di pagamento accettate?", a: "Accettiamo tutte le principali carte di credito/debito, Apple Pay e Google Pay tramite Stripe." },
+      { q: "Quali metodi di pagamento accettate?", a: "Carte, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) tramite Stripe — più bonifico (IBAN) e pagamento all'arrivo se l'host li abilita." },
+      { q: "Come proteggete gli host da frodi e no-show?", a: "Verifica email su ogni prenotazione (anche Free) più OTP telefono e verifica ID pre-prenotazione sui piani Pro+. L'host vede i badge degli ospiti verificati prima di accettare." },
       { q: "C\u2019\u00e8 un contratto o un impegno?", a: "No. Tutti i piani sono mensili (o annuali con fatturazione annuale). Cancella in qualsiasi momento, senza domande." },
       { q: "Qual \u00e8 la differenza tra Pro e Business?", a: "Business aggiunge il supporto multi-struttura, 5 membri del team (contro 2), branding white-label, canali iCal illimitati e supporto prioritario." },
     ],
@@ -261,8 +283,8 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "F\u00fcr Multi-Objekt-Manager" },
     },
     features: {
-      free: ["3 Zimmer", "10 Buchungen/Monat", "2 Extras", "Buchungs-Widget", "Dashboard & Kalender", "G\u00e4ste-CRM", "E-Mail-Best\u00e4tigungen", "iCal-Export"],
-      pro: ["15 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Concierge", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
+      free: ["3 Zimmer", "10 Buchungen/Monat", "2 Extras", "Buchungs-Widget", "Dashboard & Kalender", "G\u00e4ste-CRM", "E-Mail-Best\u00e4tigungen", "E-Mail-Verifizierung (Betrugsschutz)", "iCal-Export"],
+      pro: ["15 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Concierge", "Verifizierte G\u00e4ste (Telefon-OTP + ID)", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
       business: ["50 Zimmer", "5 Teammitglieder", "Alles aus Pro", "Multi-Objekt", "White-Label-Branding", "Unbegrenzte iCal-Kan\u00e4le", "Priorit\u00e4ts-Support"],
     },
     limitations: { free: "5% Buchungsgeb\u00fchr", pro: null, business: null },
@@ -299,6 +321,16 @@ const translations: Record<Locale, {
           ],
         },
         {
+          name: "Vertrauen & Verifizierung",
+          features: [
+            { name: "E-Mail-Verifizierung (Magic Link)", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Telefon-Verifizierung (SMS-OTP)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "ID-Verifizierung vor der Buchung", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "KI-Dokumentenpr\u00fcfung beim Check-in", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Verifizierte G\u00e4ste-Badges (Host-Ansicht)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+          ],
+        },
+        {
           name: "Branding & Team",
           features: [
             { name: "Eigenes Branding", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -328,7 +360,8 @@ const translations: Record<Locale, {
       { q: "Kann ich jederzeit den Plan wechseln?", a: "Ja. Upgrade oder Downgrade unter Einstellungen \u2192 Konto. Upgrades sind sofort wirksam. Downgrades gelten ab Ende des Abrechnungszeitraums." },
       { q: "Was passiert, wenn ich mein Zimmerlimit \u00fcberschreite?", a: "Sie k\u00f6nnen keine weiteren Zimmer hinzuf\u00fcgen. Bestehende Zimmer und Buchungen funktionieren weiterhin. F\u00fchren Sie ein Upgrade durch, um mehr hinzuzuf\u00fcgen." },
       { q: "Bieten Sie j\u00e4hrliche Abrechnung an?", a: "Ja. J\u00e4hrliche Abrechnung spart 20%. Pro: \u20ac39/Monat (\u20ac468/Jahr). Business: \u20ac119/Monat (\u20ac1.428/Jahr)." },
-      { q: "Welche Zahlungsmethoden akzeptieren Sie?", a: "Wir akzeptieren alle g\u00e4ngigen Kredit-/Debitkarten, Apple Pay und Google Pay \u00fcber Stripe." },
+      { q: "Welche Zahlungsmethoden akzeptieren Sie?", a: "Karten, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) \u00fcber Stripe \u2014 plus optional Bank\u00fcberweisung (IBAN) und Zahlung bei Ankunft, wenn der Gastgeber dies aktiviert." },
+      { q: "Wie sch\u00fctzen Sie Gastgeber vor Betrug und No-Shows?", a: "E-Mail-Verifizierung bei jeder Buchung (auch Free) plus Telefon-OTP und ID-Verifizierung vor der Buchung bei Pro+. Gastgeber sehen Verifizierungs-Badges, bevor sie eine Buchung annehmen." },
       { q: "Gibt es einen Vertrag oder eine Verpflichtung?", a: "Nein. Alle Pl\u00e4ne sind monatlich (oder j\u00e4hrlich bei j\u00e4hrlicher Abrechnung). Jederzeit k\u00fcndbar, ohne Fragen." },
       { q: "Was ist der Unterschied zwischen Pro und Business?", a: "Business bietet zus\u00e4tzlich Multi-Objekt-Unterst\u00fctzung, 5 Teammitglieder (statt 2), White-Label-Branding, unbegrenzte iCal-Kan\u00e4le und Priorit\u00e4ts-Support." },
     ],
@@ -356,8 +389,8 @@ const translations: Record<Locale, {
       business: { name: "Business", desc: "Pour les multi-propri\u00e9t\u00e9s" },
     },
     features: {
-      free: ["3 chambres", "10 r\u00e9servations/mois", "2 extras", "Widget de r\u00e9servation", "Tableau de bord et calendrier", "CRM clients", "Confirmations email", "Export iCal"],
-      pro: ["15 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Concierge IA", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
+      free: ["3 chambres", "10 r\u00e9servations/mois", "2 extras", "Widget de r\u00e9servation", "Tableau de bord et calendrier", "CRM clients", "Confirmations email", "V\u00e9rification email (anti-fraude)", "Export iCal"],
+      pro: ["15 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Concierge IA", "Clients v\u00e9rifi\u00e9s (OTP t\u00e9l\u00e9phone + ID)", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
       business: ["50 chambres", "5 membres d\u2019\u00e9quipe", "Tout inclus dans Pro", "Multi-propri\u00e9t\u00e9", "White-label", "Canaux iCal illimit\u00e9s", "Support prioritaire"],
     },
     limitations: { free: "5% de commission", pro: null, business: null },
@@ -394,6 +427,16 @@ const translations: Record<Locale, {
           ],
         },
         {
+          name: "Confiance et V\u00e9rification",
+          features: [
+            { name: "V\u00e9rification email (magic link)", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "V\u00e9rification t\u00e9l\u00e9phone (OTP SMS)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "V\u00e9rification ID pr\u00e9-r\u00e9servation", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "V\u00e9rification IA du document au check-in", free: "\u2713", pro: "\u2713", business: "\u2713" },
+            { name: "Badges clients v\u00e9rifi\u00e9s (vue h\u00f4te)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+          ],
+        },
+        {
           name: "Image de marque et \u00c9quipe",
           features: [
             { name: "Image de marque personnalis\u00e9e", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -423,7 +466,8 @@ const translations: Record<Locale, {
       { q: "Puis-je changer de plan \u00e0 tout moment ?", a: "Oui. Upgrade ou downgrade depuis Param\u00e8tres \u2192 Compte. Les upgrades sont imm\u00e9diats. Les downgrades prennent effet \u00e0 la fin de la p\u00e9riode de facturation." },
       { q: "Que se passe-t-il si je d\u00e9passe ma limite de chambres ?", a: "Vous ne pourrez pas ajouter de nouvelles chambres. Les chambres et r\u00e9servations existantes continuent de fonctionner. Passez \u00e0 un plan sup\u00e9rieur pour en ajouter." },
       { q: "Proposez-vous une facturation annuelle ?", a: "Oui. La facturation annuelle permet d\u2019\u00e9conomiser 20%. Pro : 39\u20ac/mois (468\u20ac/an). Business : 119\u20ac/mois (1 428\u20ac/an)." },
-      { q: "Quels moyens de paiement acceptez-vous ?", a: "Nous acceptons toutes les principales cartes de cr\u00e9dit/d\u00e9bit, Apple Pay et Google Pay via Stripe." },
+      { q: "Quels moyens de paiement acceptez-vous ?", a: "Cartes, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) via Stripe \u2014 plus virement (IBAN) et paiement \u00e0 l'arriv\u00e9e si l'h\u00f4te les active." },
+      { q: "Comment prot\u00e9gez-vous les h\u00f4tes contre la fraude et les no-shows ?", a: "V\u00e9rification email sur chaque r\u00e9servation (m\u00eame Free) plus OTP t\u00e9l\u00e9phone et v\u00e9rification ID pr\u00e9-r\u00e9servation sur les plans Pro+. L'h\u00f4te voit les badges des clients v\u00e9rifi\u00e9s avant d'accepter." },
       { q: "Y a-t-il un contrat ou un engagement ?", a: "Non. Tous les plans sont mensuels (ou annuels avec facturation annuelle). Annulez \u00e0 tout moment, sans questions." },
       { q: "Quelle est la diff\u00e9rence entre Pro et Business ?", a: "Business ajoute le support multi-propri\u00e9t\u00e9, 5 membres d\u2019\u00e9quipe (contre 2), le branding white-label, des canaux iCal illimit\u00e9s et le support prioritaire." },
     ],
