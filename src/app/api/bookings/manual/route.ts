@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { manualBookingSchema } from "@/lib/validations";
+import { readPolicy } from "@/lib/cancellation-policy";
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
@@ -46,6 +47,22 @@ export async function POST(request: NextRequest) {
   // Generate booking ref
   const ref = `CG-${Math.floor(1000 + Math.random() * 9000)}`;
 
+  // Snapshot the property's current cancellation policy onto the booking
+  const { data: room } = await supabase
+    .from("rooms")
+    .select("property_id")
+    .eq("id", room_id)
+    .single();
+  let policySnapshot: unknown = null;
+  if (room?.property_id) {
+    const { data: prop } = await supabase
+      .from("properties")
+      .select("settings")
+      .eq("id", room.property_id)
+      .single();
+    policySnapshot = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+  }
+
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
     .insert({
@@ -59,6 +76,7 @@ export async function POST(request: NextRequest) {
       paid: 0,
       extras: [],
       channel: channel || "direct",
+      cancellation_policy_snapshot: policySnapshot,
     })
     .select()
     .single();

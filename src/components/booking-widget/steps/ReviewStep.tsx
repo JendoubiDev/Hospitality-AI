@@ -6,7 +6,7 @@ import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, Lock, ShieldCheck, Zap, Ban } from "lucide-react";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 
 function formatDate(d: Date | null): string {
@@ -268,12 +268,42 @@ export default function ReviewStep() {
           </CardContent>
         </Card>
 
-        {/* Cancellation policy */}
-        <div className="rounded-xl bg-muted/50 px-4 py-3 mb-4">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Free cancellation</span> up to 48 hours before check-in. After that, the first night is non-refundable.
-          </p>
-        </div>
+        {/* Cancellation policy with tier breakdown */}
+        {cancellationPolicy && cancellationPolicy.tiers && cancellationPolicy.tiers.length > 0 && checkIn && (
+          <details className="group rounded-xl bg-muted/50 px-4 py-3 mb-4">
+            <summary className="flex items-center justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{cancellationPolicy.label}</span>
+              </p>
+              <ChevronDown size={14} className="text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
+              {[...cancellationPolicy.tiers]
+                .sort((a, b) => b.days_before_checkin - a.days_before_checkin)
+                .map((tier, i) => {
+                  const cutoff = new Date(checkIn.getTime() - tier.days_before_checkin * 86400000);
+                  const dateStr = cutoff.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+                  const label =
+                    tier.refund_percent === 100
+                      ? `Full refund until ${dateStr}`
+                      : tier.refund_percent === 0
+                        ? `No refund after ${dateStr}`
+                        : `${tier.refund_percent}% refund until ${dateStr}`;
+                  return (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-foreground/60">•</span>
+                      <span>{label}</span>
+                    </li>
+                  );
+                })}
+            </ul>
+            {cancellationPolicy.custom_text && (
+              <p className="mt-3 text-xs text-muted-foreground italic border-t border-border pt-2">
+                {cancellationPolicy.custom_text}
+              </p>
+            )}
+          </details>
+        )}
 
         {/* Error states */}
         {roomUnavailable && (
@@ -310,19 +340,6 @@ export default function ReviewStep() {
           </div>
         )}
       </div>
-
-      {/* Cancellation policy */}
-      {cancellationPolicy && (
-        <div className="px-6 py-3 bg-muted/30 border-t border-border">
-          <div className="flex items-start gap-2">
-            <ShieldCheck size={14} className="text-green-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs font-medium text-foreground">{cancellationPolicy.label}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{cancellationPolicy.description}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Bottom bar */}
       <div className="border-t border-border px-6 py-4 bg-card space-y-3">

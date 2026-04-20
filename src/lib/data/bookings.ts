@@ -38,6 +38,7 @@ export async function createBooking(booking: {
   extras: unknown[];
   channel?: string;
   group_ref?: string;
+  cancellation_policy_snapshot?: unknown;
 }) {
   const supabase = createAdminClient();
   const ref = `CS-${Math.floor(1000 + Math.random() * 9000)}`;

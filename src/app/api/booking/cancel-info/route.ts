@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readPolicy, calculateRefund, describePolicy } from "@/lib/cancellation-policy";
 
 export async function GET(request: NextRequest) {
   const ref = request.nextUrl.searchParams.get("ref");
@@ -9,7 +10,9 @@ export async function GET(request: NextRequest) {
 
   const { data: booking, error } = await supabase
     .from("bookings")
-    .select("id, booking_ref, check_in, check_out, total, paid, status, guests(name, email), rooms(name, property_id)")
+    .select(
+      "id, booking_ref, check_in, check_out, total, paid, status, cancellation_policy_snapshot, guests(name, email), rooms(name, property_id)"
+    )
     .eq("booking_ref", ref)
     .single();
 
@@ -20,47 +23,46 @@ export async function GET(request: NextRequest) {
   const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
   const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
 
-  // Get cancellation policy from property settings
-  let policyType = "flexible-48h";
-  let policyHours = 48;
-  if (room?.property_id) {
+  // Prefer snapshot; fall back to current property policy for legacy bookings
+  let policy = booking.cancellation_policy_snapshot
+    ? readPolicy({ cancellation_policy: booking.cancellation_policy_snapshot })
+    : null;
+  if (!policy && room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
       .select("settings")
       .eq("id", room.property_id)
       .single();
-    const settings = (prop?.settings || {}) as Record<string, unknown>;
-    policyType = (settings.cancellation_policy as string) || "flexible-48h";
+    policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
   }
+  if (!policy) policy = readPolicy({});
 
-  const policyMap: Record<string, { label: string; hours: number }> = {
-    "flexible-48h": { label: "Free cancellation up to 48 hours before check-in", hours: 48 },
-    "flexible-7d": { label: "Free cancellation up to 7 days before check-in", hours: 168 },
-    "non-refundable": { label: "Non-refundable", hours: 0 },
-  };
-  const policy = policyMap[policyType] || policyMap["flexible-48h"];
-  policyHours = policy.hours;
-
-  // Calculate hours until check-in
-  const checkInDate = new Date(booking.check_in + "T15:00:00");
-  const hoursUntilCheckin = (checkInDate.getTime() - Date.now()) / (1000 * 60 * 60);
-  const canCancelFree = policyHours > 0 && hoursUntilCheckin > policyHours;
+  const totalPaid = booking.paid || booking.total || 0;
+  const refund = calculateRefund(policy, booking.check_in, totalPaid);
+  const tiers_breakdown = describePolicy(policy, booking.check_in);
 
   return NextResponse.json({
     booking_ref: booking.booking_ref,
     room_name: room?.name || "Room",
     check_in: booking.check_in,
     check_out: booking.check_out,
-    total: booking.paid || booking.total || 0,
+    total: totalPaid,
     status: booking.status,
     guest_name: guest?.name || "Guest",
     cancellation_policy: {
-      type: policyType,
-      label: policy.label,
-      hours: policyHours,
-      refundable: policyHours > 0,
+      type: policy.type,
+      preset: policy.preset,
+      tiers: policy.tiers,
+      custom_text: policy.custom_text || null,
     },
-    can_cancel_free: canCancelFree,
-    hours_until_checkin: Math.max(0, hoursUntilCheckin),
+    tiers_breakdown,
+    refund: {
+      amount: refund.refund_amount,
+      percent: refund.refund_percent,
+      reason: refund.reason,
+    },
+    can_cancel_free: refund.refund_percent === 100,
+    days_until_checkin: refund.days_until_checkin,
+    hours_until_checkin: Math.max(0, refund.days_until_checkin * 24),
   });
 }

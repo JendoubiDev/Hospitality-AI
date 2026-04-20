@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
+import { readPolicy } from "@/lib/cancellation-policy";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -23,6 +24,8 @@ export async function submitBooking(data: {
     getProperty(),
   ]);
 
+  const policySnapshot = readPolicy(property.settings as Record<string, unknown>);
+
   const booking = await createBooking({
     room_id: data.room_id,
     guest_id: guest.id,
@@ -33,6 +36,7 @@ export async function submitBooking(data: {
     extras: data.extras,
     channel: "direct",
     group_ref: data.group_ref,
+    cancellation_policy_snapshot: policySnapshot,
   });
 
   // Fetch room details for email

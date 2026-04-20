@@ -20,9 +20,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import {
+  PRESETS,
+  DEFAULT_POLICY,
+  readPolicy,
+  validatePolicy,
+  sortTiers,
+  type CancellationPolicy,
+  type PolicyPreset,
+  type PolicyTier,
+} from "@/lib/cancellation-policy";
 
 type PropertyData = {
   id: string;
@@ -65,7 +75,7 @@ export default function PropertySettingsPage() {
   const [vatRate, setVatRate] = useState("0");
   const [vatNumber, setVatNumber] = useState("");
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
-  const [cancellationPolicy, setCancellationPolicy] = useState("flexible-48h");
+  const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -153,7 +163,7 @@ export default function PropertySettingsPage() {
           setVatRate(data.settings?.vatRate?.toString() || "0");
           setVatNumber(data.settings?.vatNumber || "");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
-          setCancellationPolicy(data.settings?.cancellation_policy || "flexible-48h");
+          setCancellationPolicy(readPolicy(data.settings || {}));
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
           setSavedSnapshot(JSON.stringify({
@@ -165,7 +175,7 @@ export default function PropertySettingsPage() {
             localTips: data.settings?.localTips || "", hostPhone: data.settings?.hostPhone || "",
             emergencyContact: data.settings?.emergencyContact || "", vatRate: data.settings?.vatRate?.toString() || "0",
             vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
-            cancellationPolicy: data.settings?.cancellation_policy || "flexible-48h",
+            cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
             conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
             googleReviewLink: data.settings?.google_review_link || "",
           }));
@@ -179,7 +189,7 @@ export default function PropertySettingsPage() {
     name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy, conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
+    cancellationPolicy: JSON.stringify(cancellationPolicy), conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
@@ -188,18 +198,61 @@ export default function PropertySettingsPage() {
 
   const handleSave = async () => {
     if (!property) return;
+    const policyError = validatePolicy(cancellationPolicy);
+    if (policyError) {
+      toast.error(policyError);
+      return;
+    }
     setSaving(true);
     await fetch("/api/property", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name, address, description,
-        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: cancellationPolicy, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+        settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
       }),
     });
     setSavedSnapshot(currentSnapshot);
     setSaving(false);
     toast.success(t("toast.settingsSaved"));
+  };
+
+  const handlePresetChange = (preset: PolicyPreset) => {
+    if (preset === "custom") {
+      setCancellationPolicy({
+        type: "tiered",
+        preset: "custom",
+        tiers: cancellationPolicy.tiers.length > 0 ? cancellationPolicy.tiers : [
+          { days_before_checkin: 14, refund_percent: 100 },
+          { days_before_checkin: 7, refund_percent: 50 },
+          { days_before_checkin: 0, refund_percent: 0 },
+        ],
+        custom_text: cancellationPolicy.custom_text || null,
+      });
+    } else {
+      setCancellationPolicy(PRESETS[preset]);
+    }
+  };
+
+  const updateTier = (i: number, patch: Partial<PolicyTier>) => {
+    setCancellationPolicy({
+      ...cancellationPolicy,
+      tiers: cancellationPolicy.tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)),
+    });
+  };
+
+  const removeTier = (i: number) => {
+    setCancellationPolicy({
+      ...cancellationPolicy,
+      tiers: cancellationPolicy.tiers.filter((_, j) => j !== i),
+    });
+  };
+
+  const addTier = () => {
+    setCancellationPolicy({
+      ...cancellationPolicy,
+      tiers: [...cancellationPolicy.tiers, { days_before_checkin: 0, refund_percent: 0 }],
+    });
   };
 
   if (loading) {
@@ -419,16 +472,76 @@ export default function PropertySettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label>{t("property.policyLabel")}</Label>
-                <Select value={cancellationPolicy} onValueChange={setCancellationPolicy}>
+                <Select value={cancellationPolicy.preset} onValueChange={(v) => handlePresetChange(v as PolicyPreset)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="flexible-48h">{t("property.flexible48h")}</SelectItem>
-                    <SelectItem value="flexible-7d">{t("property.flexible7d")}</SelectItem>
+                    <SelectItem value="flex-48h">{t("property.flexible48h")}</SelectItem>
+                    <SelectItem value="flex-7d">{t("property.flexible7d")}</SelectItem>
+                    <SelectItem value="flex-14d">{t("property.flexible14d")}</SelectItem>
                     <SelectItem value="non-refundable">{t("property.nonRefundable")}</SelectItem>
+                    <SelectItem value="custom">{t("property.cancellationCustom")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-sm text-muted-foreground">{t("property.cancellationHint")}</p>
               </div>
+
+              {cancellationPolicy.preset === "custom" && (
+                <div className="space-y-3 rounded-xl border border-border p-4 bg-muted/30">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">{t("property.refundTiers")}</Label>
+                    <Badge variant="secondary" className="text-xs">{cancellationPolicy.tiers.length}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("property.refundTiersHint")}</p>
+                  <div className="space-y-2">
+                    {cancellationPolicy.tiers.map((tier, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={tier.days_before_checkin}
+                          onChange={(e) => updateTier(i, { days_before_checkin: Number(e.target.value) })}
+                          className="w-20"
+                        />
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">{t("property.daysBeforeCheckin")}</span>
+                        <span className="text-muted-foreground">→</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={tier.refund_percent}
+                          onChange={(e) => updateTier(i, { refund_percent: Number(e.target.value) })}
+                          className="w-20"
+                        />
+                        <span className="text-xs text-muted-foreground">%</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          onClick={() => removeTier(i)}
+                          aria-label={t("common.delete")}
+                          disabled={cancellationPolicy.tiers.length === 1}
+                        >
+                          <X size={12} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={addTier}>
+                    <Plus size={12} className="mr-1.5" /> {t("property.addTier")}
+                  </Button>
+                  <div className="space-y-1.5 pt-2 border-t border-border">
+                    <Label htmlFor="cancel-custom-text" className="text-xs">{t("property.customPolicyText")}</Label>
+                    <Textarea
+                      id="cancel-custom-text"
+                      rows={2}
+                      value={cancellationPolicy.custom_text || ""}
+                      onChange={(e) => setCancellationPolicy({ ...cancellationPolicy, custom_text: e.target.value })}
+                      placeholder={t("property.customPolicyPlaceholder")}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
           </details>

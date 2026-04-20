@@ -12,17 +12,18 @@ export interface PropertyInfo {
   id: string;
   name: string;
   address: string;
+  settings: Record<string, unknown>;
 }
 
 /**
- * Gets full property info (id, name, address) for the current authenticated user.
+ * Gets full property info (id, name, address, settings) for the current authenticated user.
  */
 export async function getProperty(): Promise<PropertyInfo> {
   const id = await getPropertyId();
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("id, name, address")
+    .select("id, name, address, settings")
     .eq("id", id)
     .single();
 
@@ -30,6 +31,7 @@ export async function getProperty(): Promise<PropertyInfo> {
     id: data?.id || id,
     name: data?.name || "Your Property",
     address: data?.address || "",
+    settings: (data?.settings || {}) as Record<string, unknown>,
   };
 }
 

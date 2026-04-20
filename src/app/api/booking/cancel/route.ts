@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
+import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
@@ -11,10 +12,11 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
-  // Get booking
   const { data: booking, error: bookingErr } = await supabase
     .from("bookings")
-    .select("id, booking_ref, check_in, status, paid, rooms(property_id)")
+    .select(
+      "id, booking_ref, check_in, status, paid, cancellation_policy_snapshot, rooms(property_id)"
+    )
     .eq("booking_ref", ref)
     .single();
 
@@ -30,29 +32,30 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cannot cancel a booking that is already checked in" }, { status: 400 });
   }
 
-  // Get cancellation policy
-  const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
-  let policyHours = 48;
-  if (room?.property_id) {
-    const { data: prop } = await supabase
-      .from("properties")
-      .select("settings")
-      .eq("id", room.property_id)
-      .single();
-    const settings = (prop?.settings || {}) as Record<string, unknown>;
-    const policyType = (settings.cancellation_policy as string) || "flexible-48h";
-    const hoursMap: Record<string, number> = { "flexible-48h": 48, "flexible-7d": 168, "non-refundable": 0 };
-    policyHours = hoursMap[policyType] ?? 48;
+  // Resolve policy: prefer snapshot, fall back to current property policy
+  let policy = booking.cancellation_policy_snapshot
+    ? readPolicy({ cancellation_policy: booking.cancellation_policy_snapshot })
+    : null;
+  if (!policy) {
+    const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+    if (room?.property_id) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("settings")
+        .eq("id", room.property_id)
+        .single();
+      policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    }
   }
+  if (!policy) policy = readPolicy({});
 
-  // Check if free cancellation applies
-  const checkInDate = new Date(booking.check_in + "T15:00:00");
-  const hoursUntilCheckin = (checkInDate.getTime() - Date.now()) / (1000 * 60 * 60);
-  const canCancelFree = policyHours > 0 && hoursUntilCheckin > policyHours;
+  const totalPaid = booking.paid || 0;
+  const refundCalc = calculateRefund(policy, booking.check_in, totalPaid);
 
-  // Process Stripe refund if eligible
-  let refunded = false;
-  if (canCancelFree && booking.paid > 0) {
+  let refundedAmount = 0;
+  let refundFailed = false;
+
+  if (refundCalc.refund_amount > 0 && totalPaid > 0) {
     try {
       const stripe = getStripe();
       if (stripe) {
@@ -68,41 +71,54 @@ export async function POST(request: NextRequest) {
         if (payment?.stripe_id) {
           await stripe.refunds.create({
             payment_intent: payment.stripe_id,
+            // Stripe expects refund amount in cents; we store amounts in whole euros
+            amount: refundCalc.refund_amount * 100,
             reason: "requested_by_customer",
-            metadata: { booking_ref: ref, auto_refund: "true" },
+            metadata: {
+              booking_ref: ref,
+              auto_refund: "true",
+              refund_percent: String(refundCalc.refund_percent),
+            },
           });
 
           await supabase
             .from("payments")
-            .update({ status: "refunded" })
+            .update({
+              status:
+                refundCalc.refund_percent === 100 ? "refunded" : "partially_refunded",
+            })
             .eq("stripe_id", payment.stripe_id);
 
-          refunded = true;
+          refundedAmount = refundCalc.refund_amount;
         }
       }
     } catch (err) {
       console.error("[Cancel] Stripe refund failed:", err);
-      // Continue with cancellation even if refund fails
+      refundFailed = true;
     }
   }
 
-  // Update booking status
   await supabase
     .from("bookings")
     .update({
       status: "cancelled",
-      ...(refunded ? { paid: 0 } : {}),
+      paid: Math.max(0, totalPaid - refundedAmount),
     })
     .eq("id", booking.id);
 
-  notifySlack(
-    `Booking cancelled: #${ref} ${refunded ? "(auto-refunded)" : "(no refund)"}`,
-    "booking"
-  );
+  const refundMsg = refundedAmount > 0
+    ? `(refunded €${refundedAmount} / ${refundCalc.refund_percent}%)`
+    : refundFailed
+    ? "(refund FAILED — manual intervention needed)"
+    : "(no refund — outside policy)";
+  notifySlack(`Booking cancelled: #${ref} ${refundMsg}`, "booking");
 
   return NextResponse.json({
     success: true,
-    refunded,
+    refunded: refundedAmount > 0,
+    refund_amount: refundedAmount,
+    refund_percent: refundCalc.refund_percent,
+    refund_failed: refundFailed,
     booking_ref: ref,
   });
 }

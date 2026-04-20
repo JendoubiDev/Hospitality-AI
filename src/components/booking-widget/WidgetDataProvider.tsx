@@ -26,10 +26,13 @@ export interface WidgetExtra {
 
 interface CancellationPolicy {
   type: string;
+  preset?: string;
   label: string;
   description: string;
   hours: number;
   refundable: boolean;
+  tiers?: Array<{ days_before_checkin: number; refund_percent: number }>;
+  custom_text?: string | null;
 }
 
 interface WidgetDataContextType {

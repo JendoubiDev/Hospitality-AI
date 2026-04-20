@@ -1,23 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readPolicy, sortTiers } from "@/lib/cancellation-policy";
 
 const FALLBACK_PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
 
-const DEFAULT_POLICIES: Record<string, { label: string; description: string; hours: number }> = {
-  "flexible-48h": {
+const PRESET_LABELS: Record<string, { label: string; description: string }> = {
+  "flex-48h": {
     label: "Free cancellation up to 48h before check-in",
-    description: "Free cancellation up to 48 hours before check-in. After that, the full amount is charged.",
-    hours: 48,
+    description: "Free cancellation up to 48 hours before check-in. After that, no refund.",
   },
-  "flexible-7d": {
+  "flex-7d": {
     label: "Free cancellation up to 7 days before check-in",
-    description: "Free cancellation up to 7 days before check-in. After that, the full amount is charged.",
-    hours: 168,
+    description: "Free cancellation up to 7 days before check-in. After that, no refund.",
+  },
+  "flex-14d": {
+    label: "Free cancellation up to 14 days before check-in",
+    description: "Free cancellation up to 14 days before check-in. After that, no refund.",
   },
   "non-refundable": {
     label: "Non-refundable",
     description: "This booking is non-refundable. No refund will be issued for cancellations.",
-    hours: 0,
+  },
+  custom: {
+    label: "Custom cancellation policy",
+    description: "See full terms below.",
   },
 };
 
@@ -31,25 +37,22 @@ export async function GET(request: NextRequest) {
     .eq("id", propertyId)
     .single();
 
-  const settings = (data?.settings || {}) as Record<string, unknown>;
-  const policyType = (settings.cancellation_policy as string) || "flexible-48h";
-  const customText = settings.cancellation_policy_text as string | undefined;
+  const policy = readPolicy((data?.settings || {}) as Record<string, unknown>);
+  const meta = PRESET_LABELS[policy.preset] || PRESET_LABELS["flex-48h"];
 
-  if (policyType === "custom" && customText) {
-    return NextResponse.json({
-      type: "custom",
-      label: customText.slice(0, 100),
-      description: customText,
-      hours: 0,
-      refundable: false,
-    });
-  }
-
-  const policy = DEFAULT_POLICIES[policyType] || DEFAULT_POLICIES["flexible-48h"];
+  // Top-tier hours (longest free-refund window) for legacy compatibility
+  const sorted = sortTiers(policy.tiers);
+  const fullRefundTier = sorted.find((t) => t.refund_percent === 100);
+  const hours = fullRefundTier ? Math.round(fullRefundTier.days_before_checkin * 24) : 0;
 
   return NextResponse.json({
-    type: policyType,
-    ...policy,
-    refundable: policy.hours > 0,
+    type: policy.type,
+    preset: policy.preset,
+    tiers: policy.tiers,
+    custom_text: policy.custom_text || null,
+    label: meta.label,
+    description: policy.custom_text || meta.description,
+    hours,
+    refundable: hours > 0 || policy.tiers.some((t) => t.refund_percent > 0),
   });
 }
