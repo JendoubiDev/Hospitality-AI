@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle, Key } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 const HERO_IMAGE = "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1200&q=80&auto=format&fit=crop";
 
@@ -44,37 +43,29 @@ export default function SignupPage() {
       setError("Passwords don't match");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+    if (!termsAccepted) {
+      setError("You must accept the terms to continue");
       return;
     }
 
     setLoading(true);
 
     try {
-      const supabase = createClient();
-
-      // Create auth user
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: name,
-            terms_accepted_at: new Date().toISOString(),
-            marketing_consent: marketingConsent,
-            marketing_consent_at: marketingConsent ? new Date().toISOString() : null,
-          },
-        },
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, name, termsAccepted, marketingConsent }),
       });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Signup failed");
 
-      if (signUpError) throw new Error(signUpError.message);
-
-      if (data.user) {
-        analytics.signupCompleted(new URLSearchParams(window.location.search).get("plan") || undefined);
-        analytics.identify(data.user.id, { email, name });
-        router.push("/setup");
-      }
+      analytics.signupCompleted(new URLSearchParams(window.location.search).get("plan") || undefined);
+      if (data.userId) analytics.identify(data.userId, { email, name });
+      router.push("/setup");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setLoading(false);
