@@ -50,7 +50,7 @@ export default function GuestChat({
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
-      .channel("guest-messages")
+      .channel(`guest-messages-${Math.random().toString(36).slice(2, 10)}`)
       .on(
         "postgres_changes",
         {

@@ -54,10 +54,14 @@ export default function NotificationBell() {
       .then((data) => setNotifications(Array.isArray(data) ? data : []))
       .catch(() => {});
 
-    // Realtime subscription: add a notification on new booking INSERT
+    // Realtime subscription: add a notification on new booking INSERT.
+    // Unique channel name per mount prevents the "cannot add postgres_changes
+    // callbacks after subscribe()" error when React StrictMode remounts the
+    // effect faster than Supabase can tear down the previous channel.
     const supabase = createClient();
-    const channel = supabase
-      .channel("notification-bell-bookings")
+    const channelId = `notification-bell-bookings-${Math.random().toString(36).slice(2, 10)}`;
+    const channel = supabase.channel(channelId);
+    channel
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "bookings" },

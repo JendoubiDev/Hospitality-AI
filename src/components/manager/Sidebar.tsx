@@ -191,10 +191,12 @@ export default function Sidebar() {
       .then((d) => setUnreadCount(d.count || 0))
       .catch(() => {});
 
-    // Realtime subscription: increment count on new incoming messages
+    // Realtime subscription: increment count on new incoming messages.
+    // Unique channel name per mount avoids "callbacks after subscribe()" on
+    // StrictMode remounts.
     const supabase = createClient();
     const channel = supabase
-      .channel("sidebar-messages")
+      .channel(`sidebar-messages-${Math.random().toString(36).slice(2, 10)}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
