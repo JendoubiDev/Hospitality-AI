@@ -33,6 +33,23 @@ export async function getProperty(): Promise<PropertyInfo> {
   };
 }
 
+/**
+ * Non-throwing variant for dashboard widgets (NotificationBell,
+ * unread-messages polling) that poll on every page load. Returns null
+ * when the user is authenticated but hasn't completed setup yet, so
+ * the widget can render an empty state instead of surfacing a 500.
+ * Auth errors (no session at all) still throw via the inner call.
+ */
+export async function tryGetPropertyId(): Promise<string | null> {
+  try {
+    return await getPropertyId();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("Property not found")) return null;
+    throw err;
+  }
+}
+
 export async function getPropertyId(): Promise<string> {
   try {
     const cookieStore = await cookies();

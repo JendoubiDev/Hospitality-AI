@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { tryGetPropertyId } from "@/lib/supabase/get-property-id";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -18,7 +18,9 @@ export async function GET() {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
-    const propertyId = await getPropertyId();
+    const propertyId = await tryGetPropertyId();
+    // No property yet (user in onboarding) — bell shows empty list.
+    if (!propertyId) return NextResponse.json([]);
     const notifications: Array<{
       id: string;
       type: "booking" | "message" | "checkin" | "task";
