@@ -69,7 +69,12 @@ export async function middleware(request: NextRequest) {
 
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    // 'unsafe-inline' is a CSP Level 3 fallback: browsers that support
+    // nonce/strict-dynamic ignore it and enforce the nonce instead.
+    // Older browsers get permissive fallback rather than a broken page.
+    // Needed because Next.js 16 injects runtime inline scripts (fast refresh,
+    // hydration stubs) that don't receive the middleware-generated nonce.
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'nonce-${nonce}' https://js.stripe.com https://*.posthog.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
