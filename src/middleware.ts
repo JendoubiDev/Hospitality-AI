@@ -64,35 +64,29 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Generate a per-request nonce for CSP
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-
+  // NOTE: no CSP nonce here. CSP Level 3 says a nonce in script-src makes
+  // 'unsafe-inline' be ignored by modern browsers, so Next.js runtime
+  // inline scripts (which don't receive the nonce) were all blocked and
+  // every page rendered blank. Proper nonce propagation into Next.js 16
+  // requires threading headers() through every layout/Script component —
+  // revisit as a dedicated security task. For now we ship with
+  // 'unsafe-inline' + 'unsafe-eval' (the Next.js default) and still keep
+  // object-src, frame-ancestors, base-uri, etc. locked down.
   const csp = [
     "default-src 'self'",
-    // 'unsafe-inline' is a CSP Level 3 fallback: browsers that support
-    // nonce/strict-dynamic ignore it and enforce the nonce instead.
-    // Older browsers get permissive fallback rather than a broken page.
-    // Needed because Next.js 16 injects runtime inline scripts (fast refresh,
-    // hydration stubs) that don't receive the middleware-generated nonce.
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'nonce-${nonce}' https://js.stripe.com https://*.posthog.com`,
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.posthog.com https://vercel.live",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com",
-    "frame-src 'self' https://js.stripe.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
+    "frame-src 'self' https://js.stripe.com https://vercel.live",
     "form-action 'self'",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
   ].join("; ");
 
-  // Forward nonce to Server Components via request header
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-
-  const response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  const response = NextResponse.next();
 
   // Set CSP on the response for every route
   response.headers.set("Content-Security-Policy", csp);
