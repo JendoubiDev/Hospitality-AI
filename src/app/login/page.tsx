@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { Suspense } from "react";
 import { signIn, verifyMfa } from "@/lib/actions/auth";
 import Link from "next/link";
@@ -16,28 +15,9 @@ import { AlertCircle, Sparkles, ShieldCheck } from "lucide-react";
 const HERO_IMAGE = "/images/login-bg.jpg";
 
 function LoginContent() {
-  const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
-
-  // Auto-login for demo redirect
-  useEffect(() => {
-    const demoEmail = searchParams.get("demo_email");
-    const demoPassword = searchParams.get("demo_password");
-    if (demoEmail && demoPassword) {
-      setDemoLoading(true);
-      const formData = new FormData();
-      formData.set("email", demoEmail);
-      formData.set("password", demoPassword);
-      signIn(formData).then((result) => {
-        if (result?.error) {
-          setError(result.error);
-          setDemoLoading(false);
-        }
-      });
-    }
-  }, [searchParams]);
 
   // MFA state
   const [mfaRequired, setMfaRequired] = useState(false);
@@ -85,12 +65,9 @@ function LoginContent() {
       const res = await fetch("/api/demo/create", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-
-      const formData = new FormData();
-      formData.set("email", data.email);
-      formData.set("password", data.password);
-      const result = await signIn(formData);
-      if (result?.error) throw new Error(result.error);
+      // Auth cookies are already set by the POST response (server-side signin).
+      // Full navigation so the browser sends them on the next request.
+      window.location.href = "/manager/home";
     } catch (err) {
       setError(err instanceof Error ? err.message : "Demo creation failed");
       setDemoLoading(false);
