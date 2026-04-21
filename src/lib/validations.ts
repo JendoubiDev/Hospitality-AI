@@ -148,8 +148,7 @@ export const publicMessageSchema = z.object({
 // ── Setup ──
 export const setupSchema = z.object({
   propertyName: z.string().min(1).max(200),
-  address: z.string().max(500).optional().default(""),
-  email: z.string().email().optional(),
+  address: z.string().min(1).max(500),
   description: z.string().max(2000).optional().default(""),
   rooms: z.array(z.object({
     name: z.string().min(1).max(200),

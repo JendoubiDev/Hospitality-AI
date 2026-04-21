@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readBankTransfer, formatIban } from "@/lib/bank-transfer";
+import { rateLimit } from "@/lib/rate-limit";
 
 /**
- * Public endpoint — returns the bank transfer details for a specific booking ref.
- * No auth required; anyone holding a valid booking_ref can fetch. This is OK
- * because the IBAN is meant to be paid into, and the booking ref is the same
- * reference code the guest needs anyway.
+ * Public endpoint — returns the bank transfer details for a specific booking.
+ * Requires both the booking ref and the guest email (second factor) so
+ * booking-ref enumeration cannot harvest per-property IBAN + bank details.
+ * Rate-limited by IP to back-stop brute force.
  */
 
 export async function GET(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = rateLimit(`bank-info:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const ref = request.nextUrl.searchParams.get("ref");
+  const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase();
   if (!ref) return NextResponse.json({ error: "Missing ref" }, { status: 400 });
+  if (!email) return NextResponse.json({ error: "Email required for verification" }, { status: 400 });
 
   const supabase = createAdminClient();
 
@@ -24,6 +33,12 @@ export async function GET(request: NextRequest) {
     .single();
 
   if (error || !booking) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  const guestForCheck = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
+  if (!guestForCheck?.email || guestForCheck.email.trim().toLowerCase() !== email) {
+    // Same response shape/status as "not found" to avoid enumeration oracles.
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 

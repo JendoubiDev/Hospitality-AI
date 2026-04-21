@@ -117,9 +117,48 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Redirect authenticated users away from login/signup
+  // MFA gate: if the user has a verified TOTP factor, `signInWithPassword`
+  // only lands AAL1. Block /manager/* until they complete the TOTP challenge
+  // (AAL2). Without this the password alone is enough to reach the dashboard.
+  if (user && request.nextUrl.pathname.startsWith("/manager")) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("mfa", "1");
+      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  // Redirect authenticated users away from login/signup. If they haven't
+  // completed setup yet (no property), send them to /setup instead of the
+  // dashboard — otherwise they land on an empty "no property" state.
+  // `bedly_has_prop` cookie is set at /api/setup success to skip the lookup
+  // on the hot path.
+  //
+  // Exception: if the user is AAL1 but AAL2 is required, they still need to
+  // finish the TOTP challenge on /login — don't redirect them away.
   if (user && (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/signup")) {
-    return NextResponse.redirect(new URL("/manager/home", request.url));
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const mfaPending = aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+    if (mfaPending) {
+      return response;
+    }
+    let hasProperty = request.cookies.get("bedly_has_prop")?.value === "1";
+    if (!hasProperty) {
+      const { count } = await supabase
+        .from("properties")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_user_id", user.id);
+      hasProperty = (count ?? 0) > 0;
+      if (hasProperty) {
+        response.cookies.set("bedly_has_prop", "1", {
+          httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30,
+        });
+      }
+    }
+    const target = hasProperty ? "/manager/home" : "/setup";
+    return NextResponse.redirect(new URL(target, request.url));
   }
 
   // Geo-detection: set country cookie from Vercel header

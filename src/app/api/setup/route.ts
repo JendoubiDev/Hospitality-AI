@@ -7,20 +7,30 @@ import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 
+function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
+  const n = typeof v === "number" ? v : Number(v);
+  const min = opts.min ?? 0;
+  if (!Number.isFinite(n) || n <= min) {
+    throw new Error(`Invalid ${field}`);
+  }
+  return n;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = rateLimit(`setup:${ip}`, 3, 60 * 60 * 1000);
-    if (!rl.success) {
-      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
-    }
-
     // The user is already authenticated via /api/auth/signup before hitting setup.
     // Use the session user directly — never create a new auth user here.
     const session = await createClient();
     const { data: { user } } = await session.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    // Rate-limit by user.id (not IP) — NAT offices share an IP, and by the time
+    // we're here the session is already verified so per-user is the right key.
+    const rl = rateLimit(`setup:${user.id}`, 3, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
     }
 
     const body = await request.json();
@@ -50,36 +60,57 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: propError?.message || "Failed to create property" }, { status: 500 });
     }
 
-    // 2. Create rooms
+    // 2 + 3. Create rooms + extras in a cleanup block — if any insert fails or
+    // any numeric coercion produces NaN/≤0, delete the orphan property so we
+    // don't leave partial state (there are no Postgres transactions across
+    // multiple supabase-js calls, so we roll back manually).
     const roomsSummary: { name: string; type: string; price: number }[] = [];
-    for (const room of rooms) {
-      const price = Number(room.price);
-      await supabase.from("rooms").insert({
-        property_id: property.id,
-        name: room.name,
-        type: room.type,
-        price,
-        max_guests: Number(room.maxGuests) || 2,
-        size_sqm: Number(room.sizeSqm) || null,
-        amenities: (room.amenities || "").split(",").map((a: string) => a.trim()).filter(Boolean),
-        description: room.description || null,
-        photos: room.photos || [],
-      });
-      roomsSummary.push({ name: room.name, type: room.type, price });
-    }
-
-    // 3. Create extras
     const extrasSummary: { name: string; price: number }[] = [];
-    for (const extra of extras) {
-      const price = Number(extra.price);
-      await supabase.from("extras").insert({
-        property_id: property.id,
-        name: extra.name,
-        price,
-        unit: extra.unit,
-        icon: extra.icon || "🎁",
-      });
-      extrasSummary.push({ name: extra.name, price });
+
+    try {
+      for (const [i, room] of rooms.entries()) {
+        const price = toPositiveNumber(room.price, `rooms[${i}].price`);
+        const maxGuests = room.maxGuests !== undefined && room.maxGuests !== ""
+          ? toPositiveNumber(room.maxGuests, `rooms[${i}].maxGuests`, { min: 0 })
+          : 2;
+        const sizeSqm = room.sizeSqm !== undefined && room.sizeSqm !== ""
+          ? toPositiveNumber(room.sizeSqm, `rooms[${i}].sizeSqm`, { min: 0 })
+          : null;
+        const { error: roomErr } = await supabase.from("rooms").insert({
+          property_id: property.id,
+          name: room.name,
+          type: room.type,
+          price,
+          max_guests: maxGuests,
+          size_sqm: sizeSqm,
+          amenities: (room.amenities || "").split(",").map((a: string) => a.trim()).filter(Boolean),
+          description: room.description || null,
+          photos: room.photos || [],
+        });
+        if (roomErr) throw new Error(`Failed to save room "${room.name}": ${roomErr.message}`);
+        roomsSummary.push({ name: room.name, type: room.type, price });
+      }
+
+      for (const [i, extra] of extras.entries()) {
+        const price = toPositiveNumber(extra.price, `extras[${i}].price`, { min: -1 });
+        const { error: extraErr } = await supabase.from("extras").insert({
+          property_id: property.id,
+          name: extra.name,
+          price,
+          unit: extra.unit,
+          icon: extra.icon || "🎁",
+        });
+        if (extraErr) throw new Error(`Failed to save extra "${extra.name}": ${extraErr.message}`);
+        extrasSummary.push({ name: extra.name, price });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Setup failed";
+      console.error("[api/setup] rolling back property", property.id, msg);
+      await supabase.from("rooms").delete().eq("property_id", property.id);
+      await supabase.from("extras").delete().eq("property_id", property.id);
+      await supabase.from("properties").delete().eq("id", property.id);
+      const status = msg.startsWith("Invalid ") ? 400 : 500;
+      return NextResponse.json({ error: msg }, { status });
     }
 
     // 4. "Property is live" confirmation email. The user already has credentials
@@ -162,7 +193,12 @@ export async function POST(request: NextRequest) {
 
     notifySlack(`Property live: ${propertyName} (${email})`, "signup");
 
-    return NextResponse.json({ success: true, propertyId: property.id, emailSent });
+    const res = NextResponse.json({ success: true, propertyId: property.id, emailSent });
+    // Skip the properties-count query on next middleware pass.
+    res.cookies.set("bedly_has_prop", "1", {
+      httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30,
+    });
+    return res;
   } catch (err) {
     console.error("[api/setup POST]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

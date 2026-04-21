@@ -37,6 +37,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "You must accept the terms" }, { status: 400 });
   }
 
+  // Per-email rate limit bounds the account-enumeration oracle created by the
+  // 409 "already exists" response below. 3 probes / hour / email means an
+  // attacker with many IPs still can't bulk-check a list against our DB.
+  const emailRl = rateLimit(`signup:email:${email}`, 3, 60 * 60 * 1000);
+  if (!emailRl.success) {
+    return NextResponse.json({ error: "Too many signup attempts for this email. Try again later." }, { status: 429 });
+  }
+
   const admin = createAdminClient();
 
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
@@ -65,6 +73,17 @@ export async function POST(request: NextRequest) {
   if (signInErr) {
     return NextResponse.json(
       { error: "Account created but sign-in failed. Try logging in manually." },
+      { status: 500 }
+    );
+  }
+
+  // Confirm the session actually landed on the cookie jar before telling the
+  // client to navigate — otherwise /setup fires auth.getUser() against an
+  // empty cookie and the API returns 401 silently.
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) {
+    return NextResponse.json(
+      { error: "Session could not be established. Please log in manually." },
       { status: 500 }
     );
   }
@@ -106,5 +125,5 @@ export async function POST(request: NextRequest) {
     console.warn("[signup] skipped welcome email — resend client is null");
   }
 
-  return NextResponse.json({ success: true, userId: created.user.id });
+  return NextResponse.json({ success: true, userId: created.user.id, sessionReady: true });
 }

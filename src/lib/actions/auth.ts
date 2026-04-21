@@ -3,6 +3,18 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
+/**
+ * Only allow same-origin paths starting with a single "/". Reject "//evil.com"
+ * protocol-relative targets and anything with a scheme. Falls back to the
+ * default dashboard if the param is missing or unsafe.
+ */
+function safeRedirectTarget(raw: string | null | undefined, fallback = "/manager/home"): string {
+  if (!raw || typeof raw !== "string") return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  if (raw.includes("\\")) return fallback;
+  return raw;
+}
+
 export async function signIn(formData: FormData) {
   const supabase = await createClient();
 
@@ -15,19 +27,26 @@ export async function signIn(formData: FormData) {
     return { error: error.message };
   }
 
+  // Honor ?redirect=/manager/foo or ?next=/... set by middleware when an
+  // unauthenticated user hits a protected page. Allowlisted to same-origin.
+  const target = safeRedirectTarget(
+    (formData.get("redirect") as string | null) ?? (formData.get("next") as string | null)
+  );
+
   // Check if MFA is required
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const totpFactor = factors?.totp?.find((f) => f.status === "verified");
 
   if (totpFactor) {
-    // MFA required — don't redirect, return factor info
-    return { mfaRequired: true, factorId: totpFactor.id };
+    // MFA required — don't redirect, return factor info + the pending target
+    // so verifyMfa can route the user to where they were originally going.
+    return { mfaRequired: true, factorId: totpFactor.id, redirectTo: target };
   }
 
-  redirect("/manager/home");
+  redirect(target);
 }
 
-export async function verifyMfa(factorId: string, code: string) {
+export async function verifyMfa(factorId: string, code: string, redirectTo?: string) {
   const supabase = await createClient();
 
   const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
@@ -45,7 +64,7 @@ export async function verifyMfa(factorId: string, code: string) {
     return { error: verifyError.message };
   }
 
-  redirect("/manager/home");
+  redirect(safeRedirectTarget(redirectTo));
 }
 
 export async function signOut() {

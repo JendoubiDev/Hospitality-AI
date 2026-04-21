@@ -62,6 +62,7 @@ describe("guestBookingSchema", () => {
 describe("setupSchema", () => {
   const valid = {
     propertyName: "Villa Rosa",
+    address: "Via Roma 1, Florence",
     rooms: [{ name: "Suite", type: "Double", price: "89" }],
     extras: [],
   };
@@ -74,20 +75,21 @@ describe("setupSchema", () => {
     expect(setupSchema.safeParse({ ...valid, propertyName: "" }).success).toBe(false);
   });
 
+  it("rejects empty address", () => {
+    expect(setupSchema.safeParse({ ...valid, address: "" }).success).toBe(false);
+  });
+
+  it("rejects missing address", () => {
+    const { address: _a, ...noAddress } = valid;
+    void _a;
+    expect(setupSchema.safeParse(noAddress).success).toBe(false);
+  });
+
   it("rejects rooms without name", () => {
     expect(setupSchema.safeParse({
       ...valid,
       rooms: [{ name: "", type: "Double", price: "89" }],
     }).success).toBe(false);
-  });
-
-  it("accepts email as optional", () => {
-    const result = setupSchema.safeParse({ ...valid, email: "test@bedly.io" });
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects invalid email", () => {
-    expect(setupSchema.safeParse({ ...valid, email: "not-email" }).success).toBe(false);
   });
 });
 

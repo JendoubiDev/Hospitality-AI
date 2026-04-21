@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { PhotoUpload } from "@/components/ui/photo-upload";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectTrigger,
@@ -94,18 +95,31 @@ export default function SetupPage() {
   // Auto-fill email from the logged-in Supabase session, and lock the field.
   // The host shouldn't have to re-type an email we already know. If no session
   // is found at all, bounce to login — the setup API requires an auth user.
+  // Retry briefly because the Set-Cookie from /api/auth/signup may not be
+  // committed by the browser in time for the first auth.getUser() on /setup.
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
+    let cancelled = false;
+    const tryGet = async (attempt: number) => {
+      const { data } = await supabase.auth.getUser();
+      if (cancelled) return;
       if (data.user?.email) {
         requestAnimationFrame(() => {
           setEmail(data.user!.email!);
           setEmailLocked(true);
         });
+        return;
+      }
+      if (attempt < 2) {
+        setTimeout(() => tryGet(attempt + 1), 400);
       } else {
         router.replace("/login?next=/setup");
       }
-    });
+    };
+    tryGet(0);
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   // Rooms
@@ -122,6 +136,7 @@ export default function SetupPage() {
 
   // Setup complete
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   // Helpers
   const updateRoom = (i: number, field: string, value: any) => {
@@ -204,14 +219,15 @@ export default function SetupPage() {
   // Create everything
   const handleCreate = async () => {
     setCreating(true);
+    setCreateError(null);
     try {
       const createRes = await fetch("/api/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ propertyName, address, description, rooms: rooms.filter(r => r.name.trim()), extras: extras.filter(e => e.name.trim()) }),
       });
-      const data = await createRes.json();
-      if (data.success) {
+      const data = await createRes.json().catch(() => ({}));
+      if (createRes.ok && data.success) {
         // Full-page celebration on a dedicated URL — lets the user reload,
         // share, or bookmark the "you're live" step without resubmitting.
         const params = new URLSearchParams({
@@ -221,7 +237,14 @@ export default function SetupPage() {
         router.push(`/setup/success?${params.toString()}`);
         return;
       }
-    } catch { /* ignore */ }
+      if (createRes.status === 401) {
+        setCreateError("Your session expired. Please sign in again to finish setup.");
+      } else {
+        setCreateError(data.error || "Couldn't create your property. Please try again.");
+      }
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Network error. Please try again.");
+    }
     setCreating(false);
   };
 
@@ -557,6 +580,12 @@ export default function SetupPage() {
                 </Button>
               )}
             </div>
+
+            {step === 3 && createError && (
+              <Alert variant="destructive" className="mt-4">
+                <AlertDescription>{createError}</AlertDescription>
+              </Alert>
+            )}
 
             {step === 0 && (
               <p className="text-center text-sm text-muted-foreground mt-6">

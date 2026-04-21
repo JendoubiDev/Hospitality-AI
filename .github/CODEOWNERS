@@ -30,6 +30,7 @@
 /src/lib/supabase/**                    @alijendoubi
 /src/lib/actions/**                     @alijendoubi
 /src/lib/api/**                         @alijendoubi
+/src/lib/data/**                        @alijendoubi
 /src/lib/email/**                       @alijendoubi
 /src/lib/notifications/**               @alijendoubi
 /src/lib/analytics/**                   @alijendoubi

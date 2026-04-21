@@ -152,33 +152,33 @@ async function handleDemoCreate(request: NextRequest) {
       { property_id: propertyId, description: "Order new bed linens", type: "supplies", due_date: fmt(addDays(now, 3)), priority: "medium", status: "pending" },
     ]);
 
-    // For GET requests (link clicks), auto-login and redirect to dashboard
-    if (request.method === "GET") {
-      const cookieStore = await cookies();
-      const supabaseAuth = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-          cookies: {
-            getAll() { return cookieStore.getAll(); },
-            setAll(cookiesToSet) {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              );
-            },
+    // Always sign the user in server-side and set auth cookies before we
+    // respond — never return the generated password to the client. This kills
+    // the old URL-query flow (`/login?demo_email=...&demo_password=...`) where
+    // credentials leaked into browser history + referer headers.
+    const cookieStore = await cookies();
+    const supabaseAuth = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() { return cookieStore.getAll(); },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
           },
-        }
-      );
+        },
+      }
+    );
+    await supabaseAuth.auth.signInWithPassword({ email, password });
 
-      await supabaseAuth.auth.signInWithPassword({ email, password });
-
+    if (request.method === "GET") {
       return NextResponse.redirect(new URL("/manager/home", request.nextUrl.origin));
     }
 
-    return NextResponse.json({
-      email,
-      propertyId,
-    });
+    // POST: FE just needs to know it's done so it can navigate itself.
+    return NextResponse.json({ ok: true, email, propertyId });
   } catch (err) {
     console.error("[api/demo/create POST]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
