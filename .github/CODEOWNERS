@@ -1,0 +1,55 @@
+# Bedly — Code ownership rules
+# GitHub requires at least one CODEOWNER review before a PR can be merged
+# when branch protection is enabled on `main`.
+#
+# Rule of thumb:
+#   - Frontend (UI, flow, i18n, DS) → @galatigiuseppe
+#   - Backend (API routes, DB, migrations, auth, RLS, webhooks) → @alijendoubi
+#   - Shared contract (types, Zod schemas, CLAUDE.md) → both
+#
+# Later patterns override earlier ones. Keep this file ordered from general → specific.
+
+# ── Default owner ──
+*                                       @galatigiuseppe
+
+# ── Frontend (Giuseppe) ──
+/src/app/**/page.tsx                    @galatigiuseppe
+/src/app/**/layout.tsx                  @galatigiuseppe
+/src/app/**/loading.tsx                 @galatigiuseppe
+/src/app/**/error.tsx                   @galatigiuseppe
+/src/components/**                      @galatigiuseppe
+/src/styles/**                          @galatigiuseppe
+/src/lib/i18n/**                        @galatigiuseppe
+/src/lib/hooks/**                       @galatigiuseppe
+/src/lib/mocks/**                       @galatigiuseppe
+/public/**                              @galatigiuseppe
+/content/**                             @galatigiuseppe
+
+# ── Backend (Ali) ──
+/src/app/api/**                         @alijendoubi
+/src/lib/supabase/**                    @alijendoubi
+/src/lib/actions/**                     @alijendoubi
+/src/lib/email/**                       @alijendoubi
+/src/lib/notifications/**               @alijendoubi
+/src/lib/analytics/**                   @alijendoubi
+/src/lib/audit-log.ts                   @alijendoubi
+/src/lib/rate-limit.ts                  @alijendoubi
+/src/lib/stripe.ts                      @alijendoubi
+/src/lib/slack.ts                       @alijendoubi
+/src/lib/twilio.ts                      @alijendoubi
+/supabase/**                            @alijendoubi
+
+# ── Shared contract — both must review ──
+/src/lib/supabase/types.ts              @galatigiuseppe @alijendoubi
+/src/lib/validations.ts                 @galatigiuseppe @alijendoubi
+/CLAUDE.md                              @galatigiuseppe @alijendoubi
+/docs/WORKFLOW.md                       @galatigiuseppe @alijendoubi
+/docs/API-CONTRACTS.md                  @galatigiuseppe @alijendoubi
+
+# ── Infra / CI ──
+/.github/**                             @galatigiuseppe @alijendoubi
+/vercel.json                            @galatigiuseppe @alijendoubi
+/next.config.ts                         @galatigiuseppe @alijendoubi
+/sentry.*.config.ts                     @alijendoubi
+/package.json                           @galatigiuseppe @alijendoubi
+/pnpm-lock.yaml                         @galatigiuseppe @alijendoubi
