@@ -40,6 +40,7 @@ Tre file definiscono il contratto. **Modifiche qui richiedono review di entrambi
 | `src/app/api/**` | ⚙️ Ali | Route handler Next.js |
 | `src/lib/supabase/**` | ⚙️ Ali | Client Supabase, query helpers, auth guard |
 | `src/lib/actions/**` | ⚙️ Ali | Server actions |
+| `src/lib/api/**` | ⚙️ Ali | API client helpers che sostituiscono i mock all'integrazione |
 | `src/lib/email/**`, `notifications/**`, `analytics/**` | ⚙️ Ali | Integrazioni esterne |
 | `supabase/migrations/**` | ⚙️ Ali | Schema, RLS, funzioni SQL |
 | Contratto condiviso | 🤝 Entrambi | `types.ts`, `validations.ts`, `CLAUDE.md` |
@@ -201,6 +202,28 @@ Ogni PR deve avere:
 2. Se è un fix rapido (< 15 min): apri PR `fix/rollback-xyz`, mergia dopo review
 3. Se è complesso: `git revert` del commit incriminato, poi discutete la fix
 4. **Mai** `git push --force` su main
+
+---
+
+## Environment variables
+
+Il file `.env.example` è la **Single Source of Truth** delle env var che il progetto usa. Chi aggiunge una nuova variabile deve aggiungerla anche lì (con commento) nella stessa PR.
+
+### Quando servono
+
+- **FE puro (Giuseppe)** — bastano `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`. Il resto può restare vuoto: le feature che dipendono da integrazioni esterne (Stripe, Twilio, Anthropic) degradano gracefully.
+- **BE / integration testing full-stack** — servono anche le chiavi server-side: `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`, `CRON_SECRET`, `GUIDE_TOKEN_SECRET`.
+
+### Come ottenerle
+
+1. **`.env.local` condiviso** — Giuseppe lo passa tramite 1Password / canale privato Slack. Non in chiaro.
+2. **Vercel dashboard** — ogni env (staging + production) ha già le sue. `vercel env pull .env.local` scarica quelle dell'env corrente.
+3. **Nuova variabile** → chi la aggiunge:
+   - aggiorna `.env.example` con una riga commentata che spiega a cosa serve
+   - aggiunge la var su Vercel (staging + production) via dashboard o `vercel env add`
+   - avvisa l'altro su Slack così aggiorna il suo `.env.local`
+
+Regola: **mai committare `.env.local`**. È in `.gitignore` — se ti appare come staged, fermati e rimuovilo.
 
 ---
 
