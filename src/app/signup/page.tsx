@@ -63,11 +63,19 @@ export default function SignupPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Signup failed");
 
-      analytics.signupCompleted(new URLSearchParams(window.location.search).get("plan") || undefined);
-      if (data.userId) analytics.identify(data.userId, { email, name });
+      // Fire-and-forget — analytics failures (blocked by ad blocker, etc.) must
+      // not prevent navigation. Wrapped so a synchronous throw doesn't skip push.
+      try {
+        analytics.signupCompleted(new URLSearchParams(window.location.search).get("plan") || undefined);
+        if (data.userId) analytics.identify(data.userId, { email, name });
+      } catch {
+        /* swallow — analytics is best-effort */
+      }
+
       router.push("/setup");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
       setLoading(false);
     }
   };
@@ -119,7 +127,7 @@ export default function SignupPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 characters"
+                placeholder="Min. 8 characters"
                 required
               />
             </div>
