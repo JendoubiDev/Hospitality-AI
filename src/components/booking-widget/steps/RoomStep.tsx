@@ -204,8 +204,17 @@ export default function RoomStep() {
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) {
-          setRooms(data.map(mapRoom));
+          const mapped = data.map(mapRoom);
+          setRooms(mapped);
           if (data.length === 0) findAlternatives();
+          // Auto-skip room selection when the property has a single
+          // bookable unit (entire_unit listings have exactly one synthetic
+          // room; also catches single-room B&Bs). No picker UI for a
+          // one-option choice.
+          if (mapped.length === 1 && selectedRooms.length === 0) {
+            selectRoom(mapped[0]);
+            goTo("extras");
+          }
         }
       })
       .catch(() => setRooms([]))

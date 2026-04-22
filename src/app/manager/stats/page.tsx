@@ -348,7 +348,11 @@ export default function StatsPage() {
           </CardContent>
         </Card>
 
-        {/* Top Rooms — with revenue bar */}
+        {/* Top Rooms — with revenue bar.
+            Hidden when the property has <= 1 bookable unit: a single-row
+            ranking adds no signal (covers entire_unit listings where the
+            synthetic room is the only row, plus single-room B&Bs). */}
+        {data.topRooms.length > 1 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("stats.topRooms")}</CardTitle>
@@ -375,6 +379,7 @@ export default function StatsPage() {
             ))}
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );
