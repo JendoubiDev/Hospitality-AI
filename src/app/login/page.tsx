@@ -1,220 +1,147 @@
 "use client";
 
-import { useState } from "react";
-import { Suspense } from "react";
-import { signIn, verifyMfa } from "@/lib/actions/auth";
-import Link from "next/link";
+import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
-import { AlertCircle, Sparkles, ShieldCheck } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { checkEmail, sendOtp } from "@/lib/mocks/auth";
 
 const HERO_IMAGE = "/images/login-bg.jpg";
 
+function GoogleIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path fill="#4285F4" d="M21.6 12.227c0-.709-.064-1.39-.182-2.045H12v3.868h5.382a4.6 4.6 0 0 1-1.995 3.018v2.51h3.232c1.891-1.742 2.981-4.305 2.981-7.351z"/>
+      <path fill="#34A853" d="M12 22c2.7 0 4.964-.895 6.618-2.423l-3.232-2.509c-.895.6-2.04.955-3.386.955-2.605 0-4.81-1.76-5.596-4.123H3.064v2.59A9.996 9.996 0 0 0 12 22z"/>
+      <path fill="#FBBC05" d="M6.404 13.9A6.007 6.007 0 0 1 6.09 12c0-.66.114-1.3.314-1.9V7.51H3.064A9.996 9.996 0 0 0 2 12c0 1.614.386 3.14 1.064 4.49L6.404 13.9z"/>
+      <path fill="#EA4335" d="M12 5.977c1.468 0 2.786.505 3.823 1.496l2.868-2.868C16.959 2.99 14.695 2 12 2A9.996 9.996 0 0 0 3.064 7.51L6.404 10.1C7.191 7.736 9.395 5.977 12 5.977z"/>
+    </svg>
+  );
+}
+
 function LoginContent() {
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // MFA state
-  const [mfaRequired, setMfaRequired] = useState(false);
-  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
-  const [mfaCode, setMfaCode] = useState("");
-  const [mfaLoading, setMfaLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
-
-    const formData = new FormData(e.currentTarget);
-    const result = await signIn(formData);
-
-    if (result?.mfaRequired) {
-      setMfaRequired(true);
-      setMfaFactorId(result.factorId);
-      setLoading(false);
+    const trimmed = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError("Please enter a valid email address");
       return;
     }
+    setError(null);
+    setLoading(true);
 
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await checkEmail(trimmed);
+
+      // Google-linked account — don't send OTP, redirect to OAuth.
+      if (result.exists && result.authMethod === "google") {
+        setError(
+          "This account uses Google. Click Continue with Google below to sign in."
+        );
+        setLoading(false);
+        return;
+      }
+
+      // New user → collect full name on next screen, then send OTP.
+      if (!result.exists) {
+        router.push(`/login/name?email=${encodeURIComponent(trimmed)}`);
+        return;
+      }
+
+      // Returning OTP user → send code and go to verify.
+      const otp = await sendOtp({ email: trimmed });
+      if (!otp.success || !otp.otpSent) {
+        setError(
+          otp.reason === "rate_limited"
+            ? "Too many requests. Please try again in a few minutes."
+            : "Couldn't send the verification code. Please try again."
+        );
+        setLoading(false);
+        return;
+      }
+
+      router.push(`/login/verify?email=${encodeURIComponent(trimmed)}`);
+    } catch {
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
 
-  const handleMfaVerify = async () => {
-    if (mfaCode.length !== 6 || !mfaFactorId) return;
-    setMfaLoading(true);
-    setError(null);
-
-    const result = await verifyMfa(mfaFactorId, mfaCode);
-    if (result?.error) {
-      setError(result.error);
-      setMfaLoading(false);
-    }
-  };
-
-  const handleDemo = async () => {
-    setDemoLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/demo/create", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      // Auth cookies are already set by the POST response (server-side signin).
-      // Full navigation so the browser sends them on the next request.
-      window.location.href = "/manager/home";
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Demo creation failed");
-      setDemoLoading(false);
-    }
+  const handleGoogle = () => {
+    // Placeholder until BE ships the OAuth callback. Will become:
+    //   window.location.href = "/api/auth/callback/google"
+    setError("Google sign-in is not available yet.");
   };
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Left: Form */}
+      {/* Left: minimal form */}
       <div className="flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-[380px] space-y-8">
-          <LogoFull />
+          <div className="flex justify-center">
+            <LogoFull />
+          </div>
 
-          {mfaRequired ? (
-            /* MFA verification step */
-            <>
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <ShieldCheck size={20} className="text-primary" />
-                  <h1 className="text-2xl font-bold text-foreground">Two-factor authentication</h1>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Enter the 6-digit code from your authenticator app.
-                </p>
-              </div>
+          <h1 className="text-center text-2xl font-bold text-foreground">
+            Sign in or create an account
+          </h1>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="mfa-code">Verification code</Label>
-                  <Input
-                    id="mfa-code"
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    maxLength={6}
-                    className="font-mono text-center text-lg tracking-widest"
-                    autoFocus
-                  />
-                </div>
+          <form onSubmit={handleContinue} className="space-y-4">
+            <Input
+              type="email"
+              name="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              autoFocus
+              required
+            />
 
-                {error && (
-                  <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Verification failed</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Can&apos;t continue</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
-                <Button
-                  onClick={handleMfaVerify}
-                  disabled={mfaCode.length !== 6 || mfaLoading}
-                  className="w-full"
-                >
-                  {mfaLoading ? "Verifying..." : "Verify"}
-                </Button>
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? "Continuing..." : "Continue"}
+            </Button>
+          </form>
 
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => {
-                    setMfaRequired(false);
-                    setMfaCode("");
-                    setError(null);
-                  }}
-                >
-                  Back to login
-                </Button>
-              </div>
-            </>
-          ) : (
-            /* Normal login form */
-            <>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">Welcome back</h1>
-                <p className="text-sm text-muted-foreground mt-1">Sign in to your dashboard</p>
-              </div>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center"><Separator /></div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    name="email"
-                    placeholder="manager@casagalati.com"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
-                    <Link href="/forgot-password" className="text-sm text-primary hover:underline">
-                      Forgot password?
-                    </Link>
-                  </div>
-                  <Input
-                    id="password"
-                    type="password"
-                    name="password"
-                    placeholder="••••••••"
-                    required
-                  />
-                </div>
-
-                {error && (
-                  <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Login failed</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Button type="submit" disabled={loading} className="w-full">
-                  {loading ? "Signing in..." : "Sign In"}
-                </Button>
-              </form>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center"><Separator /></div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">or</span>
-                </div>
-              </div>
-
-              <Button
-                variant="outline"
-                className="w-full"
-                disabled={demoLoading}
-                onClick={handleDemo}
-              >
-                <Sparkles size={16} />
-                {demoLoading ? "Creating your demo..." : "Try the demo — no signup needed"}
-              </Button>
-
-              <p className="text-center text-sm text-muted-foreground">
-                Don&apos;t have an account?{" "}
-                <Link href="/signup" className="text-primary hover:underline font-medium">
-                  Sign up free
-                </Link>
-              </p>
-            </>
-          )}
+          <div className="flex justify-center">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleGoogle}
+              aria-label="Continue with Google"
+              className="h-12 w-12"
+            >
+              <GoogleIcon />
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Right: Image */}
+      {/* Right: hero image */}
       <div className="hidden lg:block relative">
         <img
           src={HERO_IMAGE}
