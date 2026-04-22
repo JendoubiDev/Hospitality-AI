@@ -1,5 +1,4 @@
 import * as React from "react"
-import Image from "next/image"
 import { cn } from "@/lib/utils"
 
 /**
@@ -72,16 +71,11 @@ function FeatureBuiltFor({
             </div>
           </div>
 
-          <div className="relative w-full h-[300px] sm:h-[400px] lg:h-[500px] rounded-xl shadow-xl ring-1 ring-border overflow-hidden">
-            <Image
-              src={image}
-              alt={imageAlt}
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 50vw"
-              loading="lazy"
-            />
-          </div>
+          <img
+            src={image}
+            alt={imageAlt}
+            className="w-full max-w-none rounded-xl shadow-xl ring-1 ring-border object-cover h-[300px] sm:h-[400px] lg:h-[500px]"
+          />
         </div>
       </div>
     </section>

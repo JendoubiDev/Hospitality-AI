@@ -124,9 +124,9 @@ function VerifyContent() {
               inputMode="numeric"
               autoComplete="one-time-code"
             >
-              <InputOTPGroup>
+              <InputOTPGroup layout="separated">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <InputOTPSlot key={i} index={i} />
+                  <InputOTPSlot key={i} index={i} size="lg" layout="separated" />
                 ))}
               </InputOTPGroup>
             </InputOTP>
