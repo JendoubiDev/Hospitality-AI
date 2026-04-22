@@ -222,3 +222,31 @@ export const markReadSchema = z.object({
 export const onboardingSchema = z.object({
   messages: z.array(z.unknown()).min(1),
 });
+
+// ── Auth v2: passwordless OTP + Google OAuth ──
+// Contract between FE and BE for the new signup/login flow.
+// See: Notion spec "Bedly — Signup & Login Redesign (v2, Airbnb-style)".
+
+const emailField = z.string().email().max(254).transform((v) => v.trim().toLowerCase());
+
+/** POST /api/auth/check-email — Step 1 branching: does this email exist? */
+export const checkEmailSchema = z.object({
+  email: emailField,
+});
+
+/** POST /api/auth/send-otp — triggers OTP email (Step 1 returning users + Step 2 new users) */
+export const sendOtpSchema = z.object({
+  email: emailField,
+  // Only passed for new signups (Step 2 → Step 3). Ignored for returning users.
+  fullName: z.string().min(1).max(120).optional(),
+  // Marketing opt-IN (unchecked by default in UI). GDPR compliant.
+  marketingConsent: z.boolean().optional().default(false),
+});
+
+/** POST /api/auth/verify-otp — verifies the 6-digit code, creates session (+user if new) */
+export const verifyOtpSchema = z.object({
+  email: emailField,
+  code: z.string().regex(/^\d{6}$/, "Code must be exactly 6 digits"),
+  // Required on new-user verification; BE uses this as user_metadata.full_name.
+  fullName: z.string().min(1).max(120).optional(),
+});

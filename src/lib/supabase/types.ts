@@ -105,6 +105,39 @@ export type Expense = {
   created_at: string;
 };
 
+// ── Auth v2: passwordless OTP + Google OAuth ──
+// Response shapes for the new signup/login endpoints.
+// See: src/lib/validations.ts for request schemas,
+//      Notion spec "Bedly — Signup & Login Redesign (v2, Airbnb-style)".
+
+export type AuthMethod = "otp" | "google";
+
+/** Response of POST /api/auth/check-email. Always same shape to avoid enumeration oracle. */
+export type CheckEmailResponse = {
+  exists: boolean;
+  // Only present when `exists: true`. Tells the FE whether to send an OTP
+  // (returning OTP user) or redirect to Google OAuth (Google-linked account).
+  authMethod?: AuthMethod;
+};
+
+/** Response of POST /api/auth/send-otp. */
+export type SendOtpResponse = {
+  success: boolean;
+  // True when an OTP email was dispatched. False on rate limit or if the
+  // email is already linked to a Google-only account (FE should redirect).
+  otpSent: boolean;
+  // Populated when `otpSent: false` so the FE can render the right message.
+  reason?: "rate_limited" | "google_only_account";
+};
+
+/** Response of POST /api/auth/verify-otp. */
+export type VerifyOtpResponse = {
+  success: boolean;
+  userId: string;
+  // New users go to /setup, returning users go to /manager/home.
+  isNewUser: boolean;
+};
+
 export type Database = {
   public: {
     Tables: {
