@@ -41,7 +41,7 @@ import EntireUnitForm, {
   emptyUnit,
   type EntireUnitData,
 } from "@/components/setup/EntireUnitForm";
-import { submitSetup } from "@/lib/mocks/setup";
+import { submitSetup } from "@/lib/api/setup";
 
 const INTRO_SEEN_KEY = "bedly:setup:intro-seen";
 
