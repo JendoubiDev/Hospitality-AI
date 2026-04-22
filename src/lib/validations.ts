@@ -168,6 +168,88 @@ export const setupSchema = z.object({
   })),
 });
 
+// ── Setup v2: property type + booking model ──
+// Contract between FE and BE for the redesigned onboarding wizard.
+// See: Notion spec "Bedly — Setup Wizard Redesign (v2, Airbnb-style)".
+// Discriminated union on `bookingModel` so the BE can route to the right
+// insert path (single synthetic room for entire_unit, loop for room_by_room)
+// without runtime shape guessing.
+
+export const propertyTypeSchema = z.enum([
+  "bnb",
+  "boutique_hotel",
+  "apartment",
+  "villa",
+  "farm_stay",
+  "other",
+]);
+
+export const bookingModelSchema = z.enum(["entire_unit", "room_by_room"]);
+
+// Shared amenity/extra shape.
+const extraV2Schema = z.object({
+  name: z.string().min(1).max(200),
+  price: z.union([z.string(), z.number()]),
+  unit: z.string().min(1).max(50),
+  icon: z.string().optional(),
+});
+
+// Single-unit form for Apartment / Villa / Other-entire.
+// Per Ali's decision: require BOTH max_guests AND bedrooms (max_guests alone
+// is not enough for accurate filtering once search is added post-launch).
+const entireUnitSchema = z.object({
+  name: z.string().min(1).max(200),
+  maxGuests: z.number().int().positive().max(50),
+  bedrooms: z.number().int().positive().max(50),
+  sizeSqm: z.number().int().positive().max(10000).optional(),
+  amenities: z.array(z.string()).default([]),
+  description: z.string().max(2000).optional().default(""),
+  pricePerNight: z.number().positive().max(999999),
+  photos: z.array(z.string()).optional().default([]),
+});
+
+// Multi-room form for B&B / Boutique hotel / Agriturismo — mirrors the
+// existing v1 room shape so BE can reuse its room-insert loop unchanged.
+const roomV2Schema = z.object({
+  name: z.string().min(1).max(200),
+  type: z.string().min(1).max(100),
+  price: z.union([z.string(), z.number()]),
+  maxGuests: z.union([z.string(), z.number()]).optional(),
+  sizeSqm: z.union([z.string(), z.number()]).optional(),
+  amenities: z.string().optional().default(""),
+  description: z.string().optional(),
+  photos: z.array(z.string()).optional(),
+});
+
+const setupV2Base = {
+  propertyType: propertyTypeSchema,
+  propertyName: z.string().min(1).max(200),
+  address: z.string().min(1).max(500),
+  description: z.string().max(2000).optional().default(""),
+  extras: z.array(extraV2Schema).default([]),
+};
+
+export const setupSchemaV2 = z.discriminatedUnion("bookingModel", [
+  z.object({
+    ...setupV2Base,
+    bookingModel: z.literal("entire_unit"),
+    unit: entireUnitSchema,
+  }),
+  z.object({
+    ...setupV2Base,
+    bookingModel: z.literal("room_by_room"),
+    rooms: z.array(roomV2Schema).min(1),
+  }),
+]);
+
+// PATCH /api/properties/[id] — type/model change (owner: Ali).
+// The BE guards with: reject if booking_model changes AND the property has
+// any active bookings (status IN confirmed, pending, checked-in).
+export const updatePropertyTypeSchema = z.object({
+  propertyType: propertyTypeSchema.optional(),
+  bookingModel: bookingModelSchema.optional(),
+});
+
 // ── Team PATCH ──
 export const updateTeamMemberSchema = z.object({
   id: z.string().uuid(),

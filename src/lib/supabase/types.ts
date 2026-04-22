@@ -1,3 +1,18 @@
+// ── Setup v2: property type + booking model ──
+// Added with migration 030_property_type.sql. Backfill DEFAULT sets
+// existing rows to ('bnb', 'room_by_room'), so no nullable handling needed
+// on the FE after migration lands.
+
+export type PropertyType =
+  | "bnb"
+  | "boutique_hotel"
+  | "apartment"
+  | "villa"
+  | "farm_stay"
+  | "other";
+
+export type BookingModel = "entire_unit" | "room_by_room";
+
 export type Property = {
   id: string;
   name: string;
@@ -5,6 +20,8 @@ export type Property = {
   description: string | null;
   photos: string[];
   settings: Record<string, unknown>;
+  property_type: PropertyType;
+  booking_model: BookingModel;
   created_at: string;
 };
 
