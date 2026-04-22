@@ -82,7 +82,7 @@ function NameContent() {
             <Input
               id="full-name"
               type="text"
-              placeholder="Giuseppe Galati"
+              placeholder="Your full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               autoComplete="name"
@@ -105,8 +105,10 @@ function NameContent() {
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Can&apos;t continue</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+              <div>
+                <AlertTitle>Can&apos;t continue</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </div>
             </Alert>
           )}
 

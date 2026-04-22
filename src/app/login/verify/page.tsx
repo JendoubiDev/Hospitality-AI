@@ -132,8 +132,10 @@ function VerifyContent() {
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Couldn&apos;t verify</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+              <div>
+                <AlertTitle>Couldn&apos;t verify</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </div>
             </Alert>
           )}
 

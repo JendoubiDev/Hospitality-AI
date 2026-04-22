@@ -15,8 +15,12 @@ export async function POST(request: NextRequest) {
   const { email, fullName, marketingConsent } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = rateLimit(`send-otp:ip:${ip}`, 10, HOUR);
-  const emailRl = rateLimit(`send-otp:email:${email}`, 3, HOUR);
+  // Per-IP is the abuse signal (spray attacks). Per-email is looser to avoid
+  // locking out real users who genuinely need to resend (wrong address, spam
+  // folder, slow delivery, etc.). Supabase enforces its own per-email OTP
+  // rate limit on top of this.
+  const ipRl = rateLimit(`send-otp:ip:${ip}`, 20, HOUR);
+  const emailRl = rateLimit(`send-otp:email:${email}`, 10, HOUR);
   if (!ipRl.success || !emailRl.success) {
     const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
     return NextResponse.json(res);

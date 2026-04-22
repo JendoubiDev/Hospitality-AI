@@ -110,8 +110,10 @@ function LoginContent() {
             {error && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Can&apos;t continue</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
+                <div>
+                  <AlertTitle>Can&apos;t continue</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </div>
               </Alert>
             )}
 
