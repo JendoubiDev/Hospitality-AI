@@ -1,5 +1,5 @@
 // ── Setup v2: property type + booking model ──
-// Added with migration 030_property_type.sql. Backfill DEFAULT sets
+// Added with migration 031_property_type.sql. Backfill DEFAULT sets
 // existing rows to ('bnb', 'room_by_room'), so no nullable handling needed
 // on the FE after migration lands.
 
