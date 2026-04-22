@@ -8,23 +8,6 @@ import type { VerifyOtpResponse } from "@/lib/supabase/types";
 
 const HOUR = 60 * 60 * 1000;
 
-// Supabase stamps created_at and last_sign_in_at to the same instant on the
-// very first verify. Returning users always have last_sign_in_at > created_at.
-// Use a 2s tolerance in case Supabase ever drifts microseconds, and fall back
-// to metadata presence (full_name is only set on first verify).
-function isFirstVerify(user: {
-  created_at?: string;
-  last_sign_in_at?: string;
-  user_metadata?: Record<string, unknown>;
-}): boolean {
-  if (user.user_metadata?.full_name) return false;
-  if (!user.created_at || !user.last_sign_in_at) return true;
-  const delta = Math.abs(
-    new Date(user.last_sign_in_at).getTime() - new Date(user.created_at).getTime()
-  );
-  return delta < 2000;
-}
-
 export async function POST(request: NextRequest) {
   const parsed = verifyOtpSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
@@ -51,12 +34,25 @@ export async function POST(request: NextRequest) {
   }
 
   const user = data.user;
-  const isNewUser = isFirstVerify(user);
 
-  // Only stamp full_name on the very first verify. Returning users keep the
-  // name they already have — this endpoint must not be a profile-edit surface.
+  // Source of truth for "has this user been welcomed yet?" is app_metadata,
+  // not a timing heuristic. send-otp calls signInWithOtp with
+  // options.data.full_name on first signup, which creates auth.users AND
+  // stamps user_metadata.full_name at send time — so by the time verifyOtp
+  // returns, created_at is already minutes old and full_name is set. The
+  // previous 2s-delta + full_name-presence check therefore always returned
+  // false, blocking the welcome email for every real user.
+  //
+  // app_metadata is admin-only-writable, so a client can't spoof it to
+  // re-trigger welcomes. We stamp AFTER a successful send, which means a
+  // Resend outage naturally retries on the next verify.
+  const isNewUser = !user.app_metadata?.welcomed_at;
+
+  const admin = createAdminClient();
+
+  // Defensive back-fill for pre-v2 users who somehow have no full_name on
+  // their metadata (v2 send-otp always stamps it). No-op for normal signups.
   if (isNewUser && fullName && !user.user_metadata?.full_name) {
-    const admin = createAdminClient();
     await admin.auth.admin.updateUserById(user.id, {
       user_metadata: {
         ...(user.user_metadata || {}),
@@ -65,11 +61,15 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // Fire welcome email on first verify. Non-blocking: a Resend outage must
-  // never prevent the user from signing in.
   if (isNewUser && user.email) {
     try {
       await sendWelcomeEmail({ email: user.email, fullName });
+      await admin.auth.admin.updateUserById(user.id, {
+        app_metadata: {
+          ...(user.app_metadata || {}),
+          welcomed_at: new Date().toISOString(),
+        },
+      });
     } catch (err) {
       console.error("[verify-otp] welcome email failed:", err);
     }
