@@ -1,9 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Simple in-memory rate limiter for auth endpoints
-const authAttempts = new Map<string, { count: number; resetAt: number }>();
-
 const ALLOWED_ORIGINS = [
   "https://bedly.io",
   "https://staging.bedly.io",
@@ -12,22 +9,15 @@ const ALLOWED_ORIGINS = [
 
 const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
 
-function checkAuthRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000; // 15 minutes
-  const maxAttempts = 10;
-  const entry = authAttempts.get(ip);
-
-  if (!entry || now > entry.resetAt) {
-    authAttempts.set(ip, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (entry.count >= maxAttempts) return false;
-  entry.count++;
-  return true;
-}
-
 export async function middleware(request: NextRequest) {
+  // Auth v2: /signup is absorbed into /login (single email entry branches
+  // new vs returning users via /api/auth/check-email). Redirect stale links.
+  if (request.nextUrl.pathname === "/signup") {
+    const loginUrl = new URL("/login", request.url);
+    request.nextUrl.searchParams.forEach((v, k) => loginUrl.searchParams.set(k, v));
+    return NextResponse.redirect(loginUrl);
+  }
+
   // CSRF origin check for state-mutating methods
   if (CSRF_METHODS.includes(request.method)) {
     const origin = request.headers.get("origin");
@@ -53,16 +43,10 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Rate limit login/signup POST attempts
-  if (
-    (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/signup") &&
-    request.method === "POST"
-  ) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    if (!checkAuthRateLimit(ip)) {
-      return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
-    }
-  }
+  // Auth-v2: /login and /signup no longer receive POSTs (FE calls
+  // /api/auth/check-email, /send-otp, /verify-otp instead, each of which has
+  // its own per-endpoint rate limit). The old page-level IP bucket here is
+  // obsolete — dropping it keeps middleware lean.
 
   // NOTE: no CSP nonce here. CSP Level 3 says a nonce in script-src makes
   // 'unsafe-inline' be ignored by modern browsers, so Next.js runtime
@@ -138,7 +122,7 @@ export async function middleware(request: NextRequest) {
   //
   // Exception: if the user is AAL1 but AAL2 is required, they still need to
   // finish the TOTP challenge on /login — don't redirect them away.
-  if (user && (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/signup")) {
+  if (user && request.nextUrl.pathname === "/login") {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     const mfaPending = aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2";
     if (mfaPending) {

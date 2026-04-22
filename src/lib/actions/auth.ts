@@ -2,48 +2,20 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { safeRedirectTarget } from "@/lib/auth/redirect";
+
+type SignInResult =
+  | { error: string; mfaRequired?: undefined; factorId?: undefined; redirectTo?: undefined }
+  | { error?: undefined; mfaRequired: true; factorId: string; redirectTo: string };
 
 /**
- * Only allow same-origin paths starting with a single "/". Reject "//evil.com"
- * protocol-relative targets and anything with a scheme. Falls back to the
- * default dashboard if the param is missing or unsafe.
+ * @deprecated Password sign-in has been replaced by the auth-v2 OTP flow.
+ * FE should call POST /api/auth/send-otp + POST /api/auth/verify-otp directly.
+ * Kept as a stub so FE imports still resolve during the FE migration window;
+ * remove entirely once Giuseppe's feat/auth-v2-fe branch lands.
  */
-function safeRedirectTarget(raw: string | null | undefined, fallback = "/manager/home"): string {
-  if (!raw || typeof raw !== "string") return fallback;
-  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
-  if (raw.includes("\\")) return fallback;
-  return raw;
-}
-
-export async function signIn(formData: FormData) {
-  const supabase = await createClient();
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email: formData.get("email") as string,
-    password: formData.get("password") as string,
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  // Honor ?redirect=/manager/foo or ?next=/... set by middleware when an
-  // unauthenticated user hits a protected page. Allowlisted to same-origin.
-  const target = safeRedirectTarget(
-    (formData.get("redirect") as string | null) ?? (formData.get("next") as string | null)
-  );
-
-  // Check if MFA is required
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const totpFactor = factors?.totp?.find((f) => f.status === "verified");
-
-  if (totpFactor) {
-    // MFA required — don't redirect, return factor info + the pending target
-    // so verifyMfa can route the user to where they were originally going.
-    return { mfaRequired: true, factorId: totpFactor.id, redirectTo: target };
-  }
-
-  redirect(target);
+export async function signIn(_formData: FormData): Promise<SignInResult> {
+  return { error: "Password sign-in is disabled. Use the OTP flow." };
 }
 
 export async function verifyMfa(factorId: string, code: string, redirectTo?: string) {
