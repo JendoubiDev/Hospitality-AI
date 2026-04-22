@@ -2,8 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
@@ -114,20 +113,28 @@ function VerifyContent() {
         </div>
 
         <div className="space-y-4">
-          <Input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-            placeholder="— — — — — —"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            disabled={verifying}
-            autoFocus
-            className="text-center text-2xl font-mono tracking-[0.5em] h-14"
-            aria-label="6-digit verification code"
-          />
+          <div className="flex justify-center">
+            <InputOTP
+              maxLength={6}
+              value={code}
+              onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
+              disabled={verifying}
+              autoFocus
+              aria-label="6-digit verification code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+            >
+              <InputOTPGroup className="gap-2">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <InputOTPSlot
+                    key={i}
+                    index={i}
+                    className="h-14 w-12 rounded-xl! border! text-xl font-semibold"
+                  />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
 
           {error && (
             <Alert variant="destructive">
