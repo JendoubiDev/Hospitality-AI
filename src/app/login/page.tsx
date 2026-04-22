@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
-import { checkEmail, sendOtp } from "@/lib/mocks/auth";
+import { checkEmail, sendOtp } from "@/lib/api/auth";
 
 const HERO_IMAGE = "/images/login-bg.jpg";
 

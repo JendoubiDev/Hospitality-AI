@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
-import { sendOtp, verifyOtp } from "@/lib/mocks/auth";
+import { sendOtp, verifyOtp } from "@/lib/api/auth";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 

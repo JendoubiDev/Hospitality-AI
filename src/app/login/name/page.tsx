@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
-import { sendOtp } from "@/lib/mocks/auth";
+import { sendOtp } from "@/lib/api/auth";
 
 function NameContent() {
   const router = useRouter();
