@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
-import { createClient } from "@/lib/supabase/client";
+import { useSession } from "@/lib/hooks/useSession";
+import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -105,14 +106,8 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
 
 function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; pathname: string }) {
   const router = useRouter();
-  const [userEmail, setUserEmail] = useState("");
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user?.email) setUserEmail(data.user.email);
-    });
-  }, []);
+  const { user } = useSession();
+  const userEmail = user?.email ?? "";
 
   const menuItems = [
     { href: "/manager/settings/property", label: t("settings.property"), icon: Settings },
@@ -191,28 +186,21 @@ export default function Sidebar() {
       .then((d) => setUnreadCount(d.count || 0))
       .catch(() => {});
 
-    // Realtime subscription: increment count on new incoming messages.
-    // Unique channel name per mount avoids "callbacks after subscribe()" on
-    // StrictMode remounts.
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`sidebar-messages-${Math.random().toString(36).slice(2, 10)}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        (payload) => {
-          // Only count incoming messages (direction: 'in')
-          if (payload.new?.direction === "in") {
-            setUnreadCount((prev) => prev + 1);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, []);
+
+  // Realtime subscription: increment count on new incoming messages.
+  useRealtimeChannel("sidebar-messages", (channel) => {
+    channel.on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "messages" },
+      (payload) => {
+        // Only count incoming messages (direction: "in")
+        if ((payload.new as { direction?: string })?.direction === "in") {
+          setUnreadCount((prev) => prev + 1);
+        }
+      }
+    );
+  });
 
   return (
     <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-card">

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { MessageCircle, Send, X, User, Building2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
 type Message = {
   id: string;
@@ -46,12 +46,13 @@ export default function GuestChat({
       });
   }, [isOpen, propertyId, bookingId]);
 
-  // Real-time subscription
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`guest-messages-${Math.random().toString(36).slice(2, 10)}`)
-      .on(
+  // Real-time subscription. Restarts when propertyId / bookingId change (new
+  // filter) or when `isOpen` flips (so the unread counter logic captures the
+  // latest closure).
+  useRealtimeChannel(
+    "guest-messages",
+    (channel) => {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -73,13 +74,10 @@ export default function GuestChat({
             setUnread((u) => u + 1);
           }
         }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [propertyId, bookingId, isOpen]);
+      );
+    },
+    [propertyId, bookingId, isOpen]
+  );
 
   // Auto scroll
   useEffect(() => {

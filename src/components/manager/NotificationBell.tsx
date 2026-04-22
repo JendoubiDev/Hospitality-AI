@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -53,38 +53,29 @@ export default function NotificationBell() {
       .then((r) => r.json())
       .then((data) => setNotifications(Array.isArray(data) ? data : []))
       .catch(() => {});
-
-    // Realtime subscription: add a notification on new booking INSERT.
-    // Unique channel name per mount prevents the "cannot add postgres_changes
-    // callbacks after subscribe()" error when React StrictMode remounts the
-    // effect faster than Supabase can tear down the previous channel.
-    const supabase = createClient();
-    const channelId = `notification-bell-bookings-${Math.random().toString(36).slice(2, 10)}`;
-    const channel = supabase.channel(channelId);
-    channel
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "bookings" },
-        (payload) => {
-          const newNotification: Notification = {
-            id: payload.new?.id ?? String(Date.now()),
-            type: "booking",
-            title: "New booking received",
-            description: payload.new?.booking_ref
-              ? `Ref #${payload.new.booking_ref}`
-              : "A new booking was just made",
-            time: "just now",
-            read: false,
-          };
-          setNotifications((prev) => [newNotification, ...prev]);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, []);
+
+  // Realtime subscription: add a notification on new booking INSERT.
+  useRealtimeChannel("notification-bell-bookings", (channel) => {
+    channel.on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "bookings" },
+      (payload) => {
+        const row = payload.new as { id?: string; booking_ref?: string } | null;
+        const newNotification: Notification = {
+          id: row?.id ?? String(Date.now()),
+          type: "booking",
+          title: "New booking received",
+          description: row?.booking_ref
+            ? `Ref #${row.booking_ref}`
+            : "A new booking was just made",
+          time: "just now",
+          read: false,
+        };
+        setNotifications((prev) => [newNotification, ...prev]);
+      }
+    );
+  });
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useSession } from "@/lib/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -115,29 +115,24 @@ export default function SetupPage() {
   const [emailLocked, setEmailLocked] = useState(false);
 
   // Auto-fill email from the logged-in Supabase session (same as v1).
+  // useSession handles the getUser + onAuthStateChange lifecycle; we just
+  // need to react to user.email becoming available and lock the field.
+  const { user, loading: sessionLoading } = useSession();
+
   useEffect(() => {
-    const supabase = createClient();
-    let cancelled = false;
-    const delays = [400, 600, 900, 1200];
-    const tryGet = async (attempt: number) => {
-      const { data } = await supabase.auth.getUser();
-      if (cancelled) return;
-      if (data.user?.email) {
-        requestAnimationFrame(() => {
-          setEmail(data.user!.email!);
-          setEmailLocked(true);
-        });
-        return;
-      }
-      if (attempt < delays.length) {
-        setTimeout(() => tryGet(attempt + 1), delays[attempt]);
-      } else {
-        router.replace("/login?next=/setup");
-      }
-    };
-    tryGet(0);
-    return () => { cancelled = true; };
-  }, [router]);
+    if (sessionLoading) return;
+    if (user?.email) {
+      // Defer to next frame to avoid cascading-render lint (same pattern as
+      // pre-refactor v1 setup flow).
+      const email = user.email;
+      requestAnimationFrame(() => {
+        setEmail(email);
+        setEmailLocked(true);
+      });
+    } else {
+      router.replace("/login?next=/setup");
+    }
+  }, [user?.email, sessionLoading, router]);
 
   // Step 2 — unit (entire_unit branch)
   const [unit, setUnit] = useState<EntireUnitData>(emptyUnit());

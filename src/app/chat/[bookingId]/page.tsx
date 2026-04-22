@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { LogoFull } from "@/components/Logo";
 import {Send, User, Building2, MessageCircle, RotateCcw, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
 type Message = {
   id: string;
@@ -52,12 +52,11 @@ export default function ChatPage() {
     fetchMessages();
   }, [fetchMessages]);
 
-  // Real-time subscription
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`chat-${bookingId}`)
-      .on(
+  // Real-time subscription: new messages for this booking's thread.
+  useRealtimeChannel(
+    `chat-${bookingId}`,
+    (channel) => {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -73,13 +72,10 @@ export default function ChatPage() {
             return [...filtered, newMsg];
           });
         }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [bookingId]);
+      );
+    },
+    [bookingId]
+  );
 
   // Auto scroll
   useEffect(() => {

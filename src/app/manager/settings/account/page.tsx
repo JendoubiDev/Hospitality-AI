@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,12 +27,6 @@ export default function AccountSettingsPage() {
   const [emailSaving, setEmailSaving] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [emailSuccess, setEmailSuccess] = useState(false);
-
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
   // MFA state
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -93,38 +86,6 @@ export default function AccountSettingsPage() {
     const data = await res.json();
     if (data.error) setMfaError(data.error);
     else { setMfaEnabled(false); setMfaFactorId(null); toast.success(t("account.2faDisabled")); }
-  };
-
-  const handleChangePassword = async () => {
-    setError("");
-    if (newPassword !== confirmPassword) { setError(t("account.passwordsMismatch")); return; }
-    if (newPassword.length < 8) { setError(t("account.passwordTooShort")); return; }
-    setSaving(true);
-    try {
-      // C-10: Verify current password by re-authenticating before updating
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email) throw new Error("Not authenticated");
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: currentPassword,
-      });
-      if (signInError) {
-        setError(t("account.currentPasswordIncorrect") || "Current password is incorrect");
-        setSaving(false);
-        return;
-      }
-
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-      if (updateError) throw updateError;
-
-      toast.success(t("account.passwordUpdated"));
-      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("common.error"));
-    }
-    setSaving(false);
   };
 
   return (
@@ -202,32 +163,6 @@ export default function AccountSettingsPage() {
             )}
           </div>
 
-          <Separator />
-
-          {/* Change Password */}
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium text-foreground">{t("account.changePassword")}</h4>
-
-            {error && <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2 sm:col-span-2">
-                <Label>{t("account.currentPassword")}</Label>
-                <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="max-w-sm" />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("account.newPassword")}</Label>
-                <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("account.confirmPassword")}</Label>
-                <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-              </div>
-            </div>
-            <Button onClick={handleChangePassword} disabled={saving || !currentPassword || !newPassword}>
-              {saving ? "..." : t("account.updatePassword")}
-            </Button>
-          </div>
         </CardContent>
       </Card>
 

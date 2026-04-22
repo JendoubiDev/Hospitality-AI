@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LogoFull } from "@/components/Logo";
-import { createClient } from "@/lib/supabase/client";
+import { useSession } from "@/lib/hooks/useSession";
 import {
   Menu,
   ChevronDown,
@@ -169,9 +169,10 @@ export function MarketingNav({ locale = "en" }: MarketingNavProps) {
       .catch(() => requestAnimationFrame(() => setIsLoggedIn(false)));
   }, []);
 
+  const { signOut } = useSession();
+
   async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     // Soft refresh so the server re-reads cookies and the nav updates in place.
     router.refresh();
     setIsLoggedIn(false);
