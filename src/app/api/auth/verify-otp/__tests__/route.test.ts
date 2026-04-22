@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 const verifyOtpMock = vi.fn();
 const updateUserByIdMock = vi.fn();
+const sendWelcomeEmailMock = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -14,6 +15,10 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     auth: { admin: { updateUserById: updateUserByIdMock } },
   }),
+}));
+
+vi.mock("@/lib/email/welcome", () => ({
+  sendWelcomeEmail: sendWelcomeEmailMock,
 }));
 
 const { POST } = await import("../route");
@@ -30,6 +35,8 @@ beforeEach(() => {
   verifyOtpMock.mockReset();
   updateUserByIdMock.mockReset();
   updateUserByIdMock.mockResolvedValue({ data: null, error: null });
+  sendWelcomeEmailMock.mockReset();
+  sendWelcomeEmailMock.mockResolvedValue(undefined);
 });
 
 describe("POST /api/auth/verify-otp", () => {
@@ -89,6 +96,90 @@ describe("POST /api/auth/verify-otp", () => {
     const res = await POST(req({ email: `x-${Date.now()}@example.com`, code: "12345" }));
     expect(res.status).toBe(400);
     expect(verifyOtpMock).not.toHaveBeenCalled();
+  });
+
+  it("sends welcome email on first verify", async () => {
+    const now = new Date().toISOString();
+    const email = `welcome-${Date.now()}@example.com`;
+    verifyOtpMock.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u3",
+          email,
+          created_at: now,
+          last_sign_in_at: now,
+          user_metadata: {},
+        },
+      },
+      error: null,
+    });
+
+    await POST(req({ email, code: "123456", fullName: "Bob" }));
+    expect(sendWelcomeEmailMock).toHaveBeenCalledWith({ email, fullName: "Bob" });
+  });
+
+  it("does not send welcome email for returning users", async () => {
+    verifyOtpMock.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u4",
+          email: "returning@example.com",
+          created_at: "2024-01-01T00:00:00Z",
+          last_sign_in_at: "2026-04-22T00:00:00Z",
+          user_metadata: { full_name: "Existing" },
+        },
+      },
+      error: null,
+    });
+
+    await POST(req({ email: `ret2-${Date.now()}@example.com`, code: "123456" }));
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("treats user as returning when full_name already in metadata, even if timestamps match", async () => {
+    const now = new Date().toISOString();
+    verifyOtpMock.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u5",
+          email: "nameset@example.com",
+          created_at: now,
+          last_sign_in_at: now,
+          user_metadata: { full_name: "Already Set" },
+        },
+      },
+      error: null,
+    });
+
+    const res = await POST(req({ email: `ns-${Date.now()}@example.com`, code: "123456" }));
+    expect(await res.json()).toEqual({ success: true, userId: "u5", isNewUser: false });
+    expect(updateUserByIdMock).not.toHaveBeenCalled();
+    expect(sendWelcomeEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("does not fail the sign-in when welcome email throws", async () => {
+    const now = new Date().toISOString();
+    sendWelcomeEmailMock.mockRejectedValueOnce(new Error("Resend down"));
+    verifyOtpMock.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u6",
+          email: "resend-fail@example.com",
+          created_at: now,
+          last_sign_in_at: now,
+          user_metadata: {},
+        },
+      },
+      error: null,
+    });
+
+    const res = await POST(
+      req({ email: `rf-${Date.now()}@example.com`, code: "123456", fullName: "Carol" })
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.isNewUser).toBe(true);
   });
 
   it("rate-limits after 10 attempts for same email", async () => {

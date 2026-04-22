@@ -114,6 +114,37 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Post-auth gate: authed user (AAL satisfied) with no property → force
+  // onboarding. Without this, /api/property, /api/rooms, /api/tasks etc. all
+  // throw "Property not found" → 500 flood on /manager/home. Mirrors the
+  // bedly_has_prop cookie cache used by the /login redirect below.
+  // Covers both owners (owner_user_id) and collaborators (team_members).
+  if (user && request.nextUrl.pathname.startsWith("/manager")) {
+    let hasProperty = request.cookies.get("bedly_has_prop")?.value === "1";
+    if (!hasProperty) {
+      const [{ count: ownedCount }, { count: memberCount }] = await Promise.all([
+        supabase
+          .from("properties")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_user_id", user.id),
+        supabase
+          .from("team_members")
+          .select("property_id", { count: "exact", head: true })
+          .eq("auth_user_id", user.id)
+          .eq("active", true),
+      ]);
+      hasProperty = (ownedCount ?? 0) > 0 || (memberCount ?? 0) > 0;
+      if (hasProperty) {
+        response.cookies.set("bedly_has_prop", "1", {
+          httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30,
+        });
+      }
+    }
+    if (!hasProperty) {
+      return NextResponse.redirect(new URL("/setup", request.url));
+    }
+  }
+
   // Redirect authenticated users away from login/signup. If they haven't
   // completed setup yet (no property), send them to /setup instead of the
   // dashboard — otherwise they land on an empty "no property" state.
@@ -130,11 +161,20 @@ export async function middleware(request: NextRequest) {
     }
     let hasProperty = request.cookies.get("bedly_has_prop")?.value === "1";
     if (!hasProperty) {
-      const { count } = await supabase
-        .from("properties")
-        .select("id", { count: "exact", head: true })
-        .eq("owner_user_id", user.id);
-      hasProperty = (count ?? 0) > 0;
+      // Cover owners and active team members — a collaborator without an
+      // owned property still has dashboard access via team_members.
+      const [{ count: ownedCount }, { count: memberCount }] = await Promise.all([
+        supabase
+          .from("properties")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_user_id", user.id),
+        supabase
+          .from("team_members")
+          .select("property_id", { count: "exact", head: true })
+          .eq("auth_user_id", user.id)
+          .eq("active", true),
+      ]);
+      hasProperty = (ownedCount ?? 0) > 0 || (memberCount ?? 0) > 0;
       if (hasProperty) {
         response.cookies.set("bedly_has_prop", "1", {
           httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 30,
