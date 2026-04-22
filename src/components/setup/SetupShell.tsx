@@ -84,7 +84,7 @@ export default function SetupShell({
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <header className="shrink-0">
-        <div className="flex items-center justify-between px-6 lg:px-12 h-[72px]">
+        <div className="flex items-center justify-between px-6 lg:px-12 h-16">
           <Link href="/" aria-label="Bedly home" className="flex items-center">
             <LogoFull />
           </Link>
@@ -127,7 +127,7 @@ export default function SetupShell({
             return (
               <div
                 key={chapter.label}
-                className="h-[3px] flex-1 bg-border overflow-hidden"
+                className="h-1 flex-1 bg-border overflow-hidden"
                 aria-label={`${chapter.label} — ${Math.round(fill * 100)}%`}
               >
                 <div
@@ -140,12 +140,12 @@ export default function SetupShell({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1200px] mx-auto px-6 lg:px-12 py-10 lg:py-20 grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-10 lg:gap-20 items-start">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-6 lg:px-12 py-10 lg:py-20 grid lg:grid-cols-2 gap-10 lg:gap-20 items-start">
         <div className="space-y-6 lg:sticky lg:top-28">
           <p className="text-sm font-semibold text-muted-foreground tracking-wide">
             {stepLabel}
           </p>
-          <h1 className="text-4xl lg:text-5xl font-bold tracking-tight leading-[1.05] text-foreground">
+          <h1 className="text-4xl lg:text-5xl font-bold tracking-tight leading-none text-foreground">
             {title}
           </h1>
           <p className="text-base lg:text-lg text-muted-foreground leading-relaxed max-w-md">

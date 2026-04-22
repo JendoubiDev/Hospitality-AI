@@ -124,13 +124,9 @@ function VerifyContent() {
               inputMode="numeric"
               autoComplete="one-time-code"
             >
-              <InputOTPGroup className="gap-2">
+              <InputOTPGroup>
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <InputOTPSlot
-                    key={i}
-                    index={i}
-                    className="h-14 w-12 rounded-xl! border! text-xl font-semibold"
-                  />
+                  <InputOTPSlot key={i} index={i} />
                 ))}
               </InputOTPGroup>
             </InputOTP>
