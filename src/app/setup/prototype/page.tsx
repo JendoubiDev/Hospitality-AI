@@ -53,9 +53,9 @@ export default function SetupPrototype() {
             Tell us about<br />your place
           </h1>
           <p className="text-base lg:text-lg text-muted-foreground leading-relaxed max-w-md">
-            Pick the category that matches best. We'll also ask whether you
-            rent the place whole or room by room — your answer shapes the
-            rest of the setup.
+            Pick the category that matches best. We&apos;ll also ask whether
+            you rent the place whole or room by room — your answer shapes
+            the rest of the setup.
           </p>
         </div>
 
