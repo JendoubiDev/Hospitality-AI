@@ -9,10 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { PhotoUpload } from "@/components/ui/photo-upload";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectTrigger,
@@ -20,30 +18,21 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import {
-  Rocket,
-  Sparkles,
-  Plus,
-  Trash2,
-  ArrowRight,
-  ArrowLeft,
-  Lock,
-} from "lucide-react";
+import { Sparkles, Plus, Trash2, Lock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
-import type {
-  PropertyType,
-  BookingModel,
-} from "@/lib/supabase/types";
+import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
 import EntireUnitForm, {
   emptyUnit,
   type EntireUnitData,
 } from "@/components/setup/EntireUnitForm";
+import SetupShell from "@/components/setup/SetupShell";
 import { submitSetup } from "@/lib/api/setup";
 
 const INTRO_SEEN_KEY = "bedly:setup:intro-seen";
+const DRAFT_KEY = "bedly:setup:draft";
 
 type RoomData = {
   name: string;
@@ -64,8 +53,6 @@ type ExtraData = {
   icon: string;
 };
 
-const STEPS = ["Type", "Property", "Rooms", "Extras", "Preview"];
-
 function emptyRoom(): RoomData {
   return { name: "", type: "Double", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠", photos: [] };
 }
@@ -85,6 +72,62 @@ async function aiGenerate(type: string, context: any): Promise<string> {
     return data.result || "";
   } catch {
     return "";
+  }
+}
+
+// Per-step narrative for the left column of the Airbnb-style shell.
+// For step 2 the narrative branches on whether the user picked an entire
+// unit or individual rooms — same chapter, different framing.
+function narrativeFor(step: number, isEntireUnit: boolean): {
+  stepLabel: string;
+  title: string;
+  description: string;
+} {
+  switch (step) {
+    case 0:
+      return {
+        stepLabel: "Step 1 · About your place",
+        title: "Tell us about your place",
+        description:
+          "Pick the category that matches best. We’ll also ask whether you rent the place whole or room by room — your answer shapes the rest of the setup.",
+      };
+    case 1:
+      return {
+        stepLabel: "Step 2 · About your place",
+        title: "A few basics",
+        description:
+          "Name, address, and where you’d like booking notifications sent. You can change any of this later.",
+      };
+    case 2:
+      return isEntireUnit
+        ? {
+            stepLabel: "Step 3 · Rooms & pricing",
+            title: "Describe the place",
+            description:
+              "Guests see this when they book the whole unit — capacity, layout, and what’s included.",
+          }
+        : {
+            stepLabel: "Step 3 · Rooms & pricing",
+            title: "Add your rooms",
+            description:
+              "Add at least one — you can add more later. Each room gets its own price, availability, and photos.",
+          };
+    case 3:
+      return {
+        stepLabel: "Step 4 · Extras & launch",
+        title: "Add extras",
+        description:
+          "Optional add-ons like breakfast or parking. Skip if you don’t offer any.",
+      };
+    case 4:
+      return {
+        stepLabel: "Step 5 · Extras & launch",
+        title: "Ready to go live?",
+        description:
+          "Review everything and launch your booking page. You can edit any section later from the dashboard.",
+      };
+    default:
+      return { stepLabel: "", title: "", description: "" };
   }
 }
 
@@ -114,16 +157,11 @@ export default function SetupPage() {
   const [description, setDescription] = useState("");
   const [emailLocked, setEmailLocked] = useState(false);
 
-  // Auto-fill email from the logged-in Supabase session (same as v1).
-  // useSession handles the getUser + onAuthStateChange lifecycle; we just
-  // need to react to user.email becoming available and lock the field.
   const { user, loading: sessionLoading } = useSession();
 
   useEffect(() => {
     if (sessionLoading) return;
     if (user?.email) {
-      // Defer to next frame to avoid cascading-render lint (same pattern as
-      // pre-refactor v1 setup flow).
       const email = user.email;
       requestAnimationFrame(() => {
         setEmail(email);
@@ -136,26 +174,18 @@ export default function SetupPage() {
 
   // Step 2 — unit (entire_unit branch)
   const [unit, setUnit] = useState<EntireUnitData>(emptyUnit());
-
   // Step 2 — rooms (room_by_room branch)
   const [rooms, setRooms] = useState<RoomData[]>([emptyRoom()]);
-
   // Step 3 — extras
   const [extras, setExtras] = useState<ExtraData[]>([]);
 
-  // AI loading states
   const [aiLoading, setAiLoading] = useState<string | null>(null);
-
-  // Validation
   const [showErrors, setShowErrors] = useState(false);
-
-  // Go Live
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const isEntireUnit = bookingModel === "entire_unit";
 
-  // Helpers
   const updateRoom = (i: number, field: string, value: any) => {
     const updated = [...rooms];
     (updated[i] as any)[field] = value;
@@ -183,7 +213,6 @@ export default function SetupPage() {
     return true;
   };
 
-  // AI
   const generateDescription = async () => {
     setAiLoading("description");
     const result = await aiGenerate("description", { name: propertyName, address });
@@ -216,7 +245,26 @@ export default function SetupPage() {
     ];
   }
 
-  // Submit — builds a v2 payload matching setupSchemaV2 (discriminated union).
+  const saveDraft = () => {
+    const payload = {
+      step,
+      propertyType,
+      bookingModel,
+      propertyName,
+      address,
+      description,
+      unit,
+      rooms,
+      extras,
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+    } catch {
+      // Safari private mode / quota-exceeded — silent; Save & exit still proceeds
+    }
+  };
+
   const handleCreate = async () => {
     if (!propertyType || !bookingModel) return;
     setCreating(true);
@@ -268,6 +316,8 @@ export default function SetupPage() {
           };
 
       const data = await submitSetup(payload);
+      // Wipe the draft on successful submit so a future /setup visit starts clean.
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
       const params = new URLSearchParams({
         propertyId: data.propertyId,
         name: propertyName,
@@ -280,14 +330,10 @@ export default function SetupPage() {
     }
   };
 
-  // ── Step renderers ──
+  // ── Step bodies (right column content only — headers live in SetupShell's left column) ──
 
   const renderStep0 = () => (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">What kind of place is it?</h2>
-        <p className="text-muted-foreground mt-1">Pick the closest match — you can change this later.</p>
-      </div>
       <PropertyTypePicker
         selectedType={propertyType}
         selectedModel={bookingModel}
@@ -300,82 +346,65 @@ export default function SetupPage() {
   );
 
   const renderStep1 = () => (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Tell us about your property</h2>
-        <p className="text-muted-foreground mt-1">Basic info. You can change everything later.</p>
-      </div>
-      <Card>
-        <CardContent className="p-4 space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="prop-name">Property Name <span className="text-destructive">*</span></Label>
-            <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
-            {showErrors && !propertyName.trim() && <p className="text-xs text-destructive">Required</p>}
+    <Card>
+      <CardContent className="p-4 space-y-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="prop-name">Property Name <span className="text-destructive">*</span></Label>
+          <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
+          {showErrors && !propertyName.trim() && <p className="text-xs text-destructive">Required</p>}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
+          <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" className={cn(showErrors && !address.trim() && "border-destructive")} />
+          {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="email" className="flex items-center gap-1.5">
+            Your Email
+            {emailLocked ? <Lock size={12} className="text-muted-foreground" /> : <span className="text-destructive">*</span>}
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            disabled={emailLocked}
+            className={cn(
+              showErrors && !email.includes("@") && "border-destructive",
+              emailLocked && "bg-muted text-muted-foreground cursor-not-allowed"
+            )}
+          />
+          <p className="text-xs text-muted-foreground">
+            {emailLocked
+              ? "Notifications will be sent here. Sign out to use a different address."
+              : "We’ll send your booking notifications here."}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="desc">Description <span className="text-muted-foreground font-normal">optional</span></Label>
+            <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
+              {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
+              Generate with AI
+            </Button>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
-            <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" className={cn(showErrors && !address.trim() && "border-destructive")} />
-            {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email" className="flex items-center gap-1.5">
-              Your Email
-              {emailLocked ? <Lock size={12} className="text-muted-foreground" /> : <span className="text-destructive">*</span>}
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              disabled={emailLocked}
-              className={cn(
-                showErrors && !email.includes("@") && "border-destructive",
-                emailLocked && "bg-muted text-muted-foreground cursor-not-allowed"
-              )}
-            />
-            <p className="text-xs text-muted-foreground">
-              {emailLocked
-                ? "Notifications will be sent here. Sign out to use a different address."
-                : "We'll send your booking notifications here."}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="desc">Description <span className="text-muted-foreground font-normal">optional</span></Label>
-              <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
-                {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
-                Generate with AI
-              </Button>
-            </div>
-            <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your property…" rows={3} />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+          <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your property…" rows={3} />
+        </div>
+      </CardContent>
+    </Card>
   );
 
   const renderStep2EntireUnit = () => (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Tell us about your place</h2>
-        <p className="text-muted-foreground mt-1">Details guests will see when they book the whole unit.</p>
-      </div>
-      <Card>
-        <CardContent className="p-4">
-          <EntireUnitForm value={unit} onChange={setUnit} showErrors={showErrors} />
-        </CardContent>
-      </Card>
-    </div>
+    <Card>
+      <CardContent className="p-4">
+        <EntireUnitForm value={unit} onChange={setUnit} showErrors={showErrors} />
+      </CardContent>
+    </Card>
   );
 
   const renderStep2Rooms = () => (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Add your rooms</h2>
-        <p className="text-muted-foreground mt-1">Add at least one room. Fields marked with <span className="text-destructive">*</span> are required.</p>
-      </div>
-
       {rooms.map((room, i) => (
         <Card key={i}>
           <CardContent className="p-4 space-y-4">
@@ -479,12 +508,7 @@ export default function SetupPage() {
   );
 
   const renderStep3Extras = () => (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Add extras</h2>
-        <p className="text-muted-foreground mt-1">Optional add-ons guests can book. Skip if you don&apos;t offer any.</p>
-      </div>
-
+    <div className="space-y-4">
       {extras.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center space-y-4">
@@ -545,12 +569,7 @@ export default function SetupPage() {
   );
 
   const renderStep4Preview = () => (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Review your setup</h2>
-        <p className="text-muted-foreground mt-1">Everything look good? You can go back to make changes.</p>
-      </div>
-
+    <div className="space-y-4">
       <Card>
         <CardContent className="p-4 space-y-4">
           <div className="flex items-center justify-between">
@@ -630,56 +649,37 @@ export default function SetupPage() {
     </div>
   );
 
+  const handleContinue = () => {
+    if (!canProceed()) {
+      setShowErrors(true);
+      return;
+    }
+    setShowErrors(false);
+    setStep(step + 1);
+  };
+
+  const { stepLabel, title, description: narrativeDescription } = narrativeFor(step, isEntireUnit);
+
   return (
-    <div className="min-h-screen bg-muted/30">
-      <div className="mx-auto max-w-2xl px-4 pt-10 pb-8">
-        {/* Progress bar */}
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
-        </div>
-        <div className="flex gap-1.5 mb-8">
-          {STEPS.map((_, i) => (
-            <div key={i} className={cn("flex-1 h-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
-          ))}
-        </div>
-
-        {step === 0 && renderStep0()}
-        {step === 1 && renderStep1()}
-        {step === 2 && (isEntireUnit ? renderStep2EntireUnit() : renderStep2Rooms())}
-        {step === 3 && renderStep3Extras()}
-        {step === 4 && renderStep4Preview()}
-
-        <Separator className="my-8" />
-        <div className="flex gap-3">
-          {step > 0 && (
-            <Button variant="outline" className="flex-1" onClick={() => setStep(step - 1)}>
-              <ArrowLeft size={16} /> Back
-            </Button>
-          )}
-          {step === 4 ? (
-            <Button className="flex-1" onClick={handleCreate} disabled={creating}>
-              {creating ? <><Spinner className="h-5 w-5" /> Creating…</> : <><Rocket size={16} /> Go Live</>}
-            </Button>
-          ) : (
-            <Button className="flex-1" onClick={() => {
-              if (!canProceed()) {
-                setShowErrors(true);
-                return;
-              }
-              setShowErrors(false);
-              setStep(step + 1);
-            }}>
-              Continue <ArrowRight size={16} />
-            </Button>
-          )}
-        </div>
-
-        {step === 4 && createError && (
-          <Alert variant="destructive" className="mt-4">
-            <AlertDescription>{createError}</AlertDescription>
-          </Alert>
-        )}
-      </div>
-    </div>
+    <SetupShell
+      step={step}
+      stepLabel={stepLabel}
+      title={title}
+      description={narrativeDescription}
+      canContinue={canProceed()}
+      onContinue={handleContinue}
+      onBack={step > 0 ? () => setStep(step - 1) : undefined}
+      isFinalStep={step === 4}
+      onSubmit={handleCreate}
+      submitting={creating}
+      submitError={createError}
+      onSaveDraft={saveDraft}
+    >
+      {step === 0 && renderStep0()}
+      {step === 1 && renderStep1()}
+      {step === 2 && (isEntireUnit ? renderStep2EntireUnit() : renderStep2Rooms())}
+      {step === 3 && renderStep3Extras()}
+      {step === 4 && renderStep4Preview()}
+    </SetupShell>
   );
 }
