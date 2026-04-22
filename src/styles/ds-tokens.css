@@ -57,6 +57,11 @@
   --radius-badge: var(--radius-lg);
   --radius-card: var(--radius-xl);
   --radius-tab: var(--radius-lg);
+  /* Intentionally NOT derived from --radius: on a 16px checkbox, anything
+     >= 8px makes the square render as a perfect circle (visually confusable
+     with a radio button). Kept small and fixed so the shape is themeable
+     but not broken when --radius is bumped for softer overall look. */
+  --radius-checkbox: 0.25rem;
 
   /* Overlay */
   --overlay: rgba(0, 0, 0, 0.8);
