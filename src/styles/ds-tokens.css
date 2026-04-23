@@ -86,6 +86,10 @@
   --spacing-card-compact-sm: var(--card-padding-compact-sm);
   --spacing-card-compact: var(--card-padding-compact);
   --spacing-card-current: var(--_current-card);
+  /* Form-control height — exposes --input-h as h-input-h Tailwind utility.
+     Input + SelectTrigger both consume it, so a theme bump on --input-h
+     moves both together automatically. */
+  --spacing-input-h: var(--input-h);
 
   --button-h-default: 2.25rem;
   --button-h-sm: 2rem;
