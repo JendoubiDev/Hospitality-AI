@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
+import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import EntireUnitForm, {
   emptyUnit,
   type EntireUnitData,
@@ -355,7 +356,13 @@ export default function SetupPage() {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
-          <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="e.g. Via delle Rose 15, Florence, Italy" className={cn(showErrors && !address.trim() && "border-destructive")} />
+          <AddressAutocomplete
+            id="address"
+            value={address}
+            onChange={setAddress}
+            placeholder="e.g. Via delle Rose 15, Florence, Italy"
+            invalid={showErrors && !address.trim()}
+          />
           {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
         </div>
         <div className="flex flex-col gap-1.5">
