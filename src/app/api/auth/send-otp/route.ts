@@ -7,6 +7,12 @@ import type { SendOtpResponse, CheckEmailResponse } from "@/lib/supabase/types";
 
 const HOUR = 60 * 60 * 1000;
 
+// Env-configurable so staging can loosen limits during demo / pre-launch
+// iteration without touching production. Supabase enforces its own per-email
+// OTP ceiling on top of ours regardless.
+const OTP_IP_LIMIT = Number(process.env.OTP_IP_LIMIT_PER_HOUR) || 30;
+const OTP_EMAIL_LIMIT = Number(process.env.OTP_EMAIL_LIMIT_PER_HOUR) || 15;
+
 export async function POST(request: NextRequest) {
   const parsed = sendOtpSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
@@ -17,10 +23,9 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   // Per-IP is the abuse signal (spray attacks). Per-email is looser to avoid
   // locking out real users who genuinely need to resend (wrong address, spam
-  // folder, slow delivery, etc.). Supabase enforces its own per-email OTP
-  // rate limit on top of this.
-  const ipRl = rateLimit(`send-otp:ip:${ip}`, 20, HOUR);
-  const emailRl = rateLimit(`send-otp:email:${email}`, 10, HOUR);
+  // folder, slow delivery, etc.).
+  const ipRl = rateLimit(`send-otp:ip:${ip}`, OTP_IP_LIMIT, HOUR);
+  const emailRl = rateLimit(`send-otp:email:${email}`, OTP_EMAIL_LIMIT, HOUR);
   if (!ipRl.success || !emailRl.success) {
     const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
     return NextResponse.json(res);

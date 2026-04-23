@@ -65,13 +65,13 @@ describe("POST /api/auth/send-otp", () => {
     });
   });
 
-  it("returns reason:rate_limited after 10 requests for same email", async () => {
+  it("returns reason:rate_limited after 15 requests for same email", async () => {
     rpcMock.mockResolvedValue({ data: { exists: false }, error: null });
     signInWithOtpMock.mockResolvedValue({ error: null });
     const email = `burst-${Date.now()}@example.com`;
-    // Stay under the per-IP ceiling (20) by spreading across IPs — the email
-    // ceiling (10) is what we want to trip.
-    for (let i = 0; i < 10; i++) {
+    // Spread across IPs so the per-IP ceiling (30) doesn't trip first —
+    // we're targeting the per-email ceiling (15, OTP_EMAIL_LIMIT default).
+    for (let i = 0; i < 15; i++) {
       await POST(req({ email }, `10.1.0.${i}`));
     }
     const blocked = await POST(req({ email }, "10.1.0.99"));
