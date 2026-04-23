@@ -77,9 +77,14 @@ function LoginContent() {
   };
 
   const handleGoogle = () => {
-    // Placeholder until BE ships the OAuth callback. Will become:
-    //   window.location.href = "/api/auth/callback/google"
-    setError("Google sign-in is not available yet.");
+    // /api/auth/google/start owns the PKCE exchange + redirect to Google.
+    // Forward any ?redirect= param so the post-auth landing page matches
+    // wherever the user came from (e.g. a deep-link into /manager/*).
+    const redirect = new URLSearchParams(window.location.search).get("redirect") ?? "";
+    const url = redirect
+      ? `/api/auth/google/start?redirect=${encodeURIComponent(redirect)}`
+      : "/api/auth/google/start";
+    window.location.href = url;
   };
 
   return (
