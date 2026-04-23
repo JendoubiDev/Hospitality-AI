@@ -23,6 +23,14 @@ export type Property = {
   property_type: PropertyType;
   booking_model: BookingModel;
   created_at: string;
+  // Stripe Connect Express (migration 032). NULL for pre-Connect rows and
+  // for properties that haven't started Host onboarding yet. The three
+  // booleans default false at the DB layer so the booking widget can
+  // unconditionally gate on stripe_charges_enabled without null checks.
+  stripe_account_id: string | null;
+  stripe_onboarding_status: StripeOnboardingStatus;
+  stripe_charges_enabled: boolean;
+  stripe_payouts_enabled: boolean;
 };
 
 export type Room = {
@@ -84,6 +92,14 @@ export type Booking = {
   extras: Array<{ id: string; name: string; price: number }>;
   channel: string;
   created_at: string;
+  // Stripe Connect Express payment flow (migration 033). All nullable:
+  // the PaymentIntent exists only once we call Stripe (bank-transfer
+  // bookings may never have one); transfer_group is reserved for future
+  // multi-party flows; application_fee_amount is unset for pre-Connect
+  // bookings so we can distinguish that from an explicit zero-fee flow.
+  stripe_payment_intent_id: string | null;
+  stripe_transfer_group: string | null;
+  application_fee_amount: number | null;
 };
 
 export type Payment = {
