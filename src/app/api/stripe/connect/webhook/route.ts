@@ -1,0 +1,159 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getStripe } from "@/lib/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { accountUpdatedPayloadSchema } from "@/lib/validations";
+import { deriveOnboardingStatus } from "@/lib/stripe/connect";
+
+// Stripe Connect events live on a separate webhook endpoint with its own
+// signing secret — platform-level events (account.*, capability.*, person.*)
+// come from a different event stream than per-charge events. We keep a
+// dedicated secret so rotating one doesn't affect the other.
+//
+// Idempotency: shares the `stripe_webhook_logs` table with the main webhook.
+// `stripe_event_id` is unique across the whole platform, so there's no
+// collision risk between the two endpoints.
+
+export async function POST(request: NextRequest) {
+  const startTime = Date.now();
+  const stripe = getStripe();
+  if (!stripe) {
+    return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
+  }
+
+  const body = await request.text();
+  const signature = request.headers.get("stripe-signature");
+  const secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+
+  if (!signature || !secret) {
+    return NextResponse.json(
+      { error: "Missing signature or Connect webhook secret" },
+      { status: 400 }
+    );
+  }
+
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(body, signature, secret);
+  } catch (err) {
+    console.error("[stripe-connect webhook] signature verification failed:", err);
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  const supabase = createAdminClient();
+
+  // Idempotency — skip if we've already successfully processed this event.
+  const { data: existingLog } = await supabase
+    .from("stripe_webhook_logs")
+    .select("id, status")
+    .eq("stripe_event_id", event.id)
+    .maybeSingle();
+
+  if (existingLog?.status === "success") {
+    return NextResponse.json({ received: true, deduplicated: true });
+  }
+
+  if (!existingLog) {
+    await supabase.from("stripe_webhook_logs").insert({
+      stripe_event_id: event.id,
+      event_type: event.type,
+      status: "processing",
+      payload: { event_type: event.type, source: "connect" },
+    });
+  } else {
+    await supabase
+      .from("stripe_webhook_logs")
+      .update({ status: "processing", updated_at: new Date().toISOString() })
+      .eq("id", existingLog.id);
+  }
+
+  try {
+    switch (event.type) {
+      /* ─── CONNECT ACCOUNT LIFECYCLE ─── */
+      case "account.updated": {
+        // Validate the payload against our schema — Stripe sends the full
+        // Account object but we only persist the fields the schema defines.
+        // Unknown-field drift is allowed; missing required fields aren't.
+        const parsed = accountUpdatedPayloadSchema.safeParse(event.data.object);
+        if (!parsed.success) {
+          throw new Error(
+            `account.updated payload shape unexpected: ${parsed.error.issues[0]?.message}`
+          );
+        }
+        const account = parsed.data;
+
+        const onboardingStatus = deriveOnboardingStatus({
+          chargesEnabled: account.charges_enabled,
+          payoutsEnabled: account.payouts_enabled,
+          detailsSubmitted: account.details_submitted,
+          disabledReason: account.requirements?.disabled_reason ?? null,
+          currentlyDue: account.requirements?.currently_due ?? [],
+          pastDue: account.requirements?.past_due ?? [],
+        });
+
+        // Silent no-op if the account isn't one we own — prevents a rogue
+        // Stripe event for a sibling platform account from mutating our data.
+        const { error: updateErr, count } = await supabase
+          .from("properties")
+          .update(
+            {
+              stripe_onboarding_status: onboardingStatus,
+              stripe_charges_enabled: account.charges_enabled,
+              stripe_payouts_enabled: account.payouts_enabled,
+            },
+            { count: "exact" }
+          )
+          .eq("stripe_account_id", account.id);
+        if (updateErr) throw updateErr;
+
+        if ((count ?? 0) === 0) {
+          console.warn(
+            `[stripe-connect webhook] account.updated for ${account.id} — no matching property row. Ignoring.`
+          );
+        }
+        break;
+      }
+
+      // Future Connect events we might care about (account.application.*,
+      // capability.updated, person.updated) fall through to the success log
+      // without action. Adding them is additive — no schema change.
+      default:
+        break;
+    }
+
+    const processingTime = Date.now() - startTime;
+    await supabase
+      .from("stripe_webhook_logs")
+      .update({
+        status: "success",
+        processing_time_ms: processingTime,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("stripe_event_id", event.id);
+
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    const processingTime = Date.now() - startTime;
+    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    console.error(
+      `[stripe-connect webhook] error processing ${event.type} (${event.id}):`,
+      err
+    );
+
+    await supabase
+      .from("stripe_webhook_logs")
+      .update({
+        status: "error",
+        error_message: errorMessage,
+        processing_time_ms: processingTime,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("stripe_event_id", event.id);
+
+    // 500 so Stripe retries — unless the error is a validation failure
+    // (malformed payload), which would retry forever. The Zod throw above
+    // surfaces as a generic Error here, so this remains a 500 for now; if
+    // we see retry storms in the log we can split validation-error into
+    // its own 200-with-logged-skip path.
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
+  }
+}
