@@ -59,11 +59,14 @@ describe("POST /api/auth/check-email", () => {
     expect(await res.json()).toEqual({ exists: false });
   });
 
-  it("bounds enumeration: per-email bucket returns { exists:false } after 5 probes", async () => {
+  it("bounds enumeration: per-email bucket returns { exists:false } after the ceiling", async () => {
     rpcMock.mockResolvedValue({ data: { exists: true, authMethod: "otp" }, error: null });
     // Use unique IP per call to bypass the per-IP bucket; hold email constant.
+    // Ceiling is CHECK_EMAIL_EMAIL_LIMIT_PER_HOUR (default 30) — loosened from
+    // 5 in #42 because real users mistyping their email tripped it and ended
+    // up routed to /login/name as if new.
     const email = `burst-${Date.now()}@example.com`;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 30; i++) {
       const r = await POST(req({ email }, `10.0.0.${i}`));
       expect(await r.json()).toEqual({ exists: true, authMethod: "otp" });
     }

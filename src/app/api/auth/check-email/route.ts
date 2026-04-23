@@ -7,6 +7,15 @@ import type { CheckEmailResponse } from "@/lib/supabase/types";
 const HOUR = 60 * 60 * 1000;
 const UNIFORM_NOT_FOUND: CheckEmailResponse = { exists: false };
 
+// Env-configurable so staging can loosen limits during demo / pre-launch
+// iteration without touching production. The per-IP bucket is the real
+// enumeration defence; the per-email one is a weak deterrent against
+// repeated probing of the same address and defaulted generously so real
+// users mistyping their email a few times don't get forced onto /login/name
+// (uniform not-found triggers the new-user branch in the FE).
+const CHECK_EMAIL_IP_LIMIT = Number(process.env.CHECK_EMAIL_IP_LIMIT_PER_HOUR) || 60;
+const CHECK_EMAIL_EMAIL_LIMIT = Number(process.env.CHECK_EMAIL_EMAIL_LIMIT_PER_HOUR) || 30;
+
 export async function POST(request: NextRequest) {
   const parsed = checkEmailSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
@@ -15,8 +24,8 @@ export async function POST(request: NextRequest) {
   const { email } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = rateLimit(`check-email:ip:${ip}`, 30, HOUR);
-  const emailRl = rateLimit(`check-email:email:${email}`, 5, HOUR);
+  const ipRl = rateLimit(`check-email:ip:${ip}`, CHECK_EMAIL_IP_LIMIT, HOUR);
+  const emailRl = rateLimit(`check-email:email:${email}`, CHECK_EMAIL_EMAIL_LIMIT, HOUR);
   if (!ipRl.success || !emailRl.success) {
     return NextResponse.json(UNIFORM_NOT_FOUND);
   }
