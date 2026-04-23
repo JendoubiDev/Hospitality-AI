@@ -155,6 +155,63 @@ export type VerifyOtpResponse = {
   isNewUser: boolean;
 };
 
+// ── Stripe Connect Express ──
+// Added with migration 032_stripe_connect.sql. The four columns on
+// properties mirror the Stripe Connected Account state so we can gate the
+// booking widget without a round-trip to Stripe on every request. Source of
+// truth is still Stripe; the account.updated webhook keeps us in sync.
+
+/**
+ * Lifecycle of a Host's Connect onboarding.
+ *
+ * - `not_started`      — no Connect account yet (stripe_account_id is NULL)
+ * - `pending`          — account created, host has not finished the Express
+ *                        onboarding form
+ * - `requires_action`  — Stripe needs more info (ID doc, tax form, bank
+ *                        verification failure). Host must re-enter onboarding.
+ * - `completed`        — charges + payouts both enabled. The booking widget
+ *                        is allowed to create PaymentIntents for this property.
+ * - `restricted`       — Stripe has suspended charges or payouts (e.g. fraud
+ *                        review). Host must contact Stripe support; Bedly
+ *                        surfaces a banner in the dashboard.
+ */
+export type StripeOnboardingStatus =
+  | "not_started"
+  | "pending"
+  | "requires_action"
+  | "completed"
+  | "restricted";
+
+/**
+ * Flat summary of a property's Connect account state. Returned by
+ * GET endpoints that need to render the host-side payout card without
+ * exposing the full Stripe account object.
+ */
+export type StripeAccountSummary = {
+  accountId: string | null;
+  onboardingStatus: StripeOnboardingStatus;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+};
+
+/** Response of POST /api/stripe/connect/create-account. */
+export type CreateConnectAccountResponse = {
+  accountId: string;
+  onboardingStatus: StripeOnboardingStatus;
+};
+
+/**
+ * Response of POST /api/stripe/connect/onboarding-link. The returned URL is
+ * a Stripe-hosted Account Link that expires quickly — FE must redirect
+ * immediately, not cache.
+ */
+export type GetOnboardingLinkResponse = {
+  url: string;
+  // Stripe Account Links expire in minutes; surface the expiry so the FE
+  // can regenerate one on demand rather than storing the URL.
+  expiresAt: string;
+};
+
 export type Database = {
   public: {
     Tables: {

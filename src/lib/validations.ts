@@ -250,6 +250,54 @@ export const updatePropertyTypeSchema = z.object({
   bookingModel: bookingModelSchema.optional(),
 });
 
+// ── Stripe Connect Express (migration 032) ──
+// Contract between FE and BE for the Host onboarding endpoints. The BE owns
+// the Stripe SDK calls; these schemas describe what the FE sends and how the
+// response is shaped so both sides can agree without either blocking the
+// other.
+
+export const stripeOnboardingStatusSchema = z.enum([
+  "not_started",
+  "pending",
+  "requires_action",
+  "completed",
+  "restricted",
+]);
+
+// POST /api/stripe/connect/create-account
+// Creates an Express Connected Account on Stripe + stores acct_* on the
+// property. Idempotent: if the property already has a stripe_account_id,
+// the BE returns it instead of creating a duplicate.
+export const createConnectAccountSchema = z.object({
+  propertyId: z.string().uuid(),
+});
+
+// POST /api/stripe/connect/onboarding-link
+// Creates a fresh Stripe Account Link the host is redirected to. Links
+// expire in minutes — generate on demand, never cache. returnUrl and
+// refreshUrl must be absolute URLs served by Bedly.
+export const getOnboardingLinkSchema = z.object({
+  propertyId: z.string().uuid(),
+  returnUrl: z.string().url(),
+  refreshUrl: z.string().url(),
+});
+
+// Webhook payload we care about from `account.updated`. Stripe sends the
+// full Account object; we only persist the handful of fields below.
+export const accountUpdatedPayloadSchema = z.object({
+  id: z.string(),
+  charges_enabled: z.boolean(),
+  payouts_enabled: z.boolean(),
+  details_submitted: z.boolean(),
+  requirements: z
+    .object({
+      currently_due: z.array(z.string()).default([]),
+      past_due: z.array(z.string()).default([]),
+      disabled_reason: z.string().nullable().optional(),
+    })
+    .optional(),
+});
+
 // ── Team PATCH ──
 export const updateTeamMemberSchema = z.object({
   id: z.string().uuid(),
