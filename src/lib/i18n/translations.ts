@@ -80,6 +80,8 @@ const translations = {
   "home.occupied": { en: "Occupied", it: "Occupata", de: "Belegt", fr: "Occupée" },
   "home.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
   "home.overdue": { en: "Overdue", it: "Scaduta", de: "Überfällig", fr: "En retard" },
+  "home.payoutsRequired": { en: "Connect your payouts to accept bookings", it: "Collega i pagamenti per ricevere prenotazioni", de: "Auszahlungen verbinden, um Buchungen anzunehmen", fr: "Connectez vos paiements pour accepter les réservations" },
+  "home.payoutsSetupCta": { en: "Finish the 5-minute Stripe setup →", it: "Completa la configurazione Stripe (5 min) →", de: "Stripe-Einrichtung abschließen (5 Min) →", fr: "Terminer la configuration Stripe (5 min) →" },
   "home.checkOut": { en: "Check out", it: "Check-out", de: "Abreise", fr: "Départ" },
 
   // Tasks sections
@@ -423,6 +425,7 @@ const translations = {
   "settings.title": { en: "Settings", it: "Impostazioni", de: "Einstellungen", fr: "Paramètres" },
   "settings.property": { en: "Property", it: "Proprietà", de: "Unterkunft", fr: "Propriété" },
   "settings.team": { en: "Team", it: "Team", de: "Team", fr: "Équipe" },
+  "settings.payouts": { en: "Payouts", it: "Pagamenti", de: "Auszahlungen", fr: "Paiements" },
   "settings.account": { en: "Account", it: "Account", de: "Konto", fr: "Compte" },
   "settings.save": { en: "Save Changes", it: "Salva modifiche", de: "Änderungen speichern", fr: "Enregistrer" },
   "settings.language": { en: "Language", it: "Lingua", de: "Sprache", fr: "Langue" },

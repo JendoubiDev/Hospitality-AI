@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   LogIn,
   LogOut,
@@ -238,6 +238,23 @@ export default function HomePage() {
       )}
 
       {/* Alerts */}
+      {property && property.stripe_charges_enabled === false && (
+        <Alert variant="warning">
+          <AlertCircle size={16} />
+          <div>
+            <AlertTitle>{t("home.payoutsRequired")}</AlertTitle>
+            <AlertDescription>
+              <button
+                type="button"
+                onClick={() => router.push("/manager/settings/payouts")}
+                className="underline hover:no-underline"
+              >
+                {t("home.payoutsSetupCta")}
+              </button>
+            </AlertDescription>
+          </div>
+        </Alert>
+      )}
       {overdueTasks.length > 0 && (
         <Alert variant="destructive">
           <AlertCircle size={16} />

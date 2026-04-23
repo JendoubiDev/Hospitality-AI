@@ -3,11 +3,12 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { Settings, Users, UserCircle, CreditCard, Bell, Upload, Globe } from "lucide-react";
+import { Settings, Users, UserCircle, CreditCard, Bell, Upload, Globe, Banknote } from "lucide-react";
 
 const tabs = [
   { value: "property", href: "/manager/settings/property", icon: Settings, labelKey: "settings.property" as const },
   { value: "team", href: "/manager/settings/team", icon: Users, labelKey: "settings.team" as const },
+  { value: "payouts", href: "/manager/settings/payouts", icon: Banknote, labelKey: "settings.payouts" as const },
   { value: "account", href: "/manager/settings/account", icon: UserCircle, labelKey: "settings.account" as const },
   { value: "billing", href: "/manager/settings/billing", icon: CreditCard, labelKey: "billing.title" as const },
   { value: "notifications", href: "/manager/settings/notifications", icon: Bell, labelKey: "notifications.title" as const },
