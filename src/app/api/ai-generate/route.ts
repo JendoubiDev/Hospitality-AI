@@ -46,21 +46,55 @@ export async function POST(request: NextRequest) {
 
     const { type, context } = parsed.data;
 
+    // Accept both the BE's old keys (propertyName/propertyAddress) and the
+    // FE's actual payload shape (name/address). The setup wizard sends
+    // `{ name, address }` at setup/page.tsx:218, but the BE used to only read
+    // `propertyName`/`propertyAddress` and fall back to the literal strings
+    // "Your Property" / "Europe" when they were absent — hence the #53
+    // regression where AI-generated descriptions said "Welcome to Your
+    // Property, a charming retreat nestled in the heart of Europe".
+    // Making the BE tolerant of both key pairs is safer than coordinating
+    // a FE rename since other callers might already rely on the old shape.
+    let propertyName = String(
+      context.propertyName || context.name || ""
+    ).trim();
+    let propertyAddress = String(
+      context.propertyAddress || context.address || ""
+    ).trim();
+
     // Only fetch property info for the prompts that actually reference it.
-    // During initial /setup the guest has no property yet so getProperty()
+    // During initial /setup the host has no property yet so getProperty()
     // throws — skip it for types that don't need property context.
     const needsProperty = type === "description" || type === "roomDescription" || type === "suggestPrice";
-    let propertyName = String(context.propertyName || "Your Property");
-    let propertyAddress = String(context.propertyAddress || "Europe");
     if (needsProperty) {
       try {
         const property = await getProperty();
-        if (property.name) propertyName = property.name;
-        if (property.address) propertyAddress = property.address;
+        // Only use the DB values when context didn't supply them —
+        // the setup wizard submits the just-typed values before they
+        // hit the DB, so context should win there.
+        if (!propertyName && property.name) propertyName = property.name;
+        if (!propertyAddress && property.address) propertyAddress = property.address;
       } catch {
         // No property yet (setup wizard): fall back to context or defaults above.
       }
     }
+
+    // If we need property context for this prompt and neither the client
+    // nor the DB produced any, refuse. Generating "Welcome to Your
+    // Property" text is worse than a 400 the FE can retry after the user
+    // fills in the name.
+    if (needsProperty && type === "description" && (!propertyName || !propertyAddress)) {
+      return NextResponse.json(
+        { error: "Property name and address are required to generate a description." },
+        { status: 400 }
+      );
+    }
+
+    // Defensive defaults for prompts that still reference the variables but
+    // don't hard-require them (e.g. roomDescription doesn't need the
+    // property name to be useful; suggestPrice uses address as a soft hint).
+    if (!propertyName) propertyName = "the property";
+    if (!propertyAddress) propertyAddress = "Europe";
 
     const roomName = String(context.name || "").slice(0, 200);
     const roomType = String(context.type || "Double").slice(0, 50);
