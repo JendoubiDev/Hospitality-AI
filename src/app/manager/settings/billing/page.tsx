@@ -62,34 +62,11 @@ function formatCurrency(amount: number, currency: string) {
   return `€${value.toFixed(2)}`;
 }
 
-function getMockBillingData(): BillingData {
-  const now = Math.floor(Date.now() / 1000);
-  const month = 30 * 24 * 60 * 60;
-  return {
-    subscription: {
-      id: "sub_demo_123",
-      status: "active",
-      currentPeriodEnd: now + 14 * 24 * 60 * 60,
-      cancelAtPeriodEnd: false,
-      plan: "pro",
-      interval: "month",
-      amount: 2900,
-      currency: "eur",
-    },
-    paymentMethod: {
-      brand: "visa",
-      last4: "4242",
-      expMonth: 12,
-      expYear: 2027,
-    },
-    invoices: [
-      { id: "inv_1", date: now - 2 * 24 * 60 * 60, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
-      { id: "inv_2", date: now - month, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
-      { id: "inv_3", date: now - 2 * month, amount: 2900, currency: "eur", status: "paid", pdfUrl: null },
-      { id: "inv_4", date: now - 3 * month, amount: 0, currency: "eur", status: "paid", pdfUrl: null },
-    ],
-  };
-}
+// Note (#50): we used to synthesize a fake "pro €29 invoices" data set when
+// /api/stripe/billing returned empty, which contradicted the config's
+// €49/month label. Displaying phantom invoices is a legal risk — the number
+// shown to a user must only ever be what Stripe actually charged. Empty
+// accounts now render the honest "no billing history yet" state below.
 
 export default function BillingPage() {
   const { t, locale } = useI18n();
@@ -97,7 +74,6 @@ export default function BillingPage() {
   const [data, setData] = useState<BillingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
-  const [isDemo, setIsDemo] = useState(false);
 
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
@@ -106,22 +82,24 @@ export default function BillingPage() {
     fetch("/api/stripe/billing")
       .then((r) => r.json())
       .then((json) => {
-        if (json.error || (!json.subscription && !json.paymentMethod && json.invoices?.length === 0)) {
-          setData(getMockBillingData());
-          setIsDemo(true);
-        } else {
-          setData(json);
-        }
+        // When Stripe returns a real subscription we show it; otherwise we
+        // leave `data` null so the Free-plan empty states render. Never
+        // fabricate invoices.
+        if (json.error) return;
+        setData({
+          subscription: json.subscription ?? null,
+          paymentMethod: json.paymentMethod ?? null,
+          invoices: Array.isArray(json.invoices) ? json.invoices : [],
+        });
       })
       .catch(() => {
-        setData(getMockBillingData());
-        setIsDemo(true);
+        // Network blip: keep data null, user will see Free/empty state —
+        // still safer than minting fake invoices.
       })
       .finally(() => setLoading(false));
   }, []);
 
   const openPortal = async () => {
-    if (isDemo) { toast.info(t("demo.banner")); return; }
     setPortalLoading(true);
     try {
       const res = await fetch("/api/stripe/portal", { method: "POST" });
@@ -135,7 +113,6 @@ export default function BillingPage() {
   };
 
   const handleUpgrade = async (targetPlan: "pro" | "business") => {
-    if (isDemo) { toast.info(t("demo.banner")); return; }
     try {
       const res = await fetch("/api/stripe/subscribe", {
         method: "POST",
@@ -166,7 +143,9 @@ export default function BillingPage() {
   const sub = data?.subscription;
   const pm = data?.paymentMethod;
   const invoices = data?.invoices || [];
-  const displayPlan = isDemo ? "pro" : plan;
+  // displayPlan is always the real plan — no more demo override that
+  // displayed "Pro €49/month" above €29 mock invoices (#50).
+  const displayPlan = plan;
   const isFree = displayPlan === "free";
   const isCancelling = sub?.cancelAtPeriodEnd === true;
   const planDesc = displayPlan === "pro" ? t("billing.proDesc") : displayPlan === "business" ? t("billing.businessDesc") : null;
@@ -330,10 +309,6 @@ export default function BillingPage() {
                             <a href={inv.pdfUrl} target="_blank" rel="noopener noreferrer">
                               <FileText size={14} className="mr-1" /> {t("billing.view")}
                             </a>
-                          </Button>
-                        ) : isDemo ? (
-                          <Button variant="ghost" size="sm" disabled className="text-muted-foreground">
-                            <FileText size={14} className="mr-1" /> {t("billing.view")}
                           </Button>
                         ) : null}
                       </TableCell>

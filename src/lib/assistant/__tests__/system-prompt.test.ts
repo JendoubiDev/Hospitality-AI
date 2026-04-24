@@ -1,15 +1,33 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buildSystemPrompt } from "../system-prompt";
 
+describe("buildSystemPrompt — hallucination guardrails (#49)", () => {
+  it("explicitly forbids fabricating booking references", () => {
+    const prompt = buildSystemPrompt("Casa Galati");
+    expect(prompt).toContain("NEVER fabricate booking references");
+  });
+
+  it("tells the assistant to surface empty results instead of inventing", () => {
+    const prompt = buildSystemPrompt("Casa Galati");
+    expect(prompt).toMatch(/empty.*SAY SO/is);
+    expect(prompt).toContain("No bookings match that");
+  });
+
+  it("calls out guest names, amounts, channels, dates as things not to fabricate", () => {
+    const prompt = buildSystemPrompt("Casa Galati");
+    expect(prompt).toContain("guest names");
+    expect(prompt).toContain("amounts");
+    expect(prompt).toContain("channels");
+  });
+});
+
 describe("buildSystemPrompt — timezone handling (#52)", () => {
   const realDate = Date;
 
   beforeEach(() => {
-    // Freeze time at 2026-04-24 00:30 UTC — which is already 2026-04-24
-    // in Europe/Rome (02:30 CEST) but was a FALSE "2026-04-23" under the
-    // old UTC-only implementation for any host west of UTC. We pick a
-    // value where UTC and Europe/Rome sit on opposite sides of midnight
-    // to catch the off-by-one.
+    // Freeze time at 2026-04-24 00:30 UTC — already 2026-04-24 in Europe/Rome
+    // (02:30 CEST) but still 2026-04-23 in America/New_York. Catches the
+    // off-by-one both directions across UTC midnight.
     const frozen = new Date("2026-04-24T00:30:00.000Z");
     class MockDate extends realDate {
       constructor() {
@@ -44,10 +62,12 @@ describe("buildSystemPrompt — timezone handling (#52)", () => {
 
   it("falls back to UTC when the timezone string is invalid", () => {
     const prompt = buildSystemPrompt("Villa Test", "Not/A_Zone");
-    // UTC midday of the frozen instant is 2026-04-24
+    // UTC of the frozen instant is 2026-04-24
     expect(prompt).toContain("Today is 2026-04-24");
   });
+});
 
+describe("buildSystemPrompt — basics", () => {
   it("includes the property name when provided", () => {
     const prompt = buildSystemPrompt("Casa Galati");
     expect(prompt).toContain("PROPERTY: Casa Galati");
