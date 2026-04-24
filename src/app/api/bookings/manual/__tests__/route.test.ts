@@ -1,0 +1,209 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+
+const getUserMock = vi.fn();
+const getPropertyIdMock = vi.fn();
+
+// Per-table resolvers. Each terminal call (.maybeSingle/.single/.limit) pulls
+// from these. We also distinguish insert-vs-update on guests, and
+// insert-vs-lookup on bookings, via flags set inside the builder.
+const roomFetchMock = vi.fn();
+const bookingOverlapMock = vi.fn();
+const guestLookupMock = vi.fn();
+const guestInsertMock = vi.fn();
+const guestUpdateMock = vi.fn();
+const propertySettingsMock = vi.fn();
+const bookingInsertMock = vi.fn();
+
+vi.mock("@/lib/supabase/api-client", () => ({
+  createApiClient: async () => ({
+    auth: { getUser: getUserMock },
+  }),
+}));
+
+vi.mock("@/lib/supabase/get-property-id", () => ({
+  getPropertyId: () => getPropertyIdMock(),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      if (table === "rooms") {
+        const b: Record<string, unknown> = {
+          select: () => b, eq: () => b,
+          maybeSingle: () => Promise.resolve(roomFetchMock()),
+        };
+        return b;
+      }
+      if (table === "bookings") {
+        let isInsert = false;
+        const b: Record<string, unknown> = {
+          select: () => b,
+          insert: () => { isInsert = true; return b; },
+          eq: () => b,
+          in: () => b,
+          lt: () => b,
+          gt: () => b,
+          limit: () => Promise.resolve(bookingOverlapMock()),
+          single: () => Promise.resolve(bookingInsertMock()),
+          then: (onFulfilled: (r: unknown) => unknown) =>
+            Promise.resolve(isInsert ? bookingInsertMock() : bookingOverlapMock()).then(onFulfilled),
+        };
+        return b;
+      }
+      if (table === "guests") {
+        let mode: "lookup" | "insert" | "update" = "lookup";
+        const b: Record<string, unknown> = {
+          select: () => b,
+          insert: () => { mode = "insert"; return b; },
+          update: () => { mode = "update"; return b; },
+          eq: () => b,
+          maybeSingle: () => Promise.resolve(guestLookupMock()),
+          single: () => Promise.resolve(guestInsertMock()),
+          then: (onFulfilled: (r: unknown) => unknown) =>
+            Promise.resolve(mode === "update" ? guestUpdateMock() : mode === "insert" ? guestInsertMock() : guestLookupMock()).then(onFulfilled),
+        };
+        return b;
+      }
+      if (table === "properties") {
+        const b: Record<string, unknown> = {
+          select: () => b, eq: () => b,
+          maybeSingle: () => Promise.resolve(propertySettingsMock()),
+        };
+        return b;
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    },
+  }),
+}));
+
+vi.mock("@/lib/cancellation-policy", () => ({
+  readPolicy: () => ({ kind: "flexible" }),
+}));
+
+const { POST } = await import("../route");
+
+const PROPERTY_ID = "550e8400-e29b-41d4-a716-446655440000";
+const OTHER_PROPERTY = "660f8400-e29b-41d4-a716-446655440001";
+const ROOM_ID = "770f8400-e29b-41d4-a716-446655440002";
+
+function req(body: unknown) {
+  return new NextRequest("http://localhost/api/bookings/manual", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+const validBody = {
+  room_id: ROOM_ID,
+  check_in: "2026-05-10",
+  check_out: "2026-05-14",
+  guest_name: "Mario Test",
+  guest_email: "mario@example.com",
+  total: 480,
+};
+
+beforeEach(() => {
+  getUserMock.mockReset();
+  getPropertyIdMock.mockReset();
+  roomFetchMock.mockReset();
+  bookingOverlapMock.mockReset();
+  guestLookupMock.mockReset();
+  guestInsertMock.mockReset();
+  guestUpdateMock.mockReset();
+  propertySettingsMock.mockReset();
+  bookingInsertMock.mockReset();
+
+  // Defaults for the happy path — each test overrides only what differs.
+  getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
+  getPropertyIdMock.mockResolvedValue(PROPERTY_ID);
+  roomFetchMock.mockResolvedValue({ data: { property_id: PROPERTY_ID }, error: null });
+  bookingOverlapMock.mockResolvedValue({ data: [], error: null });
+  guestLookupMock.mockResolvedValue({ data: null, error: null });
+  guestUpdateMock.mockResolvedValue({ error: null });
+  propertySettingsMock.mockResolvedValue({ data: { settings: {} }, error: null });
+});
+
+describe("POST /api/bookings/manual", () => {
+  it("returns 401 when unauthenticated", async () => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error: null });
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 400 with friendly 'Please select a room' when room_id is missing", async () => {
+    const res = await POST(req({ ...validBody, room_id: "" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Please select a room" });
+    expect(roomFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 with friendly message when room_id is not a UUID", async () => {
+    const res = await POST(req({ ...validBody, room_id: "not-a-uuid" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Please select a room" });
+  });
+
+  it("returns 403 when the caller has no property", async () => {
+    getPropertyIdMock.mockRejectedValue(new Error("Property not found for this user"));
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(403);
+  });
+
+  it("returns 404 when the room does not exist", async () => {
+    roomFetchMock.mockResolvedValue({ data: null, error: null });
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(404);
+  });
+
+  it("returns 403 when the room belongs to another property (IDOR guard)", async () => {
+    roomFetchMock.mockResolvedValue({ data: { property_id: OTHER_PROPERTY }, error: null });
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(403);
+    expect(guestLookupMock).not.toHaveBeenCalled();
+    expect(bookingInsertMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 409 when the room is already booked for the dates", async () => {
+    bookingOverlapMock.mockResolvedValue({ data: [{ id: "existing" }], error: null });
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(409);
+    expect(guestLookupMock).not.toHaveBeenCalled();
+  });
+
+  it("creates a new guest when no row matches the email (fresh account path)", async () => {
+    guestLookupMock.mockResolvedValue({ data: null, error: null });
+    guestInsertMock.mockResolvedValue({ data: { id: "new-guest-id" }, error: null });
+    bookingInsertMock.mockResolvedValue({ data: { id: "booking-1", booking_ref: "CG-ABCD1234" }, error: null });
+
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.id).toBe("booking-1");
+  });
+
+  it("reuses existing guest and increments visits_count", async () => {
+    guestLookupMock.mockResolvedValue({ data: { id: "existing-guest", visits_count: 2 }, error: null });
+    bookingInsertMock.mockResolvedValue({ data: { id: "booking-2", booking_ref: "CG-ZZZZ0000" }, error: null });
+
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(200);
+    expect(guestUpdateMock).toHaveBeenCalled();
+    expect(guestInsertMock).not.toHaveBeenCalledWith(); // not a fresh insert
+  });
+
+  it("surfaces the real DB error instead of a generic 'Failed to create guest' (the #47 regression)", async () => {
+    guestLookupMock.mockResolvedValue({ data: null, error: null });
+    guestInsertMock.mockResolvedValueOnce({
+      data: null,
+      error: { message: "new row violates row-level security policy for table \"guests\"" },
+    });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(validBody));
+    expect(res.status).toBe(500);
+    const body = await res.json();
+    expect(body.error).toContain("row-level security");
+    errSpy.mockRestore();
+  });
+});
