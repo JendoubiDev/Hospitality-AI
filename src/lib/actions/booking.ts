@@ -4,11 +4,12 @@ import { findOrCreateGuest } from "@/lib/data/guests";
 import { createBooking } from "@/lib/data/bookings";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProperty } from "@/lib/supabase/get-property-id";
+import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
+import { readBankTransfer } from "@/lib/bank-transfer";
 import { calcExtraPrice } from "@/lib/pricing/extras";
 import { nightsBetween } from "@/lib/utils/nights";
 import { createEmailVerification } from "@/lib/email-verification";
@@ -23,19 +24,50 @@ export async function submitBooking(data: {
   payMethod: string;
   group_ref?: string;
 }) {
-  // H-12: Wrap the entire flow in try/catch so a booking creation failure
+  // Resolve the property via the room_id the widget submitted — this is the
+  // canonical public path (guest widget has no session). The old getProperty()
+  // required an authenticated host and threw for guest bookings, which the
+  // widget masked with a client-generated booking ref. Now we fail loud here
+  // instead of letting a phantom ref be minted downstream.
+  const property = await getPropertyByRoomId(data.room_id);
+  if (!property) {
+    throw new Error("Unable to find the property for this booking. Please try again.");
+  }
+
+  // Payment-channel gate (#48). The widget's Stripe checkout step silently
+  // falls through to a fake confirmation when Stripe returns no URL (i.e.
+  // property has no Connect account). Without this guard, a pre-Connect host
+  // accumulates pending bookings they can never collect on. Refuse the write
+  // at the server layer so no client (widget, curl, malicious replay) can
+  // create a booking on a property that has no way to receive payment.
+  const bank = readBankTransfer(property.settings);
+  const canCharge = property.stripe_charges_enabled === true;
+  const canPayAtProperty = property.settings.allow_pay_at_property === true;
+  const canBankTransfer = bank.enabled === true;
+  if (!canCharge && !canPayAtProperty && !canBankTransfer) {
+    throw new Error(
+      "This property is not accepting online bookings yet. The host needs to finish their payment setup. Please contact them directly."
+    );
+  }
+
+  // If the guest picked 'card' but the property has no Stripe, reject early
+  // rather than letting the widget mint a fake confirmation on Stripe
+  // failure. Pay-at-property and bank-transfer paths are still allowed when
+  // their respective flags are on.
+  if (data.payMethod === "card" && !canCharge) {
+    throw new Error(
+      "Online card payment isn't available for this property yet. Please choose pay-at-property or bank transfer if offered."
+    );
+  }
+
+  // H-12: Wrap the rest of the flow in try/catch so a booking creation failure
   // after a guest upsert is logged and returns a proper error response
   // rather than throwing an unhandled rejection.
   let guest: Awaited<ReturnType<typeof findOrCreateGuest>>;
-  let property: Awaited<ReturnType<typeof getProperty>>;
-
   try {
-    [guest, property] = await Promise.all([
-      findOrCreateGuest(data.guest),
-      getProperty(),
-    ]);
+    guest = await findOrCreateGuest(data.guest);
   } catch (err) {
-    console.error("[submitBooking] Failed to resolve guest or property:", err);
+    console.error("[submitBooking] Failed to resolve guest:", err);
     throw new Error("Unable to process guest information. Please try again.");
   }
 

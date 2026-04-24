@@ -50,6 +50,51 @@ export async function tryGetPropertyId(): Promise<string | null> {
   }
 }
 
+/**
+ * Look up a property by one of its rooms. Used by flows that are authenticated
+ * by some other means than a user session (guest widget → submitBooking where
+ * the property identity is implicit in the room_id URL parameter).
+ *
+ * Returns the full property shape PLUS the four Stripe Connect flags so
+ * callers can gate on payment-channel availability without a second query.
+ */
+export async function getPropertyByRoomId(roomId: string): Promise<
+  (PropertyInfo & {
+    stripe_charges_enabled: boolean;
+    stripe_payouts_enabled: boolean;
+    stripe_onboarding_status: string;
+    stripe_account_id: string | null;
+  }) | null
+> {
+  const admin = createAdminClient();
+  const { data: room } = await admin
+    .from("rooms")
+    .select("property_id")
+    .eq("id", roomId)
+    .maybeSingle();
+  if (!room?.property_id) return null;
+
+  const { data: prop } = await admin
+    .from("properties")
+    .select(
+      "id, name, address, settings, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id"
+    )
+    .eq("id", room.property_id)
+    .maybeSingle();
+  if (!prop) return null;
+
+  return {
+    id: prop.id,
+    name: prop.name || "Your Property",
+    address: prop.address || "",
+    settings: (prop.settings || {}) as Record<string, unknown>,
+    stripe_charges_enabled: prop.stripe_charges_enabled ?? false,
+    stripe_payouts_enabled: prop.stripe_payouts_enabled ?? false,
+    stripe_onboarding_status: prop.stripe_onboarding_status ?? "not_started",
+    stripe_account_id: prop.stripe_account_id ?? null,
+  };
+}
+
 export async function getPropertyId(): Promise<string> {
   try {
     const cookieStore = await cookies();
