@@ -81,6 +81,7 @@ export default function StatsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(7);
+  const [hasRooms, setHasRooms] = useState<boolean>(false);
 
   useEffect(() => {
     requestAnimationFrame(() => analytics.statsViewed());
@@ -93,6 +94,15 @@ export default function StatsPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [period]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/rooms?all=true")
+      .then((res) => res.ok ? res.json() : [])
+      .then((rooms) => { if (!cancelled && Array.isArray(rooms)) setHasRooms(rooms.length > 0); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const infoPopover = (
     <InfoPopover
@@ -158,10 +168,10 @@ export default function StatsPage() {
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">{t("stats.noData")}</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">{t("empty.statsDesc")}</p>
-            <Button size="sm" asChild className="mt-2" onClick={() => router.push("/manager/rooms")}>
-              <Link href="/manager/rooms">
-                {t("empty.statsAction")}
+            <p className="text-sm text-muted-foreground max-w-xs">{hasRooms ? t("empty.statsShareDesc") : t("empty.statsDesc")}</p>
+            <Button size="sm" asChild className="mt-2">
+              <Link href={hasRooms ? "/manager/settings/visibility" : "/manager/rooms"}>
+                {hasRooms ? t("empty.statsShareAction") : t("empty.statsAction")}
               </Link>
             </Button>
           </CardContent>

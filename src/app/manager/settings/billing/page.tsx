@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -26,7 +25,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Crown,
-  Sparkles,
   Receipt,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -175,14 +173,6 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-6">
-      {/* Demo banner */}
-      {isDemo && (
-        <Alert variant="info">
-          <Sparkles size={16} />
-          <AlertTitle>{t("demo.banner")}</AlertTitle>
-        </Alert>
-      )}
-
       {/* ══════ PLAN & PAYMENT ══════ */}
       <Card>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">

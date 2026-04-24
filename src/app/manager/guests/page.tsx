@@ -187,12 +187,10 @@ export default function GuestsPage() {
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <Users size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">
-              {search ? "No guests found" : "No guests yet"}
+              {search ? t("guests.noneFound") : t("guests.noneYet")}
             </h3>
             <p className="text-base text-muted-foreground max-w-xs">
-              {search
-                ? "Try a different search term."
-                : "Guests will appear here once they make a booking."}
+              {search ? t("guests.noneFoundDesc") : t("guests.noneYetDesc")}
             </p>
           </CardContent>
         </Card>

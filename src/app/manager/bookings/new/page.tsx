@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+
+type FormError =
+  | { kind: "validation"; titleKey: "newBooking.errorRoomTitle"; descKey: "newBooking.errorRoomDesc"; focusFieldId?: string }
+  | { kind: "server"; titleKey: "newBooking.errorServerTitle" | "newBooking.errorGenericTitle"; descKey: "newBooking.errorServerDesc" | "newBooking.errorGenericDesc" }
+  | { kind: "conflict"; titleKey: "newBooking.errorConflictTitle"; descKey: "newBooking.errorConflictDesc" };
 
 type Room = { id: string; name: string; price: number };
 
@@ -36,7 +42,8 @@ function NewBookingForm() {
   const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<FormError | null>(null);
+  const roomTriggerRef = useRef<HTMLButtonElement>(null);
 
   const prefillCheckIn = searchParams.get("checkIn") || "";
   const prefillCheckOut = searchParams.get("checkOut") || "";
@@ -71,9 +78,26 @@ function NewBookingForm() {
     }
   }, [roomId, checkIn, checkOut, rooms]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
+  function classifyError(raw: string | undefined): FormError {
+    const lc = (raw || "").toLowerCase();
+    if (lc.includes("invalid uuid") || lc.includes("room_id")) {
+      return { kind: "validation", titleKey: "newBooking.errorRoomTitle", descKey: "newBooking.errorRoomDesc", focusFieldId: "room" };
+    }
+    if (lc.includes("overlap") || lc.includes("conflict")) {
+      return { kind: "conflict", titleKey: "newBooking.errorConflictTitle", descKey: "newBooking.errorConflictDesc" };
+    }
+    // Every other non-ok response (500s, "failed to create guest", etc.) is a server-side issue the host can't fix by editing the form.
+    return { kind: "server", titleKey: "newBooking.errorServerTitle", descKey: "newBooking.errorServerDesc" };
+  }
+
+  async function submitBooking() {
+    setError(null);
+
+    if (!roomId) {
+      setError({ kind: "validation", titleKey: "newBooking.errorRoomTitle", descKey: "newBooking.errorRoomDesc", focusFieldId: "room" });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -94,18 +118,38 @@ function NewBookingForm() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to create booking");
+        const data = await res.json().catch(() => ({}));
+        setError(classifyError(data.error));
+        return;
       }
 
       const booking = await res.json();
       toast.success(`Booking ${booking.booking_ref} created`);
       analytics.bookingCreated(channel);
       router.push("/manager/bookings");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+    } catch {
+      setError({ kind: "server", titleKey: "newBooking.errorGenericTitle", descKey: "newBooking.errorGenericDesc" });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitBooking();
+  }
+
+  function focusFormField(fieldId: string | undefined) {
+    if (!fieldId) return;
+    if (fieldId === "room") {
+      roomTriggerRef.current?.focus();
+      roomTriggerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const el = document.getElementById(fieldId);
+    if (el) {
+      (el as HTMLElement).focus();
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 
@@ -124,9 +168,47 @@ function NewBookingForm() {
         </CardHeader>
         <CardContent>
           {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertCircle size={16} />
-              <AlertTitle>{error}</AlertTitle>
+            <Alert variant="destructive" className="mb-4 items-start">
+              <AlertCircle size={16} className="mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <AlertTitle>{t(error.titleKey)}</AlertTitle>
+                <AlertDescription>{t(error.descKey)}</AlertDescription>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {error.kind === "validation" && error.focusFieldId && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => focusFormField(error.focusFieldId)}
+                    >
+                      {t("newBooking.errorRoomAction")}
+                    </Button>
+                  )}
+                  {error.kind === "server" && (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => submitBooking()}
+                        disabled={loading}
+                      >
+                        {t("newBooking.errorRetry")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        asChild
+                      >
+                        <a href="mailto:support@bedly.io?subject=Booking%20creation%20failing">
+                          {t("newBooking.errorContactSupport")}
+                        </a>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
             </Alert>
           )}
 
@@ -134,7 +216,7 @@ function NewBookingForm() {
             <div className="space-y-2">
               <Label htmlFor="room">{t("newBooking.room")}</Label>
               <Select value={roomId} onValueChange={setRoomId}>
-                <SelectTrigger>
+                <SelectTrigger ref={roomTriggerRef} id="room">
                   <SelectValue placeholder={t("newBooking.selectRoom")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,22 +232,21 @@ function NewBookingForm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="checkIn">{t("bookingDetail.checkIn")}</Label>
-                <Input
+                <DatePicker
                   id="checkIn"
-                  type="date"
                   value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  required
+                  onChange={setCheckIn}
+                  placeholder={t("bookingDetail.checkIn")}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="checkOut">{t("bookingDetail.checkOut")}</Label>
-                <Input
+                <DatePicker
                   id="checkOut"
-                  type="date"
                   value={checkOut}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  required
+                  onChange={setCheckOut}
+                  placeholder={t("bookingDetail.checkOut")}
+                  minDate={checkIn ? new Date(`${checkIn}T12:00:00`) : undefined}
                 />
               </div>
             </div>

@@ -60,8 +60,15 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     if (result?.error) {
       setError(result.error);
       setLoading(false);
-    } else if (onSuccess) {
+      return;
+    }
+
+    setLoading(false);
+    if (onSuccess) {
       onSuccess();
+    } else {
+      router.push("/manager/rooms");
+      router.refresh();
     }
   };
 
@@ -71,24 +78,24 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Photos */}
           <div>
-            <Label className="mb-2 block">Photos</Label>
+            <Label className="mb-2 block">{t("rooms.formPhotos")}</Label>
             <PhotoUpload photos={photos} onPhotosChange={setPhotos} roomId={room?.id} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">Room Name</Label>
+            <Label htmlFor="name">{t("rooms.formName")}</Label>
             <Input
               id="name"
               name="name"
               defaultValue={room?.name}
-              placeholder="Olive Suite"
+              placeholder={t("rooms.formNamePlaceholder")}
               required
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label>Type</Label>
+              <Label>{t("rooms.formType")}</Label>
               <Select value={roomType} onValueChange={setRoomType}>
                 <SelectTrigger>
                   <SelectValue />
@@ -103,7 +110,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="price">Price / Night (&euro;)</Label>
+              <Label htmlFor="price">{t("rooms.formPrice")}</Label>
               <Input
                 id="price"
                 name="price"
@@ -119,7 +126,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="max_guests">Max Guests</Label>
+              <Label htmlFor="max_guests">{t("rooms.formMaxGuests")}</Label>
               <Input
                 id="max_guests"
                 name="max_guests"
@@ -131,7 +138,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="size_sqm">Size (m²)</Label>
+              <Label htmlFor="size_sqm">{t("rooms.formSize")}</Label>
               <Input
                 id="size_sqm"
                 name="size_sqm"
@@ -144,7 +151,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>Amenities</Label>
+            <Label>{t("rooms.formAmenities")}</Label>
             <input type="hidden" name="amenities" value={selectedAmenities.join(", ")} />
             <div className="flex flex-wrap gap-2">
               {AMENITIES.map((amenity) => {
@@ -176,12 +183,12 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t("rooms.formDescription")}</Label>
             <Textarea
               id="description"
               name="description"
               defaultValue={room?.description ?? ""}
-              placeholder="A cozy room with beautiful views..."
+              placeholder={t("rooms.formDescriptionPlaceholder")}
               rows={5}
               className="rounded-xl"
             />
@@ -202,10 +209,10 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
               className="flex-1"
               onClick={() => onSuccess ? onSuccess() : router.back()}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={loading} className="flex-1">
-              {loading ? "Saving..." : isEdit ? "Update Room" : "Create Room"}
+              {loading ? t("common.saving") : isEdit ? t("rooms.updateButton") : t("rooms.createButton")}
             </Button>
           </div>
         </form>

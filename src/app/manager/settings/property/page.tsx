@@ -271,7 +271,7 @@ export default function PropertySettingsPage() {
       }
       setOriginalType(propertyType);
       setOriginalModel(bookingModel);
-      toast.success("Property type updated");
+      toast.success(t("property.typeUpdated"));
     } catch {
       toast.error("Network error. Please try again.");
     } finally {
@@ -440,9 +440,9 @@ export default function PropertySettingsPage() {
 
             <div className="space-y-3">
               <div>
-                <Label>Property type</Label>
+                <Label>{t("property.typeLabel")}</Label>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Changing the type or booking model is blocked if you have active bookings. Cancel or complete them first.
+                  {t("property.typeBlockedNote")}
                 </p>
               </div>
               <PropertyTypePicker
@@ -453,7 +453,7 @@ export default function PropertySettingsPage() {
               {typeDirty && (
                 <div className="flex justify-end">
                   <Button onClick={handleSaveType} disabled={savingType} size="sm">
-                    {savingType ? "Saving…" : "Save property type"}
+                    {savingType ? t("common.saving") : t("property.saveType")}
                   </Button>
                 </div>
               )}

@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
@@ -28,7 +27,7 @@ export async function createRoom(formData: FormData) {
   if (error) return { error: error.message };
 
   revalidatePath("/manager");
-  redirect("/manager/rooms");
+  return { success: true };
 }
 
 async function assertRoomBelongsToUser(id: string): Promise<void> {
@@ -68,7 +67,7 @@ export async function updateRoom(id: string, formData: FormData) {
   if (error) return { error: error.message };
 
   revalidatePath("/manager");
-  redirect("/manager/rooms");
+  return { success: true };
 }
 
 export async function toggleRoomActive(id: string, active: boolean) {
@@ -84,5 +83,5 @@ export async function deleteRoom(id: string) {
   const { error } = await supabase.from("rooms").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/manager");
-  redirect("/manager/rooms");
+  return { success: true };
 }

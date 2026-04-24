@@ -220,16 +220,16 @@ export default function ReviewsPage() {
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-foreground">Reviews</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t("reviews.title")}</h2>
             <Badge variant="secondary">{reviews.length}</Badge>
           </div>
           <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
-              <Star size={14} className="text-amber-400 fill-amber-400" /> {avgRating} average
+              <Star size={14} className="text-amber-400 fill-amber-400" /> {avgRating} {t("reviews.average")}
             </span>
             {needsAttention > 0 && (
               <span className="flex items-center gap-1 text-destructive">
-                <AlertTriangle size={14} /> {needsAttention} need attention
+                <AlertTriangle size={14} /> {needsAttention} {t("reviews.needAttention")}
               </span>
             )}
           </div>

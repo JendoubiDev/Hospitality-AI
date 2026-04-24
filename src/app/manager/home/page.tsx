@@ -25,7 +25,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DemoBanner } from "@/components/manager/DemoBanner";
 import { CountUp } from "@/components/manager/CountUp";
 import { Confetti } from "@/components/manager/Confetti";
 
@@ -169,7 +168,6 @@ export default function HomePage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
-      <DemoBanner />
       <Confetti active={showConfetti} />
 
       {/* Greeting */}
@@ -239,36 +237,47 @@ export default function HomePage() {
 
       {/* Alerts */}
       {property && property.stripe_charges_enabled === false && (
-        <Alert variant="warning">
-          <AlertCircle size={16} />
-          <div>
+        <Alert variant="warning" className="items-start">
+          <AlertCircle size={16} className="mt-0.5" />
+          <div className="flex-1 space-y-2">
             <AlertTitle>{t("home.payoutsRequired")}</AlertTitle>
-            <AlertDescription>
-              <button
-                type="button"
-                onClick={() => router.push("/manager/settings/payouts")}
-                className="underline hover:no-underline"
-              >
-                {t("home.payoutsSetupCta")}
-              </button>
-            </AlertDescription>
+            <AlertDescription>{t("home.payoutsRequiredDesc")}</AlertDescription>
+            <Button type="button" size="sm" variant="outline" onClick={() => router.push("/manager/settings/payouts")}>
+              {t("home.payoutsSetupCta")}
+            </Button>
           </div>
         </Alert>
       )}
       {overdueTasks.length > 0 && (
-        <Alert variant="destructive">
-          <AlertCircle size={16} />
-          <AlertTitle>
-            {overdueTasks.length} {t("home.overdue").toLowerCase()} {overdueTasks.length !== 1 ? t("home.tasks").toLowerCase() : t("home.tasks").toLowerCase()}
-          </AlertTitle>
+        <Alert variant="destructive" className="items-start">
+          <AlertCircle size={16} className="mt-0.5" />
+          <div className="flex-1 space-y-2">
+            <AlertTitle>
+              {overdueTasks.length === 1
+                ? t("home.overdueTasksTitleOne")
+                : t("home.overdueTasksTitle").replace("{count}", String(overdueTasks.length))}
+            </AlertTitle>
+            <AlertDescription>{t("home.overdueTasksDesc")}</AlertDescription>
+            <Button type="button" size="sm" variant="outline" onClick={() => router.push("/manager/tasks")}>
+              {t("home.overdueTasksCta")}
+            </Button>
+          </div>
         </Alert>
       )}
       {pendingBookings.length > 0 && (
-        <Alert variant="warning">
-          <AlertCircle size={16} />
-          <AlertTitle>
-            {pendingBookings.length} {pendingBookings.length === 1 ? t("stats.booking") : t("stats.bookings")} {t("filter.pending").toLowerCase()}
-          </AlertTitle>
+        <Alert variant="warning" className="items-start">
+          <AlertCircle size={16} className="mt-0.5" />
+          <div className="flex-1 space-y-2">
+            <AlertTitle>
+              {pendingBookings.length === 1
+                ? t("home.pendingBookingsTitleOne")
+                : t("home.pendingBookingsTitle").replace("{count}", String(pendingBookings.length))}
+            </AlertTitle>
+            <AlertDescription>{t("home.pendingBookingsDesc")}</AlertDescription>
+            <Button type="button" size="sm" variant="outline" onClick={() => router.push("/manager/bookings?status=pending")}>
+              {t("home.pendingBookingsCta")}
+            </Button>
+          </div>
         </Alert>
       )}
 

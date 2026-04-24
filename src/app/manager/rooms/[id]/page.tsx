@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
@@ -43,6 +43,7 @@ type RoomData = {
 export default function EditRoomPage() {
   const { t } = useI18n();
   const params = useParams();
+  const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -61,8 +62,14 @@ export default function EditRoomPage() {
   const handleDelete = async () => {
     if (!room) return;
     setDeleting(true);
+    const result = await deleteRoom(room.id);
+    if (result?.error) {
+      toast.error(result.error);
+      setDeleting(false);
+      return;
+    }
     toast.success(t("rooms.deleted"));
-    await deleteRoom(room.id);
+    router.push("/manager/rooms");
   };
 
   if (loading) {

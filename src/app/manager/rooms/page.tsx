@@ -27,6 +27,7 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
 } from "@/components/ui/responsive-dialog";
 import {
   Pagination,
@@ -388,7 +389,8 @@ export default function RoomsPage() {
       <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <ResponsiveDialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Add New Room</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>{t("rooms.addNewRoom")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t("rooms.addNewRoomDesc")}</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(t("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
         </ResponsiveDialogContent>

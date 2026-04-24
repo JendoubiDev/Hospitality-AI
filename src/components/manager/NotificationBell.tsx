@@ -65,11 +65,11 @@ export default function NotificationBell() {
         const newNotification: Notification = {
           id: row?.id ?? String(Date.now()),
           type: "booking",
-          title: "New booking received",
+          title: t("notifications.newBookingReceived"),
           description: row?.booking_ref
-            ? `Ref #${row.booking_ref}`
-            : "A new booking was just made",
-          time: "just now",
+            ? `${t("notifications.refPrefix")} #${row.booking_ref}`
+            : t("notifications.newBookingDesc"),
+          time: t("notifications.justNow"),
           read: false,
         };
         setNotifications((prev) => [newNotification, ...prev]);
@@ -86,7 +86,7 @@ export default function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative h-9 w-9"
-          aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+          aria-label={unreadCount > 0 ? `${t("notifications.aria")} (${t("notifications.ariaUnread").replace("{count}", String(unreadCount))})` : t("notifications.aria")}
         >
           <Bell size={18} />
           {unreadCount > 0 && (

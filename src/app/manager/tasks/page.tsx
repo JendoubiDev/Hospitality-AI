@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -53,8 +54,16 @@ const priorityDot: Record<string, string> = {
 
 // typeBadgeLabel moved inside component for i18n access
 
+const LOCALE_BCP47: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
+
+function formatDueDate(raw: string, locale: string): string {
+  const parsed = new Date(raw.includes("T") ? raw : `${raw}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleDateString(LOCALE_BCP47[locale] || "en-GB", { day: "numeric", month: "short" });
+}
+
 export default function TasksPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { pushUndo } = useUndo();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +79,7 @@ export default function TasksPage() {
     maintenance: t("tasks.maintenance"),
     supplies: t("tasks.supplies"),
     "guest-request": t("tasks.guestRequest"),
+    guest: t("tasks.guestRequest"),
     custom: t("tasks.custom"),
   };
 
@@ -224,8 +234,8 @@ export default function TasksPage() {
           {task.assignee && (
             <span className="text-xs text-muted-foreground">{task.assignee}</span>
           )}
-          {task.due_date && (
-            <span className="text-xs text-muted-foreground">{new Date(task.due_date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+          {task.due_date && formatDueDate(task.due_date, locale) && (
+            <span className="text-xs text-muted-foreground">{formatDueDate(task.due_date, locale)}</span>
           )}
         </div>
       </div>
@@ -290,7 +300,7 @@ export default function TasksPage() {
           <Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>
         </div>
         <Button size="sm" onClick={openNewDialog}>
-          <Plus size={16} className="mr-1" /> New Task
+          <Plus size={16} className="mr-1" /> {t("tasks.newTask")}
         </Button>
       </div>
 
@@ -368,7 +378,11 @@ export default function TasksPage() {
               </div>
               <div className="space-y-2">
                 <Label>Due date</Label>
-                <Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
+                <DatePicker
+                  value={form.due_date}
+                  onChange={(v) => setForm({ ...form, due_date: v })}
+                  locale={LOCALE_BCP47[locale] || "en-GB"}
+                />
               </div>
             </div>
           </div>

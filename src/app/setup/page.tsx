@@ -122,7 +122,7 @@ function narrativeFor(step: number, isEntireUnit: boolean): {
       };
     case 4:
       return {
-        stepLabel: "Step 5 · Extras & launch",
+        stepLabel: "Step 5 · Review & launch",
         title: "Ready to go live?",
         description:
           "Review everything and launch your booking page. You can edit any section later from the dashboard.",
@@ -319,12 +319,11 @@ export default function SetupPage() {
       const data = await submitSetup(payload);
       // Wipe the draft on successful submit so a future /setup visit starts clean.
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
-      const params = new URLSearchParams({
-        propertyId: data.propertyId,
-        name: propertyName,
-        emailSent: String(data.emailSent ?? true),
-      });
-      router.push(`/setup/success?${params.toString()}`);
+      try {
+        sessionStorage.setItem("setupSuccessName", propertyName);
+        sessionStorage.setItem("setupSuccessEmailSent", String(data.emailSent ?? true));
+      } catch {}
+      router.push(`/setup/success?propertyId=${encodeURIComponent(data.propertyId)}`);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Couldn't create your property. Please try again.");
       setCreating(false);

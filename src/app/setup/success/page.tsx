@@ -12,13 +12,20 @@ import { Check, Link as LinkIcon, Copy, Code, ExternalLink, LayoutDashboard } fr
 function SuccessContent() {
   const params = useSearchParams();
   const propertyId = params.get("propertyId");
-  const propertyName = params.get("name") || "";
+  const [propertyName, setPropertyName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [copied, setCopied] = useState<"link" | "embed" | null>(null);
 
   useEffect(() => {
     const origin = window.location.origin;
-    requestAnimationFrame(() => setBaseUrl(origin));
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem("setupSuccessName");
+    } catch {}
+    requestAnimationFrame(() => {
+      setBaseUrl(origin);
+      if (stored) setPropertyName(stored);
+    });
   }, []);
 
   const bookingLink = propertyId ? `${baseUrl}/book/${propertyId}` : "";
