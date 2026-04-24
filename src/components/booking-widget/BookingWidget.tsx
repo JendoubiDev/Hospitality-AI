@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useBookingStore } from "./store";
-import { WidgetDataProvider } from "./WidgetDataProvider";
+import { WidgetDataProvider, useWidgetData } from "./WidgetDataProvider";
 import ProgressBar from "./components/ProgressBar";
 import OfflineBanner from "./components/OfflineBanner";
+import NotAcceptingOverlay from "./components/NotAcceptingOverlay";
 import DateStep from "./steps/DateStep";
 import RoomStep from "./steps/RoomStep";
 import ExtrasStep from "./steps/ExtrasStep";
@@ -24,11 +24,25 @@ import { ChevronLeft, X } from "lucide-react";
 function StepContent() {
   const step = useBookingStore((s) => s.step);
   const direction = useBookingStore((s) => s.direction);
+  const { loading, stripeChargesEnabled, allowPayAtProperty, allowBankTransfer, demoMode, propertyName } = useWidgetData();
 
   const animation =
     direction === "forward"
       ? "animate-[slide-up_0.25s_ease-out]"
       : "animate-[slide-down_0.25s_ease-out]";
+
+  // Gate: the property has no way to collect payment. Demo widgets bypass
+  // the gate since they're not real bookings to begin with.
+  const canAcceptBookings =
+    demoMode || stripeChargesEnabled || allowPayAtProperty || allowBankTransfer;
+
+  if (!loading && !canAcceptBookings) {
+    return (
+      <div className="flex-1 flex flex-col min-h-0">
+        <NotAcceptingOverlay propertyName={propertyName} />
+      </div>
+    );
+  }
 
   return (
     <div key={step} className={`flex-1 flex flex-col min-h-0 ${animation}`}>

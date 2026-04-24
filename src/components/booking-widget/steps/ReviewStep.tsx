@@ -163,8 +163,10 @@ export default function ReviewStep() {
         return;
       }
 
-      // Stripe not configured — go to confirmation directly
-      goTo("confirmation");
+      // Stripe returned 200 without a checkout URL — previously this silently
+      // walked the guest to the confirmation screen, producing phantom bookings
+      // when Stripe wasn't configured (see QA P0-6). Now we surface it instead.
+      setError(stripeData.error || "We couldn't start the payment. Please try again or contact the host.");
     } catch {
       setError("Payment failed. Please try again.");
     } finally {

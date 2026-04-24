@@ -245,7 +245,14 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           }).then((r) => r.json())
         )
       );
-      const firstRef = results[0]?.bookingRef || generateBookingId();
+      // Never mint a fake client-side ref. If the server didn't return a
+      // bookingRef, something went wrong — surface it as an error rather than
+      // walking the guest to a phantom confirmation screen (see QA P0-6).
+      const firstResult = results[0] as { bookingRef?: string; error?: string } | undefined;
+      if (!firstResult?.bookingRef) {
+        throw new Error(firstResult?.error || "Booking could not be completed.");
+      }
+      const firstRef = firstResult.bookingRef;
       set({
         bookingId: groupRef
           ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
