@@ -78,6 +78,15 @@ export default function TermsPage() {
           manager and the guest. Bedly acts as a technology provider, not a payment
           intermediary. Standard Stripe processing fees apply.
         </p>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Guest payments are charged directly to the property manager&apos;s connected
+          Stripe account via Stripe Connect. Bedly never holds, custodies, or transfers
+          guest funds. The property manager is the merchant of record for each booking
+          and is responsible for refunds, chargebacks, disputes, applicable taxes (VAT
+          and otherwise), and compliance with payment-related regulations in their
+          jurisdiction. Stripe processing fees are deducted from each payment by Stripe
+          and are not collected by Bedly.
+        </p>
       </section>
 
       <section className="space-y-3">

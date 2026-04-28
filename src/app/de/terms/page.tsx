@@ -82,6 +82,16 @@ export default function TermsPageDE() {
               dem Unterkunftsverwalter und dem Gast. Bedly fungiert als Technologieanbieter, nicht
               als Zahlungsvermittler. Es gelten die &uuml;blichen Stripe-Transaktionsgeb&uuml;hren.
             </p>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              G&auml;stezahlungen werden &uuml;ber Stripe Connect direkt dem verkn&uuml;pften
+              Stripe-Konto des Unterkunftsverwalters belastet. Bedly h&auml;lt, verwahrt oder
+              transferiert zu keinem Zeitpunkt G&auml;steguthaben. Der Unterkunftsverwalter ist
+              der Merchant of Record f&uuml;r jede Buchung und verantwortlich f&uuml;r
+              R&uuml;ckerstattungen, R&uuml;ckbuchungen, Streitf&auml;lle, anfallende Steuern
+              (Umsatzsteuer und andere) sowie die Einhaltung der zahlungsrechtlichen Vorschriften
+              in seiner Gerichtsbarkeit. Stripe-Transaktionsgeb&uuml;hren werden von Stripe direkt
+              von jeder Zahlung einbehalten und nicht von Bedly erhoben.
+            </p>
           </section>
 
           <section className="space-y-3">

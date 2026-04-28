@@ -82,6 +82,16 @@ export default function TermsPageIT() {
               gestore della struttura e l&apos;ospite. Bedly agisce come fornitore tecnologico, non come
               intermediario di pagamento. Si applicano le commissioni standard di elaborazione di Stripe.
             </p>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              I pagamenti degli ospiti sono addebitati direttamente sul conto Stripe collegato del
+              gestore della struttura tramite Stripe Connect. Bedly non detiene, custodisce o trasferisce
+              in alcun momento i fondi degli ospiti. Il gestore della struttura &egrave; il venditore di
+              riferimento (merchant of record) per ogni prenotazione ed &egrave; responsabile dei rimborsi,
+              degli storni (chargeback), delle contestazioni, delle imposte applicabili (IVA e altre)
+              e della conformit&agrave; alle normative sui pagamenti vigenti nella propria giurisdizione.
+              Le commissioni di elaborazione di Stripe sono trattenute da Stripe su ciascun pagamento
+              e non sono incassate da Bedly.
+            </p>
           </section>
 
           <section className="space-y-3">

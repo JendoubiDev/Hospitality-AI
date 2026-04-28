@@ -84,6 +84,17 @@ export default function TermsPageFR() {
               technologique, et non en tant qu&apos;interm&eacute;diaire de paiement. Les frais de
               traitement standard de Stripe s&apos;appliquent.
             </p>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Les paiements des h&ocirc;tes sont d&eacute;bit&eacute;s directement sur le compte Stripe
+              connect&eacute; du gestionnaire de l&apos;h&eacute;bergement via Stripe Connect. Bedly ne
+              d&eacute;tient, ne conserve, ni ne transf&egrave;re &agrave; aucun moment les fonds des
+              h&ocirc;tes. Le gestionnaire de l&apos;h&eacute;bergement est le marchand officiel
+              (merchant of record) pour chaque r&eacute;servation et est responsable des remboursements,
+              des r&eacute;trofacturations, des litiges, des taxes applicables (TVA et autres) et de la
+              conformit&eacute; aux r&eacute;glementations relatives aux paiements dans sa juridiction.
+              Les frais de traitement Stripe sont pr&eacute;lev&eacute;s par Stripe sur chaque paiement
+              et ne sont pas per&ccedil;us par Bedly.
+            </p>
           </section>
 
           <section className="space-y-3">
