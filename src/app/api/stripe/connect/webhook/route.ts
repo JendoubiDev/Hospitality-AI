@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accountUpdatedPayloadSchema } from "@/lib/validations";
 import { deriveOnboardingStatus } from "@/lib/stripe/connect";
+import { sendHostPaymentModelEmail } from "@/lib/email/host-payment-model";
 
 // Stripe Connect events live on a separate webhook endpoint with its own
 // signing secret — platform-level events (account.*, capability.*, person.*)
@@ -109,6 +110,42 @@ export async function POST(request: NextRequest) {
           console.warn(
             `[stripe-connect webhook] account.updated for ${account.id} — no matching property row. Ignoring.`
           );
+        }
+
+        // First-activation email: when the host's Connect account first becomes
+        // chargeable, send the "how payments work" email exactly once. We use
+        // a conditional update on settings.payment_model_email_sent as the
+        // idempotency guard — if another delivery already sent it, the WHERE
+        // clause excludes the row and we do nothing.
+        if (account.charges_enabled) {
+          const { data: claimed } = await supabase
+            .rpc("claim_payment_model_email", { p_stripe_account_id: account.id })
+            .single<{ owner_user_id: string | null; property_name: string | null }>();
+
+          if (claimed?.owner_user_id) {
+            after(async () => {
+              try {
+                const { data: ownerRes } = await supabase.auth.admin.getUserById(
+                  claimed.owner_user_id!
+                );
+                const owner = ownerRes?.user;
+                if (owner?.email) {
+                  await sendHostPaymentModelEmail({
+                    email: owner.email,
+                    hostName:
+                      (owner.user_metadata?.full_name as string | undefined) ||
+                      (owner.user_metadata?.name as string | undefined),
+                    propertyName: claimed.property_name || undefined,
+                  });
+                }
+              } catch (emailErr) {
+                console.error(
+                  "[stripe-connect webhook] payment-model email failed:",
+                  emailErr
+                );
+              }
+            });
+          }
         }
         break;
       }

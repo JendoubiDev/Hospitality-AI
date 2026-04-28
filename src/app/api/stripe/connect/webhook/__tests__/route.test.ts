@@ -6,11 +6,30 @@ const webhookLogFetchMock = vi.fn();
 const webhookLogInsertMock = vi.fn();
 const webhookLogUpdateMock = vi.fn();
 const propertyUpdateMock = vi.fn();
+const claimEmailRpcMock = vi.fn();
+const getUserByIdMock = vi.fn();
+const sendHostPaymentModelEmailMock = vi.fn();
+
+// Run `after()` callbacks inline so the test can assert on the email side-effect.
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return {
+    ...actual,
+    after: (fn: () => unknown | Promise<unknown>) => {
+      // fire-and-await so the test sees the result
+      void Promise.resolve(fn());
+    },
+  };
+});
 
 vi.mock("@/lib/stripe", () => ({
   getStripe: () => ({
     webhooks: { constructEvent: constructEventMock },
   }),
+}));
+
+vi.mock("@/lib/email/host-payment-model", () => ({
+  sendHostPaymentModelEmail: (...args: unknown[]) => sendHostPaymentModelEmailMock(...args),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -39,6 +58,14 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       throw new Error(`Unexpected table: ${table}`);
     },
+    rpc: () => ({
+      single: () => Promise.resolve(claimEmailRpcMock()),
+    }),
+    auth: {
+      admin: {
+        getUserById: (id: string) => Promise.resolve(getUserByIdMock(id)),
+      },
+    },
   }),
 }));
 
@@ -60,10 +87,16 @@ beforeEach(() => {
   webhookLogInsertMock.mockReset();
   webhookLogUpdateMock.mockReset();
   propertyUpdateMock.mockReset();
+  claimEmailRpcMock.mockReset();
+  getUserByIdMock.mockReset();
+  sendHostPaymentModelEmailMock.mockReset();
   process.env.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_test";
   webhookLogFetchMock.mockResolvedValue({ data: null });
   webhookLogUpdateMock.mockResolvedValue({ error: null });
   propertyUpdateMock.mockResolvedValue({ error: null, count: 1 });
+  // Default: claim returns no row → email never sent. Tests can override.
+  claimEmailRpcMock.mockResolvedValue({ data: null });
+  getUserByIdMock.mockResolvedValue({ data: { user: null } });
 });
 
 afterEach(() => {
@@ -196,5 +229,83 @@ describe("POST /api/stripe/connect/webhook", () => {
     const res = await POST(req("{}"));
     expect(res.status).toBe(200);
     expect(propertyUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("sends payment-model email exactly once on first activation", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_first",
+      type: "account.updated",
+      data: {
+        object: {
+          id: "acct_first",
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+        },
+      },
+    });
+    // Claim succeeds — RPC returns the owner identifier
+    claimEmailRpcMock.mockResolvedValue({
+      data: { owner_user_id: "user_1", property_name: "Casa Galati" },
+    });
+    getUserByIdMock.mockResolvedValue({
+      data: { user: { email: "host@example.com", user_metadata: { full_name: "Marco Rossi" } } },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+
+    // The after() mock fires synchronously via Promise.resolve, so we yield once
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(sendHostPaymentModelEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendHostPaymentModelEmailMock).toHaveBeenCalledWith({
+      email: "host@example.com",
+      hostName: "Marco Rossi",
+      propertyName: "Casa Galati",
+    });
+  });
+
+  it("does not send the email on a subsequent account.updated for the same account", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_second",
+      type: "account.updated",
+      data: {
+        object: {
+          id: "acct_first",
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+        },
+      },
+    });
+    // Already claimed — RPC returns nothing
+    claimEmailRpcMock.mockResolvedValue({ data: null });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sendHostPaymentModelEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("does not send the email when charges are still disabled", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_pending",
+      type: "account.updated",
+      data: {
+        object: {
+          id: "acct_pending",
+          charges_enabled: false,
+          payouts_enabled: false,
+          details_submitted: true,
+          requirements: { currently_due: ["external_account"], past_due: [] },
+        },
+      },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    expect(claimEmailRpcMock).not.toHaveBeenCalled();
+    expect(sendHostPaymentModelEmailMock).not.toHaveBeenCalled();
   });
 });
