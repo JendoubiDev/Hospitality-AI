@@ -583,7 +583,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       {/* ─── PRICING CARDS (compact — no feature lists) ─── */}
       <section className="bg-background">
         <div className="mx-auto max-w-6xl px-6 pb-16 lg:pb-20">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {PLANS.map((plan) => {
               const price = billingPeriod === "annual" ? plan.annualPrice : plan.monthlyPrice;
               const billingParam = billingPeriod === "annual" && plan.monthlyPrice > 0 ? "&billing=annual" : "";
@@ -633,39 +633,6 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
               );
             })}
 
-            {/* Enterprise */}
-            <FadeIn>
-              <div className="rounded-2xl bg-card border border-border flex flex-col">
-                <div className="p-6 flex flex-col">
-                  <h3 className="text-base font-bold text-foreground mb-1">Enterprise</h3>
-                  <p className="text-sm text-muted-foreground mb-5">
-                    {locale === "it" ? "Per hotel di lusso e catene" :
-                     locale === "de" ? "Für Luxushotels und Ketten" :
-                     locale === "fr" ? "Pour hôtels de luxe et chaînes" :
-                     "For luxury hotels and chains"}
-                  </p>
-
-                  <div className="flex items-baseline gap-1 mb-1">
-                    <span className="text-4xl font-extrabold text-foreground">Custom</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mb-4">
-                    {locale === "it" ? "Prezzo personalizzato" :
-                     locale === "de" ? "Individuelle Preisgestaltung" :
-                     locale === "fr" ? "Tarification personnalisée" :
-                     "Tailored to your needs"}
-                  </p>
-
-                  <Button className="w-full" variant="outline" asChild>
-                    <a href="/partners">
-                      {locale === "it" ? "Contattaci" :
-                       locale === "de" ? "Kontakt aufnehmen" :
-                       locale === "fr" ? "Nous contacter" :
-                       "Contact us"}
-                    </a>
-                  </Button>
-                </div>
-              </div>
-            </FadeIn>
           </div>
 
           {/* ─── COMPARISON TABLE (same section, no gap) ─── */}
@@ -676,17 +643,16 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
               <thead className="sticky top-16 z-10">
                 <tr>
                   <th className="text-left py-3 px-5 text-sm font-semibold text-foreground w-[28%] bg-background/90 backdrop-blur border-b border-border" />
-                  <th className="py-3 px-3 text-center text-sm font-semibold text-foreground w-[18%] bg-background/90 backdrop-blur border-b border-border">Free</th>
-                  <th className="py-3 px-3 text-center text-sm font-bold text-primary w-[18%] bg-primary/5 backdrop-blur border-b border-primary/20 border-x border-primary/10">Pro</th>
-                  <th className="py-3 px-3 text-center text-sm font-semibold text-foreground w-[18%] bg-background/90 backdrop-blur border-b border-border">Business</th>
-                  <th className="py-3 px-3 text-center text-sm font-semibold text-foreground w-[18%] bg-background/90 backdrop-blur border-b border-border">Enterprise</th>
+                  <th className="py-3 px-3 text-center text-sm font-semibold text-foreground w-[24%] bg-background/90 backdrop-blur border-b border-border">Free</th>
+                  <th className="py-3 px-3 text-center text-sm font-bold text-primary w-[24%] bg-primary/5 backdrop-blur border-b border-primary/20 border-x border-primary/10">Pro</th>
+                  <th className="py-3 px-3 text-center text-sm font-semibold text-foreground w-[24%] bg-background/90 backdrop-blur border-b border-border">Business</th>
                 </tr>
               </thead>
               <tbody>
                 {t.comparison.categories.map((cat) => (
                   <React.Fragment key={cat.name}>
                     <tr>
-                      <td colSpan={5} className="pt-6 pb-2 px-5 text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
+                      <td colSpan={4} className="pt-6 pb-2 px-5 text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
                         {cat.name}
                       </td>
                     </tr>
@@ -696,7 +662,6 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                         <td className="py-3.5 px-3 text-center"><ComparisonCell value={feat.free} /></td>
                         <td className="py-3.5 px-3 text-center border-x border-primary/10 bg-primary/[0.02]"><ComparisonCell value={feat.pro} highlight /></td>
                         <td className="py-3.5 px-3 text-center"><ComparisonCell value={feat.business} /></td>
-                        <td className="py-3.5 px-3 text-center"><ComparisonCell value={feat.enterprise || "✓"} /></td>
                       </tr>
                     ))}
                   </React.Fragment>
@@ -708,21 +673,20 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
 
           {/* Mobile: horizontal scroll */}
           <div className="md:hidden overflow-x-auto -mx-6 px-6">
-            <table className="w-full border-collapse min-w-[560px]">
+            <table className="w-full border-collapse min-w-[440px]">
               <thead>
                 <tr className="bg-muted">
                   <th className="text-left py-3 px-3 text-xs font-semibold text-foreground w-[28%] border-b border-border" />
-                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[18%] border-b border-border">Free</th>
-                  <th className="py-3 px-2 text-center text-xs font-bold text-primary w-[18%] bg-primary/10 border-b border-primary/20 border-x border-primary/10">Pro</th>
-                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[18%] border-b border-border">Business</th>
-                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[18%] border-b border-border">Enterprise</th>
+                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[24%] border-b border-border">Free</th>
+                  <th className="py-3 px-2 text-center text-xs font-bold text-primary w-[24%] bg-primary/10 border-b border-primary/20 border-x border-primary/10">Pro</th>
+                  <th className="py-3 px-2 text-center text-xs font-semibold text-foreground w-[24%] border-b border-border">Business</th>
                 </tr>
               </thead>
               <tbody>
                 {t.comparison.categories.map((cat) => (
                   <React.Fragment key={`m-${cat.name}`}>
                     <tr>
-                      <td colSpan={5} className="pt-5 pb-2 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
+                      <td colSpan={4} className="pt-5 pb-2 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted/30">
                         {cat.name}
                       </td>
                     </tr>
@@ -732,13 +696,42 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
                         <td className="py-3 px-2 text-center"><ComparisonCell value={feat.free} /></td>
                         <td className="py-3 px-2 text-center border-x border-primary/10 bg-primary/[0.02]"><ComparisonCell value={feat.pro} highlight /></td>
                         <td className="py-3 px-2 text-center"><ComparisonCell value={feat.business} /></td>
-                        <td className="py-3 px-2 text-center"><ComparisonCell value={feat.enterprise || "✓"} /></td>
                       </tr>
                     ))}
                   </React.Fragment>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* ─── Custom needs banner ─── */}
+          <div className="mt-12">
+            <FadeIn>
+              <div className="rounded-2xl border border-border bg-muted/30 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-foreground mb-1">
+                    {locale === "it" ? "Hai esigenze particolari?" :
+                     locale === "de" ? "Spezielle Anforderungen?" :
+                     locale === "fr" ? "Besoins particuliers ?" :
+                     "Looking for something more?"}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {locale === "it" ? "Multi-struttura, catene, integrazioni personalizzate, SLA dedicati — parliamone." :
+                     locale === "de" ? "Multi-Property, Ketten, individuelle Integrationen, dedizierte SLA — sprechen wir." :
+                     locale === "fr" ? "Multi-propriété, chaînes, intégrations sur mesure, SLA dédiés — parlons-en." :
+                     "Multi-property, chains, custom integrations, dedicated SLAs — let's talk."}
+                  </p>
+                </div>
+                <Button variant="outline" asChild className="shrink-0">
+                  <a href="/partners">
+                    {locale === "it" ? "Parliamone" :
+                     locale === "de" ? "Sprechen wir" :
+                     locale === "fr" ? "Parlons-en" :
+                     "Talk to us"}
+                  </a>
+                </Button>
+              </div>
+            </FadeIn>
           </div>
         </div>
       </section>
