@@ -255,32 +255,73 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **GitHub ↔ Vercel integration** — Auto-deploy on push
 - [x] **Collaboration workflow** — Documented on Notion, branch naming conventions, PR-based workflow
 
-### Remaining — Pre-Launch (target: 19 Aprile 2026)
-- [ ] **DNS: rimuovere record AAAA** su Hostpoint (IPv6 vecchio blocca SSL)
-- [ ] **Screenshot reali** per "How it works" (setup, widget, payment) — da telefono
-- [ ] **Foto fondatore** — sostituire placeholder Unsplash con foto reale di Giuseppe
-- [ ] **Test end-to-end su production** — signup, setup, booking, payment con dati reali
-- [ ] **Rimuovere redirect coming-soon** — il / mostra la landing page
-- [ ] **Rigenerare Slack webhook** — URL esposto in conversazione
-- [ ] **Legal review by lawyer** — CH + EU tech/privacy
+### Pilot Phase — May 2026 (1 → 31 May, with Nadia Sorella Amine)
+**Target launch:** 1 June 2026 (public). Pilot is private — bedly.io marketing site stays behind coming-soon until pilot validates.
 
-### Remaining — Post-Launch
+#### 🔴 Pre-pilot blockers (must close by Friday 2 May)
+- [ ] **PR #91 audit fixes merged** to `main` (approved 29/04, awaiting Ali)
+- [ ] **Migrations 035–038 applied** to production Supabase (post-merge)
+- [ ] **PR B extracted** from `feat/setup-v2-native-be` → clean PR with `4d493a4` (Direct Charges + Stage 1 OTA + multi-property only)
+- [ ] **DNS: rimuovere record AAAA** su Hostpoint (IPv6 vecchio blocca SSL)
+- [ ] **Rigenerare Slack webhook** — URL esposto in conversazione
+- [ ] **Smoke test E2E** su staging con Stripe sandbox (booking → Direct Charges → Connected Account; partial refund; dispute replay; idempotency replay)
+- [ ] **Sentry alerting → Slack #pilot-nadia** wired up
+- [ ] **Onboarding deck pronto** (Notion page already exists)
+- [ ] **1-pager cedolare secca** preparato per la onboarding call
+
+#### 🟡 During-pilot work
+- [ ] Stage 2 Channel Manager — Channex partnership outreach + integration (target ship mid-May)
+- [ ] Brand centralization (#90) — env-driven `BRAND` const in `src/lib/brand.ts`
+- [ ] Issue #84 verified in smoke test (bookings list render bug — likely fixed by audit work)
+- [ ] Issue #85 — adults/children dropdown in manual booking form
+
+#### 🟢 Post-pilot, pre-launch (last week of May)
+- [ ] Trademark resolution — BedlyGo conflict assessment (see Notion brand doc)
+- [ ] **Foto fondatore** — sostituire placeholder Unsplash con foto reale
+- [ ] **Screenshot reali** per "How it works" (setup, widget, payment)
+- [ ] **Rimuovere redirect coming-soon** — il `/` mostra la landing page
+- [ ] **Test end-to-end su production**
+- [ ] **Legal review by lawyer** — CH + EU tech/privacy
+- [ ] Audit follow-ups: #92 (RPC promotion), #93 (webhook handler tests)
+
+### Scope CUT pre-launch (deferred to post-launch)
+Decision 28 April 2026 — Enterprise/Pro+ feature track on hold:
+- Smart Lock (Nuki) — issue closed
+- WhatsApp Business — issue closed
+- REST API access — issue closed
+- White Label — issue closed
+- SAML SSO — issue closed
+- Dynamic pricing — out
+- AI Assistant Phase 2 (write actions) — issue closed
+- Onboarding agent verify — issue closed
+
+### Remaining — Post-Launch (June+)
 - [ ] Tradurre /partners e /services in IT, DE, FR
 - [ ] Tradurre Privacy e Terms in IT e DE
-- [ ] Upstash rate limiting (distribuito multi-server)
 - [ ] Penetration test (sicurezza esterno)
 - [ ] Playwright E2E test (booking flow)
 - [ ] Canali Slack separati (bookings, signups, errors, partners)
 - [ ] ImprovMX forwarding (hello@, support@, privacy@, legal@ → gmail)
 - [ ] Dark mode toggle
-- [ ] WhatsApp Business API
 - [ ] Alloggiati Web (reporting ospiti Italia)
-- [ ] OTA channel sync (Booking.com, Airbnb)
+- [ ] OTA channel sync — direct OTA APIs (Booking.com Connectivity Partner, Airbnb Software Partner)
 - [ ] Native mobile app (React Native/Expo)
-- [ ] Dynamic pricing (AI)
 - [ ] P&L analytics with expenses
-- [ ] Smart lock integration
-- [ ] Multi-property architecture
+- [ ] Channel Manager Stage 2 if not yet shipped during pilot
+
+### Issue board — current state (updated 29 April 2026)
+
+**Open: ~10 issues** (was 30 before triage on 29/04)
+
+Active work:
+- `audit` follow-ups (#90, #92, #93) — brand insurance + RPC + tests
+- `pilot blockers` (#86, #87, #88, #89) — Stage 1 OTA, mostly already shipped in commit `4d493a4`
+- demo bug to verify in smoke test (#84)
+- minor enhancement (#85)
+- ops migration follow-up (#70)
+- BE follow-ups inherited from QA pass (#60, #62)
+
+Audit fixes #75–#83 are awaiting PR #91 merge and will close automatically.
 
 ---
 
