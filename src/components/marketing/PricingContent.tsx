@@ -72,7 +72,7 @@ const translations: Record<Locale, {
     },
     features: {
       free: ["3 rooms", "10 bookings/month", "2 extras", "Booking widget", "Dashboard & calendar", "Guest CRM", "Email confirmations", "Email verification (anti-fraud)", "iCal export"],
-      pro: ["15 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI concierge", "Verified guests (phone OTP + ID)", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
+      pro: ["15 rooms", "Unlimited bookings", "Unlimited extras", "0% booking fee", "2 team members", "AI Manager (conversational dashboard)", "AI concierge for guests", "Verified guests (phone OTP + ID)", "Digital guest guide", "Custom branding", "Full analytics + CSV", "Task management", "iCal sync (2 channels)", "Smart reply suggestions", "AI property setup", "Auto-translation"],
       business: ["50 rooms", "5 team members", "Everything in Pro", "Multi-property", "White-label branding", "Unlimited iCal channels", "Priority support"],
     },
     limitations: { free: "5% booking fee", pro: null, business: null },
@@ -102,7 +102,8 @@ const translations: Record<Locale, {
         {
           name: "AI Features",
           features: [
-            { name: "AI concierge", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "AI Manager (conversational dashboard)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "AI concierge (guest-facing)", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Smart reply suggestions", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "AI property setup", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Auto-translation", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -178,7 +179,7 @@ const translations: Record<Locale, {
     },
     features: {
       free: ["3 camere", "10 prenotazioni/mese", "2 extra", "Widget prenotazione", "Dashboard e calendario", "CRM ospiti", "Conferme email", "Verifica email (anti-frode)", "Esportazione iCal"],
-      pro: ["15 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Concierge AI", "Ospiti verificati (OTP telefono + ID)", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
+      pro: ["15 camere", "Prenotazioni illimitate", "Extra illimitati", "0% commissione", "2 membri del team", "Manager AI (dashboard conversazionale)", "Concierge AI per gli ospiti", "Ospiti verificati (OTP telefono + ID)", "Guida digitale ospiti", "Branding personalizzato", "Analisi complete + CSV", "Gestione attivit\u00e0", "Sincronizzazione iCal (2 canali)", "Risposte intelligenti", "Setup AI della struttura", "Traduzione automatica"],
       business: ["50 camere", "5 membri del team", "Tutto incluso in Pro", "Multi-struttura", "Branding white-label", "Canali iCal illimitati", "Supporto prioritario"],
     },
     limitations: { free: "5% commissione", pro: null, business: null },
@@ -208,7 +209,8 @@ const translations: Record<Locale, {
         {
           name: "Funzionalit\u00e0 AI",
           features: [
-            { name: "Concierge AI", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Manager AI (dashboard conversazionale)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Concierge AI (per gli ospiti)", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Risposte intelligenti", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Setup AI della struttura", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Traduzione automatica", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -284,7 +286,7 @@ const translations: Record<Locale, {
     },
     features: {
       free: ["3 Zimmer", "10 Buchungen/Monat", "2 Extras", "Buchungs-Widget", "Dashboard & Kalender", "G\u00e4ste-CRM", "E-Mail-Best\u00e4tigungen", "E-Mail-Verifizierung (Betrugsschutz)", "iCal-Export"],
-      pro: ["15 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Concierge", "Verifizierte G\u00e4ste (Telefon-OTP + ID)", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
+      pro: ["15 Zimmer", "Unbegrenzte Buchungen", "Unbegrenzte Extras", "0% Buchungsgeb\u00fchr", "2 Teammitglieder", "KI-Manager (Dashboard im Dialog)", "KI-Concierge f\u00fcr G\u00e4ste", "Verifizierte G\u00e4ste (Telefon-OTP + ID)", "Digitaler G\u00e4steguide", "Eigenes Branding", "Vollst\u00e4ndige Analysen + CSV", "Aufgabenverwaltung", "iCal-Sync (2 Kan\u00e4le)", "Intelligente Antwortvorschl\u00e4ge", "KI-Property-Setup", "Automatische \u00dcbersetzung"],
       business: ["50 Zimmer", "5 Teammitglieder", "Alles aus Pro", "Multi-Objekt", "White-Label-Branding", "Unbegrenzte iCal-Kan\u00e4le", "Priorit\u00e4ts-Support"],
     },
     limitations: { free: "5% Buchungsgeb\u00fchr", pro: null, business: null },
@@ -314,7 +316,8 @@ const translations: Record<Locale, {
         {
           name: "KI-Funktionen",
           features: [
-            { name: "KI-Concierge", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "KI-Manager (Dashboard im Dialog)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "KI-Concierge (f\u00fcr G\u00e4ste)", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Intelligente Antwortvorschl\u00e4ge", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "KI-Property-Setup", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Automatische \u00dcbersetzung", free: "\u2014", pro: "\u2713", business: "\u2713" },
@@ -390,7 +393,7 @@ const translations: Record<Locale, {
     },
     features: {
       free: ["3 chambres", "10 r\u00e9servations/mois", "2 extras", "Widget de r\u00e9servation", "Tableau de bord et calendrier", "CRM clients", "Confirmations email", "V\u00e9rification email (anti-fraude)", "Export iCal"],
-      pro: ["15 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Concierge IA", "Clients v\u00e9rifi\u00e9s (OTP t\u00e9l\u00e9phone + ID)", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
+      pro: ["15 chambres", "R\u00e9servations illimit\u00e9es", "Extras illimit\u00e9s", "0% de commission", "2 membres d\u2019\u00e9quipe", "Manager IA (dashboard conversationnel)", "Concierge IA pour les h\u00f4tes", "Clients v\u00e9rifi\u00e9s (OTP t\u00e9l\u00e9phone + ID)", "Guide num\u00e9rique", "Image de marque personnalis\u00e9e", "Analyses compl\u00e8tes + CSV", "Gestion des t\u00e2ches", "Sync iCal (2 canaux)", "R\u00e9ponses intelligentes", "Configuration IA", "Traduction automatique"],
       business: ["50 chambres", "5 membres d\u2019\u00e9quipe", "Tout inclus dans Pro", "Multi-propri\u00e9t\u00e9", "White-label", "Canaux iCal illimit\u00e9s", "Support prioritaire"],
     },
     limitations: { free: "5% de commission", pro: null, business: null },
@@ -420,7 +423,8 @@ const translations: Record<Locale, {
         {
           name: "Fonctionnalit\u00e9s IA",
           features: [
-            { name: "Concierge IA", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Manager IA (dashboard conversationnel)", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Concierge IA (c\u00f4t\u00e9 h\u00f4tes)", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "R\u00e9ponses intelligentes", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Configuration IA", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Traduction automatique", free: "\u2014", pro: "\u2713", business: "\u2713" },
