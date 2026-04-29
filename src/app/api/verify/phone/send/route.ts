@@ -9,7 +9,7 @@ import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rlIp = rateLimit(`otp-send-ip:${ip}`, 5, 15 * 60 * 1000);
+  const rlIp = await rateLimit(`otp-send-ip:${ip}`, 5, 15 * 60 * 1000);
   if (!rlIp.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 
   const body = await request.json();
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid phone format" }, { status: 400 });
   }
 
-  const rlPhone = rateLimit(`otp-send-phone:${phone.replace(/\s+/g, "")}`, 3, 15 * 60 * 1000);
+  const rlPhone = await rateLimit(`otp-send-phone:${phone.replace(/\s+/g, "")}`, 3, 15 * 60 * 1000);
   if (!rlPhone.success) return NextResponse.json({ error: "Too many requests for this number" }, { status: 429 });
 
   const twilio = getTwilio();

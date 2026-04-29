@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
   const { email } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = rateLimit(`check-email:ip:${ip}`, CHECK_EMAIL_IP_LIMIT, HOUR);
-  const emailRl = rateLimit(`check-email:email:${email}`, CHECK_EMAIL_EMAIL_LIMIT, HOUR);
+  const ipRl = await rateLimit(`check-email:ip:${ip}`, CHECK_EMAIL_IP_LIMIT, HOUR);
+  const emailRl = await rateLimit(`check-email:email:${email}`, CHECK_EMAIL_EMAIL_LIMIT, HOUR);
   if (!ipRl.success || !emailRl.success) {
     return NextResponse.json(UNIFORM_NOT_FOUND);
   }

@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     // Rate limit: 10 bookings per 15 minutes per IP
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
+    const rl = await rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
     }
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
     // Idempotency: check for duplicate booking (same room + dates + guest email within 60s)
     const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
-    const dupCheck = rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
+    const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
     if (!dupCheck.success) {
       return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
     }

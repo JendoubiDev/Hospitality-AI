@@ -8,7 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 export async function POST(request: NextRequest) {
   // Rate limit cancellation attempts
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`cancel:${ip}`, 5, 15 * 60 * 1000);
+  const rl = await rateLimit(`cancel:${ip}`, 5, 15 * 60 * 1000);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
 
   const userId = auth.user?.id;
   if (userId) {
-    const rl = rateLimitByUserId(`translate:${userId}`, 30, 60 * 60 * 1000);
+    const rl = await rateLimitByUserId(`translate:${userId}`, 30, 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }

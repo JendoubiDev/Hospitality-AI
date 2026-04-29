@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Per-user rate limit: 5 req/min
-    const rl = rateLimitByUserId(user.id, 5, 60000);
+    const rl = await rateLimitByUserId(user.id, 5, 60000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }

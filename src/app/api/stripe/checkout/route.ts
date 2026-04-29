@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   try {
     // Rate limit checkout attempts
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
+    const rl = await rateLimit(`checkout:${ip}`, 10, 15 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
@@ -48,6 +48,26 @@ export async function POST(request: NextRequest) {
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
 
+    // ─── Resolve property currency + payment policy ───────────────────────────
+    // Fetch property settings once; use for both currency and payment policy.
+    let propertyCurrency = "eur";
+    let propSettings: Record<string, unknown> = {};
+
+    if (room.property_id) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("settings")
+        .eq("id", room.property_id)
+        .single();
+      propSettings = (prop?.settings || {}) as Record<string, unknown>;
+      // settings.currency is set by the geo-pricing middleware ("eur" | "chf")
+      if (typeof propSettings.currency === "string" && propSettings.currency) {
+        propertyCurrency = propSettings.currency.toLowerCase();
+      }
+    }
+
+    const currencySymbol = propertyCurrency === "chf" ? "CHF" : "€";
+
     // Build line items from DB-sourced prices only
     const lineItems: Array<{
       price_data: {
@@ -59,7 +79,7 @@ export async function POST(request: NextRequest) {
     }> = [
       {
         price_data: {
-          currency: "eur",
+          currency: propertyCurrency,
           product_data: {
             name: room.name,
             description: `${nights} night${nights !== 1 ? "s" : ""} · ${booking.check_in} → ${booking.check_out}`,
@@ -85,7 +105,7 @@ export async function POST(request: NextRequest) {
           const totalPrice = calcExtraPrice({ price: extra.price, unit: extra.unit }, nights);
           lineItems.push({
             price_data: {
-              currency: "eur",
+              currency: propertyCurrency,
               product_data: { name: extra.name },
               unit_amount: Math.round(totalPrice * 100),
             },
@@ -105,13 +125,8 @@ export async function POST(request: NextRequest) {
     let paymentPolicy = booking.payment_policy_snapshot
       ? readPaymentPolicy({ payment_policy: booking.payment_policy_snapshot })
       : null;
-    if (!paymentPolicy && room.property_id) {
-      const { data: prop } = await supabase
-        .from("properties")
-        .select("settings")
-        .eq("id", room.property_id)
-        .single();
-      paymentPolicy = readPaymentPolicy((prop?.settings || {}) as Record<string, unknown>);
+    if (!paymentPolicy) {
+      paymentPolicy = readPaymentPolicy(propSettings);
     }
     if (!paymentPolicy) paymentPolicy = readPaymentPolicy({});
 
@@ -123,10 +138,10 @@ export async function POST(request: NextRequest) {
       ? [
           {
             price_data: {
-              currency: "eur",
+              currency: propertyCurrency,
               product_data: {
                 name: `Deposit · ${room.name}`,
-                description: `${nights} night${nights !== 1 ? "s" : ""} · balance €${split.balance_amount} due ${split.balance_due_at?.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`,
+                description: `${nights} night${nights !== 1 ? "s" : ""} · balance ${currencySymbol}${split.balance_amount} due ${split.balance_due_at?.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`,
               },
               unit_amount: Math.round(split.deposit_amount * 100),
             },

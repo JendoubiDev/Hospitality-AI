@@ -21,7 +21,7 @@ function generateRefCode(name: string): string {
 export async function POST(request: NextRequest) {
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = rateLimit(`partner-register:${ip}`, 5, 60 * 60 * 1000);
+    const rl = await rateLimit(`partner-register:${ip}`, 5, 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }

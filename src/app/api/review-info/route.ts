@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`review-info:${ip}`, 20, 15 * 60 * 1000);
+  const rl = await rateLimit(`review-info:${ip}`, 20, 15 * 60 * 1000);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

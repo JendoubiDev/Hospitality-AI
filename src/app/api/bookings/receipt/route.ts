@@ -7,7 +7,7 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/h
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`receipt:${ip}`, 10, 15 * 60 * 1000);
+  const rl = await rateLimit(`receipt:${ip}`, 10, 15 * 60 * 1000);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 
   const form = await request.formData();

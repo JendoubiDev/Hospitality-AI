@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
   // Per-IP is the abuse signal (spray attacks). Per-email is looser to avoid
   // locking out real users who genuinely need to resend (wrong address, spam
   // folder, slow delivery, etc.).
-  const ipRl = rateLimit(`send-otp:ip:${ip}`, OTP_IP_LIMIT, HOUR);
-  const emailRl = rateLimit(`send-otp:email:${email}`, OTP_EMAIL_LIMIT, HOUR);
+  const ipRl = await rateLimit(`send-otp:ip:${ip}`, OTP_IP_LIMIT, HOUR);
+  const emailRl = await rateLimit(`send-otp:email:${email}`, OTP_EMAIL_LIMIT, HOUR);
   if (!ipRl.success || !emailRl.success) {
     const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
     return NextResponse.json(res);

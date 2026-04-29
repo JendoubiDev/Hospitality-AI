@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 
     // Rate-limit by user.id (not IP) — NAT offices share an IP, and by the time
     // we're here the session is already verified so per-user is the right key.
-    const rl = rateLimit(`setup:${user.id}`, 3, 60 * 60 * 1000);
+    const rl = await rateLimit(`setup:${user.id}`, 3, 60 * 60 * 1000);
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
     }

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
@@ -45,30 +45,52 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
-  // ─── Idempotency check: skip if already processed ───
-  const { data: existingLog } = await supabase
+  // ─── Atomic idempotency: INSERT first; handle 23505 conflict ───
+  // This avoids the TOCTOU race where two concurrent deliveries both pass
+  // the SELECT check and both proceed to process the same event.
+  let logId: string | null = null;
+
+  const { data: newLog, error: insertErr } = await supabase
     .from("stripe_webhook_logs")
-    .select("id, status")
-    .eq("stripe_event_id", event.id)
-    .single();
-
-  if (existingLog?.status === "success") {
-    return NextResponse.json({ received: true, deduplicated: true });
-  }
-
-  // ─── Log the event (insert or update if retrying a failed one) ───
-  if (!existingLog) {
-    await supabase.from("stripe_webhook_logs").insert({
+    .insert({
       stripe_event_id: event.id,
       event_type: event.type,
       status: "processing",
       payload: { event_type: event.type },
-    });
+    })
+    .select("id")
+    .single();
+
+  if (insertErr) {
+    if (insertErr.code === "23505") {
+      // Row already exists — check its status
+      const { data: existingLog } = await supabase
+        .from("stripe_webhook_logs")
+        .select("id, status")
+        .eq("stripe_event_id", event.id)
+        .single();
+
+      if (existingLog?.status === "success") {
+        return NextResponse.json({ received: true, deduplicated: true });
+      }
+      if (existingLog?.status === "processing") {
+        // Another instance is currently handling this event; let Stripe's
+        // delivery guarantee eventually confirm it via the success status.
+        return NextResponse.json({ received: true, deduplicated: true });
+      }
+      if (existingLog) {
+        // "error" status — retry: reclaim and reprocess
+        await supabase
+          .from("stripe_webhook_logs")
+          .update({ status: "processing", updated_at: new Date().toISOString() })
+          .eq("id", existingLog.id);
+        logId = existingLog.id;
+      }
+    } else {
+      throw insertErr;
+    }
   } else {
-    await supabase
-      .from("stripe_webhook_logs")
-      .update({ status: "processing", updated_at: new Date().toISOString() })
-      .eq("id", existingLog.id);
+    logId = newLog?.id ?? null;
   }
 
   try {
@@ -192,145 +214,145 @@ export async function POST(request: NextRequest) {
 
           notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
 
-          // Send payment receipt email with PDF
-          try {
-            const { data: fullBooking } = await supabase
-              .from("bookings")
-              .select("id, booking_ref, check_in, check_out, total, paid, extras, guests(name, email), rooms(name, property_id)")
-              .eq("booking_ref", bookingRef)
-              .single();
-
-            if (fullBooking) {
-              const guest = Array.isArray(fullBooking.guests) ? fullBooking.guests[0] : fullBooking.guests;
-              const room = Array.isArray(fullBooking.rooms) ? fullBooking.rooms[0] : fullBooking.rooms;
-
-              // Get property info + VAT rate
-              let propertyName = "Your Property";
-              let propertyAddress = "";
-              let vatRate = 0;
-              if (room?.property_id) {
-                const { data: prop } = await supabase
-                  .from("properties")
-                  .select("name, address, settings")
-                  .eq("id", room.property_id)
-                  .single();
-                if (prop) {
-                  propertyName = prop.name || propertyName;
-                  propertyAddress = prop.address || propertyAddress;
-                  vatRate = (prop.settings as { vatRate?: number })?.vatRate || 0;
-                }
-              }
-
-              const nights = Math.round(
-                (new Date(fullBooking.check_out).getTime() - new Date(fullBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
-              );
-
-              const extras = Array.isArray(fullBooking.extras) ? fullBooking.extras as Array<{ name: string; price: number }> : [];
-
-              await sendPaymentReceipt({
-                guestName: guest?.name || "Guest",
-                guestEmail: guest?.email || "",
-                bookingRef,
-                roomName: room?.name || "Room",
-                checkIn: fullBooking.check_in,
-                checkOut: fullBooking.check_out,
-                nights,
-                total: fullBooking.total || amountPaid,
-                paid: amountPaid,
-                extras,
-                paymentMethod: session.payment_method_types?.[0] || "card",
-                stripeId: (session.payment_intent as string) || "",
-                propertyName,
-                propertyAddress,
-                vatRate,
-              });
-            }
-          } catch (emailErr) {
-            console.error("[Stripe Webhook] Payment receipt email failed:", emailErr);
-            // Don't throw — email failure should not block webhook processing
-          }
-
-          // Auto-generate rental agreement PDF
-          try {
-            const { data: agrBooking } = await supabase
-              .from("bookings")
-              .select("id, booking_ref, check_in, check_out, total, guests(name, email), rooms(name, property_id)")
-              .eq("booking_ref", bookingRef)
-              .single();
-
-            if (agrBooking) {
-              // Check if agreement already exists
-              const { data: existingAgr } = await supabase
-                .from("rental_agreements")
-                .select("id")
-                .eq("booking_id", agrBooking.id)
+          // ─── Defer email + PDF generation post-response via after() ──────────
+          // These are non-critical side-effects that must not block the 200 OK
+          // we owe Stripe within its timeout window.
+          after(async () => {
+            // Send payment receipt email
+            try {
+              const { data: fullBooking } = await supabase
+                .from("bookings")
+                .select("id, booking_ref, check_in, check_out, total, paid, extras, guests(name, email), rooms(name, property_id)")
+                .eq("booking_ref", bookingRef)
                 .single();
 
-              if (!existingAgr) {
-                const agrGuest = Array.isArray(agrBooking.guests) ? agrBooking.guests[0] : agrBooking.guests;
-                const agrRoom = Array.isArray(agrBooking.rooms) ? agrBooking.rooms[0] : agrBooking.rooms;
+              if (fullBooking) {
+                const guest = Array.isArray(fullBooking.guests) ? fullBooking.guests[0] : fullBooking.guests;
+                const room = Array.isArray(fullBooking.rooms) ? fullBooking.rooms[0] : fullBooking.rooms;
 
-                let agrPropertyName = "Property";
-                let agrPropertyAddress = "";
-                let agrPropertyId = "00000000-0000-0000-0000-000000000001";
-                let agrLocale = "en";
-
-                if (agrRoom?.property_id) {
-                  agrPropertyId = agrRoom.property_id;
-                  const { data: agrProp } = await supabase
+                let propertyName = "Your Property";
+                let propertyAddress = "";
+                let vatRate = 0;
+                if (room?.property_id) {
+                  const { data: prop } = await supabase
                     .from("properties")
                     .select("name, address, settings")
-                    .eq("id", agrRoom.property_id)
+                    .eq("id", room.property_id)
                     .single();
-                  if (agrProp) {
-                    agrPropertyName = agrProp.name || agrPropertyName;
-                    agrPropertyAddress = agrProp.address || agrPropertyAddress;
-                    agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
+                  if (prop) {
+                    propertyName = prop.name || propertyName;
+                    propertyAddress = prop.address || propertyAddress;
+                    vatRate = (prop.settings as { vatRate?: number })?.vatRate || 0;
                   }
                 }
 
-                const { DEFAULT_TEMPLATES } = await import("@/lib/agreements/templates");
-                const { generateAgreementPdf } = await import("@/lib/agreements/generate-pdf");
-
-                const agrTemplate = DEFAULT_TEMPLATES[agrLocale] || DEFAULT_TEMPLATES.en;
-                const agrNights = Math.round(
-                  (new Date(agrBooking.check_out).getTime() - new Date(agrBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
+                const nights = Math.round(
+                  (new Date(fullBooking.check_out).getTime() - new Date(fullBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
                 );
+                const extras = Array.isArray(fullBooking.extras) ? fullBooking.extras as Array<{ name: string; price: number }> : [];
 
-                const pdfBuffer = await generateAgreementPdf({
-                  propertyName: agrPropertyName,
-                  propertyAddress: agrPropertyAddress,
-                  guestName: agrGuest?.name || "Guest",
-                  guestEmail: agrGuest?.email || "",
-                  roomName: agrRoom?.name || "Room",
-                  checkIn: agrBooking.check_in,
-                  checkOut: agrBooking.check_out,
-                  nights: agrNights,
-                  total: agrBooking.total || 0,
-                  bookingRef: agrBooking.booking_ref || agrBooking.id,
-                  agreementText: agrTemplate,
+                await sendPaymentReceipt({
+                  guestName: guest?.name || "Guest",
+                  guestEmail: guest?.email || "",
+                  bookingRef,
+                  roomName: room?.name || "Room",
+                  checkIn: fullBooking.check_in,
+                  checkOut: fullBooking.check_out,
+                  nights,
+                  total: fullBooking.total || amountPaid,
+                  paid: amountPaid,
+                  extras,
+                  paymentMethod: session.payment_method_types?.[0] || "card",
+                  stripeId: (session.payment_intent as string) || "",
+                  propertyName,
+                  propertyAddress,
+                  vatRate,
                 });
-
-                const fileName = `agreements/${agrPropertyId}/${agrBooking.id}.pdf`;
-                await supabase.storage
-                  .from("documents")
-                  .upload(fileName, pdfBuffer, { contentType: "application/pdf", upsert: true });
-
-                await supabase
-                  .from("rental_agreements")
-                  .insert({
-                    booking_id: agrBooking.id,
-                    property_id: agrPropertyId,
-                    template_snapshot: agrTemplate,
-                    pdf_url: fileName,
-                    status: "pending",
-                  });
               }
+            } catch (emailErr) {
+              console.error("[Stripe Webhook] Payment receipt email failed:", emailErr);
             }
-          } catch (agrErr) {
-            console.error("[Stripe Webhook] Agreement generation failed:", agrErr);
-            // Don't throw — agreement failure should not block webhook processing
-          }
+
+            // Auto-generate rental agreement PDF
+            try {
+              const { data: agrBooking } = await supabase
+                .from("bookings")
+                .select("id, booking_ref, check_in, check_out, total, guests(name, email), rooms(name, property_id)")
+                .eq("booking_ref", bookingRef)
+                .single();
+
+              if (agrBooking) {
+                const { data: existingAgr } = await supabase
+                  .from("rental_agreements")
+                  .select("id")
+                  .eq("booking_id", agrBooking.id)
+                  .single();
+
+                if (!existingAgr) {
+                  const agrGuest = Array.isArray(agrBooking.guests) ? agrBooking.guests[0] : agrBooking.guests;
+                  const agrRoom = Array.isArray(agrBooking.rooms) ? agrBooking.rooms[0] : agrBooking.rooms;
+
+                  let agrPropertyName = "Property";
+                  let agrPropertyAddress = "";
+                  let agrPropertyId = "00000000-0000-0000-0000-000000000001";
+                  let agrLocale = "en";
+
+                  if (agrRoom?.property_id) {
+                    agrPropertyId = agrRoom.property_id;
+                    const { data: agrProp } = await supabase
+                      .from("properties")
+                      .select("name, address, settings")
+                      .eq("id", agrRoom.property_id)
+                      .single();
+                    if (agrProp) {
+                      agrPropertyName = agrProp.name || agrPropertyName;
+                      agrPropertyAddress = agrProp.address || agrPropertyAddress;
+                      agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
+                    }
+                  }
+
+                  const { DEFAULT_TEMPLATES } = await import("@/lib/agreements/templates");
+                  const { generateAgreementPdf } = await import("@/lib/agreements/generate-pdf");
+
+                  const agrTemplate = DEFAULT_TEMPLATES[agrLocale] || DEFAULT_TEMPLATES.en;
+                  const agrNights = Math.round(
+                    (new Date(agrBooking.check_out).getTime() - new Date(agrBooking.check_in).getTime()) / (1000 * 60 * 60 * 24)
+                  );
+
+                  const pdfBuffer = await generateAgreementPdf({
+                    propertyName: agrPropertyName,
+                    propertyAddress: agrPropertyAddress,
+                    guestName: agrGuest?.name || "Guest",
+                    guestEmail: agrGuest?.email || "",
+                    roomName: agrRoom?.name || "Room",
+                    checkIn: agrBooking.check_in,
+                    checkOut: agrBooking.check_out,
+                    nights: agrNights,
+                    total: agrBooking.total || 0,
+                    bookingRef: agrBooking.booking_ref || agrBooking.id,
+                    agreementText: agrTemplate,
+                  });
+
+                  const fileName = `agreements/${agrPropertyId}/${agrBooking.id}.pdf`;
+                  await supabase.storage
+                    .from("documents")
+                    .upload(fileName, pdfBuffer, { contentType: "application/pdf", upsert: true });
+
+                  await supabase
+                    .from("rental_agreements")
+                    .insert({
+                      booking_id: agrBooking.id,
+                      property_id: agrPropertyId,
+                      template_snapshot: agrTemplate,
+                      pdf_url: fileName,
+                      status: "pending",
+                    });
+                }
+              }
+            } catch (agrErr) {
+              console.error("[Stripe Webhook] Agreement generation failed:", agrErr);
+            }
+          });
         }
 
         // Subscription checkout — store customer ID and plan
@@ -404,6 +426,12 @@ export async function POST(request: NextRequest) {
         const subscription = event.data.object;
         const userId = subscription.metadata?.user_id;
         const plan = subscription.metadata?.plan;
+        const effectivePlan = subscription.status === "active" ? plan : "free";
+        // cancel_at_period_end=true means the user cancelled but keeps access until period end
+        const cancelAtPeriodEnd = subscription.cancel_at_period_end ?? false;
+        const cancelAt = subscription.cancel_at
+          ? new Date(subscription.cancel_at * 1000).toISOString()
+          : null;
 
         if (userId && plan) {
           await withRetry(async () => {
@@ -419,9 +447,14 @@ export async function POST(request: NextRequest) {
               const { error: updateErr } = await supabase
                 .from("properties")
                 .update({
+                  // Canonical column — keep current plan active until period end
+                  plan: effectivePlan,
+                  // Keep settings JSONB in sync; surface cancellation state to billing UI
                   settings: {
                     ...currentSettings,
-                    plan: subscription.status === "active" ? plan : "free",
+                    plan: effectivePlan,
+                    stripe_cancel_at_period_end: cancelAtPeriodEnd,
+                    stripe_cancel_at: cancelAt,
                   },
                 })
                 .eq("id", properties[0].id);
@@ -460,6 +493,114 @@ export async function POST(request: NextRequest) {
               if (updateErr) throw updateErr;
             }
           });
+        }
+        break;
+      }
+
+      /* ─── CHARGE EVENTS ─── */
+      case "charge.refunded": {
+        // A refund was issued (possibly outside our own /api/stripe/refund route, e.g. via Stripe Dashboard).
+        // Sync the booking's paid amount to match what Stripe actually holds.
+        const charge = event.data.object as { payment_intent?: string; amount_refunded?: number; amount?: number };
+        if (charge.payment_intent) {
+          const { data: payment } = await supabase
+            .from("payments")
+            .select("id, booking_id, amount")
+            .eq("stripe_id", charge.payment_intent as string)
+            .eq("status", "completed")
+            .maybeSingle();
+
+          if (payment?.booking_id) {
+            const amountRefunded = (charge.amount_refunded ?? 0) / 100;
+            const originalAmount = (charge.amount ?? 0) / 100;
+            const netPaid = Math.max(0, originalAmount - amountRefunded);
+            const isFullRefund = netPaid === 0;
+
+            await supabase
+              .from("payments")
+              .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
+              .eq("id", payment.id);
+
+            if (isFullRefund) {
+              await supabase
+                .from("bookings")
+                .update({ status: "cancelled", paid: 0 })
+                .eq("id", payment.booking_id);
+            } else {
+              await supabase
+                .from("bookings")
+                .update({ paid: netPaid })
+                .eq("id", payment.booking_id);
+            }
+          }
+        }
+        break;
+      }
+
+      case "charge.dispute.created": {
+        const dispute = event.data.object as { payment_intent?: string; amount?: number; reason?: string; id?: string };
+        console.error(
+          `[Stripe Webhook] DISPUTE CREATED: ${dispute.id} | PI: ${dispute.payment_intent} | amount: ${(dispute.amount ?? 0) / 100} | reason: ${dispute.reason}`
+        );
+        notifySlack(
+          `⚠️ Chargeback dispute created: ${dispute.id} | €${((dispute.amount ?? 0) / 100).toFixed(2)} | reason: ${dispute.reason}`,
+          "payment"
+        );
+        // Flag the booking as disputed so the manager sees it
+        if (dispute.payment_intent) {
+          const { data: payment } = await supabase
+            .from("payments")
+            .select("id, booking_id")
+            .eq("stripe_id", dispute.payment_intent as string)
+            .maybeSingle();
+          if (payment?.booking_id) {
+            await supabase
+              .from("bookings")
+              .update({ status: "disputed" })
+              .eq("id", payment.booking_id);
+          }
+        }
+        break;
+      }
+
+      case "charge.dispute.closed": {
+        const dispute = event.data.object as { payment_intent?: string; status?: string; id?: string };
+        const won = dispute.status === "won";
+        console.log(`[Stripe Webhook] Dispute ${dispute.id} closed: ${dispute.status}`);
+        notifySlack(
+          `${won ? "✅" : "❌"} Dispute ${dispute.id} closed (${dispute.status})`,
+          "payment"
+        );
+        // Restore booking status if dispute was won
+        if (won && dispute.payment_intent) {
+          const { data: payment } = await supabase
+            .from("payments")
+            .select("id, booking_id")
+            .eq("stripe_id", dispute.payment_intent as string)
+            .maybeSingle();
+          if (payment?.booking_id) {
+            await supabase
+              .from("bookings")
+              .update({ status: "confirmed" })
+              .eq("id", payment.booking_id)
+              .eq("status", "disputed");
+          }
+        }
+        break;
+      }
+
+      case "payment_intent.payment_failed": {
+        const pi = event.data.object as { id?: string; last_payment_error?: { message?: string }; metadata?: { booking_ref?: string } };
+        const bookingRef = pi.metadata?.booking_ref;
+        const failureMsg = pi.last_payment_error?.message || "Unknown error";
+        console.error(`[Stripe Webhook] PaymentIntent failed: ${pi.id} | ${failureMsg} | booking: ${bookingRef}`);
+        // Cancel the pending booking so the room is freed up
+        if (bookingRef) {
+          await supabase
+            .from("bookings")
+            .update({ status: "cancelled" })
+            .eq("booking_ref", bookingRef)
+            .eq("status", "pending");
         }
         break;
       }
@@ -531,14 +672,10 @@ export async function POST(request: NextRequest) {
 
     // ─── Log success ───
     const processingTime = Date.now() - startTime;
-    await supabase
-      .from("stripe_webhook_logs")
-      .update({
-        status: "success",
-        processing_time_ms: processingTime,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("stripe_event_id", event.id);
+    const successFilter = logId
+      ? supabase.from("stripe_webhook_logs").update({ status: "success", processing_time_ms: processingTime, updated_at: new Date().toISOString() }).eq("id", logId)
+      : supabase.from("stripe_webhook_logs").update({ status: "success", processing_time_ms: processingTime, updated_at: new Date().toISOString() }).eq("stripe_event_id", event.id);
+    await successFilter;
 
     return NextResponse.json({ received: true });
   } catch (err) {
@@ -547,15 +684,10 @@ export async function POST(request: NextRequest) {
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
     console.error(`[Stripe Webhook] Error processing ${event.type} (${event.id}):`, err);
 
-    await supabase
-      .from("stripe_webhook_logs")
-      .update({
-        status: "error",
-        error_message: errorMessage,
-        processing_time_ms: processingTime,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("stripe_event_id", event.id);
+    const errorFilter = logId
+      ? supabase.from("stripe_webhook_logs").update({ status: "error", error_message: errorMessage, processing_time_ms: processingTime, updated_at: new Date().toISOString() }).eq("id", logId)
+      : supabase.from("stripe_webhook_logs").update({ status: "error", error_message: errorMessage, processing_time_ms: processingTime, updated_at: new Date().toISOString() }).eq("stripe_event_id", event.id);
+    await errorFilter;
 
     // Return 500 so Stripe will retry the webhook
     return NextResponse.json({ error: errorMessage }, { status: 500 });

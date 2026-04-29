@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 // POST — guest accepts the rental agreement (via signed guide token)
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`agreement-accept:${ip}`, 10, 15 * 60 * 1000);
+  const rl = await rateLimit(`agreement-accept:${ip}`, 10, 15 * 60 * 1000);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

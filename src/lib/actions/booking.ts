@@ -134,32 +134,46 @@ export async function submitBooking(data: {
   // Pre-create the payment schedule rows. Both start in 'scheduled' status;
   // the deposit row gets updated to 'completed' by the Stripe webhook,
   // and the balance row is processed by the daily charge-balances cron.
-  if (split.has_balance) {
-    await supabaseAdmin.from("payments").insert([
-      {
+  // If this insert fails, roll back the booking to avoid orphan records.
+  try {
+    if (split.has_balance) {
+      const { error } = await supabaseAdmin.from("payments").insert([
+        {
+          booking_id: booking.id,
+          amount: split.deposit_amount,
+          kind: "deposit",
+          status: "scheduled",
+          method: data.payMethod,
+        },
+        {
+          booking_id: booking.id,
+          amount: split.balance_amount,
+          kind: "balance",
+          status: "scheduled",
+          method: data.payMethod,
+          due_at: split.balance_due_at?.toISOString(),
+        },
+      ]);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseAdmin.from("payments").insert({
         booking_id: booking.id,
         amount: split.deposit_amount,
-        kind: "deposit",
+        kind: "full",
         status: "scheduled",
         method: data.payMethod,
-      },
-      {
-        booking_id: booking.id,
-        amount: split.balance_amount,
-        kind: "balance",
-        status: "scheduled",
-        method: data.payMethod,
-        due_at: split.balance_due_at?.toISOString(),
-      },
-    ]);
-  } else {
-    await supabaseAdmin.from("payments").insert({
-      booking_id: booking.id,
-      amount: split.deposit_amount,
-      kind: "full",
-      status: "scheduled",
-      method: data.payMethod,
-    });
+      });
+      if (error) throw error;
+    }
+  } catch (err) {
+    // Roll back the booking so the room slot is freed and no orphan exists
+    console.error("[submitBooking] Payment schedule insert failed — rolling back booking:", err);
+    try {
+      await supabaseAdmin.from("bookings").delete().eq("id", booking.id);
+    } catch {
+      // Rollback best-effort; log is enough
+    }
+    throw new Error("Unable to initialize payment schedule. Please try again.");
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)

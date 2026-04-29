@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     if (auth.error) return auth.error;
     const { supabase, user } = auth;
 
-    const { success } = rateLimit(`assistant:${user.id}`, 60, 60 * 60 * 1000);
+    const { success } = await rateLimit(`assistant:${user.id}`, 60, 60 * 60 * 1000);
     if (!success) {
       return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again in a few minutes." }), {
         status: 429,

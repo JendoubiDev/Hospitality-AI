@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { rateLimitByUserId } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { z } from "zod";
 
@@ -16,6 +17,12 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+
+  // Rate limit: 20 review responses per hour per user
+  const rl = await rateLimitByUserId(`review-response:${auth.user.id}`, 20, 60 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const body = await request.json();
   const parsed = schema.safeParse(body);

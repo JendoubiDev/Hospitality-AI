@@ -6,7 +6,7 @@ import { validateGuideToken } from "@/lib/guide-token";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || "unknown";
-  const { success } = rateLimit(`concierge:${ip}`, 20, 60 * 60 * 1000);
+  const { success } = await rateLimit(`concierge:${ip}`, 20, 60 * 60 * 1000);
   if (!success) {
     return NextResponse.json({ reply: "I'm receiving too many requests right now. Please try again in a few minutes." });
   }

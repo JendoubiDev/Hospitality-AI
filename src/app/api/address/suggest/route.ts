@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`address:suggest:ip:${ip}`, ADDRESS_IP_LIMIT, HOUR);
+  const rl = await rateLimit(`address:suggest:ip:${ip}`, ADDRESS_IP_LIMIT, HOUR);
   if (!rl.success) {
     return NextResponse.json({ suggestions: [] }, { status: 429 });
   }

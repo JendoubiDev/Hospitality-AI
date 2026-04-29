@@ -9,6 +9,8 @@ import { z } from "zod";
 const refundSchema = z.object({
   bookingId: z.string().uuid(),
   reason: z.string().optional(),
+  /** Partial refund amount in euros. Omit for full refund. */
+  amount: z.number().positive().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -55,9 +57,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No completed payment found for this booking" }, { status: 404 });
     }
 
-    // Create refund in Stripe
+    // Create refund in Stripe — partial if amount specified, full otherwise
+    const refundAmountCents = parsed.data.amount
+      ? Math.round(parsed.data.amount * 100)
+      : undefined; // undefined → Stripe refunds the full PaymentIntent amount
+
     const refund = await stripe.refunds.create({
       payment_intent: payment.stripe_id,
+      ...(refundAmountCents !== undefined && { amount: refundAmountCents }),
       reason: "requested_by_customer",
       metadata: {
         booking_id: parsed.data.bookingId,
@@ -65,17 +72,33 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const refundedAmount = refund.amount / 100;
+    const isFullRefund = refundedAmount >= (payment.amount ?? 0);
+
     // Update payment status
     await supabase
       .from("payments")
-      .update({ status: "refunded" })
+      .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
       .eq("id", payment.id);
 
-    // Update booking status
-    await supabase
-      .from("bookings")
-      .update({ status: "cancelled", paid: 0 })
-      .eq("id", parsed.data.bookingId);
+    // Update booking: full refund → cancelled + paid=0; partial → reduce paid
+    if (isFullRefund) {
+      await supabase
+        .from("bookings")
+        .update({ status: "cancelled", paid: 0 })
+        .eq("id", parsed.data.bookingId);
+    } else {
+      const { data: currentBooking } = await supabase
+        .from("bookings")
+        .select("paid")
+        .eq("id", parsed.data.bookingId)
+        .single();
+      const newPaid = Math.max(0, (currentBooking?.paid ?? 0) - refundedAmount);
+      await supabase
+        .from("bookings")
+        .update({ paid: newPaid })
+        .eq("id", parsed.data.bookingId);
+    }
 
     // Get booking ref for notification
     const { data: booking } = await supabase

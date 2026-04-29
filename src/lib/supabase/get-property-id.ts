@@ -83,11 +83,13 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     .maybeSingle();
   if (!prop) return null;
 
+  const propSettings = (prop.settings || {}) as Record<string, unknown>;
   return {
     id: prop.id,
     name: prop.name || "Your Property",
     address: prop.address || "",
-    settings: (prop.settings || {}) as Record<string, unknown>,
+    settings: propSettings,
+    plan: (prop as Record<string, unknown>).plan as string || (propSettings.plan as string) || "free",
     stripe_charges_enabled: prop.stripe_charges_enabled ?? false,
     stripe_payouts_enabled: prop.stripe_payouts_enabled ?? false,
     stripe_onboarding_status: prop.stripe_onboarding_status ?? "not_started",

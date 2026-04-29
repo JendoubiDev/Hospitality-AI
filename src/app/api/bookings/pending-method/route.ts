@@ -12,7 +12,7 @@ import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`pending-method:${ip}`, 20, 15 * 60 * 1000);
+  const rl = await rateLimit(`pending-method:${ip}`, 20, 15 * 60 * 1000);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 
   const body = await request.json();

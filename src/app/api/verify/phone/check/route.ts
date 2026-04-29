@@ -10,7 +10,7 @@ import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
+  const rl = await rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
   if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 
   const body = await request.json();

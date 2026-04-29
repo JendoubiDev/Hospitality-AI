@@ -28,7 +28,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   // Rate limit: 10 attempts per 15 minutes per IP
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = rateLimit(`mfa:${ip}`, 10, 15 * 60 * 1000);
+  const rl = await rateLimit(`mfa:${ip}`, 10, 15 * 60 * 1000);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
   }

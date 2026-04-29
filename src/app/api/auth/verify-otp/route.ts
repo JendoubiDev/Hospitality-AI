@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
   const { email, code, fullName } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = rateLimit(`verify-otp:ip:${ip}`, 30, HOUR);
-  const emailRl = rateLimit(`verify-otp:email:${email}`, 10, HOUR);
+  const ipRl = await rateLimit(`verify-otp:ip:${ip}`, 30, HOUR);
+  const emailRl = await rateLimit(`verify-otp:email:${email}`, 10, HOUR);
   if (!ipRl.success || !emailRl.success) {
     return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
   }

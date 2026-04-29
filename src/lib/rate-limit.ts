@@ -1,43 +1,82 @@
-/**
- * Simple in-memory rate limiter.
- * For production, replace with Upstash Ratelimit or Vercel KV.
- */
-const requests = new Map<string, { count: number; resetAt: number }>();
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+// ─── Upstash (production — shared across all Vercel instances) ───────────────
+
+let redis: Redis | null = null;
+
+function getRedis(): Redis | null {
+  if (redis) return redis;
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    redis = new Redis({ url, token });
+  }
+  return redis;
+}
+
+async function upstashLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): Promise<{ success: boolean; remaining: number }> {
+  const r = getRedis()!;
+  const limiter = new Ratelimit({
+    redis: r,
+    limiter: Ratelimit.slidingWindow(maxRequests, `${Math.round(windowMs / 1000)} s`),
+    prefix: "bedly_rl",
+  });
+  const result = await limiter.limit(key);
+  return { success: result.success, remaining: result.remaining };
+}
+
+// ─── In-memory fallback (local dev / test — no Upstash env vars) ─────────────
+
+const inMemory = new Map<string, { count: number; resetAt: number }>();
 
 function evictExpired(now: number) {
-  for (const [key, entry] of requests) {
-    if (now > entry.resetAt) requests.delete(key);
+  for (const [key, entry] of inMemory) {
+    if (now > entry.resetAt) inMemory.delete(key);
   }
 }
 
-export function rateLimit(key: string, maxRequests: number, windowMs: number): { success: boolean; remaining: number } {
+function inMemoryLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): { success: boolean; remaining: number } {
   const now = Date.now();
-
-  // Inline TTL cleanup on every call to prevent unbounded Map growth
   evictExpired(now);
-
-  const entry = requests.get(key);
-
+  const entry = inMemory.get(key);
   if (!entry || now > entry.resetAt) {
-    requests.set(key, { count: 1, resetAt: now + windowMs });
+    inMemory.set(key, { count: 1, resetAt: now + windowMs });
     return { success: true, remaining: maxRequests - 1 };
   }
-
-  if (entry.count >= maxRequests) {
-    return { success: false, remaining: 0 };
-  }
-
+  if (entry.count >= maxRequests) return { success: false, remaining: 0 };
   entry.count++;
   return { success: true, remaining: maxRequests - entry.count };
 }
 
-export function rateLimitByUserId(userId: string, limit: number, windowMs: number): { success: boolean; remaining: number } {
-  return rateLimit(`uid:${userId}`, limit, windowMs);
+// Safety-net eviction every 5 min so the Map doesn't grow unbounded in dev
+if (typeof setInterval !== "undefined") {
+  setInterval(() => evictExpired(Date.now()), 5 * 60 * 1000);
 }
 
-// Also clean up stale entries every 5 minutes as a safety net
-if (typeof setInterval !== "undefined") {
-  setInterval(() => {
-    evictExpired(Date.now());
-  }, 5 * 60 * 1000);
+// ─── Public API ───────────────────────────────────────────────────────────────
+
+export async function rateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): Promise<{ success: boolean; remaining: number }> {
+  if (getRedis()) return upstashLimit(key, maxRequests, windowMs);
+  return inMemoryLimit(key, maxRequests, windowMs);
+}
+
+export async function rateLimitByUserId(
+  userId: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ success: boolean; remaining: number }> {
+  return rateLimit(`uid:${userId}`, limit, windowMs);
 }

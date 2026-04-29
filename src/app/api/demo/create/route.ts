@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
 async function handleDemoCreate(request: NextRequest) {
   try {
     const ip = request.headers.get("x-forwarded-for") || "unknown";
-    const { success } = rateLimit(`demo:${ip}`, 5, 60 * 60 * 1000);
+    const { success } = await rateLimit(`demo:${ip}`, 5, 60 * 60 * 1000);
     if (!success) {
       return NextResponse.json({ error: "Too many demo requests. Try again later." }, { status: 429 });
     }
