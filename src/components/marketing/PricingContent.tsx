@@ -136,7 +136,7 @@ const translations: Record<Locale, {
         {
           name: "Advanced",
           features: [
-            { name: "Multi-property", free: "\u2014", pro: "\u2014", business: "\u2713" },
+            { name: "Properties", free: "1", pro: "Up to 2", business: "Unlimited" },
             { name: "White-label", free: "\u2014", pro: "\u2014", business: "\u2713" },
             { name: "Priority support", free: "\u2014", pro: "\u2014", business: "\u2713" },
           ],
@@ -147,7 +147,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Can I switch plans anytime?", a: "Yes. Upgrade or downgrade from Settings \u2192 Account. Upgrades are immediate. Downgrades take effect at the end of your billing period." },
       { q: "What happens when I exceed my room limit?", a: "You won\u2019t be able to add more rooms. Existing rooms and bookings continue to work. Upgrade to add more." },
-      { q: "Do you offer annual billing?", a: "Yes. Annual billing saves 20%. Pro: \u20ac39/month (\u20ac468/year). Business: \u20ac119/month (\u20ac1,428/year)." },
+      { q: "Do you offer annual billing?", a: "Yes. Annual billing is the discounted rate shown by default \u2014 \u20ac49/month for Pro (\u20ac588/year) and \u20ac149/month for Business (\u20ac1,788/year). If you prefer monthly billing, Pro is \u20ac59/month and Business is \u20ac179/month." },
       { q: "What payment methods do you accept?", a: "Cards, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) via Stripe — plus optional bank transfer (IBAN) and pay-on-arrival if the host enables them." },
       { q: "How do you protect hosts from fraud and no-shows?", a: "Email verification on every booking (free plan) plus phone OTP and pre-booking ID verification on Pro+. Hosts see verified-guest badges before accepting." },
       { q: "Is there a contract or commitment?", a: "No. All plans are month-to-month (or year-to-year with annual billing). Cancel anytime, no questions asked." },
@@ -242,7 +242,7 @@ const translations: Record<Locale, {
         {
           name: "Avanzate",
           features: [
-            { name: "Multi-struttura", free: "\u2014", pro: "\u2014", business: "\u2713" },
+            { name: "Strutture", free: "1", pro: "Fino a 2", business: "Illimitate" },
             { name: "White-label", free: "\u2014", pro: "\u2014", business: "\u2713" },
             { name: "Supporto prioritario", free: "\u2014", pro: "\u2014", business: "\u2713" },
           ],
@@ -253,7 +253,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Posso cambiare piano in qualsiasi momento?", a: "S\u00ec. Upgrade o downgrade da Impostazioni \u2192 Account. Gli upgrade sono immediati. I downgrade hanno effetto alla fine del periodo di fatturazione." },
       { q: "Cosa succede se supero il limite di camere?", a: "Non potrai aggiungere altre camere. Le camere e prenotazioni esistenti continuano a funzionare. Esegui l\u2019upgrade per aggiungerne altre." },
-      { q: "Offrite fatturazione annuale?", a: "S\u00ec. La fatturazione annuale fa risparmiare il 20%. Pro: \u20ac39/mese (\u20ac468/anno). Business: \u20ac119/mese (\u20ac1.428/anno)." },
+      { q: "Offrite fatturazione annuale?", a: "S\u00ec. La tariffa annuale \u00e8 quella mostrata di default e ti fa risparmiare \u2014 Pro \u20ac49/mese (\u20ac588/anno) e Business \u20ac149/mese (\u20ac1.788/anno). Se preferisci la fatturazione mensile, Pro \u00e8 \u20ac59/mese e Business \u00e8 \u20ac179/mese." },
       { q: "Quali metodi di pagamento accettate?", a: "Carte, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) tramite Stripe — più bonifico (IBAN) e pagamento all'arrivo se l'host li abilita." },
       { q: "Come proteggete gli host da frodi e no-show?", a: "Verifica email su ogni prenotazione (anche Free) più OTP telefono e verifica ID pre-prenotazione sui piani Pro+. L'host vede i badge degli ospiti verificati prima di accettare." },
       { q: "C\u2019\u00e8 un contratto o un impegno?", a: "No. Tutti i piani sono mensili (o annuali con fatturazione annuale). Cancella in qualsiasi momento, senza domande." },
@@ -348,7 +348,7 @@ const translations: Record<Locale, {
         {
           name: "Erweitert",
           features: [
-            { name: "Multi-Objekt", free: "\u2014", pro: "\u2014", business: "\u2713" },
+            { name: "Objekte", free: "1", pro: "Bis zu 2", business: "Unbegrenzt" },
             { name: "White-Label", free: "\u2014", pro: "\u2014", business: "\u2713" },
             { name: "Priorit\u00e4ts-Support", free: "\u2014", pro: "\u2014", business: "\u2713" },
           ],
@@ -359,7 +359,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Kann ich jederzeit den Plan wechseln?", a: "Ja. Upgrade oder Downgrade unter Einstellungen \u2192 Konto. Upgrades sind sofort wirksam. Downgrades gelten ab Ende des Abrechnungszeitraums." },
       { q: "Was passiert, wenn ich mein Zimmerlimit \u00fcberschreite?", a: "Sie k\u00f6nnen keine weiteren Zimmer hinzuf\u00fcgen. Bestehende Zimmer und Buchungen funktionieren weiterhin. F\u00fchren Sie ein Upgrade durch, um mehr hinzuzuf\u00fcgen." },
-      { q: "Bieten Sie j\u00e4hrliche Abrechnung an?", a: "Ja. J\u00e4hrliche Abrechnung spart 20%. Pro: \u20ac39/Monat (\u20ac468/Jahr). Business: \u20ac119/Monat (\u20ac1.428/Jahr)." },
+      { q: "Bieten Sie j\u00e4hrliche Abrechnung an?", a: "Ja. Der Jahrespreis ist standardm\u00e4\u00dfig der reduzierte Tarif \u2014 Pro \u20ac49/Monat (\u20ac588/Jahr) und Business \u20ac149/Monat (\u20ac1.788/Jahr). Bei monatlicher Abrechnung kostet Pro \u20ac59/Monat und Business \u20ac179/Monat." },
       { q: "Welche Zahlungsmethoden akzeptieren Sie?", a: "Karten, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) \u00fcber Stripe \u2014 plus optional Bank\u00fcberweisung (IBAN) und Zahlung bei Ankunft, wenn der Gastgeber dies aktiviert." },
       { q: "Wie sch\u00fctzen Sie Gastgeber vor Betrug und No-Shows?", a: "E-Mail-Verifizierung bei jeder Buchung (auch Free) plus Telefon-OTP und ID-Verifizierung vor der Buchung bei Pro+. Gastgeber sehen Verifizierungs-Badges, bevor sie eine Buchung annehmen." },
       { q: "Gibt es einen Vertrag oder eine Verpflichtung?", a: "Nein. Alle Pl\u00e4ne sind monatlich (oder j\u00e4hrlich bei j\u00e4hrlicher Abrechnung). Jederzeit k\u00fcndbar, ohne Fragen." },
@@ -454,7 +454,7 @@ const translations: Record<Locale, {
         {
           name: "Avanc\u00e9",
           features: [
-            { name: "Multi-propri\u00e9t\u00e9", free: "\u2014", pro: "\u2014", business: "\u2713" },
+            { name: "Propri\u00e9t\u00e9s", free: "1", pro: "Jusqu'\u00e0 2", business: "Illimit\u00e9es" },
             { name: "White-label", free: "\u2014", pro: "\u2014", business: "\u2713" },
             { name: "Support prioritaire", free: "\u2014", pro: "\u2014", business: "\u2713" },
           ],
@@ -465,7 +465,7 @@ const translations: Record<Locale, {
     faq: [
       { q: "Puis-je changer de plan \u00e0 tout moment ?", a: "Oui. Upgrade ou downgrade depuis Param\u00e8tres \u2192 Compte. Les upgrades sont imm\u00e9diats. Les downgrades prennent effet \u00e0 la fin de la p\u00e9riode de facturation." },
       { q: "Que se passe-t-il si je d\u00e9passe ma limite de chambres ?", a: "Vous ne pourrez pas ajouter de nouvelles chambres. Les chambres et r\u00e9servations existantes continuent de fonctionner. Passez \u00e0 un plan sup\u00e9rieur pour en ajouter." },
-      { q: "Proposez-vous une facturation annuelle ?", a: "Oui. La facturation annuelle permet d\u2019\u00e9conomiser 20%. Pro : 39\u20ac/mois (468\u20ac/an). Business : 119\u20ac/mois (1 428\u20ac/an)." },
+      { q: "Proposez-vous une facturation annuelle ?", a: "Oui. Le tarif annuel est le tarif r\u00e9duit affich\u00e9 par d\u00e9faut \u2014 Pro 49\u20ac/mois (588\u20ac/an) et Business 149\u20ac/mois (1 788\u20ac/an). Si vous pr\u00e9f\u00e9rez la facturation mensuelle, Pro est 59\u20ac/mois et Business est 179\u20ac/mois." },
       { q: "Quels moyens de paiement acceptez-vous ?", a: "Cartes, Apple Pay, Google Pay, PayPal, SEPA, Klarna, iDEAL, Bancontact, Twint (CH) via Stripe \u2014 plus virement (IBAN) et paiement \u00e0 l'arriv\u00e9e si l'h\u00f4te les active." },
       { q: "Comment prot\u00e9gez-vous les h\u00f4tes contre la fraude et les no-shows ?", a: "V\u00e9rification email sur chaque r\u00e9servation (m\u00eame Free) plus OTP t\u00e9l\u00e9phone et v\u00e9rification ID pr\u00e9-r\u00e9servation sur les plans Pro+. L'h\u00f4te voit les badges des clients v\u00e9rifi\u00e9s avant d'accepter." },
       { q: "Y a-t-il un contrat ou un engagement ?", a: "Non. Tous les plans sont mensuels (ou annuels avec facturation annuelle). Annulez \u00e0 tout moment, sans questions." },
@@ -489,8 +489,8 @@ const PLANS: Array<{
   href: string;
 }> = [
   { key: "free", monthlyPrice: 0, annualPrice: 0, popular: false, href: "/signup" },
-  { key: "pro", monthlyPrice: 49, annualPrice: 39, popular: true, href: "/signup?plan=pro" },
-  { key: "business", monthlyPrice: 149, annualPrice: 119, popular: false, href: "/signup?plan=business" },
+  { key: "pro", monthlyPrice: 59, annualPrice: 49, popular: true, href: "/signup?plan=pro" },
+  { key: "business", monthlyPrice: 179, annualPrice: 149, popular: false, href: "/signup?plan=business" },
 ];
 
 /* ─── COMPONENT ─── */

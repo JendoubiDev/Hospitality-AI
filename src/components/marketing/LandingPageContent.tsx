@@ -65,8 +65,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Pro",
-    monthlyPrice: 49,
-    annualPrice: 39,
+    monthlyPrice: 59,
+    annualPrice: 49,
     descKey: "pro",
     featureKeys: ["rooms5", "unlimitedBookings", "unlimitedExtras", "fee0", "team2", "aiConcierge", "guestGuide", "customBranding", "fullAnalytics", "taskManagement", "icalSync"],
     limitationKey: null,
@@ -76,8 +76,8 @@ const PLANS_DATA: Array<{
   },
   {
     name: "Business",
-    monthlyPrice: 149,
-    annualPrice: 119,
+    monthlyPrice: 179,
+    annualPrice: 149,
     descKey: "business",
     featureKeys: ["rooms10", "team5", "multiProperty", "whiteLabel", "prioritySupport", "everythingInPro"],
     limitationKey: null,
