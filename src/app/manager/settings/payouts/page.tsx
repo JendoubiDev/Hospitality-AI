@@ -39,7 +39,7 @@ const STATUS_COPY: Record<
   StripeOnboardingStatus,
   {
     badge: string;
-    badgeVariant: "secondary" | "default" | "destructive" | "outline";
+    badgeVariant: "secondary" | "default" | "destructive" | "outline" | "success" | "warning";
     title: string;
     body: string;
     ctaLabel: string;
@@ -66,7 +66,10 @@ const STATUS_COPY: Record<
   },
   requires_action: {
     badge: "Action required",
-    badgeVariant: "destructive",
+    // Soft "do this next" prompt — destructive (red) overstates the urgency
+    // and clashes with `restricted` which is the real hard block. Warning
+    // (amber) communicates "needs attention" without alarming.
+    badgeVariant: "warning",
     title: "Stripe needs a bit more info",
     body:
       "Your account is almost ready — Stripe needs an additional document or detail to activate charges and payouts. This usually takes 2 minutes.",
@@ -75,7 +78,10 @@ const STATUS_COPY: Record<
   },
   completed: {
     badge: "Connected",
-    badgeVariant: "default",
+    // Use `success` (emerald) — `default` is the brand primary which competes
+    // visually with the CTA on the same card and reads as "destructive-ish"
+    // due to the Rausch hue.
+    badgeVariant: "success",
     title: "You're all set",
     body:
       "Guest payments flow directly to your Stripe account. Manage your payout schedule, bank details, and balance from the Stripe Express dashboard.",
@@ -261,9 +267,17 @@ export default function PayoutsPage() {
               )}
             </Button>
             {property.stripe_account_id && (
-              <span className="text-xs text-muted-foreground font-mono">
-                {property.stripe_account_id}
-              </span>
+              // Hosts never need the raw acct_* id day-to-day — only when
+              // contacting support. Hide behind a native disclosure so it's
+              // there for copy-paste without visually crowding the CTA row.
+              <details className="group">
+                <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground transition-colors list-none">
+                  Account details
+                </summary>
+                <div className="mt-2 text-xs font-mono text-muted-foreground select-all">
+                  {property.stripe_account_id}
+                </div>
+              </details>
             )}
           </div>
 
@@ -297,20 +311,19 @@ function StatusRow({
   value: boolean;
   hint: string;
 }) {
+  // Single signal (Badge) is enough — the previous icon + Badge combo had
+  // two indicators saying the same thing AND the Badge used the brand
+  // primary (red) which contradicted the green check next to it. Keep the
+  // colour story in the DS Badge variants.
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        {value ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />
-        ) : (
-          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
-        )}
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-foreground">{label}</span>
-        <Badge variant={value ? "default" : "secondary"} className="ml-auto">
+        <Badge variant={value ? "success" : "secondary"}>
           {value ? "On" : "Off"}
         </Badge>
       </div>
-      <p className="text-xs text-muted-foreground pl-6">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
