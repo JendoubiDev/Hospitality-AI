@@ -204,8 +204,9 @@ export default function SetupPage() {
     if (step === 1) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@");
     if (step === 2) {
       if (isEntireUnit) {
-        return unit.name.trim().length > 0
-          && Number(unit.maxGuests) >= 1
+        // entire_unit reuses propertyName as the unit name (a villa is one
+        // thing with one name) — no separate field collected here.
+        return Number(unit.maxGuests) >= 1
           && Number(unit.bedrooms) >= 1
           && Number(unit.pricePerNight) > 0;
       }
@@ -289,7 +290,9 @@ export default function SetupPage() {
             ...basePayload,
             bookingModel: "entire_unit" as const,
             unit: {
-              name: unit.name,
+              // For entire_unit the property IS the unit — reuse propertyName
+              // so the host doesn't have to enter the same string twice.
+              name: propertyName,
               maxGuests: Number(unit.maxGuests) || 2,
               bedrooms: Number(unit.bedrooms) || 1,
               sizeSqm: unit.sizeSqm ? Number(unit.sizeSqm) : undefined,
@@ -599,7 +602,7 @@ export default function SetupPage() {
             </div>
             <div className="flex items-center gap-3 py-2">
               <div className="flex-1">
-                <div className="font-semibold text-foreground">{unit.name}</div>
+                <div className="font-semibold text-foreground">{propertyName}</div>
                 <div className="text-sm text-muted-foreground">
                   {unit.bedrooms} bedroom{Number(unit.bedrooms) === 1 ? "" : "s"} · Max {unit.maxGuests} guests
                   {unit.sizeSqm ? ` · ${unit.sizeSqm}m²` : ""}

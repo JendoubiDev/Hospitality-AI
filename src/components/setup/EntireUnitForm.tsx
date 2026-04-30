@@ -8,7 +8,6 @@ import { AMENITIES } from "@/lib/amenities";
 import { cn } from "@/lib/utils";
 
 export type EntireUnitData = {
-  name: string;
   maxGuests: string;
   bedrooms: string;
   sizeSqm: string;
@@ -20,7 +19,6 @@ export type EntireUnitData = {
 
 export function emptyUnit(): EntireUnitData {
   return {
-    name: "",
     maxGuests: "2",
     bedrooms: "1",
     sizeSqm: "",
@@ -48,25 +46,12 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
     update("amenities", Array.from(current));
   };
 
-  const invalidName = showErrors && !value.name.trim();
   const invalidMaxGuests = showErrors && (!value.maxGuests || Number(value.maxGuests) < 1);
   const invalidBedrooms = showErrors && (!value.bedrooms || Number(value.bedrooms) < 1);
   const invalidPrice = showErrors && (!value.pricePerNight || Number(value.pricePerNight) <= 0);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="unit-name">Name <span className="text-destructive">*</span></Label>
-        <Input
-          id="unit-name"
-          value={value.name}
-          onChange={(e) => update("name", e.target.value)}
-          placeholder="e.g. Villa Rosa, Attic Loft"
-          className={cn(invalidName && "border-destructive")}
-        />
-        {invalidName && <p className="text-xs text-destructive">Required</p>}
-      </div>
-
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="max-guests">Max guests <span className="text-destructive">*</span></Label>
