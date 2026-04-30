@@ -14,9 +14,51 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, Check, Plus, Trash2, RefreshCw, ExternalLink } from "lucide-react";
+import { Copy, Check, Plus, Trash2, RefreshCw, ExternalLink, Info } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+
+function minutesAgo(iso: string | null, now: number): string {
+  if (!iso) return "never";
+  const m = Math.floor((now - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "just now" : `${m} min ago`;
+}
+
+function FeedHealthBadge({ feed }: { feed: Feed }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  if (feed.last_error) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge variant="destructive" className="shrink-0 text-xs cursor-help">Error</Badge>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="max-w-[240px] break-words">{feed.last_error}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+  if (!feed.last_synced_at) {
+    return <Badge variant="secondary" className="shrink-0 text-xs">Never synced</Badge>;
+  }
+  const minsAgo = (now - new Date(feed.last_synced_at).getTime()) / 60000;
+  if (minsAgo < 60) {
+    return <Badge variant="success" className="shrink-0 text-xs">Synced</Badge>;
+  }
+  if (minsAgo < 1440) {
+    return <Badge className="shrink-0 bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950 dark:text-amber-200 text-xs">Stale</Badge>;
+  }
+  return <Badge variant="destructive" className="shrink-0 text-xs">Overdue</Badge>;
+}
 
 interface Feed {
   id: string;
@@ -37,6 +79,11 @@ export function ChannelSync({ roomId }: { roomId: string }) {
   const [adding, setAdding] = useState(false);
   const [newChannel, setNewChannel] = useState("booking.com");
   const [newUrl, setNewUrl] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://bedly.io";
 
@@ -119,8 +166,27 @@ export function ChannelSync({ roomId }: { roomId: string }) {
 
   if (loading) return null;
 
+  const lastSyncedAt = importFeeds
+    .map((f) => f.last_synced_at)
+    .filter(Boolean)
+    .sort()
+    .at(-1) ?? null;
+
   return (
     <div className="space-y-6">
+      {importFeeds.length > 0 && (
+        <Alert variant="warning">
+          <Info className="h-4 w-4" />
+          <AlertTitle>iCal feeds sync every 30 minutes</AlertTitle>
+          <AlertDescription>
+            There may be up to 30 minutes of delay before new OTA bookings appear.
+            {lastSyncedAt && (
+              <span className="block mt-1 text-xs opacity-75">Last sync: {minutesAgo(lastSyncedAt, now)}</span>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Export */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -181,12 +247,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
               <div key={feed.id} className="flex items-center gap-2 p-3 rounded-lg border border-border">
                 <Badge variant="secondary" className="shrink-0">{feed.channel}</Badge>
                 <span className="text-xs text-muted-foreground font-mono truncate flex-1">{feed.url}</span>
-                {feed.last_error && (
-                  <Badge variant="destructive" className="shrink-0 text-xs">{t("channelSync.error")}</Badge>
-                )}
-                {feed.last_synced_at && !feed.last_error && (
-                  <Badge variant="success" className="shrink-0 text-xs">{t("channelSync.synced")}</Badge>
-                )}
+                <FeedHealthBadge feed={feed} />
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => deleteFeed(feed.id)} aria-label={`Remove ${feed.channel} feed`}>
                   <Trash2 size={14} className="text-destructive" />
                 </Button>

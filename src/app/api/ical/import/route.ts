@@ -1,24 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
-  // Verify cron secret
+  // Accept either the Vercel cron secret (automated) or an authenticated manager session (manual "Sync now")
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const isCron = authHeader === `Bearer ${process.env.CRON_SECRET}`;
+  let sessionPropertyId: string | null = null;
+  if (!isCron) {
+    const supabaseSession = await createClient();
+    const { data: { user }, error } = await supabaseSession.auth.getUser();
+    if (error || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    // Scope the sync to the authenticated manager's property only
+    sessionPropertyId = await getPropertyId();
   }
 
   const supabase = createAdminClient();
 
-  // Get all enabled import feeds
-  const { data: feeds, error } = await supabase
+  // Get enabled import feeds — scoped to the caller's property when session-authenticated
+  let feedsQuery = supabase
     .from("ical_feeds")
     .select("id, room_id, property_id, url, channel")
     .eq("direction", "import")
     .eq("enabled", true);
+
+  if (sessionPropertyId) {
+    feedsQuery = feedsQuery.eq("property_id", sessionPropertyId);
+  }
+
+  const { data: feeds, error } = await feedsQuery;
 
   if (error || !feeds || feeds.length === 0) {
     return NextResponse.json({ message: "No feeds to sync", synced: 0 });

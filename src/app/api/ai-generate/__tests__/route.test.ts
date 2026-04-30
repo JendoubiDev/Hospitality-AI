@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("POST /api/ai-generate — context alias handling (#53)", () => {
   it("accepts the FE payload shape { name, address } and passes both into the prompt", async () => {
-    getPropertyMock.mockRejectedValue(new Error("No property yet (setup wizard)"));
+    getPropertyMock.mockRejectedValue(new Error("Property not found for this user. Please complete account setup."));
     const res = await POST(
       req({
         type: "description",
@@ -68,7 +68,7 @@ describe("POST /api/ai-generate — context alias handling (#53)", () => {
   });
 
   it("still accepts the old { propertyName, propertyAddress } keys", async () => {
-    getPropertyMock.mockRejectedValue(new Error("no property"));
+    getPropertyMock.mockRejectedValue(new Error("Property not found for this user. Please complete account setup."));
     await POST(
       req({
         type: "description",
@@ -85,7 +85,8 @@ describe("POST /api/ai-generate — context alias handling (#53)", () => {
       id: "p1",
       name: "DB Name (stale)",
       address: "DB Address (stale)",
-      settings: {},
+      settings: { plan: "pro" },
+      plan: "pro",
     });
     await POST(
       req({
@@ -103,7 +104,8 @@ describe("POST /api/ai-generate — context alias handling (#53)", () => {
       id: "p1",
       name: "Villa From DB",
       address: "Via From DB, Firenze",
-      settings: {},
+      settings: { plan: "pro" },
+      plan: "pro",
     });
     await POST(req({ type: "description", context: {} }));
     const callArg = generateTextMock.mock.calls[0]?.[0] as { prompt: string };
@@ -112,7 +114,7 @@ describe("POST /api/ai-generate — context alias handling (#53)", () => {
   });
 
   it("returns 400 for `description` when neither context nor DB yields a name", async () => {
-    getPropertyMock.mockRejectedValue(new Error("no property"));
+    getPropertyMock.mockRejectedValue(new Error("Property not found for this user. Please complete account setup."));
     const res = await POST(req({ type: "description", context: {} }));
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -121,7 +123,7 @@ describe("POST /api/ai-generate — context alias handling (#53)", () => {
   });
 
   it("never emits the literal 'Your Property' in the prompt (#53 regression guard)", async () => {
-    getPropertyMock.mockRejectedValue(new Error("no property"));
+    getPropertyMock.mockRejectedValue(new Error("Property not found for this user. Please complete account setup."));
     await POST(
       req({
         type: "description",

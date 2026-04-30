@@ -11,6 +11,7 @@ export interface PropertyInfo {
   name: string;
   address: string;
   settings: Record<string, unknown>;
+  plan: string;
 }
 
 /**
@@ -25,11 +26,13 @@ export async function getProperty(): Promise<PropertyInfo> {
     .eq("id", id)
     .single();
 
+  const settings = (data?.settings || {}) as Record<string, unknown>;
   return {
     id: data?.id || id,
     name: data?.name || "Your Property",
     address: data?.address || "",
-    settings: (data?.settings || {}) as Record<string, unknown>,
+    settings,
+    plan: (settings.plan as string) || "free",
   };
 }
 
@@ -97,6 +100,19 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   };
 }
 
+const ACTIVE_PROPERTY_COOKIE = "bedly-active-property";
+
+/** Returns all properties owned by the current user (for multi-property switcher). */
+export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("properties")
+    .select("id")
+    .eq("owner_user_id", userId)
+    .order("created_at", { ascending: true });
+  return (data ?? []).map((p: { id: string }) => p.id);
+}
+
 export async function getPropertyId(): Promise<string> {
   try {
     const cookieStore = await cookies();
@@ -122,6 +138,19 @@ export async function getPropertyId(): Promise<string> {
 
     if (member?.property_id) return member.property_id;
 
+    // Multi-property: check if user has an explicit active property selected via cookie
+    const activeCookieId = cookieStore.get(ACTIVE_PROPERTY_COOKIE)?.value;
+    if (activeCookieId) {
+      // Validate that this user actually owns the cookie-referenced property
+      const { data: activeProp } = await admin
+        .from("properties")
+        .select("id")
+        .eq("id", activeCookieId)
+        .eq("owner_user_id", user.id)
+        .maybeSingle();
+      if (activeProp?.id) return activeProp.id;
+    }
+
     // M-13: Replace O(n) JS loop over all properties with a targeted Supabase
     // filter. Uses owner_user_id column (added in migration 013) when available,
     // with a fallback to the JSONB settings path for backward compatibility.
@@ -129,6 +158,7 @@ export async function getPropertyId(): Promise<string> {
       .from("properties")
       .select("id")
       .eq("owner_user_id", user.id)
+      .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
 

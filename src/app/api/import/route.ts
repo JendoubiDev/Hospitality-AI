@@ -21,6 +21,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing type, rows, or mapping" }, { status: 400 });
   }
 
+  if (rows.length > 500) {
+    return NextResponse.json({ error: "Maximum 500 rows per import" }, { status: 400 });
+  }
+
   const supabase = createAdminClient();
   const propertyId = await getPropertyId();
 

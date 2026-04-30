@@ -4,6 +4,8 @@ import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
+import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
+import { requireLimitForProperty } from "@/lib/plans/server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +27,13 @@ export async function POST(request: NextRequest) {
     const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
     if (!dupCheck.success) {
       return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
+    }
+
+    // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session)
+    const bookingProperty = await getPropertyByRoomId(parsed.data.room_id);
+    if (bookingProperty) {
+      const limitGate = await requireLimitForProperty(bookingProperty.id, "bookings_month");
+      if (limitGate) return limitGate;
     }
 
     const result = await submitBooking({

@@ -3,6 +3,7 @@ import { createApiClient } from "@/lib/supabase/api-client";
 import { rateLimit } from "@/lib/rate-limit";
 import { conciergeSchema } from "@/lib/validations";
 import { validateGuideToken } from "@/lib/guide-token";
+import { requireFeatureForProperty } from "@/lib/plans/server";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || "unknown";
@@ -42,6 +43,15 @@ export async function POST(request: NextRequest) {
   const propertyId = roomData?.property_id;
   if (!propertyId) {
     return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
+  }
+
+  // Plan gate: ai_concierge requires Business+
+  // Returns a user-friendly reply rather than a raw 403 since this is guest-facing.
+  const conciergeGate = await requireFeatureForProperty(propertyId, "ai_concierge");
+  if (conciergeGate) {
+    return NextResponse.json({
+      reply: "The AI concierge is not available for this property. Please contact your host directly.",
+    });
   }
 
   // Fetch property info scoped to derived property_id

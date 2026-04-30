@@ -1,9 +1,9 @@
 import type { Booking, Room, Task, BookingStatus } from "./supabase/types";
 
 export const MOCK_ROOMS: Room[] = [
-  { id: "r1", property_id: "p1", name: "Olive Suite", type: "Double", price: 89, max_guests: 2, size_sqm: 28, amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"], photos: [], description: "Sun-drenched suite with olive grove views.", emoji: "🫒", active: true, created_at: "" },
-  { id: "r2", property_id: "p1", name: "Lavender Room", type: "Twin", price: 72, max_guests: 2, size_sqm: 22, amenities: ["Wi-Fi", "A/C", "Garden View"], photos: [], description: "Cozy twin room overlooking the lavender garden.", emoji: "💜", active: true, created_at: "" },
-  { id: "r3", property_id: "p1", name: "Rosemary Loft", type: "Family", price: 115, max_guests: 4, size_sqm: 38, amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"], photos: [], description: "Spacious loft with kitchenette, perfect for families.", emoji: "🌿", active: true, created_at: "" },
+  { id: "r1", property_id: "p1", name: "Olive Suite", type: "Double", price: 89, max_guests: 2, size_sqm: 28, bedrooms: null, amenities: ["Wi-Fi", "A/C", "Balcony", "Mini Bar"], photos: [], description: "Sun-drenched suite with olive grove views.", emoji: "🫒", active: true, created_at: "" },
+  { id: "r2", property_id: "p1", name: "Lavender Room", type: "Twin", price: 72, max_guests: 2, size_sqm: 22, bedrooms: null, amenities: ["Wi-Fi", "A/C", "Garden View"], photos: [], description: "Cozy twin room overlooking the lavender garden.", emoji: "💜", active: true, created_at: "" },
+  { id: "r3", property_id: "p1", name: "Rosemary Loft", type: "Family", price: 115, max_guests: 4, size_sqm: 38, bedrooms: null, amenities: ["Wi-Fi", "A/C", "Kitchenette", "Terrace", "Crib"], photos: [], description: "Spacious loft with kitchenette, perfect for families.", emoji: "🌿", active: true, created_at: "" },
 ];
 
 const today = new Date();

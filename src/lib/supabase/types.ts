@@ -41,6 +41,10 @@ export type Room = {
   price: number;
   max_guests: number;
   size_sqm: number | null;
+  // Physical bedroom count (migration 034). Populated for entire_unit
+  // properties (apartment, villa, farm_stay). NULL for room_by_room rooms
+  // where the concept doesn't apply.
+  bedrooms: number | null;
   amenities: string[];
   photos: string[];
   description: string | null;

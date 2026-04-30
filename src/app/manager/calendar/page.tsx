@@ -11,7 +11,7 @@ import {
   ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle, ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift } from "lucide-react";
+import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -160,6 +160,24 @@ export default function CalendarPage() {
   } | null>(null);
   const [paymentOption, setPaymentOption] = useState<"payment-link" | "paid-in-person" | "courtesy">("paid-in-person");
   const [extendLoading, setExtendLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  async function handleSyncNow() {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/ical/import");
+      const data = await res.json();
+      if (res.ok) {
+        toast.success(`Synced ${data.synced ?? 0} OTA feeds`);
+      } else {
+        toast.error(data.error ?? "Sync failed");
+      }
+    } catch {
+      toast.error("Sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   useEffect(() => {
     Promise.all([
@@ -252,6 +270,16 @@ export default function CalendarPage() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSyncNow}
+              disabled={syncing}
+              className="flex items-center gap-1.5"
+            >
+              <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
+              {syncing ? "Syncing…" : "Sync now"}
+            </Button>
             <TabsList>
               <TabsTrigger value="week">{t("calendar.week")}</TabsTrigger>
               <TabsTrigger value="month">{t("calendar.month")}</TabsTrigger>

@@ -53,10 +53,11 @@ export async function POST(request: NextRequest) {
     let propertyCurrency = "eur";
     let propSettings: Record<string, unknown> = {};
 
+    let stripeAccountId: string | undefined;
     if (room.property_id) {
       const { data: prop } = await supabase
         .from("properties")
-        .select("settings")
+        .select("settings, stripe_account_id, stripe_charges_enabled")
         .eq("id", room.property_id)
         .single();
       propSettings = (prop?.settings || {}) as Record<string, unknown>;
@@ -64,9 +65,14 @@ export async function POST(request: NextRequest) {
       if (typeof propSettings.currency === "string" && propSettings.currency) {
         propertyCurrency = propSettings.currency.toLowerCase();
       }
+      // Direct Charges: route payment through host's connected account when onboarded
+      if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
+        stripeAccountId = prop.stripe_account_id;
+      }
     }
 
     const currencySymbol = propertyCurrency === "chf" ? "CHF" : "€";
+
 
     // Build line items from DB-sourced prices only
     const lineItems: Array<{
@@ -166,9 +172,15 @@ export async function POST(request: NextRequest) {
       payment_intent_data: split.has_balance
         ? {
             setup_future_usage: "off_session",
+            statement_descriptor_suffix: "via Bedly",
+            ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
             metadata: { booking_ref: bookingRef, payment_kind: "deposit" },
           }
-        : { metadata: { booking_ref: bookingRef, payment_kind: "full" } },
+        : {
+            statement_descriptor_suffix: "via Bedly",
+            ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
+            metadata: { booking_ref: bookingRef, payment_kind: "full" },
+          },
       metadata: {
         booking_ref: bookingRef,
         guest_name: guestName || "",

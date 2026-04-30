@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 
@@ -23,14 +24,29 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
+  // FINDING-15: verify booking belongs to the caller's property before charging.
+  // Without this, any authenticated manager can trigger an off-session charge
+  // against any booking UUID they know — cross-tenant financial operation.
+  let callerPropertyId: string;
+  try {
+    callerPropertyId = await getPropertyId();
+  } catch {
+    return NextResponse.json({ error: "No property associated with this account" }, { status: 403 });
+  }
+
   // Fetch booking + its scheduled/failed balance payment row
   const { data: booking, error: bookingErr } = await supabase
     .from("bookings")
-    .select("id, booking_ref, paid, stripe_customer_id, stripe_payment_method")
+    .select("id, booking_ref, paid, stripe_customer_id, stripe_payment_method, room_id, rooms!inner(property_id)")
     .eq("id", booking_id)
     .single();
 
   if (bookingErr || !booking) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  const room = booking.rooms as unknown as { property_id: string } | null;
+  if (!room || room.property_id !== callerPropertyId) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 
@@ -57,6 +73,26 @@ export async function POST(request: NextRequest) {
 
   const nowIso = new Date().toISOString();
 
+  // Resolve connected account for Direct Charges routing
+  let stripeAccountId: string | undefined;
+  if (booking.room_id) {
+    const { data: room } = await supabase
+      .from("rooms")
+      .select("property_id")
+      .eq("id", booking.room_id)
+      .single();
+    if (room?.property_id) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("stripe_account_id, stripe_charges_enabled")
+        .eq("id", room.property_id)
+        .single();
+      if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
+        stripeAccountId = prop.stripe_account_id;
+      }
+    }
+  }
+
   try {
     const intent = await stripe.paymentIntents.create({
       amount: Math.round(balanceRow.amount * 100),
@@ -65,6 +101,7 @@ export async function POST(request: NextRequest) {
       payment_method: booking.stripe_payment_method,
       off_session: true,
       confirm: true,
+      ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
       metadata: {
         booking_ref: booking.booking_ref,
         payment_kind: "balance",

@@ -22,7 +22,7 @@ import {
 // ── requireFeature ────────────────────────────────────────────────────────────
 
 describe("requireFeature", () => {
-  beforeEach(() => vi.mocked(getProperty).mockReset());
+  beforeEach(() => { vi.mocked(getProperty).mockReset(); mockFrom.mockReset(); });
 
   it("returns null for a plan that includes the feature", async () => {
     vi.mocked(getProperty).mockResolvedValue({
@@ -103,7 +103,7 @@ describe("requireFeature", () => {
 // ── requireFeatureForProperty ─────────────────────────────────────────────────
 
 describe("requireFeatureForProperty", () => {
-  beforeEach(() => mockFrom.mockReset());
+  beforeEach(() => { mockFrom.mockReset(); });
 
   function mockPlanQuery(plan: string) {
     mockFrom.mockReturnValue({
@@ -132,7 +132,7 @@ describe("requireFeatureForProperty", () => {
 // ── requireLimitForProperty - rooms ──────────────────────────────────────────
 
 describe("requireLimitForProperty - rooms", () => {
-  beforeEach(() => mockFrom.mockReset());
+  beforeEach(() => { mockFrom.mockReset(); });
 
   function mockAdminForRooms(plan: string, roomCount: number) {
     mockFrom.mockImplementation((table: string) => {
@@ -189,7 +189,7 @@ describe("requireLimitForProperty - rooms", () => {
 // ── requireLimitForProperty - extras ─────────────────────────────────────────
 
 describe("requireLimitForProperty - extras", () => {
-  beforeEach(() => mockFrom.mockReset());
+  beforeEach(() => { mockFrom.mockReset(); });
 
   function mockAdminForExtras(plan: string, extrasCount: number) {
     mockFrom.mockImplementation((table: string) => {

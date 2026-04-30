@@ -74,7 +74,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "unenroll") {
-      if (!factorId) return NextResponse.json({ error: "Missing factorId" }, { status: 400 });
+      if (!factorId || !code) {
+        return NextResponse.json({ error: "Missing factorId or TOTP code" }, { status: 400 });
+      }
+      // FINDING-16: require a fresh TOTP challenge before unenrolling to prevent
+      // an attacker with a stolen AAL1 session from silently disabling MFA.
+      const { data: challenge, error: challengeErr } = await supabase.auth.mfa.challenge({ factorId });
+      if (challengeErr) return NextResponse.json({ error: challengeErr.message }, { status: 400 });
+      const { error: verifyErr } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code });
+      if (verifyErr) return NextResponse.json({ error: "Invalid TOTP code" }, { status: 403 });
       const { error } = await supabase.auth.mfa.unenroll({ factorId });
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ success: true });

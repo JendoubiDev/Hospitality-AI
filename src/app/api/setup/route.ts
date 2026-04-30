@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { resend } from "@/lib/email/resend";
-import { setupSchema } from "@/lib/validations";
+import { setupSchemaV2 } from "@/lib/validations";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
@@ -15,6 +15,21 @@ function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}
   }
   return n;
 }
+
+// Normalise the two room shapes (entire_unit vs room_by_room) into one
+// insert-ready row. Only the entire_unit branch sets bedrooms; B&B rooms
+// leave it NULL per migration 034.
+type RoomInsert = {
+  name: string;
+  type: string;
+  price: number;
+  max_guests: number;
+  size_sqm: number | null;
+  bedrooms: number | null;
+  amenities: string[];
+  description: string | null;
+  photos: string[];
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,16 +49,62 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const parsed = setupSchema.safeParse(body);
+    const parsed = setupSchemaV2.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { propertyName, address, description, rooms, extras } = parsed.data;
+    const { propertyName, address, description, propertyType, bookingModel, extras } = parsed.data;
     const email = user.email!;
     const supabase = createAdminClient();
 
+    // Normalise the two branches of the v2 schema into one list of insert-
+    // ready rows. entire_unit => one synthetic "Entire place" room carrying
+    // `bedrooms`; room_by_room => the existing list of rooms unchanged.
+    const roomInserts: RoomInsert[] = [];
+    try {
+      if (parsed.data.bookingModel === "entire_unit") {
+        const u = parsed.data.unit;
+        roomInserts.push({
+          name: u.name,
+          type: "Entire place",
+          price: toPositiveNumber(u.pricePerNight, "unit.pricePerNight"),
+          max_guests: toPositiveNumber(u.maxGuests, "unit.maxGuests"),
+          size_sqm: u.sizeSqm !== undefined ? toPositiveNumber(u.sizeSqm, "unit.sizeSqm") : null,
+          bedrooms: toPositiveNumber(u.bedrooms, "unit.bedrooms"),
+          amenities: u.amenities,
+          description: u.description || null,
+          photos: u.photos ?? [],
+        });
+      } else {
+        for (const [i, r] of parsed.data.rooms.entries()) {
+          roomInserts.push({
+            name: r.name,
+            type: r.type,
+            price: toPositiveNumber(r.price, `rooms[${i}].price`),
+            max_guests: r.maxGuests !== undefined && r.maxGuests !== ""
+              ? toPositiveNumber(r.maxGuests, `rooms[${i}].maxGuests`)
+              : 2,
+            size_sqm: r.sizeSqm !== undefined && r.sizeSqm !== ""
+              ? toPositiveNumber(r.sizeSqm, `rooms[${i}].sizeSqm`)
+              : null,
+            // `bedrooms` is an entire_unit concept; a B&B room is one by
+            // definition, so we leave it NULL here.
+            bedrooms: null,
+            amenities: (r.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
+            description: r.description || null,
+            photos: r.photos ?? [],
+          });
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Invalid room input";
+      return NextResponse.json({ error: msg }, { status: 400 });
+    }
+
     // 1. Create property linked to the current session user so RLS grants access.
+    // property_type + booking_model (migration 031) now persist natively so
+    // Settings > Property-type editing (#21) can read back what the host picked.
     const { data: property, error: propError } = await supabase
       .from("properties")
       .insert({
@@ -51,6 +112,8 @@ export async function POST(request: NextRequest) {
         address,
         description,
         owner_user_id: user.id,
+        property_type: propertyType,
+        booking_model: bookingModel,
         settings: { owner_user_id: user.id },
       })
       .select("id")
@@ -68,27 +131,21 @@ export async function POST(request: NextRequest) {
     const extrasSummary: { name: string; price: number }[] = [];
 
     try {
-      for (const [i, room] of rooms.entries()) {
-        const price = toPositiveNumber(room.price, `rooms[${i}].price`);
-        const maxGuests = room.maxGuests !== undefined && room.maxGuests !== ""
-          ? toPositiveNumber(room.maxGuests, `rooms[${i}].maxGuests`, { min: 0 })
-          : 2;
-        const sizeSqm = room.sizeSqm !== undefined && room.sizeSqm !== ""
-          ? toPositiveNumber(room.sizeSqm, `rooms[${i}].sizeSqm`, { min: 0 })
-          : null;
+      for (const room of roomInserts) {
         const { error: roomErr } = await supabase.from("rooms").insert({
           property_id: property.id,
           name: room.name,
           type: room.type,
-          price,
-          max_guests: maxGuests,
-          size_sqm: sizeSqm,
-          amenities: (room.amenities || "").split(",").map((a: string) => a.trim()).filter(Boolean),
-          description: room.description || null,
-          photos: room.photos || [],
+          price: room.price,
+          max_guests: room.max_guests,
+          size_sqm: room.size_sqm,
+          bedrooms: room.bedrooms,
+          amenities: room.amenities,
+          description: room.description,
+          photos: room.photos,
         });
         if (roomErr) throw new Error(`Failed to save room "${room.name}": ${roomErr.message}`);
-        roomsSummary.push({ name: room.name, type: room.type, price });
+        roomsSummary.push({ name: room.name, type: room.type, price: room.price });
       }
 
       for (const [i, extra] of extras.entries()) {
@@ -161,7 +218,7 @@ export async function POST(request: NextRequest) {
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
         <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your property</p>
         <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${escapeHtml(propertyName)}</p>
-        <p style="margin:0;font-size:14px;color:#888;">${rooms.length} room${rooms.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
+        <p style="margin:0;font-size:14px;color:#888;">${roomInserts.length} room${roomInserts.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
 
         <div style="margin-top:16px;">
           <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Rooms</p>

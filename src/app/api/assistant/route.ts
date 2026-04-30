@@ -5,6 +5,7 @@ import { createAssistantTools } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
 import { rateLimit } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
+import { requireFeature } from "@/lib/plans/server";
 
 export const maxDuration = 30;
 
@@ -21,6 +22,10 @@ export async function POST(request: Request) {
         headers: { "Content-Type": "application/json" },
       });
     }
+
+    // Plan gate: ai_replies requires Pro+
+    const gate = await requireFeature("ai_replies");
+    if (gate) return gate;
 
     const { messages } = await request.json();
 

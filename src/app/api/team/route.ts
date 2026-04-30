@@ -6,6 +6,7 @@ import { sendTeamInviteEmail } from "@/lib/email/team-invite";
 import { getPropertyId, getProperty } from "@/lib/supabase/get-property-id";
 import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
+import { requireFeature } from "@/lib/plans/server";
 
 export async function GET() {
   try {
@@ -32,6 +33,10 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
+
+    // Plan gate: team_management requires Pro+
+    const gate = await requireFeature("team_management");
+    if (gate) return gate;
 
     const body = await request.json();
     const parsed = createTeamMemberSchema.safeParse(body);
@@ -108,6 +113,10 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
 
+    // Plan gate: team_management requires Pro+
+    const gate = await requireFeature("team_management");
+    if (gate) return gate;
+
     const body = await request.json();
     const parsed = updateTeamMemberSchema.safeParse(body);
     if (!parsed.success) {
@@ -135,6 +144,10 @@ export async function DELETE(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
+
+    // Plan gate: team_management requires Pro+
+    const gate = await requireFeature("team_management");
+    if (gate) return gate;
 
     const id = request.nextUrl.searchParams.get("id");
     const permanent = request.nextUrl.searchParams.get("permanent");

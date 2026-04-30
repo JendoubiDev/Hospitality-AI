@@ -80,10 +80,12 @@ export const conciergeSchema = z.object({
   message: z.string().min(1).max(1000),
   bookingId: z.string().uuid().optional(),
   token: z.string().optional(),
+  // FINDING-08: bound role to valid enum and cap text length to prevent
+  // cost amplification via oversized conversation payloads sent to Anthropic.
   conversationHistory: z.array(z.object({
-    role: z.string(),
-    text: z.string(),
-  })).optional(),
+    role: z.enum(["guest", "concierge"]),
+    text: z.string().max(2000),
+  })).max(20).optional(),
 });
 
 // ── Guest Booking (public) ──

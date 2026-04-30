@@ -849,6 +849,7 @@ const translations = {
   "nav.main": { en: "Main", it: "Principale", de: "Hauptmenü", fr: "Principal" },
   "nav.manage": { en: "Manage", it: "Gestione", de: "Verwalten", fr: "Gestion" },
   "nav.insights": { en: "Insights", it: "Analisi", de: "Einblicke", fr: "Analyses" },
+  "nav.security": { en: "Security", it: "Sicurezza", de: "Sicherheit", fr: "Sécurité" },
 
   // Billing
   "billing.title": { en: "Plan & Billing", it: "Piano e fatturazione", de: "Plan & Abrechnung", fr: "Plan & Facturation" },

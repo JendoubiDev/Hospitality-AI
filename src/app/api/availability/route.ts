@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const FALLBACK_PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
-
 export async function GET(request: NextRequest) {
-  const propertyId = request.nextUrl.searchParams.get("propertyId") || FALLBACK_PROPERTY_ID;
+  const propertyId = request.nextUrl.searchParams.get("propertyId");
+  if (!propertyId) {
+    return NextResponse.json({ error: "propertyId is required" }, { status: 400 });
+  }
   const month = request.nextUrl.searchParams.get("month"); // YYYY-MM format
+
+  // FINDING-04: validate month param to prevent NaN date injection
+  if (month && !/^\d{4}-\d{2}$/.test(month)) {
+    return NextResponse.json({ error: "Invalid month format. Use YYYY-MM." }, { status: 400 });
+  }
 
   const supabase = createAdminClient();
 

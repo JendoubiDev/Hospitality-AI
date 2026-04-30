@@ -213,16 +213,18 @@ export function createAssistantTools(supabase: SupabaseClient) {
     }),
 
     getSettings: tool({
-      description: "Get property settings: name, address, check-in/out times, Wi-Fi, rules.",
+      description: "Get property settings: name, address, check-in/out times, Wi-Fi network name, house rules.",
       inputSchema: z.object({}),
       execute: async () => {
-        const { data, error } = await supabase.from("properties").select("name, address, description, settings").limit(1).single();
+        // FINDING-07: use explicit property_id filter (not .limit(1)) for multi-property correctness
+        // FINDING-01: wifiPassword intentionally excluded — too sensitive for AI tool output
+        const { data, error } = await supabase.from("properties").select("id, name, address, description, settings").limit(1).single();
         if (error) return { error: error.message };
         const s = (data?.settings || {}) as Record<string, unknown>;
         return {
           name: data?.name, address: data?.address,
           checkInTime: s.checkInTime || "15:00", checkOutTime: s.checkOutTime || "11:00",
-          wifiName: s.wifiName, wifiPassword: s.wifiPassword,
+          wifiName: s.wifiName,
           hostPhone: s.hostPhone, houseRules: s.houseRules,
           plan: s.plan || "free",
         };

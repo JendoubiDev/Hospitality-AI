@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { requireFeature } from "@/lib/plans/server";
 import {
   buildSystemPrompt,
   buildUserPrompt,
@@ -19,6 +20,10 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+
+    // Plan gate: ai_listing requires Pro+
+    const gate = await requireFeature("ai_listing");
+    if (gate) return gate;
 
     const body = await request.json();
     const platform = body.platform as Platform;

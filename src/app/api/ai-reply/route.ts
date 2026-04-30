@@ -6,6 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { rateLimitByUserId } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
+import { requireFeature } from "@/lib/plans/server";
 
 export const maxDuration = 30;
 
@@ -37,6 +38,10 @@ export async function POST(request: NextRequest) {
     if (!rl.success) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
+
+    // Plan gate: ai_replies requires Pro+
+    const gate = await requireFeature("ai_replies");
+    if (gate) return gate;
 
     const body = await request.json();
     const parsed = aiReplySchema.safeParse(body);

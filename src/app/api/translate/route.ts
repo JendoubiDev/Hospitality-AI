@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { rateLimitByUserId } from "@/lib/rate-limit";
+import { requireFeature } from "@/lib/plans/server";
 
 export const maxDuration = 15;
 const MAX_TEXT_LENGTH = 5000;
@@ -18,6 +19,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
   }
+
+  // Plan gate: ai_translation requires Pro+
+  const gate = await requireFeature("ai_translation");
+  if (gate) return gate;
 
   const body = await request.json();
   const { text, targetLanguage } = body;

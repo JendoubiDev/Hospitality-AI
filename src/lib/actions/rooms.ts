@@ -2,12 +2,30 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getProperty, getPropertyId } from "@/lib/supabase/get-property-id";
 import { revalidatePath } from "next/cache";
+import { type Plan, PLAN_LIMITS, canAddRoom, PLAN_LABELS } from "@/lib/plans/config";
 
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
-  const propertyId = await getPropertyId();
+  const property = await getProperty();
+  const propertyId = property.id;
+
+  // Plan limit: maxRooms
+  const plan = ((property.settings as Record<string, unknown>)?.plan as Plan | undefined) ?? "free";
+  const limits = PLAN_LIMITS[plan];
+  if (limits.maxRooms !== Infinity) {
+    const admin = createAdminClient();
+    const { count } = await admin
+      .from("rooms")
+      .select("id", { count: "exact", head: true })
+      .eq("property_id", propertyId);
+    if (!canAddRoom(plan, count ?? 0)) {
+      return {
+        error: `Room limit reached. Your ${PLAN_LABELS[plan]} plan allows up to ${limits.maxRooms} rooms. Upgrade to add more.`,
+      };
+    }
+  }
 
   const { error } = await supabase.from("rooms").insert({
     property_id: propertyId,

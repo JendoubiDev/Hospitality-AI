@@ -87,6 +87,20 @@ export async function GET(request: NextRequest) {
     }
 
     try {
+      // Resolve connected account for Direct Charges routing
+      let stripeAccountId: string | undefined;
+      const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+      if (room?.property_id) {
+        const { data: prop } = await supabase
+          .from("properties")
+          .select("stripe_account_id, stripe_charges_enabled")
+          .eq("id", room.property_id)
+          .single();
+        if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
+          stripeAccountId = prop.stripe_account_id;
+        }
+      }
+
       const intent = await stripe.paymentIntents.create({
         amount: Math.round(payment.amount * 100),
         currency: "eur",
@@ -94,6 +108,7 @@ export async function GET(request: NextRequest) {
         payment_method: booking.stripe_payment_method,
         off_session: true,
         confirm: true,
+        ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
         metadata: {
           booking_ref: booking.booking_ref,
           payment_kind: "balance",

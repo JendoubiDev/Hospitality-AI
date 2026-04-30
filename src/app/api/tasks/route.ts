@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
+import { requireFeature } from "@/lib/plans/server";
 
 export async function GET() {
   try {
@@ -50,6 +51,10 @@ export async function POST(request: NextRequest) {
     if (auth.error) return auth.error;
     const { supabase } = auth;
 
+    // Plan gate: task_management requires Pro+
+    const gate = await requireFeature("task_management");
+    if (gate) return gate;
+
     const body = await request.json();
     const parsed = createTaskSchema.safeParse(body);
     if (!parsed.success) {
@@ -85,6 +90,10 @@ export async function PATCH(request: NextRequest) {
 
     const auth = await requireAuth();
     if (auth.error) return auth.error;
+
+    // Plan gate: task_management requires Pro+
+    const gate = await requireFeature("task_management");
+    if (gate) return gate;
     const { supabase } = auth;
     const propertyId = await getPropertyId();
 
@@ -104,6 +113,10 @@ export async function DELETE(request: NextRequest) {
 
     const auth = await requireAuth();
     if (auth.error) return auth.error;
+
+    // Plan gate: task_management requires Pro+
+    const gate = await requireFeature("task_management");
+    if (gate) return gate;
     const { supabase } = auth;
     const propertyId = await getPropertyId();
     const { error } = await supabase.from("tasks").delete().eq("id", id).eq("property_id", propertyId);

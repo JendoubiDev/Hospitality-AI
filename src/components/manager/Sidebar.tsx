@@ -16,7 +16,7 @@ import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
-  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp, Eye, Banknote,
+  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp, Eye, Banknote, ShieldCheck,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -42,6 +42,7 @@ const insightsNav: NavItemDef[] = [
   { href: "/manager/stats", labelKey: "nav.stats", icon: BarChart3 },
   { href: "/manager/inbox", labelKey: "nav.inbox", icon: MessageCircle },
   { href: "/manager/reviews", labelKey: "nav.reviews", icon: Star },
+  { href: "/manager/security", labelKey: "nav.security", icon: ShieldCheck },
 ];
 
 const collaboratorNavItems: NavItemDef[] = [

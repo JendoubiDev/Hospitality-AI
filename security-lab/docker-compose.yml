@@ -1,0 +1,85 @@
+# Bedly Local Security Lab
+# Purpose: Run Bedly in an isolated local environment for security testing
+# Usage: docker compose up -d (only after reading README.md)
+# Network: all containers isolated to bedly-lab-net (no public internet from app)
+#
+# IMPORTANT: Never use production credentials. Use LAB-ONLY values in .env
+# IMPORTANT: Never expose containers beyond 127.0.0.1
+
+version: "3.9"
+
+networks:
+  bedly-lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+services:
+  # ── PostgreSQL (Supabase-compatible schema) ──────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: bedly-lab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bedly_lab
+      POSTGRES_USER: bedly_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lab_password_change_me}
+    volumes:
+      - bedly-lab-pg:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    networks:
+      bedly-lab-net:
+        ipv4_address: 172.30.0.10
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bedly_user -d bedly_lab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # NOT exposed to host — only accessible from bedly-lab-net
+
+  # ── Next.js App ──────────────────────────────────────────────────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: security-lab/Dockerfile.app
+    container_name: bedly-lab-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://bedly_user:${POSTGRES_PASSWORD:-lab_password_change_me}@172.30.0.10:5432/bedly_lab
+    networks:
+      bedly-lab-net:
+        ipv4_address: 172.30.0.20
+    ports:
+      - "127.0.0.1:3001:3000"  # Only bind to localhost, not 0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Kali Linux Security Scanner (optional — only start when needed) ──────────
+  kali:
+    image: kalilinux/kali-last-release
+    container_name: bedly-lab-kali
+    profiles: ["security"]  # Only starts with: docker compose --profile security up kali
+    depends_on:
+      - app
+    networks:
+      bedly-lab-net:
+        ipv4_address: 172.30.0.30
+    volumes:
+      - ./kali-scripts:/scripts:ro
+      - ./evidence:/evidence
+    command: sleep infinity
+    # Use: docker compose --profile security exec kali bash
+    # Then run scripts from /scripts/
+
+volumes:
+  bedly-lab-pg:
+    name: bedly-lab-pg-data

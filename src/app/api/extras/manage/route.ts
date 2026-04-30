@@ -2,12 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createExtraSchema, updateExtraSchema, deleteExtraSchema } from "@/lib/validations";
+import { requireLimit } from "@/lib/plans/server";
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+
+    // Plan limit: maxExtras
+    const limitGate = await requireLimit("extras");
+    if (limitGate) return limitGate;
+
     const body = await request.json();
     const parsed = createExtraSchema.safeParse(body);
     if (!parsed.success) {
