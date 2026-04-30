@@ -193,7 +193,7 @@ describe("POST /api/bookings/manual", () => {
     expect(guestInsertMock).not.toHaveBeenCalledWith(); // not a fresh insert
   });
 
-  it("surfaces the real DB error instead of a generic 'Failed to create guest' (the #47 regression)", async () => {
+  it("logs DB errors server-side without leaking details to the client (the #47+#95 regression guard)", async () => {
     guestLookupMock.mockResolvedValue({ data: null, error: null });
     guestInsertMock.mockResolvedValueOnce({
       data: null,
@@ -203,7 +203,10 @@ describe("POST /api/bookings/manual", () => {
     const res = await POST(req(validBody));
     expect(res.status).toBe(500);
     const body = await res.json();
-    expect(body.error).toContain("row-level security");
+    // dbErrorResponse (#95) maps DB errors to safe generic messages — no RLS detail leaked.
+    expect(body.error).toBe("Internal server error");
+    // The full DB error is still logged server-side.
+    expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
   });
 });

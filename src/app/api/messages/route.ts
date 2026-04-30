@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createApiClient } from "@/lib/supabase/api-client";
 import { publicMessageSchema } from "@/lib/validations";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET(request: NextRequest) {
   try {
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "messages");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/messages POST]", err);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth();
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     .eq("booking_id", bookingId)
     .order("created_at", { ascending: true });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return dbErrorResponse(error, "bookings/payments");
 
   return NextResponse.json({ payments: data || [] });
 }

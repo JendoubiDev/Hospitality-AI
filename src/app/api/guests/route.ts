@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { dbErrorResponse } from "@/lib/api-error";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
       .eq("rooms.property_id", propertyId)
       .not("guest_id", "is", null);
 
-    if (bgError) return NextResponse.json({ error: bgError.message }, { status: 500 });
+    if (bgError) return dbErrorResponse(bgError, "GET /api/guests bookings");
 
     const guestIds = [
       ...new Set((bookingGuests ?? []).map((b) => (b as { guest_id: string }).guest_id)),
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       .select("id", { count: "exact", head: true })
       .in("id", guestIds);
 
-    if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
+    if (countError) return dbErrorResponse(countError, "GET /api/guests count");
 
     const { data, error } = await supabase
       .from("guests")
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
       .order("last_stay", { ascending: false, nullsFirst: false })
       .range(offset, offset + limit - 1);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "GET /api/guests");
 
     return NextResponse.json({
       data: data ?? [],

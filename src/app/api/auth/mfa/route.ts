@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         factorType: "totp",
         friendlyName: "Bedly Authenticator",
       });
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error) { console.error("[mfa enroll]", error.message); return NextResponse.json({ error: "Could not enroll authenticator" }, { status: 400 }); }
       return NextResponse.json({
         factorId: data.id,
         qrCode: data.totp.qr_code,
@@ -62,14 +62,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Missing factorId or code" }, { status: 400 });
       }
       const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
-      if (challengeError) return NextResponse.json({ error: challengeError.message }, { status: 400 });
+      if (challengeError) { console.error("[mfa challenge]", challengeError.message); return NextResponse.json({ error: "Could not start verification" }, { status: 400 }); }
 
       const { error: verifyError } = await supabase.auth.mfa.verify({
         factorId,
         challengeId: challenge.id,
         code,
       });
-      if (verifyError) return NextResponse.json({ error: verifyError.message }, { status: 400 });
+      if (verifyError) { console.error("[mfa verify]", verifyError.message); return NextResponse.json({ error: "Invalid code" }, { status: 400 }); }
       return NextResponse.json({ success: true });
     }
 
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       const { error: verifyErr } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code });
       if (verifyErr) return NextResponse.json({ error: "Invalid TOTP code" }, { status: 403 });
       const { error } = await supabase.auth.mfa.unenroll({ factorId });
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error) { console.error("[mfa unenroll]", error.message); return NextResponse.json({ error: "Could not remove authenticator" }, { status: 400 }); }
       return NextResponse.json({ success: true });
     }
 

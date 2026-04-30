@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+// Input size limits — prevents DoS via oversized payloads.
+const S = 200;      // short: names, titles, short codes
+const M = 2_000;    // medium: descriptions, notes
+const L = 10_000;   // long: certs, signatures, rich content
+
 // ── Bookings ──
 export const manualBookingSchema = z.object({
   room_id: z.string().uuid(),
@@ -79,7 +84,7 @@ export const sendMessageSchema = z.object({
 export const conciergeSchema = z.object({
   message: z.string().min(1).max(1000),
   bookingId: z.string().uuid().optional(),
-  token: z.string().optional(),
+  token: z.string().max(S).optional(),
   // FINDING-08: bound role to valid enum and cap text length to prevent
   // cost amplification via oversized conversation payloads sent to Anthropic.
   conversationHistory: z.array(z.object({
@@ -99,8 +104,8 @@ export const guestBookingSchema = z.object({
     phone: z.string().max(30).optional().default(""),
   }),
   extras: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
+    id: z.string().max(S),
+    name: z.string().max(S),
     price: z.number(),
   })).optional().default([]),
   total: z.number().positive().max(999999),
@@ -158,15 +163,15 @@ export const setupSchema = z.object({
     price: z.union([z.string(), z.number()]),
     maxGuests: z.union([z.string(), z.number()]).optional(),
     sizeSqm: z.union([z.string(), z.number()]).optional(),
-    amenities: z.string().optional().default(""),
-    description: z.string().optional(),
-    photos: z.array(z.string()).optional(),
+    amenities: z.string().max(M).optional().default(""),
+    description: z.string().max(M).optional(),
+    photos: z.array(z.string().max(500)).optional(),
   })),
   extras: z.array(z.object({
     name: z.string().min(1).max(200),
     price: z.union([z.string(), z.number()]),
     unit: z.string().min(1).max(50),
-    icon: z.string().optional(),
+    icon: z.string().max(10).optional(),
   })),
 });
 
@@ -204,10 +209,10 @@ const entireUnitSchema = z.object({
   maxGuests: z.number().int().positive().max(50),
   bedrooms: z.number().int().positive().max(50),
   sizeSqm: z.number().int().positive().max(10000).optional(),
-  amenities: z.array(z.string()).default([]),
+  amenities: z.array(z.string().max(S)).default([]),
   description: z.string().max(2000).optional().default(""),
   pricePerNight: z.number().positive().max(999999),
-  photos: z.array(z.string()).optional().default([]),
+  photos: z.array(z.string().max(500)).optional().default([]),
 });
 
 // Multi-room form for B&B / Boutique hotel / Agriturismo — mirrors the
@@ -218,9 +223,9 @@ const roomV2Schema = z.object({
   price: z.union([z.string(), z.number()]),
   maxGuests: z.union([z.string(), z.number()]).optional(),
   sizeSqm: z.union([z.string(), z.number()]).optional(),
-  amenities: z.string().optional().default(""),
-  description: z.string().optional(),
-  photos: z.array(z.string()).optional(),
+  amenities: z.string().max(M).optional().default(""),
+  description: z.string().max(M).optional(),
+  photos: z.array(z.string().max(500)).optional(),
 });
 
 const setupV2Base = {
@@ -287,15 +292,15 @@ export const getOnboardingLinkSchema = z.object({
 // Webhook payload we care about from `account.updated`. Stripe sends the
 // full Account object; we only persist the handful of fields below.
 export const accountUpdatedPayloadSchema = z.object({
-  id: z.string(),
+  id: z.string().max(50),
   charges_enabled: z.boolean(),
   payouts_enabled: z.boolean(),
   details_submitted: z.boolean(),
   requirements: z
     .object({
-      currently_due: z.array(z.string()).default([]),
-      past_due: z.array(z.string()).default([]),
-      disabled_reason: z.string().nullable().optional(),
+      currently_due: z.array(z.string().max(S)).default([]),
+      past_due: z.array(z.string().max(S)).default([]),
+      disabled_reason: z.string().max(S).nullable().optional(),
     })
     .optional(),
 });
@@ -306,14 +311,14 @@ export const updateTeamMemberSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   phone: z.string().max(30).optional(),
   role: z.enum(["manager", "collaborator"]).optional(),
-  permissions: z.array(z.string()).optional(),
+  permissions: z.array(z.string().max(S)).optional(),
   active: z.boolean().optional(),
 });
 
 // ── AI Generate ──
 export const aiGenerateSchema = z.object({
   type: z.enum(["description", "roomDescription", "suggestAmenities", "suggestPrice", "suggestExtras"]),
-  context: z.record(z.string(), z.unknown()),
+  context: z.record(z.string().max(S), z.unknown()),
 });
 
 // ── AI Reply ──
@@ -321,27 +326,27 @@ export const aiReplySchema = z.object({
   guestMessage: z.string().min(1).max(5000),
   guestName: z.string().min(1).max(200),
   conversationHistory: z.array(z.object({
-    role: z.string(),
-    text: z.string(),
+    role: z.string().max(50),
+    text: z.string().max(L),
   })).optional(),
-  propertyContext: z.record(z.string(), z.unknown()).optional(),
+  propertyContext: z.record(z.string().max(S), z.unknown()).optional(),
 });
 
 // ── Auth update email ──
 export const updateEmailSchema = z.object({
   newEmail: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(S),
 });
 
 // ── Verify ──
 export const verifySchema = z.object({
-  token: z.string().min(1),
+  token: z.string().min(1).max(500),
   docType: z.string().min(1).max(100),
   docNumber: z.string().min(1).max(100),
   nationality: z.string().min(1).max(100),
-  frontPhoto: z.string().default(""),
-  backPhoto: z.string().default(""),
-  signature: z.string().default(""),
+  frontPhoto: z.string().max(500).default(""),
+  backPhoto: z.string().max(500).default(""),
+  signature: z.string().max(L).default(""),
   houseRulesAccepted: z.boolean(),
 });
 

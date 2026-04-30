@@ -208,6 +208,7 @@ describe("POST /api/setup — native setupSchemaV2 (#26)", () => {
     // directly assert the delete chain was invoked without more mock plumbing,
     // but we can assert the user gets an error surface back.
     const body = await res.json();
-    expect(body.error).toMatch(/db exploded/);
+    // Route logs the raw DB error (#95) but surfaces a safe message — no raw message leaked.
+    expect(body.error).toMatch(/Failed to save room/);
   });
 });

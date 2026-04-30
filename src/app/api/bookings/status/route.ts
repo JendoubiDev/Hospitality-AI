@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dbErrorResponse } from "@/lib/api-error";
 import { bookingStatusSchema } from "@/lib/validations";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { rateLimit } from "@/lib/rate-limit";
@@ -100,6 +101,6 @@ export async function PATCH(request: NextRequest) {
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
   const { error } = await supabase.from("bookings").update(allowed).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return dbErrorResponse(error, "bookings/status");
   return NextResponse.json({ success: true });
 }

@@ -75,6 +75,6 @@ Write a friendly, professional reply as the property manager. Keep it concise (2
     return NextResponse.json({ suggestion: text.trim() });
   } catch (err) {
     console.error("[api/ai-reply POST]", err);
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to generate reply" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to generate reply" }, { status: 500 });
   }
 }

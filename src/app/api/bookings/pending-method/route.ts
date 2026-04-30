@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readBankTransfer } from "@/lib/bank-transfer";
+import { dbErrorResponse } from "@/lib/api-error";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
 
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     })
     .eq("id", booking.id);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return dbErrorResponse(error, "bookings/pending-method");
 
   // Fire-and-forget instruction email for bank transfers
   if (method === "bank_transfer" && dueAt && bankConfig.enabled) {

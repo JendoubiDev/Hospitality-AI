@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { manualBookingSchema } from "@/lib/validations";
+import { dbErrorResponse } from "@/lib/api-error";
 import { readPolicy } from "@/lib/cancellation-policy";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,9 +56,7 @@ export async function POST(request: NextRequest) {
     .select("property_id")
     .eq("id", room_id)
     .maybeSingle();
-  if (roomErr) {
-    return NextResponse.json({ error: roomErr.message }, { status: 500 });
-  }
+  if (roomErr) return dbErrorResponse(roomErr, "POST /api/bookings/manual room lookup");
   if (!room) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
@@ -86,9 +85,7 @@ export async function POST(request: NextRequest) {
     .select("id, visits_count")
     .eq("email", guest_email)
     .maybeSingle();
-  if (lookupErr) {
-    return NextResponse.json({ error: lookupErr.message }, { status: 500 });
-  }
+  if (lookupErr) return dbErrorResponse(lookupErr, "POST /api/bookings/manual guest lookup");
 
   let guestId: string;
   if (existingGuest) {
@@ -96,9 +93,7 @@ export async function POST(request: NextRequest) {
       .from("guests")
       .update({ visits_count: (existingGuest.visits_count || 0) + 1, last_stay: check_in })
       .eq("id", existingGuest.id);
-    if (updErr) {
-      return NextResponse.json({ error: updErr.message }, { status: 500 });
-    }
+    if (updErr) return dbErrorResponse(updErr, "POST /api/bookings/manual guest update");
     guestId = existingGuest.id;
   } else {
     const { data: newGuest, error: guestError } = await admin
@@ -114,16 +109,7 @@ export async function POST(request: NextRequest) {
       .select("id")
       .single();
     if (guestError || !newGuest) {
-      // Surface the real DB error — the previous generic string left QA
-      // blind to whether it was RLS, a constraint, or a column mismatch.
-      console.error("[bookings/manual] guest insert failed:", guestError, {
-        caller: user.id,
-        email: guest_email,
-      });
-      return NextResponse.json(
-        { error: guestError?.message || "Failed to create guest" },
-        { status: 500 }
-      );
+      return dbErrorResponse(guestError, "POST /api/bookings/manual guest insert");
     }
     guestId = newGuest.id;
   }
@@ -161,11 +147,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (bookingError || !booking) {
-    console.error("[bookings/manual] booking insert failed:", bookingError, { caller: user.id });
-    return NextResponse.json(
-      { error: bookingError?.message || "Failed to create booking" },
-      { status: 500 }
-    );
+    return dbErrorResponse(bookingError, "POST /api/bookings/manual booking insert");
   }
 
   return NextResponse.json(booking);

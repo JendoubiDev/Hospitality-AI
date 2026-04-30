@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dbErrorResponse } from "@/lib/api-error";
 import { z } from "zod";
 import { resend } from "@/lib/email/resend";
 import { escapeHtml } from "@/lib/utils/html-escape";
@@ -14,7 +16,7 @@ const partnerSchema = z.object({
 
 function generateRefCode(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
-  const rand = Math.random().toString(36).slice(2, 6);
+  const rand = randomBytes(2).toString("hex");
   return `${slug}${rand}`;
 }
 
@@ -55,9 +57,7 @@ export async function POST(request: NextRequest) {
       .select("id, ref_code")
       .single();
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    if (error) return dbErrorResponse(error, "partners/register");
 
     // Send welcome email with referral link
     if (resend) {

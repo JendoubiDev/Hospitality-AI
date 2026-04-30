@@ -6,10 +6,11 @@ import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { safeFromName } from "@/lib/email/sanitize-from";
 import { z } from "zod";
+import { dbErrorResponse } from "@/lib/api-error";
 
 const submitSchema = z.object({
   bookingId: z.string().uuid(),
-  token: z.string().min(1),
+  token: z.string().min(1).max(500),
   rating: z.number().min(1).max(5),
   comment: z.string().max(2000).optional(),
 });
@@ -69,9 +70,7 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  if (error) return dbErrorResponse(error, "reviews");
 
   // Get guest name for notification
   const { data: guest } = await supabase

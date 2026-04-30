@@ -7,6 +7,7 @@ import { getPropertyId, getProperty } from "@/lib/supabase/get-property-id";
 import { createTeamMemberSchema, updateTeamMemberSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { requireFeature } from "@/lib/plans/server";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET() {
   try {
@@ -21,7 +22,7 @@ export async function GET() {
       .eq("property_id", propertyId)
       .order("created_at", { ascending: true });
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "GET /api/team");
     return NextResponse.json(data || []);
   } catch (err) {
     console.error("[api/team GET]", err);
@@ -57,7 +58,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (authError) {
-      return NextResponse.json({ error: authError.message }, { status: 500 });
+      console.error("[POST /api/team] createUser", authError.message);
+      return NextResponse.json({ error: "Failed to create user account" }, { status: 500 });
     }
 
     // Create team member
@@ -78,7 +80,7 @@ export async function POST(request: NextRequest) {
     if (memberError) {
       // Clean up auth user
       await supabase.auth.admin.deleteUser(authUser.user.id);
-      return NextResponse.json({ error: memberError.message }, { status: 500 });
+      return dbErrorResponse(memberError, "POST /api/team insert");
     }
 
     // Send invite email
@@ -132,7 +134,7 @@ export async function PATCH(request: NextRequest) {
       .update(updates)
       .eq("id", id)
       .eq("property_id", propertyId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "PATCH /api/team");
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[api/team PATCH]", err);
@@ -171,7 +173,7 @@ export async function DELETE(request: NextRequest) {
     if (permanent === "true") {
       // Delete from team_members
       const { error } = await supabase.from("team_members").delete().eq("id", id).eq("property_id", propertyId);
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return dbErrorResponse(error, "DELETE /api/team permanent");
 
       // Delete auth user
       if (member?.auth_user_id) {
@@ -180,7 +182,7 @@ export async function DELETE(request: NextRequest) {
     } else {
       // Soft delete (deactivate)
       const { error } = await supabase.from("team_members").update({ active: false }).eq("id", id).eq("property_id", propertyId);
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return dbErrorResponse(error, "DELETE /api/team deactivate");
     }
 
     auditLog({

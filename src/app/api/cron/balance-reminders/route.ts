@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendBalanceReminder } from "@/lib/email/balance";
+import { dbErrorResponse } from "@/lib/api-error";
 
 /**
  * Daily cron — send T-3 day reminders for upcoming balance charges.
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     .gte("due_at", windowStart)
     .lte("due_at", windowEnd);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return dbErrorResponse(error, "cron/balance-reminders");
 
   let sent = 0;
   for (const payment of due || []) {

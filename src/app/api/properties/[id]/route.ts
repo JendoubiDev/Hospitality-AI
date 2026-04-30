@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { updatePropertyTypeSchema } from "@/lib/validations";
+import { dbErrorResponse } from "@/lib/api-error";
 
 const ACTIVE_BOOKING_STATUSES = ["pending", "confirmed", "checked-in"] as const;
 
@@ -42,9 +43,7 @@ export async function PATCH(
       .select("id, owner_user_id, property_type, booking_model")
       .eq("id", id)
       .maybeSingle();
-    if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 500 });
-    }
+    if (fetchErr) return dbErrorResponse(fetchErr, "PATCH /api/properties/[id] fetch");
     if (!property) {
       return NextResponse.json({ error: "Property not found" }, { status: 404 });
     }
@@ -64,9 +63,7 @@ export async function PATCH(
         .eq("rooms.property_id", id)
         .in("status", ACTIVE_BOOKING_STATUSES as unknown as string[])
         .limit(1);
-      if (bookingErr) {
-        return NextResponse.json({ error: bookingErr.message }, { status: 500 });
-      }
+      if (bookingErr) return dbErrorResponse(bookingErr, "PATCH /api/properties/[id] booking check");
       if (activeRows && activeRows.length > 0) {
         return NextResponse.json(
           {
@@ -88,9 +85,7 @@ export async function PATCH(
       .eq("id", id)
       .select("id, property_type, booking_model")
       .single();
-    if (updateErr) {
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
-    }
+    if (updateErr) return dbErrorResponse(updateErr, "PATCH /api/properties/[id] update");
 
     return NextResponse.json(updated);
   } catch (err) {

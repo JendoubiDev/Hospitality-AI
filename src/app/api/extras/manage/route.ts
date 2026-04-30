@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createExtraSchema, updateExtraSchema, deleteExtraSchema } from "@/lib/validations";
 import { requireLimit } from "@/lib/plans/server";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "extras/manage");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/extras/manage POST]", err);
@@ -63,7 +64,7 @@ export async function PUT(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "extras/manage");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/extras/manage PUT]", err);
@@ -85,7 +86,7 @@ export async function DELETE(request: NextRequest) {
     const propertyId = await getPropertyId();
     const { error } = await supabase.from("extras").delete().eq("id", parsed.data.id).eq("property_id", propertyId);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "extras/manage");
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[api/extras/manage DELETE]", err);

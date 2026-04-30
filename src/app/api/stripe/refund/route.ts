@@ -8,7 +8,7 @@ import { z } from "zod";
 
 const refundSchema = z.object({
   bookingId: z.string().uuid(),
-  reason: z.string().optional(),
+  reason: z.string().max(500).optional(),
   /** Partial refund amount in euros. Omit for full refund. */
   amount: z.number().positive().optional(),
 });
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("[api/stripe/refund]", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Refund failed" },
+      { error: "Refund failed" },
       { status: 500 }
     );
   }

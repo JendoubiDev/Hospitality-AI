@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { DEFAULT_PREFERENCES, type NotificationPreferences } from "@/lib/notifications/preferences";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET() {
   try {
@@ -30,9 +31,7 @@ export async function PUT(req: NextRequest) {
       data: { notification_preferences: preferences },
     });
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    if (error) return dbErrorResponse(error, "notification-preferences");
 
     return NextResponse.json({ success: true });
   } catch (err) {

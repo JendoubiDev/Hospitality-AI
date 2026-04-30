@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET() {
   try {
@@ -16,7 +17,7 @@ export async function GET() {
       .eq("property_id", propertyId)
       .order("due_date", { ascending: true, nullsFirst: false });
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "tasks");
 
     // Sort: overdue non-done first, then by priority, then by due_date
     const priorityOrder = { high: 0, medium: 1, low: 2 };
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "tasks");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/tasks POST]", err);
@@ -98,7 +99,7 @@ export async function PATCH(request: NextRequest) {
     const propertyId = await getPropertyId();
 
     const { error } = await supabase.from("tasks").update(updates).eq("id", id).eq("property_id", propertyId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "tasks");
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[api/tasks PATCH]", err);
@@ -120,7 +121,7 @@ export async function DELETE(request: NextRequest) {
     const { supabase } = auth;
     const propertyId = await getPropertyId();
     const { error } = await supabase.from("tasks").delete().eq("id", id).eq("property_id", propertyId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "tasks");
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[api/tasks DELETE]", err);

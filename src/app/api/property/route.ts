@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { updatePropertySchema } from "@/lib/validations";
+import { dbErrorResponse } from "@/lib/api-error";
 
 export async function GET() {
   try {
@@ -15,7 +16,7 @@ export async function GET() {
       .eq("id", propertyId)
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "property");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/property GET]", err);
@@ -48,7 +49,7 @@ export async function PUT(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "property");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/property PUT]", err);

@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("[api/listing-generator POST]", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Listing generation failed" },
+      { error: "Listing generation failed" },
       { status: 500 }
     );
   }

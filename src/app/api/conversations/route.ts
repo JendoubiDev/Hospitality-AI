@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { sendMessageSchema, markReadSchema } from "@/lib/validations";
+import { dbErrorResponse } from "@/lib/api-error";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -28,7 +29,7 @@ export async function GET() {
       .order("sent_at", { ascending: true });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return dbErrorResponse(error, "conversations");
     }
 
     if (!messages || messages.length === 0) {
@@ -123,7 +124,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return dbErrorResponse(error, "conversations");
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/conversations POST]", err);

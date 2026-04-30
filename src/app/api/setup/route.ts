@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { resend } from "@/lib/email/resend";
 import { setupSchemaV2 } from "@/lib/validations";
+import { dbErrorResponse } from "@/lib/api-error";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (propError || !property) {
-      return NextResponse.json({ error: propError?.message || "Failed to create property" }, { status: 500 });
+      return dbErrorResponse(propError, "POST /api/setup create property");
     }
 
     // 2 + 3. Create rooms + extras in a cleanup block — if any insert fails or
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
           description: room.description,
           photos: room.photos,
         });
-        if (roomErr) throw new Error(`Failed to save room "${room.name}": ${roomErr.message}`);
+        if (roomErr) { console.error("[POST /api/setup] room insert", roomErr.code, roomErr.message); throw new Error(`Failed to save room "${room.name}"`); }
         roomsSummary.push({ name: room.name, type: room.type, price: room.price });
       }
 
@@ -157,7 +158,7 @@ export async function POST(request: NextRequest) {
           unit: extra.unit,
           icon: extra.icon || "🎁",
         });
-        if (extraErr) throw new Error(`Failed to save extra "${extra.name}": ${extraErr.message}`);
+        if (extraErr) { console.error("[POST /api/setup] extra insert", extraErr.code, extraErr.message); throw new Error(`Failed to save extra "${extra.name}"`); }
         extrasSummary.push({ name: extra.name, price });
       }
     } catch (err) {

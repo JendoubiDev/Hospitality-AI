@@ -126,6 +126,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ result: text.trim() });
   } catch (err) {
     console.error("[api/ai-generate POST]", err);
-    return NextResponse.json({ error: err instanceof Error ? err.message : "AI generation failed" }, { status: 500 });
+    return NextResponse.json({ error: "AI generation failed" }, { status: 500 });
   }
 }

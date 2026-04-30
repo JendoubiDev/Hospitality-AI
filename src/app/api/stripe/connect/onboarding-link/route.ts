@@ -83,7 +83,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     console.error("[api/stripe/connect/onboarding-link POST]", err);
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
