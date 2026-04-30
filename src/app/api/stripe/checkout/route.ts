@@ -46,7 +46,11 @@ export async function POST(request: NextRequest) {
 
     const nights = nightsBetween(booking.check_in, booking.check_out);
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    // Use the request's own origin so preview/staging deployments redirect
+    // guests back to themselves (staging.bedly.io) after Stripe Checkout —
+    // not to production. The env var is kept as an explicit override for the
+    // rare case we need to force a domain.
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     // ─── Resolve property currency + payment policy ───────────────────────────
     // Fetch property settings once; use for both currency and payment policy.
