@@ -231,7 +231,11 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       guest: s.guestInfo,
       extras,
       total: room.pricePerNight * s.nights,
-      payMethod: s.paymentMethod,
+      // The widget has no payment-method picker step; Stripe Checkout
+      // collects the actual method downstream. Fall back to "card" when the
+      // store still has its initial null so the server schema (which expects
+      // a string with default "card") doesn't reject the payload.
+      payMethod: s.paymentMethod ?? "card",
       group_ref: groupRef,
     }));
 

@@ -109,7 +109,10 @@ export const guestBookingSchema = z.object({
     price: z.number(),
   })).optional().default([]),
   total: z.number().positive().max(999999),
-  payMethod: z.string().max(50).default("card"),
+  // Tolerate explicit null/undefined and fall back to "card". Zod's
+  // `.default()` only fires on undefined, so a client sending `null`
+  // (e.g. an uninitialised store value) used to fail validation.
+  payMethod: z.preprocess((v) => (v == null ? "card" : v), z.string().max(50)),
   group_ref: z.string().max(100).optional(),
 }).refine(
   (data) => data.check_in < data.check_out,
