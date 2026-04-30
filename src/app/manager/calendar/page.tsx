@@ -182,10 +182,13 @@ export default function CalendarPage() {
   useEffect(() => {
     Promise.all([
       fetch("/api/rooms?all=true").then((r) => r.json()),
-      fetch("/api/bookings-list").then((r) => r.json()),
+      // API caps server-side; ask for the max so the calendar grid sees every active booking.
+      fetch("/api/bookings-list?limit=100").then((r) => r.json()),
     ]).then(([r, b]) => {
       setRooms(Array.isArray(r) ? r : []);
-      setBookings(Array.isArray(b) ? b : []);
+      // /api/bookings-list returns { data, total, page, limit } — fall back to bare-array
+      // for safety in case the shape is reverted.
+      setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
     }).finally(() => setLoading(false));
   }, []);
 

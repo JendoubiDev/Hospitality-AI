@@ -94,10 +94,13 @@ export default function BookingsPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/bookings-list").then((r) => r.json()),
+      // API caps server-side; ask for the max so client-side pagination has the full list.
+      fetch("/api/bookings-list?limit=100").then((r) => r.json()),
       fetch("/api/rooms?all=true").then((r) => r.json()),
     ]).then(([b, r]) => {
-      setBookings(Array.isArray(b) ? b : []);
+      // /api/bookings-list returns { data, total, page, limit } — fall back to bare-array
+      // for safety in case the shape is reverted.
+      setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
       setRooms(Array.isArray(r) ? r : []);
     }).catch(() => {})
       .finally(() => setLoading(false));
