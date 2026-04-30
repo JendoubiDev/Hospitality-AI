@@ -2,7 +2,35 @@ import { tool } from "ai";
 import { z } from "zod";
 import { SupabaseClient } from "@supabase/supabase-js";
 
-export function createAssistantTools(supabase: SupabaseClient) {
+// PostgREST `.or()` parses its argument as `expr,expr,…` with parens for
+// grouping. Interpolating raw user input lets a value like `x,id.eq.…`
+// add extra predicates. RLS still scopes results, but the AI can be
+// nudged into running filters it didn't ask for. Strip the meta-chars
+// before they reach PostgREST.
+function escapePostgrestPattern(input: string): string {
+  return input.replace(/[,()*:%\\]/g, "");
+}
+
+/**
+ * Build the AI assistant's tool belt, scoped to a specific property.
+ *
+ * #60 context: every tool used to query property-owned tables (properties,
+ * rooms, tasks, messages, bookings, ...) without an explicit
+ * `.eq("property_id", …)` / `.eq("id", …)` filter, relying entirely on RLS
+ * to keep property rows isolated between hosts. That's defence-in-one: an
+ * RLS regression or a service-role client would immediately cross-tenant
+ * the assistant. We now scope every tool explicitly so the query stays
+ * correct even if RLS drops.
+ *
+ * `guests` intentionally has no property_id — it's a cross-property CRM
+ * table. Scoping there would change semantics (only guests who've booked
+ * HERE) so we leave it as RLS-only and document the gap.
+ */
+export function createAssistantTools(supabase: SupabaseClient, propertyId: string) {
+  if (!propertyId) {
+    throw new Error("createAssistantTools requires a propertyId");
+  }
+
   return {
     getBookings: tool({
       description: "Get bookings filtered by date range, status, room, or guest name.",
@@ -14,9 +42,12 @@ export function createAssistantTools(supabase: SupabaseClient) {
         limit: z.number().optional().default(10),
       }),
       execute: async ({ status, fromDate, toDate, guestName, limit }) => {
+        // bookings has no property_id column — scope via rooms!inner so the
+        // join filters at DB level rather than relying on RLS propagation.
         let query = supabase
           .from("bookings")
-          .select("id, booking_ref, check_in, check_out, status, total, paid, channel, extras, guests(name, email, phone, language), rooms(name, type, price)")
+          .select("id, booking_ref, check_in, check_out, status, total, paid, channel, extras, guests(name, email, phone, language), rooms!inner(name, type, price, property_id)")
+          .eq("rooms.property_id", propertyId)
           .order("check_in", { ascending: true })
           .limit(limit || 10);
 
@@ -58,6 +89,9 @@ export function createAssistantTools(supabase: SupabaseClient) {
         limit: z.number().optional().default(10),
       }),
       execute: async ({ search, limit }) => {
+        // guests table has no property_id — it's a cross-property CRM. Scope
+        // here is RLS-only. If we ever want to restrict to guests with a
+        // booking at THIS property, wire it through bookings!inner(rooms!inner(property_id)).
         let query = supabase
           .from("guests")
           .select("id, name, email, phone, language, visits_count, last_stay, notes")
@@ -65,7 +99,10 @@ export function createAssistantTools(supabase: SupabaseClient) {
           .limit(limit || 10);
 
         if (search) {
-          query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%`);
+          const safe = escapePostgrestPattern(search);
+          if (safe) {
+            query = query.or(`name.ilike.%${safe}%,email.ilike.%${safe}%`);
+          }
         }
 
         const { data, error } = await query;
@@ -84,6 +121,7 @@ export function createAssistantTools(supabase: SupabaseClient) {
         const { data: rooms, error } = await supabase
           .from("rooms")
           .select("id, name, type, price, max_guests, amenities, active")
+          .eq("property_id", propertyId)
           .eq("active", true)
           .order("name");
 
@@ -91,9 +129,11 @@ export function createAssistantTools(supabase: SupabaseClient) {
         if (!rooms) return { rooms: [] };
 
         if (fromDate && toDate) {
+          const roomIds = rooms.map((r) => r.id);
           const { data: bookings } = await supabase
             .from("bookings")
             .select("room_id")
+            .in("room_id", roomIds)
             .in("status", ["confirmed", "checked-in"])
             .lte("check_in", toDate)
             .gte("check_out", fromDate);
@@ -130,13 +170,19 @@ export function createAssistantTools(supabase: SupabaseClient) {
           default: fromDate = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0]; break;
         }
 
+        // Scope bookings via the rooms!inner join (bookings has no property_id).
         const { data: bookings } = await supabase
           .from("bookings")
-          .select("check_in, check_out, status, total, paid, room_id")
+          .select("check_in, check_out, status, total, paid, room_id, rooms!inner(property_id)")
+          .eq("rooms.property_id", propertyId)
           .gte("check_in", fromDate).lte("check_in", toDate)
           .in("status", ["confirmed", "checked-in", "checked-out"]);
 
-        const { data: rooms } = await supabase.from("rooms").select("id").eq("active", true);
+        const { data: rooms } = await supabase
+          .from("rooms")
+          .select("id")
+          .eq("property_id", propertyId)
+          .eq("active", true);
 
         const total = bookings?.length || 0;
         const revenue = bookings?.reduce((s, b) => s + (b.total || 0), 0) || 0;
@@ -148,7 +194,12 @@ export function createAssistantTools(supabase: SupabaseClient) {
         const todayCheckIns = bookings?.filter((b) => b.check_in === todayStr && b.status === "confirmed").length || 0;
         const todayCheckOuts = bookings?.filter((b) => b.check_out === todayStr && b.status === "checked-in").length || 0;
 
-        const { data: overdue } = await supabase.from("tasks").select("id").lt("due_date", todayStr).neq("status", "done");
+        const { data: overdue } = await supabase
+          .from("tasks")
+          .select("id")
+          .eq("property_id", propertyId)
+          .lt("due_date", todayStr)
+          .neq("status", "done");
 
         return {
           period, fromDate, toDate, totalBookings: total, revenue,
@@ -169,6 +220,7 @@ export function createAssistantTools(supabase: SupabaseClient) {
         let query = supabase
           .from("tasks")
           .select("id, description, type, assignee, due_date, priority, status")
+          .eq("property_id", propertyId)
           .order("due_date", { ascending: true })
           .limit(limit || 10);
 
@@ -183,42 +235,17 @@ export function createAssistantTools(supabase: SupabaseClient) {
       },
     }),
 
-    getReviews: tool({
-      description: "Get recent reviews with rating and guest info.",
-      inputSchema: z.object({
-        limit: z.number().optional().default(5),
-        needsResponse: z.boolean().optional().describe("Only reviews without a response"),
-      }),
-      execute: async ({ limit, needsResponse }) => {
-        let query = supabase
-          .from("reviews")
-          .select("id, rating, comment, created_at, response, guests(name)")
-          .order("created_at", { ascending: false })
-          .limit(limit || 5);
-
-        if (needsResponse) query = query.is("response", null);
-
-        const { data, error } = await query;
-        if (error) return { error: error.message };
-
-        const reviews = (data || []).map((r) => {
-          const guest = (r as Record<string, unknown>).guests as { name: string } | null;
-          const g = Array.isArray(guest) ? guest[0] : guest;
-          return { rating: r.rating, comment: r.comment, guest: g?.name || "Anonymous", date: r.created_at, hasResponse: !!r.response };
-        });
-
-        const avg = reviews.length > 0 ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10 : 0;
-        return { count: reviews.length, avgRating: avg, reviews };
-      },
-    }),
-
     getSettings: tool({
       description: "Get property settings: name, address, check-in/out times, Wi-Fi network name, house rules.",
       inputSchema: z.object({}),
       execute: async () => {
         // FINDING-07: use explicit property_id filter (not .limit(1)) for multi-property correctness
         // FINDING-01: wifiPassword intentionally excluded — too sensitive for AI tool output
-        const { data, error } = await supabase.from("properties").select("id, name, address, description, settings").limit(1).single();
+        const { data, error } = await supabase
+          .from("properties")
+          .select("name, address, description, settings")
+          .eq("id", propertyId)
+          .single();
         if (error) return { error: error.message };
         const s = (data?.settings || {}) as Record<string, unknown>;
         return {
@@ -241,6 +268,7 @@ export function createAssistantTools(supabase: SupabaseClient) {
         let query = supabase
           .from("messages")
           .select("id, content, sent_at, direction, read, channel, guests(name)")
+          .eq("property_id", propertyId)
           .order("sent_at", { ascending: false })
           .limit(limit || 10);
 
