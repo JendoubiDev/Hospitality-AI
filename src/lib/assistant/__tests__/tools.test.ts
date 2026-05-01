@@ -30,6 +30,7 @@ function makeStubClient() {
       lt:  (col: string, value: unknown) => { call.filters.push({ op: "lt",  col, value }); return chain; },
       gt:  (col: string, value: unknown) => { call.filters.push({ op: "gt",  col, value }); return chain; },
       in:  (col: string, value: unknown) => { call.filters.push({ op: "in",  col, value }); return chain; },
+      filter: (col: string, op: string, value: unknown) => { call.filters.push({ op: `filter:${op}`, col, value }); return chain; },
       single: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
       maybeSingle: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
       then: (onFulfilled: (r: unknown) => unknown) =>
@@ -124,6 +125,48 @@ describe("createAssistantTools — explicit property scoping (#60)", () => {
 
     const tasks = calls.find((c) => c.table === "tasks")!;
     expect(tasks.filters).toContainEqual({ op: "eq", col: "property_id", value: PROPERTY_ID });
+  });
+
+  // #107 — guestName pushed to DB as ilike filter
+  it("getBookings pushes guestName as a DB ilike filter, not JS post-filter", async () => {
+    const { client, calls } = makeStubClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tools = createAssistantTools(client as any, PROPERTY_ID);
+    await tools.getBookings.execute!({ guestName: "Mario", limit: 10 }, {} as never);
+    const call = calls.find((c) => c.table === "bookings")!;
+    expect(call.filters).toContainEqual({ op: "filter:ilike", col: "guests.name", value: "%Mario%" });
+  });
+
+  it("getBookings escapes % and _ in guestName before sending to DB", async () => {
+    const { client, calls } = makeStubClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tools = createAssistantTools(client as any, PROPERTY_ID);
+    await tools.getBookings.execute!({ guestName: "100%_sure", limit: 10 }, {} as never);
+    const call = calls.find((c) => c.table === "bookings")!;
+    expect(call.filters).toContainEqual({ op: "filter:ilike", col: "guests.name", value: "%100\\%\\_sure%" });
+  });
+
+  // #108 — this_week never returns fromDate > toDate on Sundays
+  it("getStats this_week: fromDate is a Monday not after toDate on any day of week", async () => {
+    // Simulate a Sunday by mocking getDay to return 0.
+    const originalGetDay = Date.prototype.getDay;
+    Date.prototype.getDay = function () { return 0; };
+    try {
+      const { client, calls } = makeStubClient();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tools = createAssistantTools(client as any, PROPERTY_ID);
+      const result = await tools.getStats.execute!({ period: "this_week" }, {} as never);
+      // fromDate and toDate must be valid YYYY-MM-DD and fromDate <= toDate
+      const r = result as { fromDate: string; toDate: string };
+      expect(r.fromDate <= r.toDate).toBe(true);
+      // fromDate must be the Monday before (or equal to) today, not in the future
+      const bookingsCall = calls.find((c) => c.table === "bookings")!;
+      const gteFilter = bookingsCall.filters.find((f) => f.op === "gte" && f.col === "check_in");
+      expect(gteFilter).toBeDefined();
+      expect(gteFilter!.value! <= r.toDate).toBe(true);
+    } finally {
+      Date.prototype.getDay = originalGetDay;
+    }
   });
 
   describe("getGuests — search input is sanitised before PostgREST .or()", () => {

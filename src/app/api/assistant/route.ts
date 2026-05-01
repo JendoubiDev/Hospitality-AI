@@ -32,13 +32,13 @@ export async function POST(request: Request) {
     // Get property scoped to authenticated user — never use unscoped .limit(1).single()
     const property = await getProperty();
 
-    const tools = createAssistantTools(supabase, property.id);
-
     // Pull timezone off the property's settings (set during the setup wizard).
     // Fallback to Europe/Rome matches Bedly's target market; assistant never
     // silently falls back to UTC which would give wrong dates early morning.
     const timeZone =
       (property.settings?.timezone as string | undefined) || "Europe/Rome";
+
+    const tools = createAssistantTools(supabase, property.id, timeZone);
 
     const agent = new ToolLoopAgent({
       model: anthropic("claude-sonnet-4-20250514"),

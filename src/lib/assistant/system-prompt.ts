@@ -9,7 +9,7 @@
  * "no arrivals today" using yesterday's date and the host would see a wrong
  * answer at exactly the time of day (early morning) when they most need it.
  */
-function todayInZone(timeZone: string): string {
+export function todayInZone(timeZone: string): string {
   try {
     // en-CA gives ISO-8601 formatting (YYYY-MM-DD) regardless of locale.
     return new Intl.DateTimeFormat("en-CA", {

@@ -1,6 +1,11 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { SupabaseClient } from "@supabase/supabase-js";
+import { todayInZone } from "./system-prompt";
+
+function escapeIlike(s: string) {
+  return s.replace(/[%_]/g, "\\$&");
+}
 
 // PostgREST `.or()` parses its argument as `expr,expr,…` with parens for
 // grouping. Interpolating raw user input lets a value like `x,id.eq.…`
@@ -26,7 +31,7 @@ function escapePostgrestPattern(input: string): string {
  * table. Scoping there would change semantics (only guests who've booked
  * HERE) so we leave it as RLS-only and document the gap.
  */
-export function createAssistantTools(supabase: SupabaseClient, propertyId: string) {
+export function createAssistantTools(supabase: SupabaseClient, propertyId: string, timeZone: string = "Europe/Rome") {
   if (!propertyId) {
     throw new Error("createAssistantTools requires a propertyId");
   }
@@ -54,18 +59,12 @@ export function createAssistantTools(supabase: SupabaseClient, propertyId: strin
         if (status) query = query.eq("status", status);
         if (fromDate) query = query.gte("check_in", fromDate);
         if (toDate) query = query.lte("check_in", toDate);
+        if (guestName) query = query.filter("guests.name", "ilike", `%${escapeIlike(guestName)}%`);
 
         const { data, error } = await query;
         if (error) return { error: error.message };
 
-        let results = data || [];
-        if (guestName) {
-          const lower = guestName.toLowerCase();
-          results = results.filter((b) => {
-            const guest = (b as Record<string, unknown>).guests as { name: string } | null;
-            return guest?.name?.toLowerCase().includes(lower);
-          });
-        }
+        const results = data || [];
 
         return {
           count: results.length,
@@ -153,14 +152,15 @@ export function createAssistantTools(supabase: SupabaseClient, propertyId: strin
       }),
       execute: async ({ period }) => {
         const now = new Date();
-        const todayStr = now.toISOString().split("T")[0];
+        const todayStr = todayInZone(timeZone);
         let fromDate: string;
         let toDate: string = todayStr;
 
         switch (period) {
           case "today": fromDate = todayStr; break;
           case "this_week": {
-            const d = new Date(now); d.setDate(now.getDate() - now.getDay() + 1);
+            const dayOfWeek = now.getDay() || 7; // Sunday 0 → 7
+            const d = new Date(now); d.setDate(now.getDate() - dayOfWeek + 1);
             fromDate = d.toISOString().split("T")[0]; break;
           }
           case "last_month": {
@@ -216,7 +216,7 @@ export function createAssistantTools(supabase: SupabaseClient, propertyId: strin
         limit: z.number().optional().default(10),
       }),
       execute: async ({ filter, limit }) => {
-        const todayStr = new Date().toISOString().split("T")[0];
+        const todayStr = todayInZone(timeZone);
         let query = supabase
           .from("tasks")
           .select("id, description, type, assignee, due_date, priority, status")
