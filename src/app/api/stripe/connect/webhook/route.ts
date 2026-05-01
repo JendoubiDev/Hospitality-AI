@@ -36,7 +36,9 @@ export async function POST(request: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(body, signature, secret);
   } catch (err) {
-    console.error("[stripe-connect webhook] signature verification failed:", err);
+    // Most common cause: STRIPE_CONNECT_WEBHOOK_SECRET rotated or endpoint URL changed —
+    // the signing secret in Vercel env must match the Dashboard Connect endpoint's secret.
+    console.error("[stripe/connect/webhook] Signature verification FAILED — check STRIPE_CONNECT_WEBHOOK_SECRET matches the Stripe Dashboard Connect endpoint:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
