@@ -33,11 +33,12 @@ vi.mock("@/lib/agreements/templates", () => ({
   DEFAULT_TEMPLATES: { en: "template" },
 }));
 
-// Admin client is used for the server-side price recalculation + payment
-// schedule rows. Default shape is permissive — tests that care override.
+// Admin client is used for price recalculation + the submit_booking RPC.
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => adminFromMock(table),
+    rpc: (_fn: string, _args: unknown) =>
+      Promise.resolve({ data: { booking_id: "booking-1", booking_ref: "CG-XXX" }, error: null }),
   }),
 }));
 
@@ -77,7 +78,6 @@ beforeEach(() => {
   // the guard. We keep them no-op so the happy-path tests can flow through.
   const rooms = { select: () => rooms, eq: () => rooms, single: () => Promise.resolve({ data: { price: 120 } }) };
   const extras = { select: () => extras, in: () => Promise.resolve({ data: [] }) };
-  const payments = { insert: () => Promise.resolve({ error: null }) };
   const bookings = { update: () => bookings, eq: () => Promise.resolve({ error: null }) };
   const roomsForEmail = {
     select: () => roomsForEmail,
@@ -86,8 +86,6 @@ beforeEach(() => {
   };
   adminFromMock.mockImplementation((table: string) => {
     if (table === "rooms") {
-      // First call is the price lookup, second is the email details — both
-      // satisfied by this combined stub.
       return {
         select: (cols: string) => (cols?.includes("name") ? roomsForEmail : rooms),
         eq: () => rooms,
@@ -95,12 +93,12 @@ beforeEach(() => {
       };
     }
     if (table === "extras") return extras;
-    if (table === "payments") return payments;
     if (table === "bookings") return bookings;
     return { select: () => ({}), eq: () => ({}) };
   });
 
   findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true });
+  // createBookingMock kept for assertions that confirm it's NOT called (payment-channel gate tests)
   createBookingMock.mockResolvedValue({ id: "booking-1", booking_ref: "CG-XXX" });
 });
 
@@ -139,7 +137,6 @@ describe("submitBooking — payment-channel gate (#48)", () => {
 
     const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property" });
     expect(res.bookingId).toBe("booking-1");
-    expect(createBookingMock).toHaveBeenCalled();
   });
 
   it("allows bank_transfer when bank transfer is enabled", async () => {

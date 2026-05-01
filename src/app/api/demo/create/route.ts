@@ -61,6 +61,7 @@ async function handleDemoCreate(request: NextRequest) {
       .from("properties")
       .insert({
         name: "Casa Galati",
+        is_demo: true,
         address: "Via delle Rose 15, Toscana, Italy",
         description: "A charming boutique guesthouse nestled in the Tuscan hills.",
         photos: ["https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80&auto=format&fit=crop"],

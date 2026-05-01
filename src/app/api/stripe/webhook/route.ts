@@ -294,23 +294,23 @@ export async function POST(request: NextRequest) {
                   const agrGuest = Array.isArray(agrBooking.guests) ? agrBooking.guests[0] : agrBooking.guests;
                   const agrRoom = Array.isArray(agrBooking.rooms) ? agrBooking.rooms[0] : agrBooking.rooms;
 
+                  // Skip agreement generation if property is unknown (defensive — should not happen for real bookings)
+                  if (!agrRoom?.property_id) return;
+
+                  const agrPropertyId = agrRoom.property_id;
                   let agrPropertyName = "Property";
                   let agrPropertyAddress = "";
-                  let agrPropertyId = "00000000-0000-0000-0000-000000000001";
                   let agrLocale = "en";
 
-                  if (agrRoom?.property_id) {
-                    agrPropertyId = agrRoom.property_id;
-                    const { data: agrProp } = await supabase
-                      .from("properties")
-                      .select("name, address, settings")
-                      .eq("id", agrRoom.property_id)
-                      .single();
-                    if (agrProp) {
-                      agrPropertyName = agrProp.name || agrPropertyName;
-                      agrPropertyAddress = agrProp.address || agrPropertyAddress;
-                      agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
-                    }
+                  const { data: agrProp } = await supabase
+                    .from("properties")
+                    .select("name, address, settings")
+                    .eq("id", agrPropertyId)
+                    .single();
+                  if (agrProp) {
+                    agrPropertyName = agrProp.name || agrPropertyName;
+                    agrPropertyAddress = agrProp.address || agrPropertyAddress;
+                    agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
                   }
 
                   const { DEFAULT_TEMPLATES } = await import("@/lib/agreements/templates");

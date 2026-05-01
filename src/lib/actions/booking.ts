@@ -1,7 +1,6 @@
 "use server";
 
 import { findOrCreateGuest } from "@/lib/data/guests";
-import { createBooking } from "@/lib/data/bookings";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
@@ -105,75 +104,40 @@ export async function submitBooking(data: {
   // Compute deposit/balance split based on the property's payment policy.
   const split = calculateSplit(paymentPolicy, serverTotal, data.check_in);
 
-  let booking: Awaited<ReturnType<typeof createBooking>>;
+  // Atomically create the booking + payment schedule in one transaction.
+  // submit_booking() returns { booking_id, booking_ref } or throws on overlap/payment failure.
+  let bookingId: string;
+  let bookingRef: string;
   try {
-    booking = await createBooking({
-      room_id: data.room_id,
-      guest_id: guest.id,
-      check_in: data.check_in,
-      check_out: data.check_out,
-      total: serverTotal,
-      paid: 0,
-      extras: data.extras,
-      channel: "direct",
-      group_ref: data.group_ref,
-      cancellation_policy_snapshot: cancellationSnapshot,
-      payment_policy_snapshot: paymentPolicy,
+    const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc("submit_booking", {
+      p_room_id: data.room_id,
+      p_guest_id: guest.id,
+      p_check_in: data.check_in,
+      p_check_out: data.check_out,
+      p_total: serverTotal,
+      p_extras: data.extras,
+      p_has_balance: split.has_balance,
+      p_deposit_amount: split.deposit_amount,
+      p_balance_amount: split.balance_amount,
+      p_balance_due_at: split.balance_due_at?.toISOString() ?? null,
+      p_payment_policy_snapshot: paymentPolicy,
+      p_cancellation_policy_snapshot: cancellationSnapshot,
+      p_pay_method: data.payMethod,
     });
-  } catch (err) {
-    console.error("[submitBooking] Booking creation failed after guest upsert:", {
-      guest_id: guest.id,
-      room_id: data.room_id,
-      check_in: data.check_in,
-      check_out: data.check_out,
-      error: err,
-    });
-    throw new Error("Unable to create booking. The room may no longer be available.");
-  }
-
-  // Pre-create the payment schedule rows. Both start in 'scheduled' status;
-  // the deposit row gets updated to 'completed' by the Stripe webhook,
-  // and the balance row is processed by the daily charge-balances cron.
-  // If this insert fails, roll back the booking to avoid orphan records.
-  try {
-    if (split.has_balance) {
-      const { error } = await supabaseAdmin.from("payments").insert([
-        {
-          booking_id: booking.id,
-          amount: split.deposit_amount,
-          kind: "deposit",
-          status: "scheduled",
-          method: data.payMethod,
-        },
-        {
-          booking_id: booking.id,
-          amount: split.balance_amount,
-          kind: "balance",
-          status: "scheduled",
-          method: data.payMethod,
-          due_at: split.balance_due_at?.toISOString(),
-        },
-      ]);
-      if (error) throw error;
-    } else {
-      const { error } = await supabaseAdmin.from("payments").insert({
-        booking_id: booking.id,
-        amount: split.deposit_amount,
-        kind: "full",
-        status: "scheduled",
-        method: data.payMethod,
-      });
-      if (error) throw error;
+    if (rpcError) {
+      // 23P01 = exclusion_violation (overlap constraint on room + dates)
+      if ((rpcError as { code?: string }).code === "23P01") {
+        throw new Error("Those dates were just booked. Please pick different dates.");
+      }
+      console.error("[submitBooking] submit_booking RPC failed:", rpcError);
+      throw new Error("Unable to create booking. The room may no longer be available.");
     }
+    const result = rpcResult as { booking_id: string; booking_ref: string };
+    bookingId = result.booking_id;
+    bookingRef = result.booking_ref;
   } catch (err) {
-    // Roll back the booking so the room slot is freed and no orphan exists
-    console.error("[submitBooking] Payment schedule insert failed — rolling back booking:", err);
-    try {
-      await supabaseAdmin.from("bookings").delete().eq("id", booking.id);
-    } catch {
-      // Rollback best-effort; log is enough
-    }
-    throw new Error("Unable to initialize payment schedule. Please try again.");
+    if (err instanceof Error) throw err;
+    throw new Error("Unable to create booking. Please try again.");
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)
@@ -197,7 +161,7 @@ export async function submitBooking(data: {
       checkOut: data.check_out,
       nights,
       total: serverTotal,
-      bookingRef: booking.booking_ref,
+      bookingRef: bookingRef,
       agreementText: template,
     });
   } catch {
@@ -210,12 +174,12 @@ export async function submitBooking(data: {
   let emailVerificationToken: string | undefined;
   if (!guest.email_verified) {
     try {
-      emailVerificationToken = await createEmailVerification(booking.id, guest.id);
+      emailVerificationToken = await createEmailVerification(bookingId, guest.id);
       // Force the booking back to 'pending' until the token is clicked.
       await supabaseAdmin
         .from("bookings")
         .update({ status: "pending" })
-        .eq("id", booking.id);
+        .eq("id", bookingId);
     } catch (err) {
       console.error("[submitBooking] Failed to create email verification token:", err);
     }
@@ -226,8 +190,8 @@ export async function submitBooking(data: {
     await sendBookingConfirmation({
       guestName: data.guest.name,
       guestEmail: data.guest.email,
-      bookingRef: booking.booking_ref,
-      bookingId: booking.id,
+      bookingRef: bookingRef,
+      bookingId: bookingId,
       roomName: roomDetails?.name || "Room",
       roomEmoji: roomDetails?.emoji || "🏠",
       checkIn: data.check_in,
@@ -244,5 +208,5 @@ export async function submitBooking(data: {
     // Email failure should not block booking
   }
 
-  return { bookingRef: booking.booking_ref, bookingId: booking.id };
+  return { bookingRef: bookingRef, bookingId: bookingId };
 }

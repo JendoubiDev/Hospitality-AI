@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readPolicy, sortTiers } from "@/lib/cancellation-policy";
 
-const FALLBACK_PROPERTY_ID = "00000000-0000-0000-0000-000000000001";
-
 const PRESET_LABELS: Record<string, { label: string; description: string }> = {
   "flex-48h": {
     label: "Free cancellation up to 48h before check-in",
@@ -28,7 +26,10 @@ const PRESET_LABELS: Record<string, { label: string; description: string }> = {
 };
 
 export async function GET(request: NextRequest) {
-  const propertyId = request.nextUrl.searchParams.get("propertyId") || FALLBACK_PROPERTY_ID;
+  const propertyId = request.nextUrl.searchParams.get("propertyId");
+  if (!propertyId) {
+    return NextResponse.json({ error: "propertyId is required" }, { status: 400 });
+  }
   const supabase = createAdminClient();
 
   const { data } = await supabase
