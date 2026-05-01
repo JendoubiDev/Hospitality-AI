@@ -21,7 +21,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw } from "lucide-react";
+import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -181,46 +181,44 @@ export default function BookingDetailPage() {
                   })()
                 }</span>
               </div>
-              <div className="text-sm text-muted-foreground mt-0.5 break-all">
-                {booking.guests?.email}
+              {/* Email + phone: verification status shown inline as a small
+                  green check (only when verified). No standalone pill — the
+                  contact value is the primary thing the host scans for. */}
+              <div className="text-sm text-muted-foreground mt-0.5 break-all flex items-center gap-1.5">
+                <span>{booking.guests?.email}</span>
+                {booking.guests?.email_verified && (
+                  <Check
+                    size={12}
+                    className="shrink-0 text-emerald-600"
+                    aria-label={t("bookingDetail.verifiedEmail")}
+                  />
+                )}
               </div>
               {booking.guests?.phone && (
-                <div className="text-sm text-muted-foreground">
-                  {booking.guests.phone}
+                <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                  <span>{booking.guests.phone}</span>
+                  {booking.guests?.phone_verified && (
+                    <Check
+                      size={12}
+                      className="shrink-0 text-emerald-600"
+                      aria-label={t("bookingDetail.verifiedPhone")}
+                    />
+                  )}
                 </div>
               )}
-              {/* Trust badges — explicit "verified" / "to verify" labels remove
-                  the ambiguity of the previous "○ Email" pill (was the empty
-                  circle "absent" or "pending"?). Each pill now has a tooltip
-                  with the full status sentence for screen readers + hover. */}
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                <Badge
-                  variant={booking.guests?.email_verified ? "success" : "secondary"}
-                  className="text-xs"
-                  title={booking.guests?.email_verified ? t("bookingDetail.verifiedEmail") : t("bookingDetail.unverifiedEmail")}
-                >
-                  Email · {booking.guests?.email_verified ? "✓" : "—"}
-                </Badge>
-                <Badge
-                  variant={booking.guests?.phone_verified ? "success" : "secondary"}
-                  className="text-xs"
-                  title={booking.guests?.phone_verified ? t("bookingDetail.verifiedPhone") : t("bookingDetail.unverifiedPhone")}
-                >
-                  Phone · {booking.guests?.phone_verified ? "✓" : "—"}
-                </Badge>
-                <Badge
-                  variant={booking.guests?.id_verified ? "success" : "secondary"}
-                  className="text-xs"
-                  title={booking.guests?.id_verified ? t("bookingDetail.verifiedId") : t("bookingDetail.unverifiedId")}
-                >
-                  ID · {booking.guests?.id_verified ? "✓" : "—"}
-                </Badge>
-                {booking.guests?.visits_count && booking.guests.visits_count > 1 && (
+              {/* Returning-guest indicator — kept as a pill because it carries
+                  information that isn't visible elsewhere on the card.
+                  Email / phone verification status is conveyed inline next to
+                  the value (✓ icon). ID verification has its own dedicated
+                  section below ("Verifica identità") so a third pill here
+                  would be a duplicate. */}
+              {booking.guests?.visits_count && booking.guests.visits_count > 1 && (
+                <div className="mt-2">
                   <Badge variant="outline" className="text-xs">
                     Stay #{booking.guests.visits_count}
                   </Badge>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             <div className="text-right shrink-0 space-y-1">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>

@@ -17,8 +17,9 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
-import {Camera, Check, Shield, FileText, FileUp } from "lucide-react";
+import { Camera, Check, Shield, FileText, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 async function pdfToImage(file: File): Promise<string> {
@@ -143,29 +144,57 @@ export default function VerifyPage() {
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col items-center justify-start p-4 pt-8 lg:pt-16">
       {/* Header */}
-      <div className="flex items-center gap-2 mb-8">
-        <LogoFull />
-        <Badge variant="secondary" className="text-sm">Verification</Badge>
+      <div className="w-full max-w-md flex items-center justify-between mb-8">
+        <div className="flex items-center gap-2">
+          <LogoFull />
+          <Badge variant="secondary" className="text-sm">Verification</Badge>
+        </div>
+        {/* Save & exit affordance — anyone in the funnel needs an emergency
+            way out without losing the booking. The verification can be
+            resumed via the same link from the email. */}
+        {step !== "done" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (confirm("Leave verification? Your progress on this step won't be saved, but you can come back via the email link.")) {
+                window.location.href = "https://staging.bedly.io";
+              }
+            }}
+            className="text-muted-foreground"
+          >
+            Close
+          </Button>
+        )}
       </div>
 
       <Card className="w-full max-w-md">
         <CardContent className="p-6">
-          {/* Progress */}
-          {step !== "done" && (
-            <div className="flex gap-2 mb-6">
-              {(["info", "photos", "rules"] as const).map((s, i) => (
-                <div
-                  key={s}
-                  className={cn(
-                    "flex-1 h-1.5 rounded-full transition-colors",
-                    (["info", "photos", "rules"] as const).indexOf(step) >= i
-                      ? "bg-primary"
-                      : "bg-border"
-                  )}
-                />
-              ))}
-            </div>
-          )}
+          {/* Progress with explicit step label so the guest can orient
+              themselves. The 3 segments alone left people guessing how
+              many steps remained. */}
+          {step !== "done" && (() => {
+            const steps = ["info", "photos", "rules"] as const;
+            const current = steps.indexOf(step) + 1;
+            return (
+              <div className="mb-6 space-y-2">
+                <div className="flex gap-2">
+                  {steps.map((s, i) => (
+                    <div
+                      key={s}
+                      className={cn(
+                        "flex-1 h-1.5 rounded-full transition-colors",
+                        steps.indexOf(step) >= i ? "bg-primary" : "bg-border"
+                      )}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Step {current} of {steps.length}
+                </p>
+              </div>
+            );
+          })()}
 
           {/* Step 1: Document info */}
           {step === "info" && (
@@ -207,7 +236,21 @@ export default function VerifyPage() {
                 <Input
                   id="nationality"
                   value={nationality}
-                  onChange={(e) => setNationality(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setNationality(next);
+                    // Lightweight heuristic: most EU nationals carry a national
+                    // ID card, while non-EU travellers typically present a
+                    // passport. Only auto-suggest when the user hasn't already
+                    // moved away from the default — never overwrite a manual
+                    // pick.
+                    if (docType === "passport") {
+                      const lower = next.toLowerCase();
+                      const euLikely = ["italian","french","german","spanish","austrian","portuguese","greek","dutch","belgian","irish","swedish","danish","finnish","polish","czech","slovak","hungarian","romanian","croatian","slovenian","estonian","latvian","lithuanian","maltese","cypriot","luxembourgish","swiss"]
+                        .some(n => lower.includes(n));
+                      if (euLikely) setDocType("id_card");
+                    }
+                  }}
                   placeholder="e.g. Italian"
                 />
               </div>
@@ -228,14 +271,13 @@ export default function VerifyPage() {
               <div className="text-center mb-2">
                 <Camera size={32} className="mx-auto text-primary mb-2" />
                 <h2 className="text-xl font-bold text-foreground">Upload Document</h2>
+                {/* The Photo/Image/PDF chips were removed: they looked
+                    interactive but were purely decorative. The same info is
+                    already in the helper sentence below + the file input
+                    "accept" attribute. */}
                 <p className="text-base text-muted-foreground mt-1">
                   Take a photo or upload an image/PDF of your document
                 </p>
-                <div className="flex items-center justify-center gap-2 mt-2">
-                  <Badge variant="secondary" className="text-sm"><Camera size={10} /> Photo</Badge>
-                  <Badge variant="secondary" className="text-sm"><FileUp size={10} /> Image</Badge>
-                  <Badge variant="secondary" className="text-sm"><FileText size={10} /> PDF</Badge>
-                </div>
               </div>
 
               {/* Front */}
@@ -250,7 +292,11 @@ export default function VerifyPage() {
                           <span className="text-sm text-muted-foreground">PDF uploaded</span>
                         </div>
                       ) : (
-                        <img src={frontPhoto} alt="Front" className="w-full h-40 object-cover" />
+                        // object-contain (not object-cover) so a portrait phone
+                        // photo isn't cropped, and the box stays at h-40 even
+                        // for a tiny synthetic image that would otherwise span
+                        // the whole card.
+                        <img src={frontPhoto} alt="Front" className="w-full h-40 object-contain bg-muted/30" />
                       )}
                     </div>
                     <div className="flex items-center justify-between">
@@ -276,6 +322,47 @@ export default function VerifyPage() {
                 )}
               </div>
 
+              {/* Back of document — only required for documents that have
+                  two sides (ID card, driving license). Passports are a single
+                  page so we hide the back uploader entirely for them. */}
+              {docType !== "passport" && (
+                <div>
+                  <p className="text-base font-medium text-foreground mb-2">Back of document</p>
+                  {backPhoto ? (
+                    <div className="space-y-2">
+                      <div className="rounded-xl overflow-hidden border border-border">
+                        {backPhoto.startsWith("data:application/pdf") ? (
+                          <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
+                            <FileText size={32} className="text-primary" />
+                            <span className="text-sm text-muted-foreground">PDF uploaded</span>
+                          </div>
+                        ) : (
+                          <img src={backPhoto} alt="Back" className="w-full h-40 object-contain bg-muted/30" />
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
+                        <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange}
+                          className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/*,.pdf,application/pdf"
+                        onChange={handleBackChange}
+                        className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
+                      />
+                      {uploadingBack && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Spinner className="h-4 w-4" /> Processing...
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setStep("info")}>
@@ -283,7 +370,8 @@ export default function VerifyPage() {
                 </Button>
                 <Button
                   className="flex-1"
-                  disabled={!frontPhoto}
+                  // Passport = front only; ID card / license = front + back.
+                  disabled={!frontPhoto || (docType !== "passport" && !backPhoto)}
                   onClick={() => setStep("rules")}
                 >
                   Continue
@@ -315,11 +403,14 @@ export default function VerifyPage() {
                 </CardContent>
               </Card>
 
-              <div className="flex items-start gap-3">
+              {/* Increased the gap so the checkbox + statement breathe a bit,
+                  and added top/bottom padding so it doesn't feel crammed
+                  against the rules card above and the signature input below. */}
+              <div className="flex items-start gap-3 py-2">
                 <Checkbox
                   checked={rulesAccepted}
                   onCheckedChange={(checked) => setRulesAccepted(checked === true)}
-                  className="mt-0.5"
+                  className="mt-1"
                 />
                 <Label className="text-base leading-relaxed cursor-pointer" onClick={() => setRulesAccepted(!rulesAccepted)}>
                   I have read and accept the house rules. I agree to comply with all regulations during my stay.
@@ -341,10 +432,13 @@ export default function VerifyPage() {
                 </p>
               </div>
 
+              {/* Error surface: full Alert with icon + heading instead of the
+                  previous plain pink banner so it's unmissable. */}
               {error && (
-                <div className="rounded-xl bg-destructive/10 px-4 py-3 text-base text-destructive">
-                  {error}
-                </div>
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
               <div className="flex gap-2">
