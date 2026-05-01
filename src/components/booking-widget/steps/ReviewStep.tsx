@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
+import { localISODate } from "@/lib/utils/local-date";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -85,8 +86,8 @@ export default function ReviewStep() {
     analytics.bookingPaymentStarted(selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0));
 
     try {
-      const ci = checkIn.toISOString().split("T")[0];
-      const co = checkOut.toISOString().split("T")[0];
+      const ci = localISODate(checkIn);
+      const co = localISODate(checkOut);
       const pid = propertyId ? `&propertyId=${propertyId}` : "";
       const res = await fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`);
       const available = await res.json();
@@ -151,8 +152,8 @@ export default function ReviewStep() {
           guestEmail: guestInfo.email,
           guestName: guestInfo.name,
           bookingRef: currentBookingId || "pending",
-          checkIn: checkIn?.toISOString().split("T")[0],
-          checkOut: checkOut?.toISOString().split("T")[0],
+          checkIn: checkIn ? localISODate(checkIn) : undefined,
+          checkOut: checkOut ? localISODate(checkOut) : undefined,
         }),
       });
 

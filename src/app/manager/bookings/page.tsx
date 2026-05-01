@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { useUndo } from "@/lib/undo/context";
@@ -161,7 +162,7 @@ export default function BookingsPage() {
       (currentPage - 1) * ITEMS_PER_PAGE,
       currentPage * ITEMS_PER_PAGE
     );
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = localISODate(new Date());
 
     return (
       <>
@@ -364,7 +365,7 @@ export default function BookingsPage() {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `bookings-${new Date().toISOString().split("T")[0]}.csv`;
+                a.download = `bookings-${localISODate(new Date())}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
               }}
@@ -463,10 +464,10 @@ function CalendarView({
 }) {
   const { t } = useI18n();
   const days = getWeekDays(weekStart);
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localISODate(new Date());
 
   function getBooking(roomId: string, date: Date) {
-    const dateStr = date.toISOString().split("T")[0];
+    const dateStr = localISODate(date);
     return bookings.find(
       (b) => b.room_id === roomId && b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out
     );
@@ -494,7 +495,7 @@ function CalendarView({
             <div className="grid grid-cols-[70px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
               <div />
               {days.map((d, i) => {
-                const isToday = d.toISOString().split("T")[0] === todayStr;
+                const isToday = localISODate(d) === todayStr;
                 return (
                   <div key={i} className={cn("text-center py-2 rounded-xl text-xs font-medium", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
                     <div>{WEEK_DAYS[i]}</div>
@@ -512,7 +513,7 @@ function CalendarView({
                 </div>
                 {days.map((d, i) => {
                   const booking = getBooking(room.id, d);
-                  const dateStr = d.toISOString().split("T")[0];
+                  const dateStr = localISODate(d);
 
                   return (
                     <button

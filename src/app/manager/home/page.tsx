@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import StatusBadge from "@/components/manager/StatusBadge";
@@ -82,7 +83,7 @@ export default function HomePage() {
   const [property, setProperty] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localISODate(new Date());
 
   useEffect(() => {
     Promise.all([

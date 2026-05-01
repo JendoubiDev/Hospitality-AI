@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useBookingStore } from "../store";
 import { type Room } from "../data";
+import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,7 @@ export default function RoomStep() {
       if (altIn < new Date()) continue;
       try {
         const pidParam = propertyId ? `&propertyId=${propertyId}` : "";
-        const res = await fetch(`/api/rooms?checkIn=${altIn.toISOString().split("T")[0]}&checkOut=${altOut.toISOString().split("T")[0]}${pidParam}`);
+        const res = await fetch(`/api/rooms?checkIn=${localISODate(altIn)}&checkOut=${localISODate(altOut)}${pidParam}`);
         if (!res.ok) continue;
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -198,8 +199,9 @@ export default function RoomStep() {
       setLoadError(false);
       setAlternatives([]);
     });
-    const ci = checkIn.toISOString().split("T")[0];
-    const co = checkOut.toISOString().split("T")[0];
+    // Format as local YYYY-MM-DD — see #112 (UTC offset shifted dates by 1).
+    const ci = localISODate(checkIn);
+    const co = localISODate(checkOut);
     const pid = propertyId ? `&propertyId=${propertyId}` : "";
     fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`)
       .then((r) => {

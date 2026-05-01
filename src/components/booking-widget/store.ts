@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import type { Room, Extra } from "./data";
+import { localISODate } from "@/lib/utils/local-date";
 
 export type Step =
   | "dates"
@@ -218,8 +219,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
-    const checkIn = s.checkIn.toISOString().split("T")[0];
-    const checkOut = s.checkOut.toISOString().split("T")[0];
+    // Format as local YYYY-MM-DD; .toISOString() converts to UTC and shifts
+    // the day backward for users east of UTC. See #112.
+    const checkIn = localISODate(s.checkIn);
+    const checkOut = localISODate(s.checkOut);
     const groupRef = s.selectedRooms.length > 1 ? generateBookingId() : undefined;
 
     const extras = extrasData || s.selectedExtras.map((id) => ({ id, name: id, price: 0 }));

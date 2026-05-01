@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { localISODate } from "@/lib/utils/local-date";
 import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
 import { useUndo } from "@/lib/undo/context";
@@ -102,8 +103,8 @@ export default function TasksPage() {
 
   useEffect(() => { fetchTasks(); }, []);
 
-  const todayStr = new Date().toISOString().split("T")[0];
-  const nextWeekStr = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
+  const todayStr = localISODate(new Date());
+  const nextWeekStr = localISODate(new Date(Date.now() + 7 * 86400000));
 
   const overdue = tasks.filter((t) => t.status !== "done" && t.due_date && t.due_date < todayStr);
   const today = tasks.filter((t) => t.status !== "done" && t.due_date === todayStr);

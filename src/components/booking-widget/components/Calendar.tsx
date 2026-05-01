@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Calendar as DSCalendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
+import { localISODate } from "@/lib/utils/local-date";
 
 interface CalendarProps {
   checkIn: Date | null;
@@ -27,7 +28,10 @@ export default function Calendar({ checkIn, checkOut, onSelectDate, disabledDate
 
     if (disabledDates && disabledDates.size > 0) {
       matchers.push((date: Date) => {
-        const dateStr = date.toISOString().split("T")[0];
+        // Local date string — must match the keys in disabledDates which
+        // come from server (already YYYY-MM-DD). UTC conversion would
+        // shift dates by one day for east-of-UTC users (#112).
+        const dateStr = localISODate(date);
         return disabledDates.has(dateStr);
       });
     }

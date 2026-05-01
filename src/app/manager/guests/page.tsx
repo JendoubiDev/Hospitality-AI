@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { analytics } from "@/lib/analytics/events";
+import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -113,7 +114,7 @@ export default function GuestsPage() {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `guests-${new Date().toISOString().split("T")[0]}.csv`;
+            a.download = `guests-${localISODate(new Date())}.csv`;
             a.click();
             URL.revokeObjectURL(url);
             analytics.csvExported("guests");

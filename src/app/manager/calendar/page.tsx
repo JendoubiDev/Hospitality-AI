@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,7 @@ function getMonthGrid(year: number, month: number): (Date | null)[] {
 
 // ── Shared: get booking info for a cell ──
 function getBookingForCell(roomId: string, date: Date, bookings: Booking[]) {
-  const dateStr = date.toISOString().split("T")[0];
+  const dateStr = localISODate(date);
   const booking = bookings.find(
     (b) => b.room_id === roomId && b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out
   );
@@ -65,7 +66,7 @@ function getBookingForCell(roomId: string, date: Date, bookings: Booking[]) {
 }
 
 function getBookingsForDay(date: Date, bookings: Booking[]) {
-  const dateStr = date.toISOString().split("T")[0];
+  const dateStr = localISODate(date);
   return bookings.filter(
     (b) => b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out
   );
@@ -193,7 +194,7 @@ export default function CalendarPage() {
   }, []);
 
   const days = getWeekDays(weekStart);
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localISODate(new Date());
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
@@ -207,7 +208,7 @@ export default function CalendarPage() {
     setExtendLoading(true);
     const newDate = new Date(extendDialog.checkOut);
     newDate.setDate(newDate.getDate() + extendDialog.days);
-    const newCheckOut = newDate.toISOString().split("T")[0];
+    const newCheckOut = localISODate(newDate);
     setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: newCheckOut } : b));
     try {
       const res = await fetch("/api/bookings/status", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: extendDialog.bookingId, check_out: newCheckOut }) });
@@ -308,7 +309,7 @@ export default function CalendarPage() {
                   <div className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                     <div />
                     {days.map((d, i) => {
-                      const isToday = d.toISOString().split("T")[0] === todayStr;
+                      const isToday = localISODate(d) === todayStr;
                       return (
                         <div key={i} className={cn("text-center py-2 rounded-xl text-xs font-medium", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
                           <div>{WEEK_DAYS[i]}</div>
@@ -326,7 +327,7 @@ export default function CalendarPage() {
                       </div>
                       {days.map((d, i) => {
                         const booking = getBookingForCell(room.id, d, bookings);
-                        const dateStr = d.toISOString().split("T")[0];
+                        const dateStr = localISODate(d);
 
                         if (booking) {
                           return (
@@ -394,7 +395,7 @@ export default function CalendarPage() {
                   {monthGrid.map((date, idx) => {
                     if (!date) return <div key={idx} className="min-h-[80px] sm:min-h-[72px] p-1" />;
 
-                    const dateStr = date.toISOString().split("T")[0];
+                    const dateStr = localISODate(date);
                     const isToday = dateStr === todayStr;
                     const isCurrentMonth = date.getMonth() === monthYear.month;
                     const dayBookings = getBookingsForDay(date, bookings);
@@ -469,7 +470,7 @@ export default function CalendarPage() {
           {extendDialog && (() => {
             const newDate = new Date(extendDialog.checkOut);
             newDate.setDate(newDate.getDate() + extendDialog.days);
-            const newCheckOut = newDate.toISOString().split("T")[0];
+            const newCheckOut = localISODate(newDate);
             const newNights = extendDialog.nights + extendDialog.days;
             const isExtending = extendDialog.days > 0;
             const extraCost = Math.abs(extendDialog.days) * extendDialog.roomPrice;
