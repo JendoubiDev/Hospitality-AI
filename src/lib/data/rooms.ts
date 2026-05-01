@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function getRooms(propertyId?: string) {
   const supabase = await createClient();
@@ -16,7 +17,18 @@ export async function getRooms(propertyId?: string) {
 }
 
 export async function getAvailableRooms(checkIn: string, checkOut: string, propertyId?: string) {
-  const supabase = await createClient();
+  // Use admin client to bypass RLS. Two reasons:
+  // 1) The booking widget is public — anon callers can't see other tenants'
+  //    rooms via the rooms_select policy, but they SHOULD see rooms for the
+  //    propertyId they're booking against.
+  // 2) Manager session: when a logged-in manager opens another property's
+  //    widget link (e.g. testing Nadia's widget while signed in as a
+  //    different owner), get_my_property_ids() returns only their own
+  //    properties — so allRooms = [] and every date shows "no rooms."
+  // Property-scoping is enforced explicitly via .eq("property_id", ...) on
+  // rooms and via .in("room_id", roomIds) on bookings, which is the actual
+  // tenant boundary the RLS policy was protecting.
+  const supabase = createAdminClient();
   let roomsQuery = supabase
     .from("rooms")
     .select("*")
@@ -27,15 +39,18 @@ export async function getAvailableRooms(checkIn: string, checkOut: string, prope
   }
   const { data: allRooms, error: roomsError } = await roomsQuery;
   if (roomsError) throw roomsError;
+  if (!allRooms || allRooms.length === 0) return [];
 
+  const roomIds = allRooms.map((r) => r.id);
   const { data: conflicting, error: bookingsError } = await supabase
     .from("bookings")
     .select("room_id")
+    .in("room_id", roomIds)
     .in("status", ["confirmed", "checked-in"])
     .lt("check_in", checkOut)
     .gt("check_out", checkIn);
   if (bookingsError) throw bookingsError;
 
-  const blockedIds = new Set(conflicting.map((b) => b.room_id));
+  const blockedIds = new Set((conflicting || []).map((b) => b.room_id));
   return allRooms.filter((r) => !blockedIds.has(r.id));
 }

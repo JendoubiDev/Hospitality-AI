@@ -161,6 +161,7 @@ export default function RoomStep() {
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [alternatives, setAlternatives] = useState<AlternativeDate[]>([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
   const [multiMode, setMultiMode] = useState(false);
@@ -178,6 +179,7 @@ export default function RoomStep() {
       try {
         const pidParam = propertyId ? `&propertyId=${propertyId}` : "";
         const res = await fetch(`/api/rooms?checkIn=${altIn.toISOString().split("T")[0]}&checkOut=${altOut.toISOString().split("T")[0]}${pidParam}`);
+        if (!res.ok) continue;
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           alts.push({ checkIn: altIn, checkOut: altOut, roomCount: data.length });
@@ -193,13 +195,17 @@ export default function RoomStep() {
     if (!checkIn || !checkOut) return;
     requestAnimationFrame(() => {
       setLoading(true);
+      setLoadError(false);
       setAlternatives([]);
     });
     const ci = checkIn.toISOString().split("T")[0];
     const co = checkOut.toISOString().split("T")[0];
     const pid = propertyId ? `&propertyId=${propertyId}` : "";
     fetch(`/api/rooms?checkIn=${ci}&checkOut=${co}${pid}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`rooms fetch failed: ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
         if (Array.isArray(data)) {
           const mapped = data.map(mapRoom);
@@ -215,7 +221,10 @@ export default function RoomStep() {
           }
         }
       })
-      .catch(() => setRooms([]))
+      .catch(() => {
+        setRooms([]);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, [checkIn, checkOut]);
 
@@ -233,7 +242,7 @@ export default function RoomStep() {
   }
 
   const totalPrice = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
-  const noRooms = !loading && rooms.length === 0;
+  const noRooms = !loading && !loadError && rooms.length === 0;
 
   // Calculate best value room (lowest price per m²)
   const bestValueRoomId = (() => {
@@ -290,6 +299,24 @@ export default function RoomStep() {
           </div>
         )}
 
+        {/* Load error */}
+        {loadError && !loading && (
+          <Card className="border-destructive/30 bg-destructive/5">
+            <CardContent className="p-5 text-center space-y-3">
+              <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
+              <div className="font-semibold text-foreground">Couldn&apos;t load rooms</div>
+              <p className="text-base text-muted-foreground">
+                Something went wrong loading availability. Please try again.
+              </p>
+              <div className="pt-1">
+                <Button className="w-full" onClick={() => window.location.reload()}>
+                  Retry
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* No rooms */}
         {noRooms && (
           <div className="space-y-4">
@@ -335,7 +362,7 @@ export default function RoomStep() {
         )}
 
         {/* Room list */}
-        {!noRooms && !loading && (
+        {!noRooms && !loading && !loadError && (
           <>
             {/* Multi-room toggle */}
             {!multiMode && selectedRooms.length <= 1 && rooms.length > 1 && (
@@ -399,7 +426,7 @@ export default function RoomStep() {
       </div>
 
       {/* Bottom bar */}
-      {!noRooms && (
+      {!noRooms && !loadError && (
         <div className="border-t border-border px-6 py-4 bg-card">
           <Button
             disabled={selectedRooms.length === 0}
