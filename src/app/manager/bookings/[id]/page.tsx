@@ -631,6 +631,9 @@ function DocPreview({
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      // One-shot: creates a blob URL the first render after dataUrl arrives.
+      // Deps are stable inputs, no cascading-render risk here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBlobUrl(url);
       return () => URL.revokeObjectURL(url);
     } catch (err) {
