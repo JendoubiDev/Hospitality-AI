@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,6 +64,14 @@ export default function VerifyPage() {
 
   const [uploadingFront, setUploadingFront] = useState(false);
   const [uploadingBack, setUploadingBack] = useState(false);
+  // Hidden file inputs — opened programmatically by the visible DS Button
+  // so the consumer-facing UI is a clean Bedly-styled control instead of
+  // the browser's native "Choose file / No file chosen" widget (which
+  // looked broken next to the "Captured" badge once a file was uploaded
+  // because the input always reads "No file chosen" after the file is
+  // consumed into state).
+  const frontInputRef = useRef<HTMLInputElement>(null);
+  const backInputRef = useRef<HTMLInputElement>(null);
 
   function readFileAsDataURL(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -283,6 +291,15 @@ export default function VerifyPage() {
               {/* Front */}
               <div>
                 <p className="text-base font-medium text-foreground mb-2">Front of document</p>
+                {/* Hidden native input — reused for both empty-state upload and
+                    captured-state replace. Visible UI is a DS Button. */}
+                <input
+                  ref={frontInputRef}
+                  type="file"
+                  accept="image/*,.pdf,application/pdf"
+                  onChange={handleFrontChange}
+                  className="hidden"
+                />
                 {frontPhoto ? (
                   <div className="space-y-2">
                     <div className="rounded-xl overflow-hidden border border-border">
@@ -301,24 +318,33 @@ export default function VerifyPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
-                      <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleFrontChange}
-                        className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-sm"
+                        onClick={() => frontInputRef.current?.click()}
+                      >
+                        Replace
+                      </Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <input
-                      type="file"
-                      accept="image/*,.pdf,application/pdf"
-                      onChange={handleFrontChange}
-                      className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
-                    />
-                    {uploadingFront && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Spinner className="h-4 w-4" /> Processing...
-                      </div>
+                  <Button
+                    variant="default"
+                    className="w-full"
+                    onClick={() => frontInputRef.current?.click()}
+                    disabled={uploadingFront}
+                  >
+                    {uploadingFront ? (
+                      <>
+                        <Spinner className="h-4 w-4" /> Processing…
+                      </>
+                    ) : (
+                      <>
+                        <Camera size={14} /> Upload front of document
+                      </>
                     )}
-                  </div>
+                  </Button>
                 )}
               </div>
 
@@ -328,6 +354,13 @@ export default function VerifyPage() {
               {docType !== "passport" && (
                 <div>
                   <p className="text-base font-medium text-foreground mb-2">Back of document</p>
+                  <input
+                    ref={backInputRef}
+                    type="file"
+                    accept="image/*,.pdf,application/pdf"
+                    onChange={handleBackChange}
+                    className="hidden"
+                  />
                   {backPhoto ? (
                     <div className="space-y-2">
                       <div className="rounded-xl overflow-hidden border border-border">
@@ -342,24 +375,33 @@ export default function VerifyPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
-                        <input type="file" accept="image/*,.pdf,application/pdf" onChange={handleBackChange}
-                          className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs file:font-medium" />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-sm"
+                          onClick={() => backInputRef.current?.click()}
+                        >
+                          Replace
+                        </Button>
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      <input
-                        type="file"
-                        accept="image/*,.pdf,application/pdf"
-                        onChange={handleBackChange}
-                        className="w-full text-sm text-foreground file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
-                      />
-                      {uploadingBack && (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Spinner className="h-4 w-4" /> Processing...
-                        </div>
+                    <Button
+                      variant="default"
+                      className="w-full"
+                      onClick={() => backInputRef.current?.click()}
+                      disabled={uploadingBack}
+                    >
+                      {uploadingBack ? (
+                        <>
+                          <Spinner className="h-4 w-4" /> Processing…
+                        </>
+                      ) : (
+                        <>
+                          <Camera size={14} /> Upload back of document
+                        </>
                       )}
-                    </div>
+                    </Button>
                   )}
                 </div>
               )}
