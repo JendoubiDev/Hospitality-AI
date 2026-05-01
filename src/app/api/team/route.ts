@@ -82,8 +82,10 @@ export async function POST(request: NextRequest) {
       return dbErrorResponse(memberError, "POST /api/team insert");
     }
 
-    // Send invite email
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    // Send invite email. Derive baseUrl from the incoming request so the
+    // login link matches the host the manager invited from (staging.bedly.io
+    // vs bedly.io vs preview deploys vs localhost) — env-var-free.
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
     await sendTeamInviteEmail({
       name,
       email,

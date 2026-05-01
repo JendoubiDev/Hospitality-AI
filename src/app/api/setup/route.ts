@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
     // and the booking link they can share.
     let emailSent = false;
     if (resend) {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
       const roomsHtml = roomsSummary.map(r =>
         `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`

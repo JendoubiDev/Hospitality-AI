@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
@@ -27,7 +27,7 @@ export async function POST() {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     const session = await stripe.billingPortal.sessions.create({
       customer: stripeCustomerId,

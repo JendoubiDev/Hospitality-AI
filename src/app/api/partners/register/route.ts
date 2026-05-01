@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     const { name, email, website } = parsed.data;
     const supabase = createAdminClient();
     const refCode = generateRefCode(name);
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     // Check if already registered
     const { data: existing } = await supabase

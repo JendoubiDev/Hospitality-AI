@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     const isAnnual = billing === "annual";
     const interval = isAnnual ? "year" as const : "month" as const;
     const amount = isAnnual ? planConfig.annualPrice : planConfig.monthlyPrice;
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     // Find or create the Stripe product
     const products = await stripe.products.list({ limit: 10 });

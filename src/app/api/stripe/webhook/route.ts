@@ -649,7 +649,7 @@ export async function POST(request: NextRequest) {
                               : "We'll try again in a few days. Please update your payment method to avoid service interruption."
                             }
                           </p>
-                          <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io"}/manager/settings/account" style="display:inline-block;background:#FF385C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:16px">
+                          <a href="${process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin}/manager/settings/account" style="display:inline-block;background:#FF385C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:16px">
                             Update Payment Method
                           </a>
                           <p style="font-size:12px;color:#999;margin-top:32px">If you have questions, contact billing@bedly.io</p>

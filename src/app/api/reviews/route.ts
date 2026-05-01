@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
         const owner = users?.find((u) => u.id === ownerUserId);
 
         if (owner?.email && resend) {
-          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
           const starsHtml = "&#11088;".repeat(rating) + "&#9734;".repeat(5 - rating);
 
           await resend.emails.send({

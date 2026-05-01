@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     const supabase = createAdminClient();
     const pkgConfig = PACKAGES[pkg];
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
     // Create order in DB
     const { data: order, error: dbError } = await supabase
