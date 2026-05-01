@@ -116,6 +116,17 @@ export default function NotificationBell() {
                 <button
                   key={n.id}
                   onClick={() => {
+                    // Mark this notification read locally so the badge
+                    // counter and the highlight on the row both clear
+                    // immediately. The backend already returns notifications
+                    // with their persisted read state on the next mount —
+                    // we don't have a /api/notifications/[id]/read PATCH yet,
+                    // so the read state is in-memory only for now.
+                    setNotifications((prev) =>
+                      prev.map((item) =>
+                        item.id === n.id ? { ...item, read: true } : item
+                      )
+                    );
                     setOpen(false);
                     router.push(typeRoutes[n.type]);
                   }}
