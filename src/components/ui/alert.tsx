@@ -11,12 +11,15 @@ const alertVariants = cva(
           "bg-background text-foreground",
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        // Feedback variants — semantic tokens. The border uses the foreground
+        // hue at 20% opacity for a subtle but visible outline; icon picks up
+        // the foreground color via the [&>svg] selector.
         success:
-          "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 [&>svg]:text-emerald-600",
+          "border-success-foreground/20 bg-success text-success-foreground [&>svg]:text-success-foreground",
         warning:
-          "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200 [&>svg]:text-amber-600",
+          "border-warning-foreground/20 bg-warning text-warning-foreground [&>svg]:text-warning-foreground",
         info:
-          "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200 [&>svg]:text-sky-600",
+          "border-info-foreground/20 bg-info text-info-foreground [&>svg]:text-info-foreground",
       },
     },
     defaultVariants: {

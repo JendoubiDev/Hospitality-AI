@@ -15,12 +15,15 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline:
           "text-foreground",
+        // Feedback variants resolve through the semantic --success /
+        // --warning / --info CSS vars in globals.css, so they switch with the
+        // active theme (light/dark/airbnb) without touching this file.
         success:
-          "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+          "border-transparent bg-success text-success-foreground",
         warning:
-          "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+          "border-transparent bg-warning text-warning-foreground",
         info:
-          "border-transparent bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+          "border-transparent bg-info text-info-foreground",
       },
     },
     defaultVariants: {
