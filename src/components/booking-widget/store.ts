@@ -57,6 +57,12 @@ export interface BookingState {
   setCheckOut: (d: Date | null) => void;
   nights: number;
 
+  /* guest count (#85) */
+  adults: number;
+  children: number;
+  setAdults: (n: number) => void;
+  setChildren: (n: number) => void;
+
   /* room */
   selectedRoom: Room | null;
   selectedRooms: Room[];
@@ -178,6 +184,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ checkOut: d, nights, selectedRoom: null, selectedRooms: [] });
   },
 
+  // #85 Phase 1 — counts only, no age bands. Defaults: 2 adults, 0 kids.
+  adults: 2,
+  children: 0,
+  setAdults: (n) => set({ adults: Math.max(1, Math.min(20, Math.floor(n))) }),
+  setChildren: (n) => set({ children: Math.max(0, Math.min(20, Math.floor(n))) }),
+
   selectedRoom: null,
   selectedRooms: [],
   selectRoom: (r) => set({ selectedRoom: r, selectedRooms: r ? [r] : [] }),
@@ -240,6 +252,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // a string with default "card") doesn't reject the payload.
       payMethod: s.paymentMethod ?? "card",
       group_ref: groupRef,
+      adults: s.adults,
+      children: s.children,
     }));
 
     try {
@@ -291,6 +305,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       checkIn: null,
       checkOut: null,
       nights: 0,
+      adults: 2,
+      children: 0,
       selectedRoom: null,
       selectedRooms: [],
       selectedExtras: [],

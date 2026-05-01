@@ -3,12 +3,14 @@
 import { useCallback } from "react";
 import { useBookingStore } from "../store";
 import Calendar from "../components/Calendar";
+import GuestCount from "../components/GuestCount";
 import { useWidgetData } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 
 function formatDate(d: Date | null): string {
   if (!d) return "Select date";
@@ -20,8 +22,22 @@ function formatDate(d: Date | null): string {
 }
 
 export default function DateStep() {
-  const { checkIn, checkOut, setCheckIn, setCheckOut, nights, next } =
+  const { checkIn, checkOut, setCheckIn, setCheckOut, nights, next, adults, children: childrenCount, setAdults, setChildren } =
     useBookingStore();
+
+  // Widget is anonymous (no user session) so it doesn't sit under the
+  // manager I18nProvider. Locale picker for the widget is a separate task;
+  // for #85 we read it from the same localStorage slot the manager uses
+  // (set by the user when they previously visited the dashboard) and fall
+  // back to "en". On a host's bare /book/[propertyId] hit by a fresh guest,
+  // counters render in EN but the rest of the widget is also EN today —
+  // this stays consistent.
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const handleSelect = useCallback(
     (date: Date) => {
@@ -83,6 +99,22 @@ export default function DateStep() {
           onSelectDate={handleSelect}
           disabledDates={unavailableDates}
         />
+
+        <div className="mt-5">
+          <GuestCount
+            adults={adults}
+            childrenCount={childrenCount}
+            onAdults={setAdults}
+            onChildren={setChildren}
+            labels={{
+              title: tt("guests.partyTitle"),
+              adults: tt("guests.adults"),
+              adultsHint: tt("guests.adultsHint"),
+              children: tt("guests.children"),
+              childrenHint: tt("guests.childrenHint"),
+            }}
+          />
+        </div>
       </div>
 
       {/* Bottom bar */}

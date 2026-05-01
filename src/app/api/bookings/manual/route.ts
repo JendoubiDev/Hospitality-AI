@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total } = parsed.data;
+  const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total, adults, children } = parsed.data;
 
   // Admin client bypasses RLS. RLS on `guests` rejects inserts from the
   // authenticated role, so the old user-scoped client surfaced as a generic
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
   const { data: room, error: roomErr } = await admin
     .from("rooms")
-    .select("property_id")
+    .select("property_id, max_guests")
     .eq("id", room_id)
     .maybeSingle();
   if (roomErr) return dbErrorResponse(roomErr, "POST /api/bookings/manual room lookup");
@@ -62,6 +62,16 @@ export async function POST(request: NextRequest) {
   }
   if (room.property_id !== callerPropertyId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // #85 — server-enforce party size against the room's max_guests so a
+  // tampered client can't overbook (Zod only caps each counter at 20).
+  const total_guests = adults + children;
+  if (room.max_guests && total_guests > room.max_guests) {
+    return NextResponse.json(
+      { error: `Too many guests for this room (max ${room.max_guests})` },
+      { status: 400 }
+    );
   }
 
   // Availability check before creating the guest — if the room is booked, we
@@ -142,6 +152,8 @@ export async function POST(request: NextRequest) {
       extras: [],
       channel: channel || "direct",
       cancellation_policy_snapshot: policySnapshot,
+      adults,
+      children,
     })
     .select()
     .single();

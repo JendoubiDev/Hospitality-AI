@@ -16,6 +16,9 @@ export const manualBookingSchema = z.object({
   channel: z.enum(["direct", "phone", "walk-in", "booking.com", "airbnb"]).default("direct"),
   total: z.number().positive().max(999999),
   notes: z.string().max(1000).optional().default(""),
+  // #85 Phase 1: simple counts. Server enforces adults+children <= room.max_guests.
+  adults: z.number().int().min(1).max(20).default(2),
+  children: z.number().int().min(0).max(20).default(0),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }
@@ -114,6 +117,9 @@ export const guestBookingSchema = z.object({
   // (e.g. an uninitialised store value) used to fail validation.
   payMethod: z.preprocess((v) => (v == null ? "card" : v), z.string().max(50)),
   group_ref: z.string().max(100).optional(),
+  // #85 Phase 1
+  adults: z.number().int().min(1).max(20).default(2),
+  children: z.number().int().min(0).max(20).default(0),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }

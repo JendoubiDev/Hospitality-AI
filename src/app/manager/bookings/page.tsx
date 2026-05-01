@@ -51,6 +51,8 @@ type BookingRow = {
   status: BookingStatus;
   total: number;
   channel: string;
+  adults?: number;
+  children?: number;
   rooms: { name: string; emoji: string; type: string; photos: string[] } | null;
   guests: { name: string; email: string; phone: string } | null;
 };
@@ -359,8 +361,10 @@ export default function BookingsPage() {
                 const rows = bookings.map((b) => [
                   b.booking_ref, b.guests?.name || "", b.rooms?.name || "",
                   b.check_in, b.check_out, b.status, b.total, b.channel,
+                  // #85 — fall back to defaults for legacy rows without the columns
+                  b.adults ?? 2, b.children ?? 0,
                 ]);
-                const csv = ["Ref,Guest,Room,Check-in,Check-out,Status,Total,Channel", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+                const csv = ["Ref,Guest,Room,Check-in,Check-out,Status,Total,Channel,Adults,Children", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
                 const blob = new Blob([csv], { type: "text/csv" });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");

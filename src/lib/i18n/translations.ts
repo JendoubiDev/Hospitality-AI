@@ -1098,6 +1098,17 @@ const translations = {
   "verifyEmail.checklist3": { en: "60 seconds of your time", it: "60 secondi del tuo tempo", de: "60 Sekunden Ihrer Zeit", fr: "60 secondes de votre temps" },
   "verifyEmail.gdpr": { en: "Your data is encrypted and will be automatically deleted after your stay. We comply with GDPR regulations.", it: "I tuoi dati sono criptati e saranno cancellati automaticamente dopo il soggiorno. Rispettiamo le normative GDPR.", de: "Ihre Daten sind verschlüsselt und werden nach Ihrem Aufenthalt automatisch gelöscht. Wir halten uns an die DSGVO.", fr: "Vos données sont cryptées et seront supprimées automatiquement après votre séjour. Nous nous conformons au RGPD." },
 
+  // Guests / party size (#85)
+  "guests.partyTitle": { en: "Who's coming?", it: "Quanti siete?", de: "Wer kommt?", fr: "Qui vient ?" },
+  "guests.adults": { en: "Adults", it: "Adulti", de: "Erwachsene", fr: "Adultes" },
+  "guests.children": { en: "Children", it: "Bambini", de: "Kinder", fr: "Enfants" },
+  "guests.adultsHint": { en: "Age 12+", it: "Dai 12 anni in su", de: "Ab 12 Jahren", fr: "À partir de 12 ans" },
+  "guests.childrenHint": { en: "Under 12", it: "Sotto i 12 anni", de: "Unter 12", fr: "Moins de 12 ans" },
+  "guests.maxGuests": { en: "Max {n} guests for this room", it: "Massimo {n} ospiti per questa camera", de: "Maximal {n} Gäste für dieses Zimmer", fr: "Maximum {n} invités pour cette chambre" },
+  "guests.summary": { en: "{adults} adults, {children} children", it: "{adults} adulti, {children} bambini", de: "{adults} Erwachsene, {children} Kinder", fr: "{adults} adultes, {children} enfants" },
+  "guests.summaryShort": { en: "{adults}A + {children}C", it: "{adults}A + {children}B", de: "{adults}E + {children}K", fr: "{adults}A + {children}E" },
+  "guests.summaryAdultsOnly": { en: "{adults} adults", it: "{adults} adulti", de: "{adults} Erwachsene", fr: "{adults} adultes" },
+
   // Error boundaries
   "error.pageLoadFailed": { en: "Something went wrong loading this page.", it: "Si è verificato un errore nel caricamento della pagina.", de: "Beim Laden dieser Seite ist ein Fehler aufgetreten.", fr: "Une erreur est survenue lors du chargement de cette page." },
   "error.tryAgain": { en: "Try again", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },

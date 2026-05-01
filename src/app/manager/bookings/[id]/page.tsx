@@ -44,6 +44,8 @@ type BookingDetail = {
   paid: number;
   extras: Array<{ id: string; name: string; price: number }>;
   channel: string;
+  adults?: number;
+  children?: number;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
   rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number; photos: string[] } | null;
@@ -244,6 +246,15 @@ export default function BookingDetailPage() {
                   })()
                 }</span>
               </div>
+              {/* #85 — guest count breakdown. Hide when the booking predates
+                  the column (NULL) or has 0 children to avoid noise. */}
+              {(booking.adults !== undefined && booking.adults !== null) && (
+                <div className="text-sm text-muted-foreground mt-0.5">
+                  {(booking.children ?? 0) > 0
+                    ? t("guests.summary").replace("{adults}", String(booking.adults)).replace("{children}", String(booking.children))
+                    : t("guests.summaryAdultsOnly").replace("{adults}", String(booking.adults))}
+                </div>
+              )}
               {/* Email + phone: verification status shown inline as a small
                   green check (only when verified). No standalone pill — the
                   contact value is the primary thing the host scans for. */}

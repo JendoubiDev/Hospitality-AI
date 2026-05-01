@@ -57,6 +57,8 @@ function NewBookingForm() {
   const [channel, setChannel] = useState("direct");
   const [total, setTotal] = useState("");
   const [notes, setNotes] = useState("");
+  const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
 
   useEffect(() => {
     fetch("/api/rooms?all=true")
@@ -114,6 +116,8 @@ function NewBookingForm() {
           channel,
           total: Number(total),
           notes,
+          adults,
+          children,
         }),
       });
 
@@ -280,6 +284,33 @@ function NewBookingForm() {
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="adults">{t("guests.adults")}</Label>
+                <Input
+                  id="adults"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={adults}
+                  onChange={(e) => setAdults(Math.max(1, Math.min(20, parseInt(e.target.value || "1", 10))))}
+                />
+                <p className="text-xs text-muted-foreground">{t("guests.adultsHint")}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="children">{t("guests.children")}</Label>
+                <Input
+                  id="children"
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={children}
+                  onChange={(e) => setChildren(Math.max(0, Math.min(20, parseInt(e.target.value || "0", 10))))}
+                />
+                <p className="text-xs text-muted-foreground">{t("guests.childrenHint")}</p>
               </div>
             </div>
 

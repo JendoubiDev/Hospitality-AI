@@ -22,6 +22,8 @@ export async function submitBooking(data: {
   total: number;
   payMethod: string;
   group_ref?: string;
+  adults?: number;
+  children?: number;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -79,9 +81,18 @@ export async function submitBooking(data: {
   const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
-    .select("price")
+    .select("price, max_guests")
     .eq("id", data.room_id)
     .single();
+
+  // #85 — server enforces party size against the room's max_guests so a
+  // tampered widget client can't book past capacity. Zod caps each counter
+  // at 20 individually, but the SUM is the actual constraint.
+  const adults = data.adults ?? 2;
+  const children = data.children ?? 0;
+  if (room?.max_guests && (adults + children) > room.max_guests) {
+    throw new Error(`Too many guests for this room (max ${room.max_guests})`);
+  }
 
   const nights = nightsBetween(data.check_in, data.check_out);
   const roomTotal = (room?.price || 0) * nights;
@@ -123,6 +134,8 @@ export async function submitBooking(data: {
       p_payment_policy_snapshot: paymentPolicy,
       p_cancellation_policy_snapshot: cancellationSnapshot,
       p_pay_method: data.payMethod,
+      p_adults: adults,
+      p_children: children,
     });
     if (rpcError) {
       // 23P01 = exclusion_violation (overlap constraint on room + dates)

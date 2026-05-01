@@ -53,6 +53,45 @@ describe("manualBookingSchema", () => {
       expect(result.data.channel).toBe("direct");
     }
   });
+
+  // #85 — adults/children Phase 1
+  it("defaults adults=2, children=0 when omitted", () => {
+    const result = manualBookingSchema.safeParse(validBooking);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.adults).toBe(2);
+      expect(result.data.children).toBe(0);
+    }
+  });
+
+  it("accepts explicit adults + children", () => {
+    const result = manualBookingSchema.safeParse({ ...validBooking, adults: 3, children: 2 });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.adults).toBe(3);
+      expect(result.data.children).toBe(2);
+    }
+  });
+
+  it("rejects adults < 1 (must have at least one adult)", () => {
+    const result = manualBookingSchema.safeParse({ ...validBooking, adults: 0 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects negative children", () => {
+    const result = manualBookingSchema.safeParse({ ...validBooking, children: -1 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects non-integer adults", () => {
+    const result = manualBookingSchema.safeParse({ ...validBooking, adults: 2.5 });
+    expect(result.success).toBe(false);
+  });
+
+  it("caps adults at 20 (sanity)", () => {
+    const result = manualBookingSchema.safeParse({ ...validBooking, adults: 21 });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("bookingStatusSchema", () => {
