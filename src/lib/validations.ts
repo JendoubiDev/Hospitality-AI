@@ -342,13 +342,19 @@ export const updateEmailSchema = z.object({
 });
 
 // ── Verify ──
+// frontPhoto/backPhoto can be either a Supabase Storage URL (~200-400 chars,
+// longer for signed URLs with token + expiry) OR a base64 data URI for a real
+// photo (50KB-2MB → 70k-3M chars). The previous 500-char cap was sized for
+// short URLs and rejected every real submission. Cap raised to 8 MB so a
+// reasonable JPEG fits with headroom; the upstream upload step still has its
+// own size limits at the storage layer.
 export const verifySchema = z.object({
   token: z.string().min(1).max(500),
   docType: z.string().min(1).max(100),
   docNumber: z.string().min(1).max(100),
   nationality: z.string().min(1).max(100),
-  frontPhoto: z.string().max(500).default(""),
-  backPhoto: z.string().max(500).default(""),
+  frontPhoto: z.string().max(8_000_000).default(""),
+  backPhoto: z.string().max(8_000_000).default(""),
   signature: z.string().max(L).default(""),
   houseRulesAccepted: z.boolean(),
 });
