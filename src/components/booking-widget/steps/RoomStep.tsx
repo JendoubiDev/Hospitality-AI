@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
 import { getAmenityIcon } from "@/lib/amenities";
-import { CalendarSearch, Bell, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
+import { CalendarSearch, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 
 const ROOM_IMAGES: Record<string, string> = {
@@ -163,7 +163,6 @@ export default function RoomStep() {
   const [loading, setLoading] = useState(true);
   const [alternatives, setAlternatives] = useState<AlternativeDate[]>([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
-  const [waitlisted, setWaitlisted] = useState(false);
   const [multiMode, setMultiMode] = useState(false);
 
   async function findAlternatives() {
@@ -195,7 +194,6 @@ export default function RoomStep() {
     requestAnimationFrame(() => {
       setLoading(true);
       setAlternatives([]);
-      setWaitlisted(false);
     });
     const ci = checkIn.toISOString().split("T")[0];
     const co = checkOut.toISOString().split("T")[0];
@@ -302,12 +300,9 @@ export default function RoomStep() {
                 <p className="text-base text-muted-foreground">
                   All rooms are booked for {formatDate(checkIn)} &rarr; {formatDate(checkOut)}.
                 </p>
-                <div className="flex gap-2 pt-1">
-                  <Button variant="outline" className="flex-1" onClick={() => goTo("dates")}>
+                <div className="pt-1">
+                  <Button className="w-full" onClick={() => goTo("dates")}>
                     <ArrowLeft size={16} /> Change dates
-                  </Button>
-                  <Button variant={waitlisted ? "secondary" : "default"} className="flex-1" disabled={waitlisted} onClick={() => setWaitlisted(true)}>
-                    <Bell size={16} /> {waitlisted ? "On waitlist!" : "Join waitlist"}
                   </Button>
                 </div>
               </CardContent>
