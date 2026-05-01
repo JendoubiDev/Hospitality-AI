@@ -69,6 +69,7 @@ export default function BookingDetailPage() {
   const [showDocPreview, setShowDocPreview] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
+  const [refreshingVerification, setRefreshingVerification] = useState(false);
 
   useEffect(() => {
     fetch(`/api/bookings-list/${params.id}`)
@@ -82,6 +83,14 @@ export default function BookingDetailPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [params.id]);
+
+  const handleRefreshVerification = async () => {
+    if (!booking) return;
+    setRefreshingVerification(true);
+    const fresh = await getVerificationStatus(booking.id);
+    setVerificationStatus(fresh);
+    setRefreshingVerification(false);
+  };
 
   const handleSendVerification = async () => {
     if (!booking) return;
@@ -289,14 +298,55 @@ export default function BookingDetailPage() {
                   steps={[t("bookingDetail.idStep1"), t("bookingDetail.idStep2"), t("bookingDetail.idStep3"), t("bookingDetail.idStep4")]}
                   note={t("bookingDetail.idNote")}
                 />
-                {!verificationStatus?.verified_at && !verificationSent && (
+                {/* Status pill — only shown when there's nothing else to
+                    convey on the right (no submitted/verified state). */}
+                {!verificationStatus?.verified_at &&
+                 !verificationStatus?.front_photo &&
+                 !verificationSent && (
                   <Badge variant="secondary" className="text-xs">{t("bookingDetail.notVerified")}</Badge>
                 )}
               </div>
+              {/* 4 states, in order of precedence:
+                  1. verified_at set                     → "Verified"
+                  2. front_photo set, verified_at null   → "Pending review" (NEW — guest
+                                                            submitted, AI low confidence
+                                                            or auto-verify off; manager
+                                                            decides manually)
+                  3. verificationSent (this session)     → "Link sent"
+                  4. nothing happened yet                → "Send verification" CTA */}
               {verificationStatus?.verified_at ? (
-                <Badge variant="success">
-                  {t("common.verified")} · {verificationStatus.nationality}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="success">
+                    {t("common.verified")} · {verificationStatus.nationality}
+                  </Badge>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground"
+                    disabled={refreshingVerification}
+                    onClick={handleRefreshVerification}
+                    aria-label="Refresh verification status"
+                  >
+                    <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
+                  </Button>
+                </div>
+              ) : verificationStatus?.front_photo ? (
+                <div className="flex items-center gap-2">
+                  <Badge variant="warning">
+                    <Shield size={10} className="mr-1" />
+                    Pending review
+                  </Badge>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground"
+                    disabled={refreshingVerification}
+                    onClick={handleRefreshVerification}
+                    aria-label="Refresh verification status"
+                  >
+                    <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
+                  </Button>
+                </div>
               ) : verificationSent ? (
                 <div className="flex items-center gap-2">
                   <Badge variant="success" className="text-xs">

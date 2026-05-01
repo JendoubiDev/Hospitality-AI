@@ -19,7 +19,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
-import { Camera, Check, Shield, FileText, AlertCircle } from "lucide-react";
+import { Camera, Check, Shield, FileText, AlertCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 async function pdfToImage(file: File): Promise<string> {
@@ -506,10 +506,15 @@ export default function VerifyPage() {
 
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="flex items-center gap-1.5">
+                        {/* X icon (destructive) for failed name match — was
+                            previously a warning shield, easy to confuse with
+                            the success check. The other two checks (expired,
+                            image quality) keep the warning-shield treatment
+                            because they're soft fails, not hard rejections. */}
                         {aiResult.nameMatch ? (
                           <Check size={14} className="text-success-foreground" />
                         ) : (
-                          <Shield size={14} className="text-warning-foreground" />
+                          <X size={14} className="text-destructive" />
                         )}
                         <span className="text-foreground">Name match</span>
                       </div>
@@ -539,7 +544,20 @@ export default function VerifyPage() {
 
                     {aiResult.issues?.length > 0 && (
                       <div className="text-xs text-warning-foreground pt-1">
-                        {aiResult.issues.map((issue: string, i: number) => (
+                        {/* Dedupe near-identical issue strings. The AI
+                            sometimes emits the same finding twice with
+                            slightly different wording (e.g. both "Name on
+                            document does not match booking name" and "Name
+                            mismatch: document says X, booking says Y").
+                            Collapse on the leading 30 chars to deduplicate. */}
+                        {Array.from(
+                          new Map<string, string>(
+                            (aiResult.issues as string[]).map((issue) => [
+                              issue.toLowerCase().slice(0, 30),
+                              issue,
+                            ])
+                          ).values()
+                        ).map((issue: string, i: number) => (
                           <p key={i}>• {issue}</p>
                         ))}
                       </div>
@@ -548,10 +566,24 @@ export default function VerifyPage() {
                 </Card>
               )}
 
+              {/* What-happens-next copy. Replaces the previous "smart access
+                  code" card which promised a feature we don't ship for the
+                  pilot (smart lock is scope-cut). Honest about both auto and
+                  manual paths so the guest knows whether to expect anything
+                  else. */}
               <Card className="bg-muted/30">
                 <CardContent className="p-4 text-base text-muted-foreground space-y-1">
-                  <p>Your smart access code will be sent 24 hours before arrival.</p>
-                  <p>Check your WhatsApp or email for details.</p>
+                  {aiResult?.autoVerified ? (
+                    <>
+                      <p>You&apos;re all set — nothing else to do before check-in.</p>
+                      <p>Your host will reach out via email or WhatsApp with arrival details.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p>Your host will review the document and confirm shortly.</p>
+                      <p>If anything needs your attention they&apos;ll reach out via email or WhatsApp.</p>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </div>

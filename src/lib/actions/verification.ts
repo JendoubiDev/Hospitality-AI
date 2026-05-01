@@ -157,11 +157,18 @@ export async function submitVerification(token: string, data: {
 
 export async function getVerificationStatus(bookingId: string) {
   const supabase = createAdminClient();
+  // A booking can accumulate more than one guest_documents row (legacy
+  // pre-fill at booking creation + a fresh one when the manager re-sends
+  // the verification link). Take the MOST RECENT row so the manager sees
+  // the latest submission, and use maybeSingle so a missing row doesn't
+  // throw. Architectural cleanup is tracked in #116.
   const { data } = await supabase
     .from("guest_documents")
     .select("id, doc_type, doc_number, nationality, verified_at, house_rules_accepted, front_photo, back_photo, created_at")
     .eq("booking_id", bookingId)
-    .single();
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   return data;
 }
