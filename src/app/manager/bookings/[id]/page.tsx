@@ -168,7 +168,18 @@ export default function BookingDetailPage() {
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
               <div className="text-base text-muted-foreground">
-                {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")} · <span className="capitalize">{booking.channel}</span>
+                {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")} · <span>{
+                  // Localise the channel name; fall back to a humanised raw value
+                  // if a translation key isn't yet defined for that channel.
+                  (() => {
+                    const ch = (booking.channel || "").toLowerCase().replace(/[\s.]/g, "_");
+                    const key = `channel.${ch === "walk_in" ? "walkIn" : ch}` as Parameters<typeof t>[0];
+                    const translated = t(key);
+                    return translated && !translated.startsWith("channel.")
+                      ? translated
+                      : (booking.channel || "").charAt(0).toUpperCase() + (booking.channel || "").slice(1);
+                  })()
+                }</span>
               </div>
               <div className="text-sm text-muted-foreground mt-0.5 break-all">
                 {booking.guests?.email}
@@ -178,16 +189,31 @@ export default function BookingDetailPage() {
                   {booking.guests.phone}
                 </div>
               )}
-              {/* Trust badges */}
+              {/* Trust badges — explicit "verified" / "to verify" labels remove
+                  the ambiguity of the previous "○ Email" pill (was the empty
+                  circle "absent" or "pending"?). Each pill now has a tooltip
+                  with the full status sentence for screen readers + hover. */}
               <div className="flex flex-wrap gap-1.5 mt-2">
-                <Badge variant={booking.guests?.email_verified ? "success" : "secondary"} className="text-xs">
-                  {booking.guests?.email_verified ? "✓" : "○"} Email
+                <Badge
+                  variant={booking.guests?.email_verified ? "success" : "secondary"}
+                  className="text-xs"
+                  title={booking.guests?.email_verified ? t("bookingDetail.verifiedEmail") : t("bookingDetail.unverifiedEmail")}
+                >
+                  Email · {booking.guests?.email_verified ? "✓" : "—"}
                 </Badge>
-                <Badge variant={booking.guests?.phone_verified ? "success" : "secondary"} className="text-xs">
-                  {booking.guests?.phone_verified ? "✓" : "○"} Phone
+                <Badge
+                  variant={booking.guests?.phone_verified ? "success" : "secondary"}
+                  className="text-xs"
+                  title={booking.guests?.phone_verified ? t("bookingDetail.verifiedPhone") : t("bookingDetail.unverifiedPhone")}
+                >
+                  Phone · {booking.guests?.phone_verified ? "✓" : "—"}
                 </Badge>
-                <Badge variant={booking.guests?.id_verified ? "success" : "secondary"} className="text-xs">
-                  {booking.guests?.id_verified ? "✓" : "○"} ID
+                <Badge
+                  variant={booking.guests?.id_verified ? "success" : "secondary"}
+                  className="text-xs"
+                  title={booking.guests?.id_verified ? t("bookingDetail.verifiedId") : t("bookingDetail.unverifiedId")}
+                >
+                  ID · {booking.guests?.id_verified ? "✓" : "—"}
                 </Badge>
                 {booking.guests?.visits_count && booking.guests.visits_count > 1 && (
                   <Badge variant="outline" className="text-xs">
@@ -198,9 +224,28 @@ export default function BookingDetailPage() {
             </div>
             <div className="text-right shrink-0 space-y-1">
               <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>
-              <Badge variant={Number(booking.paid) >= Number(booking.total) ? "success" : "warning"}>
-                {Number(booking.paid) >= Number(booking.total) ? t("bookingDetail.paid") : `€${booking.paid} ${t("bookingDetail.paid").toLowerCase()}`}
-              </Badge>
+              {(() => {
+                const paid = Number(booking.paid);
+                const total = Number(booking.total);
+                // total_refunded isn't in the type yet — read defensively so
+                // a future column populated by the refund webhook surfaces here.
+                const refunded = Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0);
+                const fullyPaid = paid >= total && refunded === 0;
+                return (
+                  <>
+                    <Badge variant={fullyPaid ? "success" : "warning"}>
+                      {fullyPaid
+                        ? t("bookingDetail.fullyPaid")
+                        : t("bookingDetail.paidOf").replace("{paid}", String(paid)).replace("{total}", String(total))}
+                    </Badge>
+                    {refunded > 0 && (
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {t("bookingDetail.refunded").replace("{amount}", String(refunded))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 

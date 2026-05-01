@@ -806,6 +806,35 @@ const translations = {
   "channel.direct": { en: "Direct", it: "Diretto", de: "Direkt", fr: "Direct" },
   "channel.phone": { en: "Phone", it: "Telefono", de: "Telefon", fr: "Téléphone" },
   "channel.walkIn": { en: "Walk-in", it: "Walk-in", de: "Walk-in", fr: "Sans rendez-vous" },
+  "channel.airbnb": { en: "Airbnb", it: "Airbnb", de: "Airbnb", fr: "Airbnb" },
+  "channel.booking_com": { en: "Booking.com", it: "Booking.com", de: "Booking.com", fr: "Booking.com" },
+  "channel.expedia": { en: "Expedia", it: "Expedia", de: "Expedia", fr: "Expedia" },
+  "channel.vrbo": { en: "Vrbo", it: "Vrbo", de: "Vrbo", fr: "Vrbo" },
+  "channel.hrs": { en: "HRS", it: "HRS", de: "HRS", fr: "HRS" },
+
+  // Booking status (singular — for status badges on a single booking)
+  "bookingStatus.confirmed":  { en: "Confirmed",  it: "Confermata",   de: "Bestätigt",    fr: "Confirmée" },
+  "bookingStatus.pending":    { en: "Pending",    it: "In attesa",    de: "Ausstehend",   fr: "En attente" },
+  "bookingStatus.checkedIn":  { en: "Checked-in", it: "In struttura", de: "Eingecheckt",  fr: "Arrivé" },
+  "bookingStatus.checkedOut": { en: "Checked-out",it: "Partito",      de: "Ausgecheckt",  fr: "Parti" },
+  "bookingStatus.cancelled":  { en: "Cancelled",  it: "Annullata",    de: "Storniert",    fr: "Annulée" },
+  "bookingStatus.disputed":   { en: "Disputed",   it: "Contestata",   de: "Bestritten",   fr: "Contestée" },
+
+  // Agreement card
+  "agreement.generatedOn":   { en: "Generated {date}",          it: "Creato il {date}",           de: "Erstellt am {date}",         fr: "Créé le {date}" },
+
+  // Booking detail — paid context
+  "bookingDetail.paidOf":    { en: "€{paid} paid of €{total}",  it: "€{paid} pagati di €{total}", de: "€{paid} von €{total} bezahlt", fr: "€{paid} payés sur €{total}" },
+  "bookingDetail.refunded":  { en: "€{amount} refunded",        it: "€{amount} rimborsati",        de: "€{amount} erstattet",          fr: "€{amount} remboursés" },
+  "bookingDetail.fullyPaid": { en: "Paid in full",               it: "Pagamento completo",          de: "Vollständig bezahlt",          fr: "Entièrement payé" },
+
+  // Trust badges (Email / Phone / ID verification)
+  "bookingDetail.verifiedEmail":     { en: "Email verified",      it: "Email verificata",      de: "Email verifiziert",      fr: "Email vérifié" },
+  "bookingDetail.unverifiedEmail":   { en: "Email not verified",  it: "Email da verificare",   de: "Email nicht verifiziert",fr: "Email à vérifier" },
+  "bookingDetail.verifiedPhone":     { en: "Phone verified",      it: "Telefono verificato",   de: "Telefon verifiziert",    fr: "Téléphone vérifié" },
+  "bookingDetail.unverifiedPhone":   { en: "Phone not verified",  it: "Telefono da verificare",de: "Telefon nicht verifiziert",fr: "Téléphone à vérifier" },
+  "bookingDetail.verifiedId":        { en: "ID verified",         it: "ID verificato",         de: "Ausweis verifiziert",    fr: "Pièce d'identité vérifiée" },
+  "bookingDetail.unverifiedId":      { en: "ID not verified",     it: "ID da verificare",      de: "Ausweis nicht verifiziert",fr: "Pièce d'identité à vérifier" },
 
   // Notifications
   "notifications.desc": { en: "Choose how and when you want to be notified.", it: "Scegli come e quando vuoi essere avvisato.", de: "Wählen Sie, wie und wann Sie benachrichtigt werden möchten.", fr: "Choisissez comment et quand vous souhaitez être notifié." },

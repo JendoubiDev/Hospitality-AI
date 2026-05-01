@@ -19,7 +19,7 @@ interface Agreement {
 }
 
 export function AgreementCard({ bookingId }: { bookingId: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [agreement, setAgreement] = useState<Agreement | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -100,7 +100,15 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             <div>
               <p className="text-sm font-medium text-foreground">{t("agreement.title")}</p>
               <p className="text-xs text-muted-foreground">
-                Generated {new Date(agreement.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                {/* "Generated <date>" → fully localised. The date format follows
+                    the active i18n locale (it-IT → "1 mag 2026", en → "1 May 2026"). */}
+                {t("agreement.generatedOn").replace(
+                  "{date}",
+                  new Date(agreement.created_at).toLocaleDateString(
+                    locale === "it" ? "it-IT" : locale === "de" ? "de-DE" : locale === "fr" ? "fr-FR" : "en-GB",
+                    { day: "numeric", month: "short", year: "numeric" }
+                  )
+                )}
               </p>
             </div>
           </div>
