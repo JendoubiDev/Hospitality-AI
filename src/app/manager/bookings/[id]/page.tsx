@@ -6,6 +6,7 @@ import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
 import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { PaymentSchedule } from "@/components/manager/PaymentSchedule";
@@ -43,6 +44,8 @@ type BookingDetail = {
   paid: number;
   extras: Array<{ id: string; name: string; price: number }>;
   channel: string;
+  stripe_checkout_session_id?: string | null;
+  stripe_payment_intent_id?: string | null;
   rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number; photos: string[] } | null;
   guests: { name: string; email: string; phone: string; email_verified?: boolean; phone_verified?: boolean; id_verified?: boolean; visits_count?: number } | null;
 };
@@ -70,6 +73,7 @@ export default function BookingDetailPage() {
   const [sendingVerification, setSendingVerification] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
   const [refreshingVerification, setRefreshingVerification] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
 
   useEffect(() => {
     fetch(`/api/bookings-list/${params.id}`)
@@ -99,6 +103,33 @@ export default function BookingDetailPage() {
     setSendingVerification(false);
     if (result.success || result.alreadyVerified) {
       setVerificationSent(true);
+    }
+  };
+
+  const handleReconcileStripe = async () => {
+    if (!booking) return;
+    setReconciling(true);
+    try {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(booking.booking_ref)}/reconcile-stripe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Reconcile failed");
+      if (data.reconciled) {
+        toast.success("Booking confirmed via Stripe");
+      } else if (data.alreadyConfirmed) {
+        toast.success("Already confirmed");
+      } else {
+        toast.info(data.message || "Payment not yet completed");
+      }
+      // Refetch
+      const fresh = await fetch(`/api/bookings-list/${params.id}`).then((r) => (r.ok ? r.json() : null));
+      if (fresh) setBooking(fresh);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Reconcile failed");
+    } finally {
+      setReconciling(false);
     }
   };
 
@@ -168,6 +199,29 @@ export default function BookingDetailPage() {
             </div>
             <StatusBadge status={booking.status} />
           </div>
+
+          {/* Stripe reconcile fallback: when a booking is stuck in pending but
+              we have a checkout session id on file, the host can verify with
+              Stripe directly without waiting for / triaging a missed webhook
+              event. Idempotent — safe to click any number of times. */}
+          {booking.status === "pending" && booking.stripe_checkout_session_id && (
+            <Alert>
+              <AlertTitle>Payment status pending</AlertTitle>
+              <AlertDescription>
+                If the guest paid but the booking is still pending, verify with Stripe to confirm.
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reconciling}
+                    onClick={handleReconcileStripe}
+                  >
+                    {reconciling ? "Verifying…" : "Verify with Stripe"}
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
 
           {/* Guest + Room summary */}
           <div className="flex items-center gap-4 py-5 border-y border-border">

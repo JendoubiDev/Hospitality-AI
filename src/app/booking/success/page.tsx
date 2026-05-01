@@ -46,7 +46,24 @@ function SuccessContent() {
       requestAnimationFrame(() => setLoading(false));
       return;
     }
-    fetch(`/api/bookings/status?ref=${ref}`)
+
+    // Reconcile the booking with Stripe before reading its status. Webhooks
+    // are best-effort (signing-secret rotation, endpoint mismatch, transient
+    // failures); the success page is the only place we know for sure that
+    // payment completed, because Stripe redirected the guest here. The
+    // reconcile endpoint is idempotent — if the webhook already landed it's
+    // a no-op. Always fall through to the status fetch even if reconcile
+    // fails, so the page degrades gracefully.
+    const reconcile = sessionId
+      ? fetch(`/api/bookings/${encodeURIComponent(ref)}/reconcile-stripe`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        }).catch(() => null)
+      : Promise.resolve(null);
+
+    reconcile
+      .then(() => fetch(`/api/bookings/status?ref=${ref}`))
       .then((r) => r.json())
       .then((data) => {
         if (data && !data.error) {

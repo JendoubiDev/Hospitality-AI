@@ -11,6 +11,7 @@ import {
   Clock,
   Sparkles,
   ArrowRight,
+  RefreshCw,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,7 @@ export default function PayoutsPage() {
   const [property, setProperty] = useState<PropertyPayoutState | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchProperty = useCallback(async () => {
@@ -213,6 +215,26 @@ export default function PayoutsPage() {
     handleStart();
   };
 
+  const handleRefreshStatus = async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/stripe/connect/refresh-status", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Refresh failed");
+      await fetchProperty();
+      toast.success(
+        data.stripe_charges_enabled
+          ? "Account active — you can now accept bookings"
+          : "Status refreshed"
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Refresh failed");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -266,6 +288,15 @@ export default function PayoutsPage() {
                 </>
               )}
             </Button>
+            {property.stripe_account_id && status !== "completed" && status !== "restricted" && (
+              // Self-service backstop for #110: when account.updated webhook
+              // misses an event, the host can pull current state from Stripe
+              // without contacting support.
+              <Button variant="outline" onClick={handleRefreshStatus} disabled={refreshing}>
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                {refreshing ? "Refreshing…" : "Refresh status"}
+              </Button>
+            )}
             {property.stripe_account_id && (
               // Hosts never need the raw acct_* id day-to-day — only when
               // contacting support. Hide behind a native disclosure so it's

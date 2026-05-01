@@ -160,7 +160,20 @@ export async function POST(request: NextRequest) {
         ]
       : lineItems;
 
-    const session = await stripe.checkout.sessions.create({
+    // Direct Charges: when the host has an active connected account, create the
+    // Checkout Session ON the connected account (via the `stripeAccount` request
+    // option). Funds settle directly to the host's Stripe balance — Bedly's
+    // platform never holds them. No application_fee_amount is set: the host
+    // onboarding email (host-payment-model.ts) explicitly commits to "Bedly
+    // charges only your monthly subscription — never a per-booking fee", and
+    // CLAUDE.md describes Bedly's pricing as flat monthly subscription with no
+    // hidden booking fees. Revenue comes from the subscription tiers, not from
+    // the payment flow.
+    //
+    // For Bedly's own demo property (no stripe_account_id) we keep the legacy
+    // platform-account flow so the demo widget still works without a Connect
+    // setup.
+    const sessionParams: Parameters<typeof stripe.checkout.sessions.create>[0] = {
       // Omit payment_method_types → Stripe uses the Dashboard's dynamic
       // payment methods (card, Apple/Google Pay, Link, PayPal, SEPA, Klarna,
       // Bancontact, iDEAL, Giropay, Sofort, Twint CH-only, etc.) and shows
@@ -177,12 +190,10 @@ export async function POST(request: NextRequest) {
         ? {
             setup_future_usage: "off_session",
             statement_descriptor_suffix: "via Bedly",
-            ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
             metadata: { booking_ref: bookingRef, payment_kind: "deposit" },
           }
         : {
             statement_descriptor_suffix: "via Bedly",
-            ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
             metadata: { booking_ref: bookingRef, payment_kind: "full" },
           },
       metadata: {
@@ -197,7 +208,26 @@ export async function POST(request: NextRequest) {
       },
       success_url: `${baseUrl}/booking/success?session_id={CHECKOUT_SESSION_ID}&ref=${bookingRef}`,
       cancel_url: `${baseUrl}/booking/cancelled?ref=${bookingRef}`,
-    });
+    };
+
+    const session = stripeAccountId
+      ? await stripe.checkout.sessions.create(sessionParams, {
+          stripeAccount: stripeAccountId,
+        })
+      : await stripe.checkout.sessions.create(sessionParams);
+
+    // Persist the session id (and the connected account, if any) on the booking
+    // row so /api/bookings/[ref]/reconcile-stripe can re-fetch the session
+    // later if a webhook event is missed. Direct Charges sessions can only be
+    // retrieved with the same stripeAccount they were created on, so we need
+    // both fields to reconcile.
+    await supabase
+      .from("bookings")
+      .update({
+        stripe_checkout_session_id: session.id,
+        ...(stripeAccountId ? { stripe_account_id: stripeAccountId } : {}),
+      })
+      .eq("booking_ref", bookingRef);
 
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
