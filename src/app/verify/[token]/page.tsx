@@ -465,14 +465,19 @@ export default function VerifyPage() {
           {step === "done" && (
             <div className="space-y-4 py-4">
               <div className="text-center space-y-2">
+                {/* Aligned to the DS Badge `success`/`warning` palette
+                    (emerald/amber). Until the DS exposes semantic
+                    --success / --warning tokens we reuse the same Tailwind
+                    palette the DS itself uses, instead of mixing green-*
+                    with emerald-* and yellow-* with amber-*. */}
                 <div className={cn(
                   "h-16 w-16 rounded-full flex items-center justify-center mx-auto",
-                  aiResult?.autoVerified ? "bg-green-100" : "bg-yellow-100"
+                  aiResult?.autoVerified ? "bg-emerald-50" : "bg-amber-50"
                 )}>
                   {aiResult?.autoVerified ? (
-                    <Check size={32} className="text-green-600" />
+                    <Check size={32} className="text-emerald-700" />
                   ) : (
-                    <Shield size={32} className="text-yellow-600" />
+                    <Shield size={32} className="text-amber-700" />
                   )}
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
@@ -488,8 +493,9 @@ export default function VerifyPage() {
               {/* AI verification details */}
               {aiResult && (
                 <Card className={cn(
-                  "border",
-                  aiResult.autoVerified ? "border-green-200 bg-green-50" : "border-yellow-200 bg-yellow-50"
+                  aiResult.autoVerified
+                    ? "border-emerald-200 bg-emerald-50/50"
+                    : "border-amber-200 bg-amber-50/50"
                 )}>
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-center gap-2">
@@ -501,25 +507,25 @@ export default function VerifyPage() {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="flex items-center gap-1.5">
                         {aiResult.nameMatch ? (
-                          <Check size={14} className="text-green-600" />
+                          <Check size={14} className="text-emerald-700" />
                         ) : (
-                          <Shield size={14} className="text-yellow-600" />
+                          <Shield size={14} className="text-amber-700" />
                         )}
                         <span className="text-foreground">Name match</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.documentNotExpired ? (
-                          <Check size={14} className="text-green-600" />
+                          <Check size={14} className="text-emerald-700" />
                         ) : (
-                          <Shield size={14} className="text-red-600" />
+                          <Shield size={14} className="text-destructive" />
                         )}
                         <span className="text-foreground">Not expired</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.imageQuality === "good" ? (
-                          <Check size={14} className="text-green-600" />
+                          <Check size={14} className="text-emerald-700" />
                         ) : (
-                          <Shield size={14} className="text-yellow-600" />
+                          <Shield size={14} className="text-amber-700" />
                         )}
                         <span className="text-foreground">Image quality: {aiResult.imageQuality}</span>
                       </div>
@@ -532,7 +538,7 @@ export default function VerifyPage() {
                     )}
 
                     {aiResult.issues?.length > 0 && (
-                      <div className="text-xs text-yellow-700 pt-1">
+                      <div className="text-xs text-amber-700 pt-1">
                         {aiResult.issues.map((issue: string, i: number) => (
                           <p key={i}>• {issue}</p>
                         ))}
