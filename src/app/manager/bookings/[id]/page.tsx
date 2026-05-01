@@ -433,58 +433,21 @@ export default function BookingDetailPage() {
                 {verificationStatus?.front_photo && (
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
-                    <div className="rounded-lg overflow-hidden border border-border">
-                      {verificationStatus.front_photo.startsWith("data:application/pdf") ? (
-                        // PDFs can't render in <img>. Embed via <object> so
-                        // the manager can scroll/zoom the PDF inline; fallback
-                        // link in case the browser blocks the inline embed.
-                        <object
-                          data={verificationStatus.front_photo}
-                          type="application/pdf"
-                          className="w-full h-96"
-                          aria-label="Document front (PDF)"
-                        >
-                          <a
-                            href={verificationStatus.front_photo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block p-6 text-center text-sm text-primary"
-                          >
-                            <FileText size={32} className="mx-auto mb-2" />
-                            Open PDF
-                          </a>
-                        </object>
-                      ) : (
-                        <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
-                      )}
-                    </div>
+                    <DocPreview
+                      dataUrl={verificationStatus.front_photo}
+                      altImage="Document front"
+                      altPdf="Document front (PDF)"
+                    />
                   </div>
                 )}
                 {verificationStatus?.back_photo && (
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
-                    <div className="rounded-lg overflow-hidden border border-border">
-                      {verificationStatus.back_photo.startsWith("data:application/pdf") ? (
-                        <object
-                          data={verificationStatus.back_photo}
-                          type="application/pdf"
-                          className="w-full h-96"
-                          aria-label="Document back (PDF)"
-                        >
-                          <a
-                            href={verificationStatus.back_photo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block p-6 text-center text-sm text-primary"
-                          >
-                            <FileText size={32} className="mx-auto mb-2" />
-                            Open PDF
-                          </a>
-                        </object>
-                      ) : (
-                        <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
-                      )}
-                    </div>
+                    <DocPreview
+                      dataUrl={verificationStatus.back_photo}
+                      altImage="Document back"
+                      altPdf="Document back (PDF)"
+                    />
                   </div>
                 )}
                 <div className="rounded-lg bg-muted/30 p-3 space-y-1">
@@ -633,6 +596,85 @@ export default function BookingDetailPage() {
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
+    </div>
+  );
+}
+
+/**
+ * Renders a guest document submitted as a base64 data URL.
+ * Branches on MIME: images get a Next/Image, PDFs get an iframe pointed
+ * at a blob URL (Chrome blocks data: URI PDFs in <object>/<embed> tags
+ * for security since 2020 — blob URLs are the documented workaround).
+ *
+ * Always offers a "Download" affordance so the host can open the doc
+ * in a fresh tab if the inline preview fails.
+ */
+function DocPreview({
+  dataUrl,
+  altImage,
+  altPdf,
+}: {
+  dataUrl: string;
+  altImage: string;
+  altPdf: string;
+}) {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const isPdf = dataUrl.startsWith("data:application/pdf");
+
+  useEffect(() => {
+    if (!isPdf) return;
+    // Convert data URL → Blob → blob URL
+    const [header, b64] = dataUrl.split(",");
+    const mime = header.match(/data:([^;]+)/)?.[1] ?? "application/pdf";
+    try {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      setBlobUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("[DocPreview] Failed to convert data URL to blob:", err);
+    }
+  }, [dataUrl, isPdf]);
+
+  if (!isPdf) {
+    return (
+      <div className="rounded-lg overflow-hidden border border-border">
+        <Image src={dataUrl} alt={altImage} width={600} height={400} className="w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="rounded-lg overflow-hidden border border-border">
+        {blobUrl ? (
+          <iframe
+            src={blobUrl}
+            className="w-full h-96"
+            title={altPdf}
+          />
+        ) : (
+          <div className="w-full h-96 flex items-center justify-center bg-muted/30">
+            <div className="text-center text-sm text-muted-foreground">
+              <FileText size={32} className="mx-auto mb-2 text-primary" />
+              Loading PDF…
+            </div>
+          </div>
+        )}
+      </div>
+      {blobUrl && (
+        <a
+          href={blobUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          download="document.pdf"
+          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+        >
+          <FileText size={14} /> Open in new tab / download
+        </a>
+      )}
     </div>
   );
 }
