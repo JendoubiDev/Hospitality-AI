@@ -10,10 +10,10 @@ export async function createVerificationRequest(bookingId: string) {
   const supabase = createAdminClient();
   const property = await getProperty();
 
-  // Get booking + guest details
+  // Get booking + guest details (incl. language for email + verify-page locale)
   const { data: booking } = await supabase
     .from("bookings")
-    .select("*, guests(id, name, email), rooms(name)")
+    .select("*, guests(id, name, email, language), rooms(name)")
     .eq("id", bookingId)
     .single();
 
@@ -41,6 +41,7 @@ export async function createVerificationRequest(bookingId: string) {
       propertyName: property.name,
       roomName: booking.rooms?.name || "Room",
       checkIn: booking.check_in,
+      locale: booking.guests.language || undefined,
     });
     return { success: true, resent: true };
   }
@@ -68,6 +69,7 @@ export async function createVerificationRequest(bookingId: string) {
     propertyName: property.name,
     roomName: booking.rooms?.name || "Room",
     checkIn: booking.check_in,
+    locale: booking.guests.language || undefined,
   });
 
   return { success: true };

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState, useRef } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { Camera, Check, Shield, FileText, AlertCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t as translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
 
 async function pdfToImage(file: File): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist");
@@ -43,13 +44,50 @@ async function pdfToImage(file: File): Promise<string> {
 
 type Step = "info" | "photos" | "rules" | "done";
 
+const SUPPORTED_LOCALES: Locale[] = ["en", "it", "de", "fr"];
+
+function normalizeLocale(raw: string | null | undefined): Locale {
+  if (!raw) return "en";
+  const lower = raw.toLowerCase() as Locale;
+  return (SUPPORTED_LOCALES as string[]).includes(lower) ? lower : "en";
+}
+
 export default function VerifyPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const token = params.token as string;
+
+  // Locale resolution: URL ?lang=xx wins for first paint (the verification
+  // email bakes the guest's language into the link). The /context endpoint
+  // is fetched on mount and overrides if it differs (defensive — the URL
+  // could be edited).
+  const [locale, setLocale] = useState<Locale>(normalizeLocale(searchParams.get("lang")));
+  const tt = (key: TranslationKey) => translate(key, locale);
+
+  // Property-customised house rules pulled from /context. Falls back to the
+  // 7 default rules in i18n if the host hasn't set their own.
+  const [houseRules, setHouseRules] = useState<string[] | null>(null);
 
   const [step, setStep] = useState<Step>("info");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`/api/verify/${encodeURIComponent(token)}/context`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { locale?: string; houseRules?: string[] | null } | null) => {
+        if (!data) return;
+        if (data.locale) setLocale(normalizeLocale(data.locale));
+        if (Array.isArray(data.houseRules) && data.houseRules.length > 0) {
+          setHouseRules(data.houseRules);
+        }
+      })
+      .catch(() => {
+        // Network or 404 — keep the URL-derived locale + default rules. The
+        // verification submission itself uses the token, not this context.
+      });
+  }, [token]);
 
   // Form state
   const [docType, setDocType] = useState("passport");
@@ -101,7 +139,7 @@ export default function VerifyPage() {
     setError(null);
     processFile(file)
       .then(setFrontPhoto)
-      .catch(() => setError("Could not read file."))
+      .catch(() => setError(tt("verify.error.unexpected")))
       .finally(() => setUploadingFront(false));
   }
 
@@ -112,7 +150,7 @@ export default function VerifyPage() {
     setError(null);
     processFile(file)
       .then(setBackPhoto)
-      .catch(() => setError("Could not read file."))
+      .catch(() => setError(tt("verify.error.unexpected")))
       .finally(() => setUploadingBack(false));
   }
 
@@ -140,10 +178,10 @@ export default function VerifyPage() {
         setAiResult(data.aiVerification);
         setStep("done");
       } else {
-        setError(data.error || "Verification failed");
+        setError(data.error || tt("verify.error.fallback"));
       }
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(tt("verify.error.unexpected"));
     } finally {
       setLoading(false);
     }
@@ -155,7 +193,7 @@ export default function VerifyPage() {
       <div className="w-full max-w-md flex items-center justify-between mb-8">
         <div className="flex items-center gap-2">
           <LogoFull />
-          <Badge variant="secondary" className="text-sm">Verification</Badge>
+          <Badge variant="secondary" className="text-sm">{tt("verify.badge")}</Badge>
         </div>
         {/* Save & exit affordance — anyone in the funnel needs an emergency
             way out without losing the booking. The verification can be
@@ -165,13 +203,13 @@ export default function VerifyPage() {
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (confirm("Leave verification? Your progress on this step won't be saved, but you can come back via the email link.")) {
-                window.location.href = "https://staging.bedly.io";
+              if (confirm(tt("verify.leaveConfirm"))) {
+                window.location.href = "/";
               }
             }}
             className="text-muted-foreground"
           >
-            Close
+            {tt("verify.close")}
           </Button>
         )}
       </div>
@@ -198,7 +236,7 @@ export default function VerifyPage() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground text-center">
-                  Step {current} of {steps.length}
+                  {tt("verify.stepOf").replace("{current}", String(current)).replace("{total}", String(steps.length))}
                 </p>
               </div>
             );
@@ -209,38 +247,38 @@ export default function VerifyPage() {
             <div className="space-y-5">
               <div className="text-center mb-2">
                 <FileText size={32} className="mx-auto text-primary mb-2" />
-                <h2 className="text-xl font-bold text-foreground">Document Details</h2>
+                <h2 className="text-xl font-bold text-foreground">{tt("verify.docDetails.title")}</h2>
                 <p className="text-base text-muted-foreground mt-1">
-                  Enter your ID information
+                  {tt("verify.docDetails.subtitle")}
                 </p>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label>Document Type</Label>
+                <Label>{tt("verify.docDetails.docType")}</Label>
                 <Select value={docType} onValueChange={setDocType}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="passport">Passport</SelectItem>
-                    <SelectItem value="id_card">ID Card</SelectItem>
-                    <SelectItem value="driving_license">Driving License</SelectItem>
+                    <SelectItem value="passport">{tt("verify.docDetails.passport")}</SelectItem>
+                    <SelectItem value="id_card">{tt("verify.docDetails.idCard")}</SelectItem>
+                    <SelectItem value="driving_license">{tt("verify.docDetails.drivingLicense")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="doc-number">Document Number</Label>
+                <Label htmlFor="doc-number">{tt("verify.docDetails.docNumber")}</Label>
                 <Input
                   id="doc-number"
                   value={docNumber}
                   onChange={(e) => setDocNumber(e.target.value)}
-                  placeholder="e.g. AB1234567"
+                  placeholder={tt("verify.docDetails.docNumberPlaceholder")}
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nationality">Nationality</Label>
+                <Label htmlFor="nationality">{tt("verify.docDetails.nationality")}</Label>
                 <Input
                   id="nationality"
                   value={nationality}
@@ -259,7 +297,7 @@ export default function VerifyPage() {
                       if (euLikely) setDocType("id_card");
                     }
                   }}
-                  placeholder="e.g. Italian"
+                  placeholder={tt("verify.docDetails.nationalityPlaceholder")}
                 />
               </div>
 
@@ -268,7 +306,7 @@ export default function VerifyPage() {
                 disabled={!docNumber.trim() || !nationality.trim()}
                 onClick={() => setStep("photos")}
               >
-                Continue
+                {tt("verify.continue")}
               </Button>
             </div>
           )}
@@ -278,19 +316,19 @@ export default function VerifyPage() {
             <div className="space-y-5">
               <div className="text-center mb-2">
                 <Camera size={32} className="mx-auto text-primary mb-2" />
-                <h2 className="text-xl font-bold text-foreground">Upload Document</h2>
+                <h2 className="text-xl font-bold text-foreground">{tt("verify.photos.title")}</h2>
                 {/* The Photo/Image/PDF chips were removed: they looked
                     interactive but were purely decorative. The same info is
                     already in the helper sentence below + the file input
                     "accept" attribute. */}
                 <p className="text-base text-muted-foreground mt-1">
-                  Take a photo or upload an image/PDF of your document
+                  {tt("verify.photos.subtitle")}
                 </p>
               </div>
 
               {/* Front */}
               <div>
-                <p className="text-base font-medium text-foreground mb-2">Front of document</p>
+                <p className="text-base font-medium text-foreground mb-2">{tt("verify.photos.front")}</p>
                 {/* Hidden native input — reused for both empty-state upload and
                     captured-state replace. Visible UI is a DS Button. */}
                 <input
@@ -306,7 +344,7 @@ export default function VerifyPage() {
                       {frontPhoto.startsWith("data:application/pdf") ? (
                         <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
                           <FileText size={32} className="text-primary" />
-                          <span className="text-sm text-muted-foreground">PDF uploaded</span>
+                          <span className="text-sm text-muted-foreground">{tt("verify.pdfUploaded")}</span>
                         </div>
                       ) : (
                         // object-contain (not object-cover) so a portrait phone
@@ -317,14 +355,14 @@ export default function VerifyPage() {
                       )}
                     </div>
                     <div className="flex items-center justify-between">
-                      <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
+                      <Badge variant="success" className="text-sm"><Check size={12} /> {tt("verify.captured")}</Badge>
                       <Button
                         variant="ghost"
                         size="sm"
                         className="text-sm"
                         onClick={() => frontInputRef.current?.click()}
                       >
-                        Replace
+                        {tt("verify.replace")}
                       </Button>
                     </div>
                   </div>
@@ -337,11 +375,11 @@ export default function VerifyPage() {
                   >
                     {uploadingFront ? (
                       <>
-                        <Spinner className="h-4 w-4" /> Processing…
+                        <Spinner className="h-4 w-4" /> {tt("verify.processing")}
                       </>
                     ) : (
                       <>
-                        <Camera size={14} /> Upload front of document
+                        <Camera size={14} /> {tt("verify.photos.uploadFront")}
                       </>
                     )}
                   </Button>
@@ -353,7 +391,7 @@ export default function VerifyPage() {
                   page so we hide the back uploader entirely for them. */}
               {docType !== "passport" && (
                 <div>
-                  <p className="text-base font-medium text-foreground mb-2">Back of document</p>
+                  <p className="text-base font-medium text-foreground mb-2">{tt("verify.photos.back")}</p>
                   <input
                     ref={backInputRef}
                     type="file"
@@ -367,21 +405,21 @@ export default function VerifyPage() {
                         {backPhoto.startsWith("data:application/pdf") ? (
                           <div className="w-full h-40 bg-muted/50 flex flex-col items-center justify-center gap-2">
                             <FileText size={32} className="text-primary" />
-                            <span className="text-sm text-muted-foreground">PDF uploaded</span>
+                            <span className="text-sm text-muted-foreground">{tt("verify.pdfUploaded")}</span>
                           </div>
                         ) : (
                           <img src={backPhoto} alt="Back" className="w-full h-40 object-contain bg-muted/30" />
                         )}
                       </div>
                       <div className="flex items-center justify-between">
-                        <Badge variant="success" className="text-sm"><Check size={12} /> Captured</Badge>
+                        <Badge variant="success" className="text-sm"><Check size={12} /> {tt("verify.captured")}</Badge>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="text-sm"
                           onClick={() => backInputRef.current?.click()}
                         >
-                          Replace
+                          {tt("verify.replace")}
                         </Button>
                       </div>
                     </div>
@@ -394,11 +432,11 @@ export default function VerifyPage() {
                     >
                       {uploadingBack ? (
                         <>
-                          <Spinner className="h-4 w-4" /> Processing…
+                          <Spinner className="h-4 w-4" /> {tt("verify.processing")}
                         </>
                       ) : (
                         <>
-                          <Camera size={14} /> Upload back of document
+                          <Camera size={14} /> {tt("verify.photos.uploadBack")}
                         </>
                       )}
                     </Button>
@@ -408,7 +446,7 @@ export default function VerifyPage() {
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setStep("info")}>
-                  Back
+                  {tt("verify.back")}
                 </Button>
                 <Button
                   className="flex-1"
@@ -416,7 +454,7 @@ export default function VerifyPage() {
                   disabled={!frontPhoto || (docType !== "passport" && !backPhoto)}
                   onClick={() => setStep("rules")}
                 >
-                  Continue
+                  {tt("verify.continue")}
                 </Button>
               </div>
             </div>
@@ -427,21 +465,29 @@ export default function VerifyPage() {
             <div className="space-y-5">
               <div className="text-center mb-2">
                 <Shield size={32} className="mx-auto text-primary mb-2" />
-                <h2 className="text-xl font-bold text-foreground">House Rules</h2>
+                <h2 className="text-xl font-bold text-foreground">{tt("verify.rules.title")}</h2>
                 <p className="text-base text-muted-foreground mt-1">
-                  Please read and accept our house rules
+                  {tt("verify.rules.subtitle")}
                 </p>
               </div>
 
+              {/* Property-customised rules win when the host typed their own
+                  in the setup wizard / property settings. Otherwise we show
+                  the 7 default rules from the i18n table — already translated
+                  in the active locale. */}
               <Card className="bg-muted/30">
                 <CardContent className="p-4 text-base text-muted-foreground space-y-2">
-                  <p>1. Check-in after 3:00 PM, check-out before 11:00 AM</p>
-                  <p>2. No smoking inside the rooms</p>
-                  <p>3. Quiet hours: 10:00 PM - 8:00 AM</p>
-                  <p>4. No parties or events</p>
-                  <p>5. Pets are welcome with prior arrangement</p>
-                  <p>6. Please keep the room tidy</p>
-                  <p>7. Report any damages immediately</p>
+                  {(houseRules ?? [
+                    tt("verify.rules.default1"),
+                    tt("verify.rules.default2"),
+                    tt("verify.rules.default3"),
+                    tt("verify.rules.default4"),
+                    tt("verify.rules.default5"),
+                    tt("verify.rules.default6"),
+                    tt("verify.rules.default7"),
+                  ]).map((rule, i) => (
+                    <p key={i}>{i + 1}. {rule}</p>
+                  ))}
                 </CardContent>
               </Card>
 
@@ -455,22 +501,22 @@ export default function VerifyPage() {
                   className="mt-1"
                 />
                 <Label className="text-base leading-relaxed cursor-pointer" onClick={() => setRulesAccepted(!rulesAccepted)}>
-                  I have read and accept the house rules. I agree to comply with all regulations during my stay.
+                  {tt("verify.rules.accept")}
                 </Label>
               </div>
 
               <Separator />
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="signature">Digital Signature</Label>
+                <Label htmlFor="signature">{tt("verify.rules.signature")}</Label>
                 <Input
                   id="signature"
                   value={signature}
                   onChange={(e) => setSignature(e.target.value)}
-                  placeholder="Type your full name to sign"
+                  placeholder={tt("verify.rules.signaturePlaceholder")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  By typing your name, you electronically sign this agreement.
+                  {tt("verify.rules.signatureHelp")}
                 </p>
               </div>
 
@@ -485,20 +531,20 @@ export default function VerifyPage() {
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setStep("photos")}>
-                  Back
+                  {tt("verify.back")}
                 </Button>
                 <Button
                   className="flex-1"
                   disabled={!rulesAccepted || !signature.trim() || loading}
                   onClick={handleSubmit}
                 >
-                  {loading ? <><Spinner className="h-4 w-4" /> AI is verifying your document...</> : "Complete Verification"}
+                  {loading ? <><Spinner className="h-4 w-4" /> {tt("verify.rules.aiVerifying")}</> : tt("verify.rules.complete")}
                 </Button>
               </div>
 
               <div className="flex items-center gap-2 text-xs text-muted-foreground justify-center">
                 <Shield size={12} />
-                <span>Your data is encrypted and auto-deleted after your stay</span>
+                <span>{tt("verify.rules.encrypted")}</span>
               </div>
             </div>
           )}
@@ -523,12 +569,12 @@ export default function VerifyPage() {
                   )}
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
-                  {aiResult?.autoVerified ? "Identity Verified!" : "Document Submitted"}
+                  {aiResult?.autoVerified ? tt("verify.done.verifiedTitle") : tt("verify.done.submittedTitle")}
                 </h2>
                 <p className="text-base text-muted-foreground">
                   {aiResult?.autoVerified
-                    ? "AI has automatically verified your identity. You're all set for check-in."
-                    : "Your document has been submitted and will be reviewed shortly."}
+                    ? tt("verify.done.verifiedBody")
+                    : tt("verify.done.submittedBody")}
                 </p>
               </div>
 
@@ -542,7 +588,10 @@ export default function VerifyPage() {
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <Badge variant={aiResult.autoVerified ? "success" : "warning"} className="text-sm">
-                        AI Verification: {aiResult.confidence} confidence
+                        {tt("verify.done.aiConfidence").replace(
+                          "{confidence}",
+                          tt(`verify.done.confidence.${(aiResult.confidence as "high" | "medium" | "low") ?? "medium"}` as TranslationKey)
+                        )}
                       </Badge>
                     </div>
 
@@ -558,7 +607,7 @@ export default function VerifyPage() {
                         ) : (
                           <X size={14} className="text-destructive" />
                         )}
-                        <span className="text-foreground">Name match</span>
+                        <span className="text-foreground">{tt("verify.done.nameMatch")}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.documentNotExpired ? (
@@ -566,7 +615,7 @@ export default function VerifyPage() {
                         ) : (
                           <Shield size={14} className="text-destructive" />
                         )}
-                        <span className="text-foreground">Not expired</span>
+                        <span className="text-foreground">{tt("verify.done.notExpired")}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.imageQuality === "good" ? (
@@ -574,13 +623,16 @@ export default function VerifyPage() {
                         ) : (
                           <Shield size={14} className="text-warning-foreground" />
                         )}
-                        <span className="text-foreground">Image quality: {aiResult.imageQuality}</span>
+                        <span className="text-foreground">{tt("verify.done.imageQuality").replace(
+                          "{quality}",
+                          tt(`verify.done.quality.${(aiResult.imageQuality as "good" | "medium" | "poor") ?? "medium"}` as TranslationKey)
+                        )}</span>
                       </div>
                     </div>
 
                     {aiResult.extractedName && (
                       <div className="text-xs text-muted-foreground pt-1 border-t border-border">
-                        Detected: {aiResult.extractedName} · {aiResult.extractedNationality} · {aiResult.extractedNumber}
+                        {tt("verify.done.detected")}: {aiResult.extractedName} · {aiResult.extractedNationality} · {aiResult.extractedNumber}
                       </div>
                     )}
 
@@ -617,13 +669,13 @@ export default function VerifyPage() {
                 <CardContent className="p-4 text-base text-muted-foreground space-y-1">
                   {aiResult?.autoVerified ? (
                     <>
-                      <p>You&apos;re all set — nothing else to do before check-in.</p>
-                      <p>Your host will reach out via email or WhatsApp with arrival details.</p>
+                      <p>{tt("verify.done.nextAuto1")}</p>
+                      <p>{tt("verify.done.nextAuto2")}</p>
                     </>
                   ) : (
                     <>
-                      <p>Your host will review the document and confirm shortly.</p>
-                      <p>If anything needs your attention they&apos;ll reach out via email or WhatsApp.</p>
+                      <p>{tt("verify.done.nextManual1")}</p>
+                      <p>{tt("verify.done.nextManual2")}</p>
                     </>
                   )}
                 </CardContent>
