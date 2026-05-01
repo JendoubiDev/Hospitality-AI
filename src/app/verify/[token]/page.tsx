@@ -472,12 +472,12 @@ export default function VerifyPage() {
                     with emerald-* and yellow-* with amber-*. */}
                 <div className={cn(
                   "h-16 w-16 rounded-full flex items-center justify-center mx-auto",
-                  aiResult?.autoVerified ? "bg-emerald-50" : "bg-amber-50"
+                  aiResult?.autoVerified ? "bg-success" : "bg-warning"
                 )}>
                   {aiResult?.autoVerified ? (
-                    <Check size={32} className="text-emerald-700" />
+                    <Check size={32} className="text-success-foreground" />
                   ) : (
-                    <Shield size={32} className="text-amber-700" />
+                    <Shield size={32} className="text-warning-foreground" />
                   )}
                 </div>
                 <h2 className="text-xl font-bold text-foreground">
@@ -494,8 +494,8 @@ export default function VerifyPage() {
               {aiResult && (
                 <Card className={cn(
                   aiResult.autoVerified
-                    ? "border-emerald-200 bg-emerald-50/50"
-                    : "border-amber-200 bg-amber-50/50"
+                    ? "border-success-foreground/20 bg-success/50"
+                    : "border-warning-foreground/20 bg-warning/50"
                 )}>
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-center gap-2">
@@ -507,15 +507,15 @@ export default function VerifyPage() {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="flex items-center gap-1.5">
                         {aiResult.nameMatch ? (
-                          <Check size={14} className="text-emerald-700" />
+                          <Check size={14} className="text-success-foreground" />
                         ) : (
-                          <Shield size={14} className="text-amber-700" />
+                          <Shield size={14} className="text-warning-foreground" />
                         )}
                         <span className="text-foreground">Name match</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.documentNotExpired ? (
-                          <Check size={14} className="text-emerald-700" />
+                          <Check size={14} className="text-success-foreground" />
                         ) : (
                           <Shield size={14} className="text-destructive" />
                         )}
@@ -523,9 +523,9 @@ export default function VerifyPage() {
                       </div>
                       <div className="flex items-center gap-1.5">
                         {aiResult.imageQuality === "good" ? (
-                          <Check size={14} className="text-emerald-700" />
+                          <Check size={14} className="text-success-foreground" />
                         ) : (
-                          <Shield size={14} className="text-amber-700" />
+                          <Shield size={14} className="text-warning-foreground" />
                         )}
                         <span className="text-foreground">Image quality: {aiResult.imageQuality}</span>
                       </div>
@@ -538,7 +538,7 @@ export default function VerifyPage() {
                     )}
 
                     {aiResult.issues?.length > 0 && (
-                      <div className="text-xs text-amber-700 pt-1">
+                      <div className="text-xs text-warning-foreground pt-1">
                         {aiResult.issues.map((issue: string, i: number) => (
                           <p key={i}>• {issue}</p>
                         ))}

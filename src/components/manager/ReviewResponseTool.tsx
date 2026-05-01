@@ -131,7 +131,7 @@ export function ReviewResponseTool() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex-1" onClick={copyResponse}>
-                {copied ? <><Check size={14} className="mr-1 text-green-500" /> {t("channelSync.copied")}</> : <><Copy size={14} className="mr-1" /> {t("reviewTool.copyToClipboard")}</>}
+                {copied ? <><Check size={14} className="mr-1 text-success-foreground" /> {t("channelSync.copied")}</> : <><Copy size={14} className="mr-1" /> {t("reviewTool.copyToClipboard")}</>}
               </Button>
               <Button variant="ghost" size="sm" onClick={generate} disabled={loading}>
                 <RefreshCw size={14} className="mr-1" /> {t("reviewTool.regenerate")}

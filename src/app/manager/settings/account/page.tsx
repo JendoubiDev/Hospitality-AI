@@ -170,7 +170,7 @@ export default function AccountSettingsPage() {
       <Card>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-            <Mail size={18} className="text-blue-500" />
+            <Mail size={18} className="text-info-foreground" />
           </div>
           <div>
             <h3 className="font-semibold text-foreground text-sm">{t("account.sectionAccount")}</h3>

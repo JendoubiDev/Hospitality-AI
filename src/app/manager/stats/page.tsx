@@ -49,7 +49,7 @@ function DeltaBadge({ value, unit = "%", context }: { value: number; unit?: stri
   if (value === 0) return null;
   const positive = value > 0;
   return (
-    <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium", positive ? "text-green-600" : "text-destructive")}>
+    <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium", positive ? "text-success-foreground" : "text-destructive")}>
       {positive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
       {positive ? "+" : ""}{value}{unit}{context ? ` ${context}` : ""}
     </span>

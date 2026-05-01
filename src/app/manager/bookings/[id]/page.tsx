@@ -189,7 +189,7 @@ export default function BookingDetailPage() {
                 {booking.guests?.email_verified && (
                   <Check
                     size={12}
-                    className="shrink-0 text-emerald-700"
+                    className="shrink-0 text-success-foreground"
                     aria-label={t("bookingDetail.verifiedEmail")}
                   />
                 )}
@@ -200,7 +200,7 @@ export default function BookingDetailPage() {
                   {booking.guests?.phone_verified && (
                     <Check
                       size={12}
-                      className="shrink-0 text-emerald-700"
+                      className="shrink-0 text-success-foreground"
                       aria-label={t("bookingDetail.verifiedPhone")}
                     />
                   )}

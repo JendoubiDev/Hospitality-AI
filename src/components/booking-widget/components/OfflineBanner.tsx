@@ -36,7 +36,7 @@ export default function OfflineBanner() {
 
   return (
     <div className="px-4 pt-2">
-      <Card className={isOffline ? "border-destructive/30 bg-destructive/5" : "border-green-300 bg-green-50"}>
+      <Card className={isOffline ? "border-destructive/30 bg-destructive/5" : "border-success-foreground/20 bg-success"}>
         <CardContent className="flex items-center gap-3 p-3">
           {isOffline ? (
             <>
@@ -48,8 +48,8 @@ export default function OfflineBanner() {
             </>
           ) : (
             <>
-              <Wifi size={16} className="text-green-700 shrink-0" />
-              <span className="text-sm font-medium text-green-700">
+              <Wifi size={16} className="text-success-foreground shrink-0" />
+              <span className="text-sm font-medium text-success-foreground">
                 Back online{pendingBooking ? " — retrying booking..." : ""}
               </span>
             </>

@@ -65,10 +65,10 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
   const isOverdue = dueDate && dueDate.getTime() < Date.now();
 
   return (
-    <Card className="border-amber-200 bg-amber-50/40">
+    <Card className="border-warning-foreground/20 bg-warning/40">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <Building2 size={18} className="text-amber-700" />
+          <Building2 size={18} className="text-warning-foreground" />
           <h3 className="font-semibold text-foreground">Bank transfer pending</h3>
           <Badge variant={isOverdue ? "destructive" : "secondary"} className="ml-auto">
             {isOverdue ? "Overdue" : "Awaiting"}
@@ -99,7 +99,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
           <div className="rounded-lg border border-border p-3 bg-card">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm">
-                <FileCheck size={16} className="text-green-600" />
+                <FileCheck size={16} className="text-success-foreground" />
                 <span className="text-foreground font-medium">Receipt uploaded by guest</span>
               </div>
               <Button variant="outline" size="sm" asChild>

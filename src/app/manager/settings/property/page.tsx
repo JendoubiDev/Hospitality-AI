@@ -964,7 +964,7 @@ export default function PropertySettingsPage() {
           <details className="group">
           <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
             <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-              <Megaphone size={18} className="text-blue-500" />
+              <Megaphone size={18} className="text-info-foreground" />
             </div>
             <div>
               <h3 className="font-semibold text-foreground text-base">{t("property.sectionMarketing")}</h3>
@@ -988,7 +988,7 @@ export default function PropertySettingsPage() {
                 <div className="flex gap-2">
                   <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono text-xs" />
                   <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>
-                    {linkCopied ? <CheckIcon size={14} className="text-green-500" /> : <Copy size={14} />}
+                    {linkCopied ? <CheckIcon size={14} className="text-success-foreground" /> : <Copy size={14} />}
                   </Button>
                 </div>
               </div>

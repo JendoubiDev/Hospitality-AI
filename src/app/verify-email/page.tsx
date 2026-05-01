@@ -52,7 +52,7 @@ function VerifyEmailContent() {
           {status === "success" && (
             <>
               <div className="flex justify-center">
-                <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-success flex items-center justify-center">
                   <CheckCircle2 size={32} className="text-white" />
                 </div>
               </div>

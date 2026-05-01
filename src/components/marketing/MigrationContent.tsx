@@ -410,7 +410,7 @@ export function MigrationContent({ locale }: { locale: Locale }) {
                 {t.showcase.headers.map((h) => (
                   <div key={h} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
                     <span className="text-[11px] text-foreground font-medium">{h}</span>
-                    <span className="text-[10px] text-green-600 flex items-center gap-1">
+                    <span className="text-[10px] text-success-foreground flex items-center gap-1">
                       <CheckCircle2 size={10} /> {t.showcase.mapped}
                     </span>
                   </div>

@@ -62,7 +62,7 @@ export default function ConfirmationStep() {
       <div className="flex-1 overflow-y-auto px-6 pt-8 pb-4">
         {/* Animated checkmark */}
         <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center animate-[scale-in_0.4s_ease-out]">
+          <div className="w-16 h-16 rounded-full bg-success flex items-center justify-center animate-[scale-in_0.4s_ease-out]">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
               <path
                 d="M8 16l6 6 10-10"
@@ -95,7 +95,7 @@ export default function ConfirmationStep() {
               setTimeout(() => setCopied(false), 2000);
             }}
           >
-            {copied ? <CheckIcon size={16} className="text-green-500" /> : <Copy size={16} />}
+            {copied ? <CheckIcon size={16} className="text-success-foreground" /> : <Copy size={16} />}
           </Button>
         </div>
 

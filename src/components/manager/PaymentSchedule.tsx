@@ -81,11 +81,11 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
             .map((p) => {
               const icon =
                 p.status === "completed" ? (
-                  <CheckCircle2 size={16} className="text-green-600 shrink-0" />
+                  <CheckCircle2 size={16} className="text-success-foreground shrink-0" />
                 ) : p.status === "failed" ? (
                   <XCircle size={16} className="text-destructive shrink-0" />
                 ) : (
-                  <Clock size={16} className="text-amber-600 shrink-0" />
+                  <Clock size={16} className="text-warning-foreground shrink-0" />
                 );
               const label =
                 p.kind === "deposit"

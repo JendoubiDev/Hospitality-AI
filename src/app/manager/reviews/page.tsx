@@ -155,7 +155,7 @@ function ReviewCard({ review }: { review: Review }) {
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" className="flex-1" onClick={copyText}>
-                        {copied ? <><Check size={12} className="mr-1 text-green-500" /> Copied</> : <><Copy size={12} className="mr-1" /> Copy</>}
+                        {copied ? <><Check size={12} className="mr-1 text-success-foreground" /> Copied</> : <><Copy size={12} className="mr-1" /> Copy</>}
                       </Button>
                       <Button variant="ghost" size="sm" onClick={generateResponse}>
                         <RefreshCw size={12} className="mr-1" /> Regenerate

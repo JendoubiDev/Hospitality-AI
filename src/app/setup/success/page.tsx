@@ -68,7 +68,7 @@ function SuccessContent() {
       <div className="relative z-10 w-full max-w-[560px] space-y-6">
         {/* Celebration header */}
         <div className="text-center">
-          <div className="success-check mx-auto mb-5 h-24 w-24 rounded-full bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/30">
+          <div className="success-check mx-auto mb-5 h-24 w-24 rounded-full bg-success flex items-center justify-center shadow-lg shadow-green-500/30">
             <Check size={48} className="text-white" strokeWidth={3} />
           </div>
           <h1 className="success-title text-4xl font-bold text-foreground">You&apos;re live! 🎉</h1>

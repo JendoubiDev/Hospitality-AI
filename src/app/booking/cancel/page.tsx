@@ -115,7 +115,7 @@ function CancelContent() {
         <Card className="max-w-md w-full">
           <CardContent className="pt-8 pb-6 text-center space-y-4">
             <div className="flex justify-center">
-              <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-success flex items-center justify-center">
                 <CheckCircle2 size={32} className="text-white" />
               </div>
             </div>
@@ -194,12 +194,12 @@ function CancelContent() {
 
           {/* Refund info */}
           {refundIsFull && (
-            <div className="rounded-xl bg-green-50 border border-green-200 p-4">
+            <div className="rounded-xl bg-success border border-success-foreground/20 p-4">
               <div className="flex items-start gap-2">
-                <CheckCircle2 size={16} className="text-green-600 shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-success-foreground shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-green-800">Full refund: €{booking.refund.amount}</p>
-                  <p className="text-xs text-green-700 mt-0.5">
+                  <p className="text-sm font-medium text-success-foreground">Full refund: €{booking.refund.amount}</p>
+                  <p className="text-xs text-success-foreground mt-0.5">
                     Cancel now to receive a full refund.
                   </p>
                 </div>
@@ -207,14 +207,14 @@ function CancelContent() {
             </div>
           )}
           {refundIsPartial && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
+            <div className="rounded-xl bg-warning border border-warning-foreground/20 p-4">
               <div className="flex items-start gap-2">
-                <Clock size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <Clock size={16} className="text-warning-foreground shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-amber-800">
+                  <p className="text-sm font-medium text-warning-foreground">
                     Partial refund: €{booking.refund.amount} ({booking.refund.percent}%)
                   </p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-xs text-warning-foreground mt-0.5">
                     The free cancellation window has passed but you&apos;re still within a partial refund tier.
                   </p>
                 </div>
@@ -222,12 +222,12 @@ function CancelContent() {
             </div>
           )}
           {refundIsZero && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
+            <div className="rounded-xl bg-warning border border-warning-foreground/20 p-4">
               <div className="flex items-start gap-2">
-                <Clock size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <Clock size={16} className="text-warning-foreground shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-amber-800">No refund</p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-sm font-medium text-warning-foreground">No refund</p>
+                  <p className="text-xs text-warning-foreground mt-0.5">
                     {booking.cancellation_policy.preset === "non-refundable"
                       ? "This booking is non-refundable."
                       : "The cancellation window has passed. No refund will be issued."}

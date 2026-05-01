@@ -19,7 +19,7 @@ function statusVariant(s: FindingStatus): "default" | "secondary" | "outline" | 
 }
 
 function checkIcon(s: CheckStatus) {
-  if (s === "pass") return <CheckCircle2 size={15} className="text-green-600 shrink-0" />;
+  if (s === "pass") return <CheckCircle2 size={15} className="text-success-foreground shrink-0" />;
   if (s === "fail") return <XCircle size={15} className="text-destructive shrink-0" />;
   if (s === "partial") return <AlertCircle size={15} className="text-amber-500 shrink-0" />;
   return <MinusCircle size={15} className="text-muted-foreground shrink-0" />;
@@ -42,7 +42,7 @@ export default function SecurityPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="sm:col-span-2 lg:col-span-1">
           <CardContent className="pt-6 flex flex-col items-center gap-2">
-            {score >= 80 ? <ShieldCheck size={32} className="text-green-600" /> : score >= 60 ? <ShieldAlert size={32} className="text-amber-500" /> : <ShieldX size={32} className="text-destructive" />}
+            {score >= 80 ? <ShieldCheck size={32} className="text-success-foreground" /> : score >= 60 ? <ShieldAlert size={32} className="text-amber-500" /> : <ShieldX size={32} className="text-destructive" />}
             <span className="text-4xl font-bold">{score}</span>
             <span className="text-sm text-muted-foreground">Security Score / 100</span>
             <Progress value={score} className="w-full mt-1" />

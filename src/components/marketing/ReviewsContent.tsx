@@ -505,8 +505,8 @@ export function ReviewsContent({ locale }: { locale: Locale }) {
                 <span className="text-xs font-semibold text-primary-foreground">{t.reviewPage.submit}</span>
               </div>
 
-              <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center">
-                <div className="text-[11px] font-medium text-green-700">{t.reviewPage.googlePrompt}</div>
+              <div className="rounded-xl border border-success-foreground/20 bg-success p-3 text-center">
+                <div className="text-[11px] font-medium text-success-foreground">{t.reviewPage.googlePrompt}</div>
                 <div className="flex justify-center gap-1 mt-1">
                   {[1,2,3,4,5].map((s) => (
                     <Star key={s} size={12} className="fill-amber-400 text-amber-400" />

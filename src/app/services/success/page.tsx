@@ -12,8 +12,8 @@ export default function ServiceSuccessPage() {
       <Card className="max-w-md w-full">
         <CardContent className="pt-8 pb-6 text-center space-y-6">
           <div className="flex justify-center">
-            <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
-              <Check size={32} className="text-green-600" />
+            <div className="h-16 w-16 rounded-full bg-success flex items-center justify-center">
+              <Check size={32} className="text-success-foreground" />
             </div>
           </div>
 

@@ -271,7 +271,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
                         {guest.name.split(" ").map(w => w[0]).join("")}
                       </div>
                       <span className="font-medium">{guest.name}</span>
-                      {guest.returning && <span className="text-[8px] bg-green-100 text-green-700 px-1 rounded">↩</span>}
+                      {guest.returning && <span className="text-[8px] bg-success text-success-foreground px-1 rounded">↩</span>}
                     </div>
                     <div className="text-muted-foreground flex items-center">{guest.email}</div>
                     <div className="flex items-center">{guest.stays}</div>
@@ -323,7 +323,7 @@ export function GuestCrmContent({ locale = "en" }: { locale?: Locale }) {
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <div className="text-sm font-bold text-foreground">Maria Rossi</div>
-                  <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">{locale === "it" ? "Ospite fedele" : locale === "de" ? "Stammgast" : locale === "fr" ? "Client fidèle" : "Returning guest"}</span>
+                  <span className="text-[9px] bg-success text-success-foreground px-1.5 py-0.5 rounded-full font-medium">{locale === "it" ? "Ospite fedele" : locale === "de" ? "Stammgast" : locale === "fr" ? "Client fidèle" : "Returning guest"}</span>
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1"><Mail size={10} /> maria@email.com</span>

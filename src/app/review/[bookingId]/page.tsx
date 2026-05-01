@@ -81,7 +81,7 @@ export default function ReviewPage() {
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <Card className="max-w-md w-full">
           <CardContent className="pt-8 pb-6 text-center space-y-4">
-            <CheckCircle2 size={48} className="text-green-500 mx-auto" />
+            <CheckCircle2 size={48} className="text-success-foreground mx-auto" />
             <h1 className="text-xl font-bold text-foreground">Already reviewed</h1>
             <p className="text-muted-foreground">You have already submitted a review for this stay. Thank you!</p>
           </CardContent>
@@ -97,7 +97,7 @@ export default function ReviewPage() {
         <Card className="max-w-md w-full">
           <CardContent className="pt-8 pb-6 text-center space-y-5">
             <div className="flex justify-center">
-              <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-success flex items-center justify-center">
                 <Heart size={32} className="text-white" />
               </div>
             </div>

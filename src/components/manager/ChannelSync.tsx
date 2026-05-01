@@ -55,7 +55,7 @@ function FeedHealthBadge({ feed }: { feed: Feed }) {
     return <Badge variant="success" className="shrink-0 text-xs">Synced</Badge>;
   }
   if (minsAgo < 1440) {
-    return <Badge className="shrink-0 bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950 dark:text-amber-200 text-xs">Stale</Badge>;
+    return <Badge className="shrink-0 bg-warning text-warning-foreground border border-warning-foreground/20 text-xs">Stale</Badge>;
   }
   return <Badge variant="destructive" className="shrink-0 text-xs">Overdue</Badge>;
 }

@@ -114,15 +114,15 @@ export default function BankTransferPage() {
         </div>
 
         {dueDate && (
-          <Card className="bg-amber-50 border-amber-200">
+          <Card className="bg-warning border-warning-foreground/20">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <Clock size={18} className="text-amber-600 mt-0.5" />
+                <Clock size={18} className="text-warning-foreground mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-amber-900">
                     Transfer due by {dueDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
                   </p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-xs text-warning-foreground mt-0.5">
                     If the payment doesn&apos;t arrive by this date, your booking will be automatically cancelled.
                   </p>
                 </div>
@@ -149,7 +149,7 @@ export default function BankTransferPage() {
                     onClick={() => copy(info.bank.iban, "iban")}
                     aria-label="Copy IBAN"
                   >
-                    {copied === "iban" ? <CheckIcon size={14} className="text-green-600" /> : <Copy size={14} />}
+                    {copied === "iban" ? <CheckIcon size={14} className="text-success-foreground" /> : <Copy size={14} />}
                   </Button>
                 </div>
               </div>
@@ -185,7 +185,7 @@ export default function BankTransferPage() {
                     onClick={() => copy(`${info.booking_ref} ${info.guest_name}`, "ref")}
                     aria-label="Copy reference"
                   >
-                    {copied === "ref" ? <CheckIcon size={14} className="text-green-600" /> : <Copy size={14} />}
+                    {copied === "ref" ? <CheckIcon size={14} className="text-success-foreground" /> : <Copy size={14} />}
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -213,7 +213,7 @@ export default function BankTransferPage() {
               </p>
             </div>
             {uploaded ? (
-              <div className="flex items-center gap-2 text-sm text-green-700">
+              <div className="flex items-center gap-2 text-sm text-success-foreground">
                 <CheckCircle2 size={16} />
                 Receipt uploaded — awaiting host confirmation.
               </div>

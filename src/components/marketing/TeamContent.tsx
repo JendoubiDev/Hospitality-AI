@@ -423,7 +423,7 @@ export function TeamContent({ locale = "en" }: { locale?: Locale }) {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-[10px] text-muted-foreground bg-muted rounded-md px-2 py-1">{member.task}</span>
-                    <div className="flex items-center gap-1 text-[10px] text-green-600">
+                    <div className="flex items-center gap-1 text-[10px] text-success-foreground">
                       <CheckCircle2 size={10} /> {t.showcase.active}
                     </div>
                   </div>
