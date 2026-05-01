@@ -38,7 +38,10 @@ export default function TeamSettingsPage() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "collaborator" });
 
   // Confirmation dialogs
-  const [deactivateDialog, setDeactivateDialog] = useState<TeamMember | null>(null);
+  // `removeDialog` powers a combined Deactivate/Delete prompt for active
+  // members (and is also reachable from inside the Edit dialog footer).
+  // `deleteDialog` is the simpler delete-only confirm for already-inactive rows.
+  const [removeDialog, setRemoveDialog] = useState<TeamMember | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<TeamMember | null>(null);
 
   const fetchTeam = () => {
@@ -95,14 +98,24 @@ export default function TeamSettingsPage() {
     setSaving(false);
   };
 
-  const confirmDeactivate = async () => {
-    if (!deactivateDialog) return;
+  const confirmDeactivateFromRemove = async () => {
+    if (!removeDialog) return;
     try {
-      await fetch(`/api/team?id=${deactivateDialog.id}`, { method: "DELETE" });
+      await fetch(`/api/team?id=${removeDialog.id}`, { method: "DELETE" });
       toast.success(t("team.deactivated"));
       fetchTeam();
     } catch { toast.error(t("common.error")); }
-    setDeactivateDialog(null);
+    setRemoveDialog(null);
+  };
+
+  const confirmDeleteFromRemove = async () => {
+    if (!removeDialog) return;
+    try {
+      await fetch(`/api/team?id=${removeDialog.id}&permanent=true`, { method: "DELETE" });
+      toast.success(t("team.deleted"));
+      fetchTeam();
+    } catch { toast.error(t("common.error")); }
+    setRemoveDialog(null);
   };
 
   const confirmDelete = async () => {
@@ -190,7 +203,7 @@ export default function TeamSettingsPage() {
                         <Edit3 size={14} />
                       </Button>
                       {m.active && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDeactivateDialog(m)} aria-label={t("team.deactivated")}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setRemoveDialog(m)} aria-label={t("team.removeMember")}>
                           <UserX size={14} />
                         </Button>
                       )}
@@ -243,26 +256,48 @@ export default function TeamSettingsPage() {
                 </p>
               </div>
             </div>
-            <ResponsiveDialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
-              <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
-                {saving ? "..." : editingMember ? t("team.update") : t("team.create")}
-              </Button>
+            <ResponsiveDialogFooter className="sm:justify-between">
+              {editingMember && editingMember.active ? (
+                <Button
+                  variant="ghost"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => {
+                    setRemoveDialog(editingMember);
+                    setDialogOpen(false);
+                  }}
+                >
+                  <Trash2 size={14} className="mr-1" />
+                  {t("team.removeMember")}
+                </Button>
+              ) : <span />}
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
+                <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
+                  {saving ? "..." : editingMember ? t("team.update") : t("team.create")}
+                </Button>
+              </div>
             </ResponsiveDialogFooter>
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
-      {/* Deactivate Confirmation Dialog */}
-      <ResponsiveDialog open={!!deactivateDialog} onOpenChange={(o) => { if (!o) setDeactivateDialog(null); }}>
+      {/* Remove member dialog (combined: deactivate or delete) */}
+      <ResponsiveDialog open={!!removeDialog} onOpenChange={(o) => { if (!o) setRemoveDialog(null); }}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{t("team.deactivateTitle").replace("{name}", deactivateDialog?.name || "")}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t("team.deactivateDesc")}</ResponsiveDialogDescription>
+            <ResponsiveDialogTitle>{t("team.removeTitle").replace("{name}", removeDialog?.name || "")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t("team.removeDesc")}</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setDeactivateDialog(null)}>{t("common.cancel")}</Button>
-            <Button onClick={confirmDeactivate}>{t("team.confirm")}</Button>
+          <ResponsiveDialogFooter className="flex-col gap-2 sm:flex-row sm:gap-2">
+            <Button variant="outline" onClick={() => setRemoveDialog(null)} className="sm:mr-auto">
+              {t("common.cancel")}
+            </Button>
+            <Button variant="secondary" onClick={confirmDeactivateFromRemove}>
+              {t("team.deactivateAction")}
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteFromRemove}>
+              {t("team.deleteAction")}
+            </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

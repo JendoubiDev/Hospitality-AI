@@ -174,6 +174,11 @@ const translations = {
   "team.deactivateTitle": { en: "Deactivate {name}?", it: "Disattivare {name}?", de: "{name} deaktivieren?", fr: "Désactiver {name} ?" },
   "team.deactivateDesc": { en: "This member will lose access to the dashboard. You can reactivate them later or delete permanently.", it: "Questo membro perderà l'accesso al dashboard. Potrai riattivarlo o eliminarlo definitivamente.", de: "Dieses Mitglied verliert den Zugriff auf das Dashboard. Sie können es später reaktivieren oder dauerhaft löschen.", fr: "Ce membre perdra l'accès au tableau de bord. Vous pourrez le réactiver ou le supprimer définitivement." },
   "team.confirm": { en: "Confirm", it: "Conferma", de: "Bestätigen", fr: "Confirmer" },
+  "team.removeTitle": { en: "Remove {name}?", it: "Rimuovere {name}?", de: "{name} entfernen?", fr: "Retirer {name} ?" },
+  "team.removeDesc": { en: "Choose how to remove this member. Deactivate revokes access but keeps the record (reversible). Delete permanently erases the account.", it: "Scegli come rimuovere questo membro. Disattiva revoca l'accesso ma mantiene il record (reversibile). Elimina cancella definitivamente l'account.", de: "Wählen Sie, wie Sie dieses Mitglied entfernen möchten. Deaktivieren entzieht den Zugriff, behält aber den Datensatz (umkehrbar). Löschen entfernt das Konto endgültig.", fr: "Choisissez comment retirer ce membre. Désactiver révoque l'accès mais conserve l'enregistrement (réversible). Supprimer efface définitivement le compte." },
+  "team.deactivateAction": { en: "Deactivate", it: "Disattiva", de: "Deaktivieren", fr: "Désactiver" },
+  "team.deleteAction": { en: "Delete permanently", it: "Elimina definitivamente", de: "Endgültig löschen", fr: "Supprimer définitivement" },
+  "team.removeMember": { en: "Remove member", it: "Rimuovi membro", de: "Mitglied entfernen", fr: "Retirer le membre" },
 
   // Property Settings
   "property.generalInfo": { en: "General Information", it: "Informazioni generali", de: "Allgemeine Informationen", fr: "Informations générales" },
