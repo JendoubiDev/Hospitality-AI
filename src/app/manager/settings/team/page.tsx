@@ -146,9 +146,11 @@ export default function TeamSettingsPage() {
             <p className="text-xs text-muted-foreground">{t("team.desc")}</p>
           </div>
         </div>
-        <Button size="sm" onClick={openAdd}>
-          <Plus size={14} className="mr-1" /> {t("team.addMember")}
-        </Button>
+        {team.length > 0 && (
+          <Button size="sm" onClick={openAdd}>
+            <Plus size={14} className="mr-1" /> {t("team.addMember")}
+          </Button>
+        )}
       </div>
 
       {/* Team list */}
