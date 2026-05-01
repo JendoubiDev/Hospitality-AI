@@ -234,20 +234,13 @@ export default function TeamSettingsPage() {
                 <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="collaborator">
-                      <div>
-                        <div className="font-medium">{t("team.collaborator")}</div>
-                        <div className="text-xs text-muted-foreground">{t("team.collaboratorDesc")}</div>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="manager">
-                      <div>
-                        <div className="font-medium">{t("team.manager")}</div>
-                        <div className="text-xs text-muted-foreground">{t("team.managerDesc")}</div>
-                      </div>
-                    </SelectItem>
+                    <SelectItem value="collaborator">{t("team.collaborator")}</SelectItem>
+                    <SelectItem value="manager">{t("team.manager")}</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">
+                  {form.role === "manager" ? t("team.managerDesc") : t("team.collaboratorDesc")}
+                </p>
               </div>
             </div>
             <ResponsiveDialogFooter>
