@@ -3,9 +3,12 @@ import { createHmac, timingSafeEqual } from "crypto";
 const SECRET = process.env.GUIDE_TOKEN_SECRET || "";
 const TOKEN_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
-// Note: we don't throw at import time because that breaks `next build`
-// during the page-data collection phase. The per-function guards below
-// fail loudly enough when a token is actually requested in production.
+// Don't throw at import time — that breaks `next build`. Per-function guards
+// fail loudly when a token is actually requested in production. The warning
+// below fires at cold-start so Sentry/logs surface the misconfiguration early.
+if (process.env.NODE_ENV === "production" && !process.env.GUIDE_TOKEN_SECRET) {
+  console.error("[startup] GUIDE_TOKEN_SECRET is not set — guide token generation will fail at runtime");
+}
 
 /**
  * Generates a signed, time-limited token for accessing a guest guide.

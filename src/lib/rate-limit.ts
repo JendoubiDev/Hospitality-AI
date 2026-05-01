@@ -62,6 +62,11 @@ if (typeof setInterval !== "undefined") {
   setInterval(() => evictExpired(Date.now()), 5 * 60 * 1000);
 }
 
+// Warn once at module load so Sentry catches it before the first request.
+if (typeof process !== "undefined" && process.env.NODE_ENV === "production" && !process.env.UPSTASH_REDIS_REST_URL) {
+  console.warn("[rate-limit] UPSTASH_REDIS_REST_URL not set — using in-memory fallback (not safe for multi-instance deployments)");
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export async function rateLimit(
