@@ -61,7 +61,11 @@ function VerifyContent() {
       }
       // Hard navigation so auth cookies from the future real endpoint are
       // picked up on the next request (matches the pattern used in demo login).
-      window.location.href = res.isNewUser ? "/setup" : "/manager/home";
+      // Always land on /manager/home and let middleware decide /setup vs
+      // dashboard based on owner_user_id + team_members membership.
+      // (`isNewUser` from app_metadata.welcomed_at is unreliable for users
+      //  created via auth.admin.createUser, e.g. team-invited collaborators.)
+      window.location.href = "/manager/home";
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid or expired code");
       setCode("");

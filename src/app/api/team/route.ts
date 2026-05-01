@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { sendTeamInviteEmail } from "@/lib/email/team-invite";
@@ -49,11 +48,11 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const propertyId = await getPropertyId();
 
-    // Create Supabase auth user
-    const tempPassword = crypto.randomBytes(16).toString("base64url");
+    // Create Supabase auth user. Auth is OTP-based (passwordless), so we
+    // pre-confirm the email and skip password — sign-in goes through the
+    // /login → /verify (6-digit code) flow.
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
       email,
-      password: tempPassword,
       email_confirm: true,
     });
 
@@ -88,7 +87,6 @@ export async function POST(request: NextRequest) {
     await sendTeamInviteEmail({
       name,
       email,
-      password: tempPassword,
       role: role || "collaborator",
       propertyName: (await getProperty()).name,
       loginUrl: `${baseUrl}/login`,

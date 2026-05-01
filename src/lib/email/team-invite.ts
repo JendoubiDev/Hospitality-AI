@@ -4,7 +4,6 @@ import { escapeHtml } from "@/lib/utils/html-escape";
 interface TeamInviteData {
   name: string;
   email: string;
-  password: string;
   role: string;
   propertyName: string;
   loginUrl: string;
@@ -15,7 +14,7 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
     return;
   }
 
-  const { name, email, password, role, propertyName, loginUrl } = data;
+  const { name, email, role, propertyName, loginUrl } = data;
   const safeName = escapeHtml(name);
   const safePropertyName = escapeHtml(propertyName);
   const safeRole = escapeHtml(role);
@@ -49,19 +48,12 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
         You can now access the dashboard to view and manage your tasks.
       </p>
 
-      <!-- Credentials box -->
+      <!-- How to log in -->
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
-        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your login credentials</p>
-        <table style="width:100%;font-size:15px;color:#222;">
-          <tr>
-            <td style="padding:4px 0;color:#888;width:80px;">Email</td>
-            <td style="padding:4px 0;font-weight:600;">${email}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px 0;color:#888;">Password</td>
-            <td style="padding:4px 0;font-weight:600;font-family:monospace;background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e5e0d8;">${password}</td>
-          </tr>
-        </table>
+        <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">How to log in</p>
+        <p style="margin:0 0 8px;font-size:14px;color:#222;line-height:1.6;">
+          Open the dashboard, enter <strong>${email}</strong>, and we'll send a 6-digit code to this inbox to sign you in. No password needed.
+        </p>
       </div>
 
       <!-- CTA -->
@@ -72,7 +64,6 @@ export async function sendTeamInviteEmail(data: TeamInviteData) {
       </div>
 
       <p style="margin:0;font-size:13px;color:#999;line-height:1.5;">
-        We recommend changing your password after your first login.
         If you didn't expect this invitation, you can ignore this email.
       </p>
     </div>
