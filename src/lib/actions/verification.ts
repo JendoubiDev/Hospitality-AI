@@ -90,7 +90,18 @@ export async function submitVerification(token: string, data: {
     .eq("token", token)
     .single();
 
-  if (findError || !doc) return { error: "Invalid or expired link" };
+  if (!doc) {
+    if (findError?.code === "PGRST116") {
+      // Row not found — check if it ever existed but has expired
+      const { data: expired } = await supabase
+        .from("guest_documents")
+        .select("expires_at")
+        .eq("token", token)
+        .maybeSingle();
+      if (expired) return { error: "Link expired" };
+    }
+    return { error: "Invalid or expired link" };
+  }
   if (doc.verified_at) return { error: "Already verified" };
   if (new Date(doc.expires_at) < new Date()) return { error: "Link expired" };
 
@@ -130,6 +141,7 @@ export async function submitVerification(token: string, data: {
       signature: data.signature,
       house_rules_accepted: data.houseRulesAccepted,
       verified_at: autoVerified ? new Date().toISOString() : null,
+      ai_result: aiResult ?? null,
     })
     .eq("id", doc.id);
 
@@ -164,7 +176,7 @@ export async function getVerificationStatus(bookingId: string) {
   // throw. Architectural cleanup is tracked in #116.
   const { data } = await supabase
     .from("guest_documents")
-    .select("id, doc_type, doc_number, nationality, verified_at, house_rules_accepted, front_photo, back_photo, created_at")
+    .select("id, doc_type, doc_number, nationality, verified_at, house_rules_accepted, front_photo, back_photo, ai_result, created_at")
     .eq("booking_id", bookingId)
     .order("created_at", { ascending: false })
     .limit(1)

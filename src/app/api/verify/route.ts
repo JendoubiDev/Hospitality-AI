@@ -14,7 +14,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = verifySchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
+      const issue = parsed.error.issues[0];
+      const fieldMap: Record<string, string> = {
+        frontPhoto: "Front of document",
+        backPhoto: "Back of document",
+        signature: "Digital signature",
+        token: "Verification link",
+      };
+      const field = issue?.path[0] as string | undefined;
+      const label = field ? (fieldMap[field] ?? field) : undefined;
+      const errorMsg = label ? `${label}: ${issue!.message}` : (issue?.message ?? "Invalid input");
+      return NextResponse.json({ error: errorMsg, field }, { status: 400 });
     }
 
     const result = await submitVerification(parsed.data.token, {
