@@ -21,7 +21,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check } from "lucide-react";
+import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check, FileText } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -382,9 +382,15 @@ export default function BookingDetailPage() {
               <div className="mt-3 flex items-start gap-3 rounded-lg bg-muted/30 p-3">
                 <button
                   onClick={() => setShowDocPreview(true)}
-                  className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity"
+                  className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity flex items-center justify-center bg-muted/50"
                 >
-                  <Image src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} width={80} height={80} className="w-full h-full object-cover" />
+                  {/* PDFs can't render in <img>; show a doc icon thumbnail
+                      and route the user to the full preview dialog. */}
+                  {verificationStatus.front_photo.startsWith("data:application/pdf") ? (
+                    <FileText size={28} className="text-primary" />
+                  ) : (
+                    <Image src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} width={80} height={80} className="w-full h-full object-cover" />
+                  )}
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -428,7 +434,29 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
+                      {verificationStatus.front_photo.startsWith("data:application/pdf") ? (
+                        // PDFs can't render in <img>. Embed via <object> so
+                        // the manager can scroll/zoom the PDF inline; fallback
+                        // link in case the browser blocks the inline embed.
+                        <object
+                          data={verificationStatus.front_photo}
+                          type="application/pdf"
+                          className="w-full h-96"
+                          aria-label="Document front (PDF)"
+                        >
+                          <a
+                            href={verificationStatus.front_photo}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block p-6 text-center text-sm text-primary"
+                          >
+                            <FileText size={32} className="mx-auto mb-2" />
+                            Open PDF
+                          </a>
+                        </object>
+                      ) : (
+                        <Image src={verificationStatus.front_photo} alt="Document front" width={600} height={400} className="w-full" />
+                      )}
                     </div>
                   </div>
                 )}
@@ -436,7 +464,26 @@ export default function BookingDetailPage() {
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
                     <div className="rounded-lg overflow-hidden border border-border">
-                      <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
+                      {verificationStatus.back_photo.startsWith("data:application/pdf") ? (
+                        <object
+                          data={verificationStatus.back_photo}
+                          type="application/pdf"
+                          className="w-full h-96"
+                          aria-label="Document back (PDF)"
+                        >
+                          <a
+                            href={verificationStatus.back_photo}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block p-6 text-center text-sm text-primary"
+                          >
+                            <FileText size={32} className="mx-auto mb-2" />
+                            Open PDF
+                          </a>
+                        </object>
+                      ) : (
+                        <Image src={verificationStatus.back_photo} alt="Document back" width={600} height={400} className="w-full" />
+                      )}
                     </div>
                   </div>
                 )}
