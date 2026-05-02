@@ -8,10 +8,10 @@ import { rateLimit } from "@/lib/rate-limit";
  * Stripe webhook reconciliation for bookings.
  *
  * Webhook delivery is best-effort (signing-secret rotation, endpoint URL
- * mismatches, transient failures). When `checkout.session.completed` doesn't
- * land, the booking stays at status='pending' even though Stripe holds the
- * funds. This endpoint re-fetches the Checkout Session and Payment Intent
- * from Stripe and reconciles the local row.
+ * mismatches, transient failures). When `checkout.session.completed` or
+ * `charge.refunded` don't land, the booking diverges from Stripe truth.
+ * This endpoint re-fetches the Checkout Session, Payment Intent, and
+ * Refunds from Stripe and reconciles the local row.
  *
  * Two callers:
  *  - Guest, anon, from /booking/success: must pass the session_id they got
@@ -23,12 +23,16 @@ import { rateLimit } from "@/lib/rate-limit";
  *  - Manager, authed, from the booking detail page: skip the session_id
  *    check and reconcile by booking_ref.
  *
- * Idempotent: if the booking is already confirmed and paid, return the
- * current state without re-fetching from Stripe.
+ * Idempotent on both paths:
+ *  - Confirmed-state path: if the booking is already confirmed AND no new
+ *    refunds exist on Stripe vs DB, returns alreadyConfirmed without writes.
+ *  - Refund path: payments rows for refunds are keyed on stripe_id, so
+ *    re-applying the same refund is a no-op.
  *
- * Tracks #111 (main webhook reconcile) and the recovery path for #114
- * (Direct Charges sessions live on the connected account, retrieved with
- * the stripeAccount option).
+ * Tracks #111 (main webhook reconcile), #114 (Direct Charges Connect-context
+ * recovery), and the refund-side gap noticed during the 2 May smoke test
+ * (charge.refunded events from Direct Charges land on the Connect webhook,
+ * which only handles account.updated — refunds never sync via webhook).
  */
 export async function POST(
   request: NextRequest,
@@ -85,17 +89,6 @@ export async function POST(
     }
   }
 
-  // Idempotency: if we've already confirmed and recorded a payment intent,
-  // the webhook (or a previous reconcile call) already did the work.
-  if (booking.status === "confirmed" && booking.stripe_payment_intent_id) {
-    return NextResponse.json({
-      reconciled: false,
-      alreadyConfirmed: true,
-      status: booking.status,
-      paid: booking.paid,
-    });
-  }
-
   const sessionId = booking.stripe_checkout_session_id;
   if (!sessionId) {
     return NextResponse.json(
@@ -103,6 +96,12 @@ export async function POST(
       { status: 400 }
     );
   }
+
+  // Track whether the booking was already confirmed when we entered. We no
+  // longer early-return on this — even confirmed bookings may have un-synced
+  // refunds (Direct Charges refund events don't land on our webhooks).
+  const alreadyConfirmed =
+    booking.status === "confirmed" && Boolean(booking.stripe_payment_intent_id);
 
   // Retrieve the session, scoped to the connected account when Direct
   // Charges was used. A platform-account session retrieved with a
@@ -134,8 +133,9 @@ export async function POST(
   }
 
   const paymentKind = (session.metadata?.payment_kind as "deposit" | "full") || "full";
-  const amountPaid = (session.amount_total || 0) / 100;
-  const paymentIntentId = (session.payment_intent as string) || null;
+  const sessionAmountTotal = (session.amount_total || 0) / 100;
+  const paymentIntentId =
+    (session.payment_intent as string) || booking.stripe_payment_intent_id || null;
 
   // Pull the saved payment method off the PI so deposit bookings can charge
   // the balance off-session later. Same path as the webhook handler.
@@ -155,75 +155,144 @@ export async function POST(
     }
   }
 
-  // Build the same update shape as the webhook so both paths converge on
-  // identical post-state.
-  const update: Record<string, unknown> = {
-    status: "confirmed",
-    stripe_payment_intent_id: paymentIntentId,
-  };
-  if (paymentKind === "deposit") {
-    update.paid = (booking.paid || 0) + amountPaid;
-    if (session.customer) update.stripe_customer_id = session.customer as string;
-    if (savedPaymentMethod) update.stripe_payment_method = savedPaymentMethod;
-  } else {
-    update.paid = amountPaid;
+  // ─── REFUNDS: pull current refund state from Stripe ────────────────────
+  // Direct Charges refund events fire on the connected account context; our
+  // Connect webhook doesn't handle charge.refunded yet, so the only path
+  // that catches a manual Dashboard refund is this reconcile call.
+  type RefundRow = { id: string; amount: number; created: number };
+  let refunds: RefundRow[] = [];
+  if (paymentIntentId) {
+    try {
+      const refundList = booking.stripe_account_id
+        ? await stripe.refunds.list(
+            { payment_intent: paymentIntentId, limit: 100 },
+            { stripeAccount: booking.stripe_account_id }
+          )
+        : await stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 });
+      refunds = refundList.data
+        .filter((r) => r.status === "succeeded")
+        .map((r) => ({ id: r.id, amount: r.amount / 100, created: r.created }));
+    } catch (refundErr) {
+      // Don't fail the whole reconcile if refund list fails — log and continue
+      // with session-state reconciliation only.
+      console.error("[reconcile-stripe] refunds.list failed:", refundErr);
+    }
   }
 
-  const { error: updateErr } = await supabase
-    .from("bookings")
-    .update(update)
-    .eq("id", booking.id);
+  const totalRefunded = refunds.reduce((sum, r) => sum + r.amount, 0);
+  const expectedPaid =
+    paymentKind === "deposit"
+      ? Math.max(0, (booking.paid || 0) - totalRefunded) // deposit: subtract from prior paid
+      : Math.max(0, sessionAmountTotal - totalRefunded);
 
-  if (updateErr) {
-    // Idempotent insert collision on stripe_payment_intent_id (the webhook
-    // landed in parallel) is benign — re-read and return success.
-    if ((updateErr as { code?: string }).code === "23505") {
-      return NextResponse.json({
-        reconciled: false,
-        alreadyConfirmed: true,
-        message: "Webhook landed in parallel",
+  // ─── BOOKING UPDATE ────────────────────────────────────────────────────
+  // Skip the booking-row update entirely if the row is already in the
+  // correct state — confirmed, has the PI, paid matches expected.
+  const needsBookingUpdate =
+    !alreadyConfirmed || Math.abs((Number(booking.paid) || 0) - expectedPaid) > 0.001;
+
+  if (needsBookingUpdate) {
+    const update: Record<string, unknown> = {
+      status: "confirmed",
+      stripe_payment_intent_id: paymentIntentId,
+      paid: expectedPaid,
+    };
+    if (paymentKind === "deposit") {
+      if (session.customer) update.stripe_customer_id = session.customer as string;
+      if (savedPaymentMethod) update.stripe_payment_method = savedPaymentMethod;
+    }
+
+    const { error: updateErr } = await supabase
+      .from("bookings")
+      .update(update)
+      .eq("id", booking.id);
+
+    if (updateErr) {
+      // Idempotent insert collision on stripe_payment_intent_id (the webhook
+      // landed in parallel) is benign — re-read and return success.
+      if ((updateErr as { code?: string }).code === "23505") {
+        return NextResponse.json({
+          reconciled: false,
+          alreadyConfirmed: true,
+          message: "Webhook landed in parallel",
+        });
+      }
+      console.error("[reconcile-stripe] update failed:", updateErr);
+      return NextResponse.json({ error: "Failed to update booking" }, { status: 500 });
+    }
+  }
+
+  // ─── PAYMENTS TABLE: mark scheduled as completed (only on first confirm) ───
+  if (!alreadyConfirmed) {
+    const { data: scheduled } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("booking_id", booking.id)
+      .eq("kind", paymentKind === "deposit" ? "deposit" : "full")
+      .eq("status", "scheduled")
+      .limit(1)
+      .maybeSingle();
+
+    if (scheduled) {
+      await supabase
+        .from("payments")
+        .update({
+          status: "completed",
+          stripe_id: paymentIntentId,
+          amount: sessionAmountTotal,
+        })
+        .eq("id", scheduled.id);
+    } else {
+      await supabase.from("payments").insert({
+        booking_id: booking.id,
+        amount: sessionAmountTotal,
+        method: session.payment_method_types?.[0] || "card",
+        stripe_id: paymentIntentId,
+        status: "completed",
+        kind: paymentKind === "deposit" ? "deposit" : "full",
       });
     }
-    console.error("[reconcile-stripe] update failed:", updateErr);
-    return NextResponse.json({ error: "Failed to update booking" }, { status: 500 });
   }
 
-  // Mark the scheduled payment row complete (or insert a fallback). Mirrors
-  // the webhook's payments-table sync so reports stay consistent regardless
-  // of which path confirmed the booking.
-  const { data: scheduled } = await supabase
-    .from("payments")
-    .select("id")
-    .eq("booking_id", booking.id)
-    .eq("kind", paymentKind === "deposit" ? "deposit" : "full")
-    .eq("status", "scheduled")
-    .limit(1)
-    .maybeSingle();
-
-  if (scheduled) {
-    await supabase
+  // ─── PAYMENTS TABLE: insert refund rows ────────────────────────────────
+  // Idempotent via stripe_id uniqueness — only insert refunds we haven't
+  // recorded yet. Done after the bookings update so reports always reflect
+  // the latest paid amount.
+  let refundsInserted = 0;
+  if (refunds.length > 0) {
+    const { data: existingRefundRows } = await supabase
       .from("payments")
-      .update({
+      .select("stripe_id")
+      .eq("booking_id", booking.id)
+      .eq("kind", "refund");
+    const existingRefundIds = new Set(
+      (existingRefundRows || []).map((r) => r.stripe_id).filter(Boolean) as string[]
+    );
+
+    for (const r of refunds) {
+      if (existingRefundIds.has(r.id)) continue;
+      const { error: insertErr } = await supabase.from("payments").insert({
+        booking_id: booking.id,
+        amount: -r.amount, // store as negative so SUM(amount) = net paid
+        method: "refund",
+        stripe_id: r.id,
         status: "completed",
-        stripe_id: paymentIntentId,
-        amount: amountPaid,
-      })
-      .eq("id", scheduled.id);
-  } else {
-    await supabase.from("payments").insert({
-      booking_id: booking.id,
-      amount: amountPaid,
-      method: session.payment_method_types?.[0] || "card",
-      stripe_id: paymentIntentId,
-      status: "completed",
-      kind: paymentKind === "deposit" ? "deposit" : "full",
-    });
+        kind: "refund",
+      });
+      if (insertErr) {
+        console.error("[reconcile-stripe] refund insert failed:", r.id, insertErr);
+      } else {
+        refundsInserted++;
+      }
+    }
   }
 
   return NextResponse.json({
-    reconciled: true,
+    reconciled: needsBookingUpdate || refundsInserted > 0,
     status: "confirmed",
-    paid: update.paid,
+    paid: expectedPaid,
+    total_refunded: totalRefunded,
+    refunds_synced: refundsInserted,
     stripe_payment_intent_id: paymentIntentId,
   });
 }
