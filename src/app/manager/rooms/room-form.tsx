@@ -33,6 +33,11 @@ type RoomData = {
   photos?: string[];
   description?: string | null;
   emoji?: string | null;
+  // Tiered pricing (Model C, optional)
+  base_guests?: number | null;
+  extra_adult_fee?: number | null;
+  child_fee?: number | null;
+  child_free_under_age?: number | null;
 };
 
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
@@ -192,6 +197,87 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
               rows={5}
               className="rounded-xl"
             />
+          </div>
+
+          {/* Tiered pricing — optional. Hosts who want a flat rate
+              can leave all four fields empty. */}
+          <div className="border-t border-border pt-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                {t("rooms.tieredPricing.title")}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t("rooms.tieredPricing.subtitle")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="base_guests">{t("rooms.tieredPricing.baseGuests")}</Label>
+                <Input
+                  id="base_guests"
+                  name="base_guests"
+                  type="number"
+                  min="1"
+                  max="50"
+                  defaultValue={room?.base_guests ?? ""}
+                  placeholder="2"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("rooms.tieredPricing.baseGuestsHint")}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="extra_adult_fee">{t("rooms.tieredPricing.extraAdultFee")}</Label>
+                <Input
+                  id="extra_adult_fee"
+                  name="extra_adult_fee"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={room?.extra_adult_fee ?? ""}
+                  placeholder="25"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("rooms.tieredPricing.extraAdultFeeHint")}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="child_fee">{t("rooms.tieredPricing.childFee")}</Label>
+                <Input
+                  id="child_fee"
+                  name="child_fee"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={room?.child_fee ?? ""}
+                  placeholder="15"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("rooms.tieredPricing.childFeeHint")}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="child_free_under_age">
+                  {t("rooms.tieredPricing.childFreeUnderAge")}
+                </Label>
+                <Input
+                  id="child_free_under_age"
+                  name="child_free_under_age"
+                  type="number"
+                  min="0"
+                  max="18"
+                  defaultValue={room?.child_free_under_age ?? ""}
+                  placeholder="3"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("rooms.tieredPricing.childFreeUnderAgeHint")}
+                </p>
+              </div>
+            </div>
           </div>
 
           {error && (

@@ -26,6 +26,7 @@ function formatDate(d: Date | null): string {
 }
 
 function mapRoom(r: Record<string, unknown>): Room {
+  const num = (v: unknown): number | null => (v == null ? null : Number(v));
   return {
     id: r.id as string,
     name: r.name as string,
@@ -37,6 +38,10 @@ function mapRoom(r: Record<string, unknown>): Room {
     amenities: r.amenities as string[],
     description: (r.description as string) || "",
     image: (r.photos as string[])?.[0] || ROOM_IMAGES[(r.name as string)] || undefined,
+    baseGuests: num(r.base_guests),
+    extraAdultFee: num(r.extra_adult_fee),
+    childFee: num(r.child_fee),
+    childFreeUnderAge: num(r.child_free_under_age),
   };
 }
 

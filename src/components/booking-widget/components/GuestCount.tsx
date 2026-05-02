@@ -56,6 +56,13 @@ interface GuestCountProps {
   /** Optional max-guest cap from the selected room. When set, both
       counters disable on +/- past the limit. */
   maxGuests?: number;
+  /** When set, an extra sub-counter appears asking how many of the
+      booked children are below this age threshold (those are free per
+      the room's pricing policy). Tracked separately on the booking so
+      ReviewStep can show "X children free under {age}y". */
+  childFreeUnderAge?: number | null;
+  childrenUnderAgeCount?: number;
+  onChildrenUnderAgeCount?: (n: number) => void;
   labels: {
     title: string;
     adults: string;
@@ -63,6 +70,8 @@ interface GuestCountProps {
     adultsHint?: string;
     childrenHint?: string;
     maxGuestsLabel?: string;
+    childrenUnderAge?: string;       // "Of which under {age} years (free)"
+    childrenUnderAgeHint?: string;   // small caption underneath
   };
 }
 
@@ -72,11 +81,19 @@ export default function GuestCount({
   onAdults,
   onChildren,
   maxGuests,
+  childFreeUnderAge,
+  childrenUnderAgeCount = 0,
+  onChildrenUnderAgeCount,
   labels,
 }: GuestCountProps) {
   const total = adults + childrenCount;
   const adultsMax = maxGuests ? Math.max(1, maxGuests - childrenCount) : 20;
   const childrenMax = maxGuests ? Math.max(0, maxGuests - adults) : 20;
+  const showFreeChildrenSubCounter =
+    typeof childFreeUnderAge === "number" &&
+    childFreeUnderAge > 0 &&
+    childrenCount > 0 &&
+    typeof onChildrenUnderAgeCount === "function";
 
   return (
     <div>
@@ -98,6 +115,19 @@ export default function GuestCount({
           min={0}
           max={childrenMax}
         />
+        {showFreeChildrenSubCounter && (
+          <CounterRow
+            label={(labels.childrenUnderAge ?? "Of which under {age} years (free)").replace(
+              "{age}",
+              String(childFreeUnderAge)
+            )}
+            hint={labels.childrenUnderAgeHint}
+            value={childrenUnderAgeCount}
+            onChange={onChildrenUnderAgeCount!}
+            min={0}
+            max={childrenCount}
+          />
+        )}
       </div>
       {maxGuests && total >= maxGuests && labels.maxGuestsLabel && (
         <p className="text-xs text-muted-foreground mt-2">{labels.maxGuestsLabel}</p>

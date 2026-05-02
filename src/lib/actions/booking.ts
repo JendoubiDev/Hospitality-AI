@@ -10,6 +10,7 @@ import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { createEmailVerification } from "@/lib/email-verification";
 
@@ -24,6 +25,7 @@ export async function submitBooking(data: {
   group_ref?: string;
   adults?: number;
   children?: number;
+  children_under_age_count?: number;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -77,11 +79,14 @@ export async function submitBooking(data: {
   const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
   const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
 
-  // Server-side price recalculation — never trust client-supplied total
+  // Server-side price recalculation — never trust client-supplied total.
+  // Pull the full pricing-tier shape so calculateRoomTotal can apply
+  // surcharges (#tiered-pricing). Existing rooms with NULL fields fall
+  // back to flat price × nights.
   const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
-    .select("price, max_guests")
+    .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age")
     .eq("id", data.room_id)
     .single();
 
@@ -90,12 +95,24 @@ export async function submitBooking(data: {
   // at 20 individually, but the SUM is the actual constraint.
   const adults = data.adults ?? 2;
   const children = data.children ?? 0;
+  const childrenUnderAgeCount = data.children_under_age_count ?? 0;
   if (room?.max_guests && (adults + children) > room.max_guests) {
     throw new Error(`Too many guests for this room (max ${room.max_guests})`);
   }
 
   const nights = nightsBetween(data.check_in, data.check_out);
-  const roomTotal = (room?.price || 0) * nights;
+  const roomBreakdown = calculateRoomTotal(
+    {
+      price: room?.price || 0,
+      base_guests: room?.base_guests,
+      extra_adult_fee: room?.extra_adult_fee,
+      child_fee: room?.child_fee,
+      child_free_under_age: room?.child_free_under_age,
+    },
+    { adults, children, children_under_age_count: childrenUnderAgeCount },
+    nights
+  );
+  const roomTotal = roomBreakdown.total;
 
   let extrasTotal = 0;
   if (data.extras.length > 0) {
@@ -136,6 +153,7 @@ export async function submitBooking(data: {
       p_pay_method: data.payMethod,
       p_adults: adults,
       p_children: children,
+      p_children_under_age_count: childrenUnderAgeCount,
     });
     if (rpcError) {
       // 23P01 = exclusion_violation (overlap constraint on room + dates)

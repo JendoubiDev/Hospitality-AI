@@ -23,6 +23,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check, FileText } from "lucide-react";
+import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -46,9 +47,21 @@ type BookingDetail = {
   channel: string;
   adults?: number;
   children?: number;
+  children_under_age_count?: number;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
-  rooms: { name: string; emoji: string; type: string; price: number; size_sqm: number; photos: string[] } | null;
+  rooms: {
+    name: string;
+    emoji: string;
+    type: string;
+    price: number;
+    size_sqm: number;
+    photos: string[];
+    base_guests?: number | null;
+    extra_adult_fee?: number | null;
+    child_fee?: number | null;
+    child_free_under_age?: number | null;
+  } | null;
   guests: { name: string; email: string; phone: string; email_verified?: boolean; phone_verified?: boolean; id_verified?: boolean; visits_count?: number } | null;
 };
 
@@ -334,6 +347,71 @@ export default function BookingDetailPage() {
               <div className="text-xs text-muted-foreground">{t("bookingDetail.beforeCheckOut")}</div>
             </div>
           </div>
+
+          {/* Tiered pricing breakdown — only when the room has any
+              tier setting populated. Otherwise we render nothing so
+              flat-rate bookings stay clean. */}
+          {booking.rooms && (booking.rooms.base_guests || booking.rooms.extra_adult_fee || booking.rooms.child_fee) && nights > 0 && (() => {
+            const breakdown = calculateRoomTotalLocal(
+              {
+                price: booking.rooms!.price,
+                base_guests: booking.rooms!.base_guests,
+                extra_adult_fee: booking.rooms!.extra_adult_fee,
+                child_fee: booking.rooms!.child_fee,
+                child_free_under_age: booking.rooms!.child_free_under_age,
+              },
+              {
+                adults: booking.adults ?? 2,
+                children: booking.children ?? 0,
+                children_under_age_count: booking.children_under_age_count ?? 0,
+              },
+              nights
+            );
+            if (breakdown.extra_adults_total === 0 && breakdown.paying_children_total === 0 && breakdown.free_children === 0) return null;
+            return (
+              <>
+                <Separator />
+                <div className="space-y-1">
+                  <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">
+                    {t("bookingDetail.priceBreakdown")}
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">
+                      {booking.rooms.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
+                    </span>
+                    <span className="text-foreground">&euro;{breakdown.base}</span>
+                  </div>
+                  {breakdown.extra_adults > 0 && breakdown.extra_adults_total > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        + {breakdown.extra_adults} {breakdown.extra_adults > 1 ? t("widget.review.extraAdults") : t("widget.review.extraAdult")}
+                      </span>
+                      <span className="text-foreground">&euro;{breakdown.extra_adults_total}</span>
+                    </div>
+                  )}
+                  {breakdown.paying_children > 0 && breakdown.paying_children_total > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        + {breakdown.paying_children} {breakdown.paying_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
+                      </span>
+                      <span className="text-foreground">&euro;{breakdown.paying_children_total}</span>
+                    </div>
+                  )}
+                  {breakdown.free_children > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-success-foreground">
+                        − {breakdown.free_children} {breakdown.free_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
+                        {booking.rooms.child_free_under_age
+                          ? ` (${t("widget.review.freeChildren").replace("{age}", String(booking.rooms.child_free_under_age))})`
+                          : ""}
+                      </span>
+                      <span className="text-success-foreground">&euro;0</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
 
           {/* Extras */}
           {Array.isArray(booking.extras) && booking.extras.length > 0 && (

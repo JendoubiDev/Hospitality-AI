@@ -509,6 +509,7 @@ const translations = {
   "bookingDetail.checkOutGuest": { en: "Check Out Guest", it: "Registra partenza", de: "Gast auschecken", fr: "Enregistrer le départ" },
   "bookingDetail.cancelBooking": { en: "Cancel Booking", it: "Annulla prenotazione", de: "Buchung stornieren", fr: "Annuler la réservation" },
   "bookingDetail.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "bookingDetail.priceBreakdown": { en: "Price breakdown", it: "Dettaglio prezzo", de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "bookingDetail.checkIn": { en: "Check-in", it: "Arrivo", de: "Check-in", fr: "Arrivée" },
   "bookingDetail.checkOut": { en: "Check-out", it: "Partenza", de: "Check-out", fr: "Départ" },
   "bookingDetail.idVerification": { en: "ID Verification", it: "Verifica identità", de: "Ausweiskontrolle", fr: "Vérification d'identité" },
@@ -1097,6 +1098,27 @@ const translations = {
   "verifyEmail.checklist2": { en: "Your phone camera", it: "La fotocamera del telefono", de: "Ihre Handy-Kamera", fr: "L'appareil photo de votre téléphone" },
   "verifyEmail.checklist3": { en: "60 seconds of your time", it: "60 secondi del tuo tempo", de: "60 Sekunden Ihrer Zeit", fr: "60 secondes de votre temps" },
   "verifyEmail.gdpr": { en: "Your data is encrypted and will be automatically deleted after your stay. We comply with GDPR regulations.", it: "I tuoi dati sono criptati e saranno cancellati automaticamente dopo il soggiorno. Rispettiamo le normative GDPR.", de: "Ihre Daten sind verschlüsselt und werden nach Ihrem Aufenthalt automatisch gelöscht. Wir halten uns an die DSGVO.", fr: "Vos données sont cryptées et seront supprimées automatiquement après votre séjour. Nous nous conformons au RGPD." },
+
+  // Tiered pricing (Model C, room form)
+  "rooms.tieredPricing.title": { en: "Per-occupancy pricing (optional)", it: "Tariffe per occupante (opzionale)", de: "Preise nach Belegung (optional)", fr: "Tarifs selon occupation (optionnel)" },
+  "rooms.tieredPricing.subtitle": { en: "Charge differently for solo / couple / family stays. Leave all fields empty for flat per-night pricing.", it: "Tariffe diverse per soggiorni singoli / coppia / famiglia. Lascia tutti i campi vuoti per una tariffa flat.", de: "Unterschiedliche Preise für Einzel- / Paar- / Familienaufenthalte. Leer lassen für eine pauschale Übernachtungsrate.", fr: "Tarifs différents pour séjours solo / couple / famille. Laissez vide pour un tarif fixe par nuit." },
+  "rooms.tieredPricing.baseGuests": { en: "Guests included in base price", it: "Ospiti inclusi nel prezzo base", de: "Im Grundpreis enthaltene Gäste", fr: "Invités inclus dans le prix de base" },
+  "rooms.tieredPricing.baseGuestsHint": { en: "e.g. 2 — first 2 adults pay the base nightly rate.", it: "es. 2 — i primi 2 adulti pagano la tariffa base.", de: "z. B. 2 — die ersten 2 Erwachsenen zahlen den Grundpreis.", fr: "ex. 2 — les 2 premiers adultes paient le tarif de base." },
+  "rooms.tieredPricing.extraAdultFee": { en: "Extra adult fee per night (€)", it: "Supplemento adulto extra per notte (€)", de: "Aufschlag pro zusätzlichem Erwachsenen pro Nacht (€)", fr: "Supplément adulte supplémentaire par nuit (€)" },
+  "rooms.tieredPricing.extraAdultFeeHint": { en: "Charged for each adult above the included threshold.", it: "Addebitato per ogni adulto oltre la soglia inclusa.", de: "Wird für jeden Erwachsenen über der Schwelle berechnet.", fr: "Facturé pour chaque adulte au-delà du seuil inclus." },
+  "rooms.tieredPricing.childFee": { en: "Child fee per night (€)", it: "Tariffa bambino per notte (€)", de: "Kindergebühr pro Nacht (€)", fr: "Tarif enfant par nuit (€)" },
+  "rooms.tieredPricing.childFeeHint": { en: "Per paying child. Leave empty if children stay free.", it: "Per ogni bambino pagante. Lascia vuoto se i bambini stanno gratis.", de: "Pro zahlendem Kind. Leer lassen, wenn Kinder kostenlos sind.", fr: "Par enfant payant. Laissez vide si les enfants sont gratuits." },
+  "rooms.tieredPricing.childFreeUnderAge": { en: "Children free under age", it: "Bambini gratis sotto i (anni)", de: "Kinder kostenlos unter (Jahre)", fr: "Enfants gratuits sous (ans)" },
+  "rooms.tieredPricing.childFreeUnderAgeHint": { en: "e.g. 3 — kids under 3 stay free regardless of child fee.", it: "es. 3 — bambini sotto i 3 anni gratis a prescindere dal child fee.", de: "z. B. 3 — Kinder unter 3 Jahren immer kostenlos.", fr: "ex. 3 — enfants de moins de 3 ans gratuits dans tous les cas." },
+
+  // Widget review breakdown (Model C)
+  "widget.review.extraAdult": { en: "Extra adult", it: "Adulto extra", de: "Zusätzlicher Erwachsener", fr: "Adulte supplémentaire" },
+  "widget.review.extraAdults": { en: "Extra adults", it: "Adulti extra", de: "Zusätzliche Erwachsene", fr: "Adultes supplémentaires" },
+  "widget.review.payingChild": { en: "Child", it: "Bambino", de: "Kind", fr: "Enfant" },
+  "widget.review.payingChildren": { en: "Children", it: "Bambini", de: "Kinder", fr: "Enfants" },
+  "widget.review.freeChildren": { en: "free under {age}y", it: "gratis sotto {age} anni", de: "kostenlos unter {age}", fr: "gratuit < {age} ans" },
+  "widget.review.ofWhichUnderAge": { en: "Of which under {age} years", it: "Di cui sotto {age} anni", de: "Davon unter {age} Jahren", fr: "Dont moins de {age} ans" },
+  "widget.review.ofWhichUnderAgeHint": { en: "Children below this age stay free.", it: "I bambini sotto questa età stanno gratis.", de: "Kinder unter diesem Alter sind kostenlos.", fr: "Les enfants sous cet âge sont gratuits." },
 
   // Guests / party size (#85)
   "guests.partyTitle": { en: "Who's coming?", it: "Quanti siete?", de: "Wer kommt?", fr: "Qui vient ?" },

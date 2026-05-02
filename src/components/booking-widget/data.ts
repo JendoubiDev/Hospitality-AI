@@ -9,6 +9,14 @@ export interface Room {
   amenities: string[];
   description: string;
   image?: string;
+  // Tiered pricing (Model C, optional). When unset the widget shows the
+  // legacy flat price; when set the GuestCount sub-counter for "free
+  // children under N years" appears and ReviewStep itemises the
+  // surcharges.
+  baseGuests?: number | null;
+  extraAdultFee?: number | null;
+  childFee?: number | null;
+  childFreeUnderAge?: number | null;
 }
 
 export interface Extra {

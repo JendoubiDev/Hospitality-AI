@@ -27,6 +27,15 @@ export async function createRoom(formData: FormData) {
     }
   }
 
+  // Tiered pricing fields are all optional. Empty string → null so
+  // a host can clear a previously-set value by emptying the field.
+  const numOrNull = (key: string): number | null => {
+    const v = formData.get(key);
+    if (v == null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+
   const { error } = await supabase.from("rooms").insert({
     property_id: propertyId,
     name: formData.get("name") as string,
@@ -40,6 +49,10 @@ export async function createRoom(formData: FormData) {
       .filter(Boolean),
     description: (formData.get("description") as string) || null,
     emoji: (formData.get("emoji") as string) || "🏠",
+    base_guests: numOrNull("base_guests"),
+    extra_adult_fee: numOrNull("extra_adult_fee"),
+    child_fee: numOrNull("child_fee"),
+    child_free_under_age: numOrNull("child_free_under_age"),
   });
 
   if (error) return { error: error.message };
@@ -65,6 +78,13 @@ export async function updateRoom(id: string, formData: FormData) {
   await assertRoomBelongsToUser(id);
   const supabase = await createClient();
 
+  const numOrNull = (key: string): number | null => {
+    const v = formData.get(key);
+    if (v == null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+
   const { error } = await supabase
     .from("rooms")
     .update({
@@ -79,6 +99,10 @@ export async function updateRoom(id: string, formData: FormData) {
         .filter(Boolean),
       description: (formData.get("description") as string) || null,
       emoji: (formData.get("emoji") as string) || "🏠",
+      base_guests: numOrNull("base_guests"),
+      extra_adult_fee: numOrNull("extra_adult_fee"),
+      child_fee: numOrNull("child_fee"),
+      child_free_under_age: numOrNull("child_free_under_age"),
     })
     .eq("id", id);
 

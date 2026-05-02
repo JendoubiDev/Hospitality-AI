@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
+import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -43,6 +44,10 @@ export default function ReviewStep() {
     guestInfo,
     goTo,
     confirmBooking,
+    adults,
+    children: childrenCount,
+    childrenUnderAgeCount,
+    setChildrenUnderAgeCount,
   } = useBookingStore();
 
   const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
@@ -51,7 +56,32 @@ export default function ReviewStep() {
   const [roomUnavailable, setRoomUnavailable] = useState(false);
   const [payOption, setPayOption] = useState<"now" | "at_property" | "bank_transfer">("now");
 
-  const roomTotal = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
+  // Tiered pricing breakdown — applied per-room so a multi-room booking
+  // (rare today) sums correctly. Extra-adult / child fees only apply to
+  // the FIRST selected room — splitting party size across rooms is a
+  // future feature.
+  type Breakdown = ReturnType<typeof calculateRoomTotal>;
+  const roomBreakdowns: Array<{ room: typeof selectedRooms[number]; breakdown: Breakdown }> = selectedRooms.map((r, idx) => ({
+    room: r,
+    breakdown: calculateRoomTotal(
+      {
+        price: r.pricePerNight,
+        base_guests: r.baseGuests,
+        extra_adult_fee: r.extraAdultFee,
+        child_fee: r.childFee,
+        child_free_under_age: r.childFreeUnderAge,
+      },
+      // Apply party size only to the first room. Other rooms charge base only.
+      idx === 0
+        ? { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount }
+        : { adults: 0, children: 0 },
+      nights
+    ),
+  }));
+  const roomTotal = roomBreakdowns.reduce((sum, x) => sum + x.breakdown.total, 0);
+  // First-room breakdown for the surcharge sub-counter + line items below.
+  const primaryBreakdown = roomBreakdowns[0]?.breakdown;
+  const primaryRoom = selectedRooms[0];
 
   const selectedExtrasData = EXTRAS.filter((e) =>
     selectedExtras.includes(e.id)
@@ -271,17 +301,91 @@ export default function ReviewStep() {
               </Button>
             </div>
 
-            {/* Room lines */}
-            {selectedRooms.map((room) => (
-              <div key={room.id} className="flex items-center justify-between text-sm">
-                <span className="text-foreground">
-                  {room.name} &times; {nights} night{nights !== 1 ? "s" : ""}
-                </span>
-                <span className="text-foreground font-medium">
-                  &euro;{room.pricePerNight * nights}
-                </span>
+            {/* Room lines + per-room tiered surcharge breakdown */}
+            {roomBreakdowns.map(({ room, breakdown }) => (
+              <div key={room.id} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-foreground">
+                    {room.name} &times; {nights} night{nights !== 1 ? "s" : ""}
+                  </span>
+                  <span className="text-foreground font-medium">
+                    &euro;{breakdown.base}
+                  </span>
+                </div>
+                {breakdown.extra_adults > 0 && breakdown.extra_adults_total > 0 && (
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pl-3">
+                    <span>
+                      + {breakdown.extra_adults} extra adult{breakdown.extra_adults > 1 ? "s" : ""}
+                    </span>
+                    <span>&euro;{breakdown.extra_adults_total}</span>
+                  </div>
+                )}
+                {breakdown.paying_children > 0 && breakdown.paying_children_total > 0 && (
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pl-3">
+                    <span>
+                      + {breakdown.paying_children} child{breakdown.paying_children > 1 ? "ren" : ""}
+                    </span>
+                    <span>&euro;{breakdown.paying_children_total}</span>
+                  </div>
+                )}
+                {breakdown.free_children > 0 && (
+                  <div className="flex items-center justify-between text-xs text-success-foreground pl-3">
+                    <span>
+                      − {breakdown.free_children} child{breakdown.free_children > 1 ? "ren" : ""} free
+                      {room.childFreeUnderAge ? ` under ${room.childFreeUnderAge}y` : ""}
+                    </span>
+                    <span>&euro;0</span>
+                  </div>
+                )}
               </div>
             ))}
+
+            {/* Free-under-age sub-counter — appears only when the primary
+                room has a threshold AND there are children booked. Lets
+                the guest declare how many qualify for the free rate. */}
+            {primaryRoom?.childFreeUnderAge &&
+              primaryRoom.childFreeUnderAge > 0 &&
+              childrenCount > 0 && (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 mt-2">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <div className="font-medium text-foreground">
+                        Of which under {primaryRoom.childFreeUnderAge} years
+                      </div>
+                      <div className="text-muted-foreground mt-0.5">
+                        Children below this age stay free.
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={childrenUnderAgeCount <= 0}
+                        onClick={() => setChildrenUnderAgeCount(childrenUnderAgeCount - 1)}
+                        aria-label="Decrease"
+                      >
+                        −
+                      </Button>
+                      <span className="min-w-[20px] text-center font-semibold tabular-nums">
+                        {childrenUnderAgeCount}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={childrenUnderAgeCount >= childrenCount}
+                        onClick={() => setChildrenUnderAgeCount(childrenUnderAgeCount + 1)}
+                        aria-label="Increase"
+                      >
+                        +
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            {/* Mark primary breakdown as referenced for TS narrowing */}
+            {void primaryBreakdown}
 
             {/* Extra lines */}
             {selectedExtrasData.map((e) => (

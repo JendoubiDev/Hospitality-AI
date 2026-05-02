@@ -63,6 +63,11 @@ export interface BookingState {
   setAdults: (n: number) => void;
   setChildren: (n: number) => void;
 
+  /* sub-count: how many of `children` are below room.childFreeUnderAge (free).
+   * Only meaningful when the selected room sets a free-under-age threshold. */
+  childrenUnderAgeCount: number;
+  setChildrenUnderAgeCount: (n: number) => void;
+
   /* room */
   selectedRoom: Room | null;
   selectedRooms: Room[];
@@ -187,8 +192,19 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   // #85 Phase 1 — counts only, no age bands. Defaults: 2 adults, 0 kids.
   adults: 2,
   children: 0,
+  childrenUnderAgeCount: 0,
   setAdults: (n) => set({ adults: Math.max(1, Math.min(20, Math.floor(n))) }),
-  setChildren: (n) => set({ children: Math.max(0, Math.min(20, Math.floor(n))) }),
+  setChildren: (n) => {
+    const safe = Math.max(0, Math.min(20, Math.floor(n)));
+    // Keep childrenUnderAgeCount within [0, children] so a UI race can't
+    // leave us claiming more "free" children than the booking has.
+    const cur = get().childrenUnderAgeCount;
+    set({ children: safe, childrenUnderAgeCount: Math.min(cur, safe) });
+  },
+  setChildrenUnderAgeCount: (n) => {
+    const ch = get().children;
+    set({ childrenUnderAgeCount: Math.max(0, Math.min(ch, Math.floor(n))) });
+  },
 
   selectedRoom: null,
   selectedRooms: [],
@@ -254,6 +270,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       group_ref: groupRef,
       adults: s.adults,
       children: s.children,
+      children_under_age_count: s.childrenUnderAgeCount,
     }));
 
     try {
@@ -307,6 +324,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       nights: 0,
       adults: 2,
       children: 0,
+      childrenUnderAgeCount: 0,
       selectedRoom: null,
       selectedRooms: [],
       selectedExtras: [],

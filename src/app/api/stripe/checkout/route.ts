@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 
@@ -26,11 +27,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // C-05: Look up the booking from the DB — never trust client-supplied prices
+    // C-05: Look up the booking from the DB — never trust client-supplied prices.
+    // Pull tiered-pricing columns + party size so calculateRoomTotal can apply
+    // the same surcharges the widget previewed.
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, rooms(name, price, property_id)")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age)")
       .eq("booking_ref", bookingRef)
       .single();
 
@@ -38,7 +41,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
-    const roomData = booking.rooms as { name: string; price: number; property_id: string } | { name: string; price: number; property_id: string }[] | null;
+    type RoomShape = {
+      name: string;
+      price: number;
+      property_id: string;
+      base_guests: number | null;
+      extra_adult_fee: number | null;
+      child_fee: number | null;
+      child_free_under_age: number | null;
+    };
+    const roomData = booking.rooms as RoomShape | RoomShape[] | null;
     const room = Array.isArray(roomData) ? roomData[0] : roomData;
     if (!room) {
       return NextResponse.json({ error: "Room not found" }, { status: 404 });
@@ -78,7 +90,26 @@ export async function POST(request: NextRequest) {
     const currencySymbol = propertyCurrency === "chf" ? "CHF" : "€";
 
 
-    // Build line items from DB-sourced prices only
+    // ─── Tiered-pricing line items ─────────────────────────────────────
+    // calculateRoomTotal returns a structured breakdown that we mirror as
+    // separate Stripe line items so the guest sees "Room base", "Extra
+    // adult", "Child" charges on the Stripe Checkout receipt instead of a
+    // single mystery total.
+    const adults = booking.adults ?? 2;
+    const children = booking.children ?? 0;
+    const childrenUnderAgeCount = booking.children_under_age_count ?? 0;
+    const breakdown = calculateRoomTotal(
+      {
+        price: room.price,
+        base_guests: room.base_guests,
+        extra_adult_fee: room.extra_adult_fee,
+        child_fee: room.child_fee,
+        child_free_under_age: room.child_free_under_age,
+      },
+      { adults, children, children_under_age_count: childrenUnderAgeCount },
+      nights
+    );
+
     const lineItems: Array<{
       price_data: {
         currency: string;
@@ -99,6 +130,40 @@ export async function POST(request: NextRequest) {
         quantity: nights,
       },
     ];
+
+    // Extra-adult surcharge (when host has set base_guests + extra_adult_fee)
+    if (breakdown.extra_adults > 0 && room.extra_adult_fee && room.extra_adult_fee > 0) {
+      lineItems.push({
+        price_data: {
+          currency: propertyCurrency,
+          product_data: {
+            name: `Extra adult${breakdown.extra_adults > 1 ? "s" : ""} (×${breakdown.extra_adults})`,
+            description: `${nights} night${nights !== 1 ? "s" : ""}`,
+          },
+          unit_amount: Math.round(room.extra_adult_fee * breakdown.extra_adults * 100),
+        },
+        quantity: nights,
+      });
+    }
+
+    // Paying children (children that aren't below the free-under-age threshold)
+    if (breakdown.paying_children > 0 && room.child_fee && room.child_fee > 0) {
+      lineItems.push({
+        price_data: {
+          currency: propertyCurrency,
+          product_data: {
+            name: `Children (×${breakdown.paying_children})`,
+            description: `${nights} night${nights !== 1 ? "s" : ""}${
+              breakdown.free_children > 0
+                ? ` · ${breakdown.free_children} child${breakdown.free_children > 1 ? "ren" : ""} free under ${room.child_free_under_age}y`
+                : ""
+            }`,
+          },
+          unit_amount: Math.round(room.child_fee * breakdown.paying_children * 100),
+        },
+        quantity: nights,
+      });
+    }
 
     // Extras are stored in the booking; look up authoritative prices from extras table
     const extrasArray = (booking.extras as Array<{ id?: string; name: string; price: number }>) || [];
