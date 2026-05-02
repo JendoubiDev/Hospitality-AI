@@ -24,7 +24,11 @@ import { useI18n } from "@/lib/i18n/context";
 type FormError =
   | { kind: "validation"; titleKey: "newBooking.errorRoomTitle"; descKey: "newBooking.errorRoomDesc"; focusFieldId?: string }
   | { kind: "server"; titleKey: "newBooking.errorServerTitle" | "newBooking.errorGenericTitle"; descKey: "newBooking.errorServerDesc" | "newBooking.errorGenericDesc" }
-  | { kind: "conflict"; titleKey: "newBooking.errorConflictTitle"; descKey: "newBooking.errorConflictDesc" };
+  | { kind: "conflict"; titleKey: "newBooking.errorConflictTitle"; descKey: "newBooking.errorConflictDesc" }
+  // Surface the server's verbatim message when it's known-actionable (max
+  // guests, validation field detail, etc.) — avoids hiding real causes
+  // behind the generic "Errore del server" fallback.
+  | { kind: "raw"; message: string };
 
 type Room = { id: string; name: string; price: number };
 
@@ -85,8 +89,24 @@ function NewBookingForm() {
     if (lc.includes("invalid uuid") || lc.includes("room_id")) {
       return { kind: "validation", titleKey: "newBooking.errorRoomTitle", descKey: "newBooking.errorRoomDesc", focusFieldId: "room" };
     }
-    if (lc.includes("overlap") || lc.includes("conflict")) {
+    if (lc.includes("overlap") || lc.includes("conflict") || lc.includes("not available for the selected dates")) {
       return { kind: "conflict", titleKey: "newBooking.errorConflictTitle", descKey: "newBooking.errorConflictDesc" };
+    }
+    // Known-actionable server messages: surface verbatim so the host can
+    // self-correct without us hiding the cause behind the generic banner.
+    // Includes max-guests rejection, field-attributed validation errors,
+    // forbidden / no-property cases.
+    if (
+      raw && (
+        lc.includes("too many guests") ||
+        lc.includes("max ") ||
+        lc.includes("not authenticated") ||
+        lc.includes("no property") ||
+        lc.includes("forbidden") ||
+        lc.includes("room not found")
+      )
+    ) {
+      return { kind: "raw", message: raw };
     }
     // Every other non-ok response (500s, "failed to create guest", etc.) is a server-side issue the host can't fix by editing the form.
     return { kind: "server", titleKey: "newBooking.errorServerTitle", descKey: "newBooking.errorServerDesc" };
@@ -175,8 +195,14 @@ function NewBookingForm() {
             <Alert variant="destructive" className="mb-4 items-start">
               <AlertCircle size={16} className="mt-0.5" />
               <div className="flex-1 space-y-2">
-                <AlertTitle>{t(error.titleKey)}</AlertTitle>
-                <AlertDescription>{t(error.descKey)}</AlertDescription>
+                {error.kind === "raw" ? (
+                  <AlertDescription>{error.message}</AlertDescription>
+                ) : (
+                  <>
+                    <AlertTitle>{t(error.titleKey)}</AlertTitle>
+                    <AlertDescription>{t(error.descKey)}</AlertDescription>
+                  </>
+                )}
                 <div className="flex flex-wrap gap-2 pt-1">
                   {error.kind === "validation" && error.focusFieldId && (
                     <Button
