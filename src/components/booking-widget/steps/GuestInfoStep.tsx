@@ -18,20 +18,43 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+// Country list ordered by Bedly's pilot/launch markets first, then a
+// long-tail of common nationalities. Each item is { flag, label, prefix }.
+// The label is "Country (prefix)" in the dropdown so screen readers and
+// users on flag-stripped fonts (some Linux/Win combos) still see something
+// useful.
+const PHONE_COUNTRIES: Array<{ code: string; name: string; flag: string; prefix: string }> = [
+  { code: "IT", name: "Italy",          flag: "🇮🇹", prefix: "+39" },
+  { code: "CH", name: "Switzerland",    flag: "🇨🇭", prefix: "+41" },
+  { code: "DE", name: "Germany",        flag: "🇩🇪", prefix: "+49" },
+  { code: "FR", name: "France",         flag: "🇫🇷", prefix: "+33" },
+  { code: "AT", name: "Austria",        flag: "🇦🇹", prefix: "+43" },
+  { code: "ES", name: "Spain",          flag: "🇪🇸", prefix: "+34" },
+  { code: "GB", name: "United Kingdom", flag: "🇬🇧", prefix: "+44" },
+  { code: "NL", name: "Netherlands",    flag: "🇳🇱", prefix: "+31" },
+  { code: "BE", name: "Belgium",        flag: "🇧🇪", prefix: "+32" },
+  { code: "PT", name: "Portugal",       flag: "🇵🇹", prefix: "+351" },
+  { code: "IE", name: "Ireland",        flag: "🇮🇪", prefix: "+353" },
+  { code: "DK", name: "Denmark",        flag: "🇩🇰", prefix: "+45" },
+  { code: "SE", name: "Sweden",         flag: "🇸🇪", prefix: "+46" },
+  { code: "NO", name: "Norway",         flag: "🇳🇴", prefix: "+47" },
+  { code: "FI", name: "Finland",        flag: "🇫🇮", prefix: "+358" },
+  { code: "PL", name: "Poland",         flag: "🇵🇱", prefix: "+48" },
+  { code: "US", name: "United States",  flag: "🇺🇸", prefix: "+1"  },
+  { code: "CA", name: "Canada",         flag: "🇨🇦", prefix: "+1"  },
+];
+
 function getDefaultPhonePrefix(): string {
-  if (typeof document === "undefined") return "+1";
+  if (typeof document === "undefined") return "+39";
   const match = document.cookie
     .split("; ")
     .find((row) => row.startsWith("country="));
   const country = match?.split("=")[1]?.toUpperCase();
-  const prefixMap: Record<string, string> = {
-    IT: "+39",
-    DE: "+49",
-    FR: "+33",
-    CH: "+41",
-  };
-  return prefixMap[country ?? ""] ?? "+1";
+  const hit = PHONE_COUNTRIES.find((c) => c.code === country);
+  return hit?.prefix ?? "+39";
 }
+
+const RESEND_COOLDOWN_SECONDS = 30;
 
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, marketingConsent, setMarketingConsent, next } = useBookingStore();
@@ -43,10 +66,20 @@ export default function GuestInfoStep() {
   const [otpStage, setOtpStage] = useState<"idle" | "sending" | "code" | "checking" | "verified">("idle");
   const [otpCode, setOtpCode] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
+  // Cooldown for the "Resend code" button — prevents accidental double-tap
+  // and gives the SMS time to actually arrive (avg ~10-15s in EU).
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   useEffect(() => {
     requestAnimationFrame(() => setPhonePrefix(getDefaultPhonePrefix()));
   }, []);
+
+  // Resend countdown — 30s by default, decrements every second.
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
 
   // E.164-ish: optional +, 8–15 digits, allow spaces/dashes/parens as separators
   const phoneDigits = guestInfo.phone.replace(/[^\d]/g, "");
@@ -92,6 +125,7 @@ export default function GuestInfoStep() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to send code");
       setOtpStage("code");
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
       if (data.dev_mode) toast.info("Dev mode: enter 000000 as the code");
     } catch (err) {
       setOtpError((err as Error).message);
@@ -185,17 +219,24 @@ export default function GuestInfoStep() {
                 const localNum = guestInfo.phone.replace(/^\+\d+\s?/, "");
                 setGuestInfo({ phone: localNum ? `${val} ${localNum}` : "" });
               }}>
-                <SelectTrigger className="w-[110px] h-12 rounded-xl shrink-0 text-base">
-                  <SelectValue />
+                <SelectTrigger className="w-[120px] h-12 rounded-xl shrink-0 text-base">
+                  <SelectValue>
+                    {(() => {
+                      const c = PHONE_COUNTRIES.find((x) => x.prefix === phonePrefix);
+                      return c ? <span className="flex items-center gap-1.5"><span aria-hidden="true">{c.flag}</span><span>{c.prefix}</span></span> : phonePrefix;
+                    })()}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent className="max-h-[70vh]">
-                  <SelectItem value="+39" className="text-base py-3">+39 IT</SelectItem>
-                  <SelectItem value="+41" className="text-base py-3">+41 CH</SelectItem>
-                  <SelectItem value="+49" className="text-base py-3">+49 DE</SelectItem>
-                  <SelectItem value="+33" className="text-base py-3">+33 FR</SelectItem>
-                  <SelectItem value="+43" className="text-base py-3">+43 AT</SelectItem>
-                  <SelectItem value="+44" className="text-base py-3">+44 UK</SelectItem>
-                  <SelectItem value="+34" className="text-base py-3">+34 ES</SelectItem>
+                  {PHONE_COUNTRIES.map((c) => (
+                    <SelectItem key={c.code} value={c.prefix} className="text-base py-3">
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden="true" className="text-lg">{c.flag}</span>
+                        <span className="tabular-nums">{c.prefix}</span>
+                        <span className="text-muted-foreground">{c.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Input
@@ -252,9 +293,12 @@ export default function GuestInfoStep() {
               inputMode="numeric"
               pattern="[0-9]*"
               maxLength={6}
+              autoComplete="one-time-code"
+              name="one-time-code"
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
               placeholder="000000"
+              aria-label="6-digit verification code"
               className="h-11 rounded-xl text-center font-mono text-lg tracking-widest"
             />
             <Button
@@ -270,9 +314,10 @@ export default function GuestInfoStep() {
             <button
               type="button"
               onClick={sendOtp}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
+              disabled={resendCooldown > 0 || otpStage === "checking"}
+              className="text-xs text-muted-foreground hover:text-foreground underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
             >
-              Resend code
+              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
             </button>
             <button
               type="button"
