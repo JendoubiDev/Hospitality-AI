@@ -222,35 +222,62 @@ export async function POST(
     }
   }
 
-  // ─── PAYMENTS TABLE: mark scheduled as completed (only on first confirm) ───
-  if (!alreadyConfirmed) {
-    const { data: scheduled } = await supabase
+  // ─── PAYMENTS TABLE: idempotent sync ──────────────────────────────────
+  // Always look up by stripe_id first — if a row for this PI already exists
+  // (regardless of alreadyConfirmed flag), don't duplicate. Covers the case
+  // where a previous reconcile completed a scheduled row, the booking was
+  // forced back to pending out-of-band (e.g. SQL test), and reconcile is
+  // run again. Without this check the second run inserts a duplicate full
+  // row because the scheduled lookup returns nothing the second time.
+  const completedKind = paymentKind === "deposit" ? "deposit" : "full";
+  if (paymentIntentId) {
+    const { data: existingPiRow } = await supabase
       .from("payments")
-      .select("id")
+      .select("id, status")
       .eq("booking_id", booking.id)
-      .eq("kind", paymentKind === "deposit" ? "deposit" : "full")
-      .eq("status", "scheduled")
+      .eq("stripe_id", paymentIntentId)
+      .eq("kind", completedKind)
       .limit(1)
       .maybeSingle();
 
-    if (scheduled) {
-      await supabase
-        .from("payments")
-        .update({
-          status: "completed",
-          stripe_id: paymentIntentId,
-          amount: sessionAmountTotal,
-        })
-        .eq("id", scheduled.id);
+    if (existingPiRow) {
+      // Row already represents this PI — make sure it's marked completed.
+      if (existingPiRow.status !== "completed") {
+        await supabase
+          .from("payments")
+          .update({ status: "completed", amount: sessionAmountTotal })
+          .eq("id", existingPiRow.id);
+      }
     } else {
-      await supabase.from("payments").insert({
-        booking_id: booking.id,
-        amount: sessionAmountTotal,
-        method: session.payment_method_types?.[0] || "card",
-        stripe_id: paymentIntentId,
-        status: "completed",
-        kind: paymentKind === "deposit" ? "deposit" : "full",
-      });
+      // No row for this PI yet — promote a scheduled row, or insert fresh.
+      const { data: scheduled } = await supabase
+        .from("payments")
+        .select("id")
+        .eq("booking_id", booking.id)
+        .eq("kind", completedKind)
+        .eq("status", "scheduled")
+        .limit(1)
+        .maybeSingle();
+
+      if (scheduled) {
+        await supabase
+          .from("payments")
+          .update({
+            status: "completed",
+            stripe_id: paymentIntentId,
+            amount: sessionAmountTotal,
+          })
+          .eq("id", scheduled.id);
+      } else {
+        await supabase.from("payments").insert({
+          booking_id: booking.id,
+          amount: sessionAmountTotal,
+          method: session.payment_method_types?.[0] || "card",
+          stripe_id: paymentIntentId,
+          status: "completed",
+          kind: completedKind,
+        });
+      }
     }
   }
 
