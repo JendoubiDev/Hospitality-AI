@@ -118,6 +118,15 @@ export default function BookingDetailPage() {
     setSendingVerification(false);
     if (result.success || result.alreadyVerified) {
       setVerificationSent(true);
+      toast.success(
+        result.alreadyVerified
+          ? t("bookingDetail.verifyAlreadyDone")
+          : result.resent
+            ? t("bookingDetail.verifyResent")
+            : t("bookingDetail.verifySent")
+      );
+    } else if (result.error) {
+      toast.error(result.error);
     }
   };
 
