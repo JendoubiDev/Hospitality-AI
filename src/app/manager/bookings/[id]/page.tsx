@@ -607,25 +607,25 @@ export default function BookingDetailPage() {
           <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
             <ResponsiveDialogContent className="max-w-3xl flex flex-col max-h-[90vh]">
               <ResponsiveDialogHeader>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
-                    {verificationStatus?.created_at && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("bookingDetail.submittedOn").replace(
-                          "{date}",
-                          new Date(verificationStatus.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-                        )}
-                      </p>
-                    )}
-                  </div>
+                {/* pr-8 reserves room for the Radix close (X) button so the
+                    badge never overlaps it on narrow viewports. */}
+                <div className="flex items-center gap-2 flex-wrap pr-8">
+                  <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
                   <Badge
                     variant={verificationStatus?.verified_at ? "success" : "warning"}
-                    className="shrink-0 text-xs"
+                    className="text-xs"
                   >
                     {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
                   </Badge>
                 </div>
+                {verificationStatus?.created_at && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("bookingDetail.submittedOn").replace(
+                      "{date}",
+                      new Date(verificationStatus.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+                    )}
+                  </p>
+                )}
               </ResponsiveDialogHeader>
               <div className="space-y-5 overflow-y-auto flex-1 min-h-0 px-1">
                 <div className="grid gap-5 md:grid-cols-2">
