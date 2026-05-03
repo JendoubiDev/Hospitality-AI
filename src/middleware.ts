@@ -5,7 +5,11 @@ const ALLOWED_ORIGINS = [
   "https://bedly.io",
   "https://staging.bedly.io",
   "http://localhost:3000",
-];
+  // Vercel injects VERCEL_URL automatically per-deployment (no scheme prefix)
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  // Explicit override for custom domains / staging aliases
+  ...(process.env.NEXT_PUBLIC_APP_URL ? [process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")] : []),
+].filter(Boolean) as string[];
 
 const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
 
