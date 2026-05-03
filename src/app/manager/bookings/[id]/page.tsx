@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
-import { createVerificationRequest, getVerificationStatus } from "@/lib/actions/verification";
+import { createVerificationRequest, getVerificationStatus, approveVerification } from "@/lib/actions/verification";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,11 +22,11 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check, FileText } from "lucide-react";
+import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check, FileText, Download, ExternalLink, Copy, AlertTriangle } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
-import Image from "next/image";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import Link from "next/link";
 
@@ -88,6 +88,7 @@ export default function BookingDetailPage() {
   const [sendingVerification, setSendingVerification] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
   const [refreshingVerification, setRefreshingVerification] = useState(false);
+  const [approvingVerification, setApprovingVerification] = useState(false);
   const [reconciling, setReconciling] = useState(false);
 
   useEffect(() => {
@@ -109,6 +110,32 @@ export default function BookingDetailPage() {
     const fresh = await getVerificationStatus(booking.id);
     setVerificationStatus(fresh);
     setRefreshingVerification(false);
+  };
+
+  const handleApproveVerification = async () => {
+    if (!booking) return;
+    setApprovingVerification(true);
+    const result = await approveVerification(booking.id);
+    if (result.success || result.alreadyVerified) {
+      const fresh = await getVerificationStatus(booking.id);
+      setVerificationStatus(fresh);
+      toast.success(t("bookingDetail.identityApproved"));
+      setShowDocPreview(false);
+    } else if (result.error) {
+      toast.error(t("bookingDetail.approveError"));
+    }
+    setApprovingVerification(false);
+  };
+
+  const handleCopyDocNumber = async () => {
+    if (!verificationStatus?.doc_number) return;
+    try {
+      await navigator.clipboard.writeText(verificationStatus.doc_number);
+      toast.success(t("bookingDetail.numberCopied"));
+    } catch {
+      // Browsers without clipboard permission — silent fall-through is fine
+      // because the number is still visible on screen for manual copy.
+    }
   };
 
   const handleSendVerification = async () => {
@@ -541,7 +568,11 @@ export default function BookingDetailPage() {
                   {verificationStatus.front_photo.startsWith("data:application/pdf") ? (
                     <FileText size={28} className="text-primary" />
                   ) : (
-                    <Image src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} width={80} height={80} className="w-full h-full object-cover" />
+                    // Plain <img> rather than next/image: data URLs need
+                    // `unoptimized` and remote-host whitelisting we don't
+                    // need for a 64×64 inline preview.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} className="w-full h-full object-cover" />
                   )}
                 </button>
                 <div className="flex-1 min-w-0">
@@ -577,54 +608,90 @@ export default function BookingDetailPage() {
 
           {/* Document preview dialog */}
           <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
-            <ResponsiveDialogContent className="max-w-lg">
+            <ResponsiveDialogContent className="max-w-3xl flex flex-col max-h-[90vh]">
               <ResponsiveDialogHeader>
-                <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
+                  <Badge variant={verificationStatus?.verified_at ? "success" : "warning"} className="shrink-0">
+                    {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
+                  </Badge>
+                </div>
               </ResponsiveDialogHeader>
-              <div className="space-y-4">
-                {verificationStatus?.front_photo && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
-                    <DocPreview
-                      dataUrl={verificationStatus.front_photo}
-                      altImage="Document front"
-                      altPdf="Document front (PDF)"
-                    />
-                  </div>
-                )}
-                {verificationStatus?.back_photo && (
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
-                    <DocPreview
-                      dataUrl={verificationStatus.back_photo}
-                      altImage="Document back"
-                      altPdf="Document back (PDF)"
-                    />
-                  </div>
-                )}
+              <div className="space-y-4 overflow-y-auto flex-1 min-h-0">
+                <div className="grid gap-4 md:grid-cols-2">
+                  {verificationStatus?.front_photo && (
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
+                      <DocPreview
+                        dataUrl={verificationStatus.front_photo}
+                        altLabel={t("bookingDetail.altFront")}
+                        downloadFilename={buildDocFilename(booking?.guests?.name, "front", verificationStatus.doc_number)}
+                        loadingLabel={t("bookingDetail.previewLoading")}
+                        unavailableLabel={t("bookingDetail.previewUnavailable")}
+                        unavailableHint={t("bookingDetail.previewUnavailableHint")}
+                        openLabel={t("bookingDetail.openInNewTab")}
+                        downloadLabel={t("bookingDetail.download")}
+                      />
+                    </div>
+                  )}
+                  {verificationStatus?.back_photo && (
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
+                      <DocPreview
+                        dataUrl={verificationStatus.back_photo}
+                        altLabel={t("bookingDetail.altBack")}
+                        downloadFilename={buildDocFilename(booking?.guests?.name, "back", verificationStatus.doc_number)}
+                        loadingLabel={t("bookingDetail.previewLoading")}
+                        unavailableLabel={t("bookingDetail.previewUnavailable")}
+                        unavailableHint={t("bookingDetail.previewUnavailableHint")}
+                        openLabel={t("bookingDetail.openInNewTab")}
+                        downloadLabel={t("bookingDetail.download")}
+                      />
+                    </div>
+                  )}
+                </div>
                 <div className="rounded-lg bg-muted/30 p-3 space-y-1">
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">{t("common.type")}</span>
-                    <span className="font-medium text-foreground capitalize">{verificationStatus?.doc_type?.replace("_", " ")}</span>
+                    <span className="font-medium text-foreground">{translateDocType(verificationStatus?.doc_type, t)}</span>
                   </div>
                   {verificationStatus?.doc_number && (
-                    <div className="flex justify-between text-sm">
+                    <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground">{t("common.number")}</span>
-                      <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground"
+                          onClick={handleCopyDocNumber}
+                          aria-label={t("bookingDetail.copyNumber")}
+                        >
+                          <Copy size={12} />
+                        </Button>
+                      </span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{t("common.nationality")}</span>
                     <span className="font-medium text-foreground">{verificationStatus?.nationality}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{t("billing.status")}</span>
-                    <Badge variant={verificationStatus?.verified_at ? "success" : "warning"}>
-                      {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
-                    </Badge>
-                  </div>
                 </div>
               </div>
+              <ResponsiveDialogFooter>
+                {!verificationStatus?.verified_at && verificationStatus?.front_photo && (
+                  <Button
+                    onClick={handleApproveVerification}
+                    disabled={approvingVerification}
+                  >
+                    <Check size={14} />
+                    {approvingVerification ? "…" : t("bookingDetail.approveIdentity")}
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setShowDocPreview(false)}>
+                  {t("common.close")}
+                </Button>
+              </ResponsiveDialogFooter>
             </ResponsiveDialogContent>
           </ResponsiveDialog>
 
@@ -761,74 +828,142 @@ export default function BookingDetailPage() {
  * Always offers a "Download" affordance so the host can open the doc
  * in a fresh tab if the inline preview fails.
  */
+function slugForFilename(s: string | undefined | null): string {
+  if (!s) return "";
+  return s
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+}
+
+function buildDocFilename(
+  guestName: string | undefined | null,
+  side: "front" | "back",
+  docNumber: string | undefined | null
+): string {
+  // We don't know yet if it's pdf or jpg — extension is appended at download
+  // time inside DocPreview based on the data URL's mime type.
+  const guest = slugForFilename(guestName) || "guest";
+  const num = slugForFilename(docNumber);
+  return num ? `${guest}-${num}-${side}` : `${guest}-${side}`;
+}
+
+function translateDocType(
+  raw: string | undefined,
+  t: (key: TranslationKey) => string
+): string {
+  if (!raw) return "—";
+  // Strict mapping over the enum vocabulary; legacy/unknown rows fall back
+  // to the generic "Document" label rather than leaking a raw enum value.
+  if (raw === "passport") return t("bookingDetail.docType.passport");
+  if (raw === "id_card") return t("bookingDetail.docType.id_card");
+  if (raw === "driving_license") return t("bookingDetail.docType.driving_license");
+  return t("bookingDetail.docType.other");
+}
+
 function DocPreview({
   dataUrl,
-  altImage,
-  altPdf,
+  altLabel,
+  downloadFilename,
+  loadingLabel,
+  unavailableLabel,
+  unavailableHint,
+  openLabel,
+  downloadLabel,
 }: {
   dataUrl: string;
-  altImage: string;
-  altPdf: string;
+  altLabel: string;
+  downloadFilename: string;
+  loadingLabel: string;
+  unavailableLabel: string;
+  unavailableHint: string;
+  openLabel: string;
+  downloadLabel: string;
 }) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const isPdf = dataUrl.startsWith("data:application/pdf");
-
-  useEffect(() => {
-    if (!isPdf) return;
-    // Convert data URL → Blob → blob URL
+  const ext = isPdf ? "pdf" : dataUrl.startsWith("data:image/png") ? "png" : "jpg";
+  // Decode data URL → blob URL eagerly via lazy state init so we never
+  // setState inside an effect. Browsers treat data: URLs as cross-origin in
+  // an <iframe>, so PDFs need a real blob URL to render. Images get the same
+  // treatment for consistency and so "Download" carries a filename.
+  const [blob] = useState<{ url: string | null; error: boolean }>(() => {
+    if (typeof window === "undefined") return { url: null, error: false };
     const [header, b64] = dataUrl.split(",");
-    const mime = header.match(/data:([^;]+)/)?.[1] ?? "application/pdf";
+    if (!header || !b64) return { url: null, error: true };
+    const mime = header.match(/data:([^;]+)/)?.[1] ?? "application/octet-stream";
     try {
       const binary = atob(b64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      // One-shot: creates a blob URL the first render after dataUrl arrives.
-      // Deps are stable inputs, no cascading-render risk here.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setBlobUrl(url);
-      return () => URL.revokeObjectURL(url);
+      return { url: URL.createObjectURL(new Blob([bytes], { type: mime })), error: false };
     } catch (err) {
       console.error("[DocPreview] Failed to convert data URL to blob:", err);
+      return { url: null, error: true };
     }
-  }, [dataUrl, isPdf]);
+  });
+  const [imgError, setImgError] = useState(false);
+  const blobUrl = blob.url;
+  const renderError = blob.error || imgError;
 
-  if (!isPdf) {
-    return (
-      <div className="rounded-lg overflow-hidden border border-border">
-        <Image src={dataUrl} alt={altImage} width={600} height={400} className="w-full" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    return () => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [blobUrl]);
+
+  const filename = `${downloadFilename}.${ext}`;
 
   return (
     <div className="space-y-2">
-      <div className="rounded-lg overflow-hidden border border-border">
-        {blobUrl ? (
+      <div className="rounded-lg overflow-hidden border border-border bg-muted/20 flex items-center justify-center min-h-[200px] max-h-[55vh]">
+        {!blobUrl && !renderError && (
+          <div className="text-center text-sm text-muted-foreground py-12">
+            <FileText size={28} className="mx-auto mb-2 text-primary" />
+            {loadingLabel}
+          </div>
+        )}
+        {renderError && (
+          <div className="text-center text-sm text-muted-foreground py-12 px-4">
+            <AlertTriangle size={28} className="mx-auto mb-2 text-warning" />
+            <div className="font-medium text-foreground">{unavailableLabel}</div>
+            <div className="mt-1">{unavailableHint}</div>
+          </div>
+        )}
+        {blobUrl && !renderError && isPdf && (
           <iframe
             src={blobUrl}
-            className="w-full h-96"
-            title={altPdf}
+            className="w-full h-[55vh] min-h-[300px] bg-card"
+            title={altLabel}
           />
-        ) : (
-          <div className="w-full h-96 flex items-center justify-center bg-muted/30">
-            <div className="text-center text-sm text-muted-foreground">
-              <FileText size={32} className="mx-auto mb-2 text-primary" />
-              Loading PDF…
-            </div>
-          </div>
+        )}
+        {blobUrl && !renderError && !isPdf && (
+          // Plain <img> rather than next/image: data URLs from Supabase are
+          // already inlined, optimisation is moot, and next/image refuses
+          // arbitrary base64 hosts unless `unoptimized` is set.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={blobUrl}
+            alt={altLabel}
+            className="w-full h-auto max-h-[55vh] object-contain"
+            onError={() => setImgError(true)}
+          />
         )}
       </div>
       {blobUrl && (
-        <a
-          href={blobUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          download="document.pdf"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-        >
-          <FileText size={14} /> Open in new tab / download
-        </a>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm" className="flex-1">
+            <a href={blobUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={14} /> {openLabel}
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="flex-1">
+            <a href={blobUrl} download={filename}>
+              <Download size={14} /> {downloadLabel}
+            </a>
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -169,6 +169,32 @@ export async function submitVerification(token: string, data: {
   };
 }
 
+export async function approveVerification(bookingId: string) {
+  const supabase = createAdminClient();
+  // Approve the most recent guest_documents row for this booking — same
+  // ordering rule as getVerificationStatus so the host always acts on what
+  // they're seeing in the dialog. Only flips when no verified_at is set.
+  const { data: doc } = await supabase
+    .from("guest_documents")
+    .select("id, verified_at, front_photo")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!doc) return { error: "No document submitted" };
+  if (doc.verified_at) return { error: "Already verified", alreadyVerified: true };
+  if (!doc.front_photo) return { error: "No document submitted" };
+
+  const { error } = await supabase
+    .from("guest_documents")
+    .update({ verified_at: new Date().toISOString() })
+    .eq("id", doc.id);
+
+  if (error) return { error: error.message };
+  return { success: true };
+}
+
 export async function getVerificationStatus(bookingId: string) {
   const supabase = createAdminClient();
   // A booking can accumulate more than one guest_documents row (legacy
