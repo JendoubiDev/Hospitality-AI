@@ -22,7 +22,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, FileCheck, Eye, CheckCircle2, RefreshCw, Check, FileText, Download, ExternalLink, Copy, AlertTriangle } from "lucide-react";
+import { ChevronRight, Shield, Send, Eye, CheckCircle2, RefreshCw, Check, FileText, Download, ExternalLink, Copy, AlertTriangle } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -504,7 +504,7 @@ export default function BookingDetailPage() {
                     className="h-7 w-7 text-muted-foreground"
                     disabled={refreshingVerification}
                     onClick={handleRefreshVerification}
-                    aria-label="Refresh verification status"
+                    aria-label={t("bookingDetail.refreshStatus")}
                   >
                     <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
                   </Button>
@@ -513,7 +513,7 @@ export default function BookingDetailPage() {
                 <div className="flex items-center gap-2">
                   <Badge variant="warning">
                     <Shield size={10} className="mr-1" />
-                    Pending review
+                    {t("bookingDetail.pendingReview")}
                   </Badge>
                   <Button
                     variant="ghost"
@@ -521,7 +521,7 @@ export default function BookingDetailPage() {
                     className="h-7 w-7 text-muted-foreground"
                     disabled={refreshingVerification}
                     onClick={handleRefreshVerification}
-                    aria-label="Refresh verification status"
+                    aria-label={t("bookingDetail.refreshStatus")}
                   >
                     <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
                   </Button>
@@ -540,7 +540,7 @@ export default function BookingDetailPage() {
                     onClick={handleSendVerification}
                   >
                     <RefreshCw size={12} />
-                    Resend
+                    {t("bookingDetail.resend")}
                   </Button>
                 </div>
               ) : (
@@ -576,12 +576,9 @@ export default function BookingDetailPage() {
                   )}
                 </button>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <FileCheck size={14} className="text-primary shrink-0" />
-                    <span className="text-sm font-medium text-foreground capitalize">
-                      {verificationStatus.doc_type?.replace("_", " ") || t("bookingDetail.document")}
-                    </span>
-                  </div>
+                  <span className="text-sm font-medium text-foreground">
+                    {translateDocType(verificationStatus.doc_type, t)}
+                  </span>
                   {verificationStatus.doc_number && (
                     <div className="text-xs text-muted-foreground mt-0.5">
                       No. {verificationStatus.doc_number}
@@ -594,9 +591,9 @@ export default function BookingDetailPage() {
                     )}
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="link"
                     size="sm"
-                    className="h-7 text-xs mt-1 px-0"
+                    className="h-auto p-0 mt-1"
                     onClick={() => setShowDocPreview(true)}
                   >
                     <Eye size={12} /> {t("bookingDetail.viewDocument")}
@@ -610,18 +607,31 @@ export default function BookingDetailPage() {
           <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
             <ResponsiveDialogContent className="max-w-3xl flex flex-col max-h-[90vh]">
               <ResponsiveDialogHeader>
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
-                  <Badge variant={verificationStatus?.verified_at ? "success" : "warning"} className="shrink-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
+                    {verificationStatus?.created_at && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {t("bookingDetail.submittedOn").replace(
+                          "{date}",
+                          new Date(verificationStatus.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  <Badge
+                    variant={verificationStatus?.verified_at ? "success" : "warning"}
+                    className="shrink-0 text-xs"
+                  >
                     {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
                   </Badge>
                 </div>
               </ResponsiveDialogHeader>
-              <div className="space-y-4 overflow-y-auto flex-1 min-h-0">
-                <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-5 overflow-y-auto flex-1 min-h-0 px-1">
+                <div className="grid gap-5 md:grid-cols-2">
                   {verificationStatus?.front_photo && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.front")}</p>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{t("bookingDetail.front")}</p>
                       <DocPreview
                         dataUrl={verificationStatus.front_photo}
                         altLabel={t("bookingDetail.altFront")}
@@ -630,13 +640,14 @@ export default function BookingDetailPage() {
                         unavailableLabel={t("bookingDetail.previewUnavailable")}
                         unavailableHint={t("bookingDetail.previewUnavailableHint")}
                         openLabel={t("bookingDetail.openInNewTab")}
+                        openAriaLabel={t("bookingDetail.openInNewTabAria")}
                         downloadLabel={t("bookingDetail.download")}
                       />
                     </div>
                   )}
                   {verificationStatus?.back_photo && (
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">{t("bookingDetail.back")}</p>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{t("bookingDetail.back")}</p>
                       <DocPreview
                         dataUrl={verificationStatus.back_photo}
                         altLabel={t("bookingDetail.altBack")}
@@ -645,25 +656,26 @@ export default function BookingDetailPage() {
                         unavailableLabel={t("bookingDetail.previewUnavailable")}
                         unavailableHint={t("bookingDetail.previewUnavailableHint")}
                         openLabel={t("bookingDetail.openInNewTab")}
+                        openAriaLabel={t("bookingDetail.openInNewTabAria")}
                         downloadLabel={t("bookingDetail.download")}
                       />
                     </div>
                   )}
                 </div>
-                <div className="rounded-lg bg-muted/30 p-3 space-y-1">
-                  <div className="flex justify-between items-center text-sm">
+                <div className="rounded-lg border border-border bg-muted/30 divide-y divide-border">
+                  <div className="flex justify-between items-center text-sm px-3 py-2.5">
                     <span className="text-muted-foreground">{t("common.type")}</span>
                     <span className="font-medium text-foreground">{translateDocType(verificationStatus?.doc_type, t)}</span>
                   </div>
                   {verificationStatus?.doc_number && (
-                    <div className="flex justify-between items-center text-sm">
+                    <div className="flex justify-between items-center text-sm px-3 py-2.5">
                       <span className="text-muted-foreground">{t("common.number")}</span>
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-1">
                         <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 text-muted-foreground"
+                          className="h-7 w-7 text-muted-foreground"
                           onClick={handleCopyDocNumber}
                           aria-label={t("bookingDetail.copyNumber")}
                         >
@@ -672,13 +684,18 @@ export default function BookingDetailPage() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{t("common.nationality")}</span>
-                    <span className="font-medium text-foreground">{verificationStatus?.nationality}</span>
-                  </div>
+                  {verificationStatus?.nationality && (
+                    <div className="flex justify-between items-center text-sm px-3 py-2.5">
+                      <span className="text-muted-foreground">{t("common.nationality")}</span>
+                      <span className="font-medium text-foreground">{verificationStatus.nationality}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <ResponsiveDialogFooter>
+                <Button variant="outline" onClick={() => setShowDocPreview(false)}>
+                  {t("common.close")}
+                </Button>
                 {!verificationStatus?.verified_at && verificationStatus?.front_photo && (
                   <Button
                     onClick={handleApproveVerification}
@@ -688,9 +705,6 @@ export default function BookingDetailPage() {
                     {approvingVerification ? "…" : t("bookingDetail.approveIdentity")}
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => setShowDocPreview(false)}>
-                  {t("common.close")}
-                </Button>
               </ResponsiveDialogFooter>
             </ResponsiveDialogContent>
           </ResponsiveDialog>
@@ -863,6 +877,29 @@ function translateDocType(
   return t("bookingDetail.docType.other");
 }
 
+// Inspect the first few bytes of a binary buffer and decide what we're
+// actually looking at. Trusting the data URL's MIME prefix has burned us:
+// some uploads arrive as `data:application/octet-stream;base64,…` even
+// when the bytes are a PDF or a JPEG, and the wrong <img>/<iframe> branch
+// then renders a permanent broken-image state.
+function detectKind(bytes: Uint8Array): { kind: "pdf" | "jpg" | "png" | "unknown"; mime: string; ext: string } {
+  if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+    return { kind: "pdf", mime: "application/pdf", ext: "pdf" };
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { kind: "jpg", mime: "image/jpeg", ext: "jpg" };
+  }
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return { kind: "png", mime: "image/png", ext: "png" };
+  }
+  return { kind: "unknown", mime: "application/octet-stream", ext: "bin" };
+}
+
 function DocPreview({
   dataUrl,
   altLabel,
@@ -871,6 +908,7 @@ function DocPreview({
   unavailableLabel,
   unavailableHint,
   openLabel,
+  openAriaLabel,
   downloadLabel,
 }: {
   dataUrl: string;
@@ -880,32 +918,33 @@ function DocPreview({
   unavailableLabel: string;
   unavailableHint: string;
   openLabel: string;
+  openAriaLabel: string;
   downloadLabel: string;
 }) {
-  const isPdf = dataUrl.startsWith("data:application/pdf");
-  const ext = isPdf ? "pdf" : dataUrl.startsWith("data:image/png") ? "png" : "jpg";
   // Decode data URL → blob URL eagerly via lazy state init so we never
-  // setState inside an effect. Browsers treat data: URLs as cross-origin in
-  // an <iframe>, so PDFs need a real blob URL to render. Images get the same
-  // treatment for consistency and so "Download" carries a filename.
-  const [blob] = useState<{ url: string | null; error: boolean }>(() => {
-    if (typeof window === "undefined") return { url: null, error: false };
+  // setState inside an effect. Browsers treat data: URLs as cross-origin
+  // in an <iframe>, so PDFs need a real blob URL to render — and images
+  // get the same treatment so "Download" carries a filename.
+  const [decoded] = useState<{ url: string | null; kind: ReturnType<typeof detectKind>["kind"]; ext: string; error: boolean }>(() => {
+    if (typeof window === "undefined") return { url: null, kind: "unknown", ext: "bin", error: false };
     const [header, b64] = dataUrl.split(",");
-    if (!header || !b64) return { url: null, error: true };
-    const mime = header.match(/data:([^;]+)/)?.[1] ?? "application/octet-stream";
+    if (!header || !b64) return { url: null, kind: "unknown", ext: "bin", error: true };
     try {
       const binary = atob(b64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      return { url: URL.createObjectURL(new Blob([bytes], { type: mime })), error: false };
+      const detected = detectKind(bytes);
+      const url = URL.createObjectURL(new Blob([bytes], { type: detected.mime }));
+      return { url, kind: detected.kind, ext: detected.ext, error: detected.kind === "unknown" };
     } catch (err) {
       console.error("[DocPreview] Failed to convert data URL to blob:", err);
-      return { url: null, error: true };
+      return { url: null, kind: "unknown", ext: "bin", error: true };
     }
   });
   const [imgError, setImgError] = useState(false);
-  const blobUrl = blob.url;
-  const renderError = blob.error || imgError;
+  const blobUrl = decoded.url;
+  const renderError = decoded.error || imgError;
+  const isPdf = decoded.kind === "pdf";
 
   useEffect(() => {
     return () => {
@@ -913,57 +952,66 @@ function DocPreview({
     };
   }, [blobUrl]);
 
-  const filename = `${downloadFilename}.${ext}`;
+  const filename = `${downloadFilename}.${decoded.ext}`;
 
   return (
     <div className="space-y-2">
-      <div className="rounded-lg overflow-hidden border border-border bg-muted/20 flex items-center justify-center min-h-[200px] max-h-[55vh]">
+      <div className="rounded-lg overflow-hidden border border-border bg-muted/20 flex items-center justify-center h-[40vh] min-h-[220px]">
         {!blobUrl && !renderError && (
-          <div className="text-center text-sm text-muted-foreground py-12">
-            <FileText size={28} className="mx-auto mb-2 text-primary" />
+          <div className="text-center text-sm text-muted-foreground px-4">
+            <FileText size={24} className="mx-auto mb-1.5 text-primary" />
             {loadingLabel}
           </div>
         )}
         {renderError && (
-          <div className="text-center text-sm text-muted-foreground py-12 px-4">
-            <AlertTriangle size={28} className="mx-auto mb-2 text-warning" />
+          <div className="text-center text-sm text-muted-foreground px-4">
+            <AlertTriangle size={24} className="mx-auto mb-1.5 text-warning" />
             <div className="font-medium text-foreground">{unavailableLabel}</div>
-            <div className="mt-1">{unavailableHint}</div>
+            <div className="mt-0.5 text-xs">{unavailableHint}</div>
           </div>
         )}
         {blobUrl && !renderError && isPdf && (
           <iframe
             src={blobUrl}
-            className="w-full h-[55vh] min-h-[300px] bg-card"
+            className="w-full h-full bg-card"
             title={altLabel}
           />
         )}
         {blobUrl && !renderError && !isPdf && (
           // Plain <img> rather than next/image: data URLs from Supabase are
-          // already inlined, optimisation is moot, and next/image refuses
-          // arbitrary base64 hosts unless `unoptimized` is set.
+          // already inlined, and next/image refuses arbitrary base64 hosts
+          // unless `unoptimized` is set. onError catches the rare case where
+          // magic-number detection succeeded but the image still fails to
+          // decode (truncated upload, etc).
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={blobUrl}
             alt={altLabel}
-            className="w-full h-auto max-h-[55vh] object-contain"
+            className="w-full h-full object-contain"
             onError={() => setImgError(true)}
           />
         )}
       </div>
-      {blobUrl && (
-        <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm" className="flex-1">
-            <a href={blobUrl} target="_blank" rel="noopener noreferrer">
+      {blobUrl && !renderError && (
+        <div className="flex items-center gap-1.5">
+          <Button asChild variant="outline" size="sm">
+            <a href={blobUrl} target="_blank" rel="noopener noreferrer" aria-label={openAriaLabel}>
               <ExternalLink size={14} /> {openLabel}
             </a>
           </Button>
-          <Button asChild variant="outline" size="sm" className="flex-1">
+          <Button asChild variant="outline" size="sm">
             <a href={blobUrl} download={filename}>
               <Download size={14} /> {downloadLabel}
             </a>
           </Button>
         </div>
+      )}
+      {renderError && blobUrl && (
+        <Button asChild variant="outline" size="sm">
+          <a href={blobUrl} download={filename}>
+            <Download size={14} /> {downloadLabel}
+          </a>
+        </Button>
       )}
     </div>
   );
