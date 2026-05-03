@@ -119,6 +119,7 @@ const translations = {
   "tasks.assigneeSelect": { en: "Select collaborator", it: "Seleziona collaboratore", de: "Mitarbeiter auswählen", fr: "Sélectionner un collaborateur" },
   "tasks.assigneeUnassigned": { en: "Unassigned", it: "Non assegnato", de: "Nicht zugewiesen", fr: "Non assigné" },
   "tasks.assigneeMe": { en: "Me", it: "Io", de: "Ich", fr: "Moi" },
+  "tasks.autoCleaningDescription": { en: "Clean room {room}", it: "Pulizia camera {room}", de: "Zimmer {room} reinigen", fr: "Nettoyer la chambre {room}" },
   "tasks.dueDate": { en: "Due date", it: "Scadenza", de: "Fällig am", fr: "Échéance" },
   "tasks.create": { en: "Create task", it: "Crea attività", de: "Aufgabe erstellen", fr: "Créer la tâche" },
   "tasks.update": { en: "Save changes", it: "Salva modifiche", de: "Änderungen speichern", fr: "Enregistrer" },

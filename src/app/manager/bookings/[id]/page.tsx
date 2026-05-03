@@ -66,7 +66,7 @@ type BookingDetail = {
 };
 
 export default function BookingDetailPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
@@ -821,7 +821,7 @@ export default function BookingDetailPage() {
               disabled={acting}
               onClick={() => {
                 setCheckoutDialogOpen(false);
-                handleAction(checkOutGuest, t("bookingDetail.guestCheckedOut"));
+                handleAction((id) => checkOutGuest(id, locale), t("bookingDetail.guestCheckedOut"));
               }}
             >
               {t("bookingDetail.checkOutGuest")}
