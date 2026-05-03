@@ -74,6 +74,11 @@ export default function TasksPage() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [saving, setSaving] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
+  // Assignee dropdown options. We keep storing the name string in tasks.assignee
+  // (no backend migration), but the UI is now a Select sourced from /api/team
+  // plus the current property owner — collaborators aren't part of team_members
+  // until invited, and the owner never is.
+  const [assignees, setAssignees] = useState<{ name: string; label: string }[]>([]);
 
   const typeBadgeLabel: Record<string, string> = {
     cleaning: t("tasks.cleaning"),
@@ -108,6 +113,37 @@ export default function TasksPage() {
   };
 
   useEffect(() => { fetchTasks(); }, []);
+
+  useEffect(() => {
+    // Build the assignee dropdown: own name first (labelled "Me"), then every
+    // active team member, deduped on name. Failures are silent — the form
+    // still works with the empty list (assignee defaults to Unassigned).
+    Promise.all([
+      fetch("/api/auth/role").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/team").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]).then(([role, team]) => {
+      const list: { name: string; label: string }[] = [];
+      const seen = new Set<string>();
+      const ownerName = (role?.name as string | undefined)?.trim();
+      if (ownerName) {
+        list.push({ name: ownerName, label: `${ownerName} (${t("tasks.assigneeMe")})` });
+        seen.add(ownerName.toLowerCase());
+      }
+      if (Array.isArray(team)) {
+        for (const m of team as { name?: string; active?: boolean }[]) {
+          const n = m.name?.trim();
+          if (!n || m.active === false) continue;
+          if (seen.has(n.toLowerCase())) continue;
+          list.push({ name: n, label: n });
+          seen.add(n.toLowerCase());
+        }
+      }
+      setAssignees(list);
+    });
+    // t is stable per locale; we deliberately don't include it in deps to avoid
+    // a refetch on every render that touches the i18n context.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const todayStr = localISODate(new Date());
   const nextWeekStr = localISODate(new Date(Date.now() + 7 * 86400000));
@@ -381,7 +417,26 @@ export default function TasksPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("tasks.assignee")}</Label>
-                <Input value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })} placeholder={t("tasks.assigneePlaceholder")} />
+                <Select
+                  value={form.assignee || "__unassigned__"}
+                  onValueChange={(v) => setForm({ ...form, assignee: v === "__unassigned__" ? "" : v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("tasks.assigneeSelect")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__unassigned__">{t("tasks.assigneeUnassigned")}</SelectItem>
+                    {/* Editing a task whose previous assignee is no longer in
+                        the team list (deactivated, renamed) keeps the legacy
+                        value visible so it doesn't silently disappear. */}
+                    {form.assignee && !assignees.some((a) => a.name === form.assignee) && (
+                      <SelectItem value={form.assignee}>{form.assignee}</SelectItem>
+                    )}
+                    {assignees.map((a) => (
+                      <SelectItem key={a.name} value={a.name}>{a.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label>{t("tasks.dueDate")}</Label>
