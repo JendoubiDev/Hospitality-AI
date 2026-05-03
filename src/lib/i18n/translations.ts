@@ -865,6 +865,8 @@ const translations = {
   "rooms.addNewRoom": { en: "Add new room", it: "Aggiungi nuova camera", de: "Neues Zimmer hinzufügen", fr: "Ajouter une nouvelle chambre" },
   "rooms.addNewRoomDesc": { en: "Create a new room. You can edit it later.", it: "Crea una nuova camera. Puoi modificarla in seguito.", de: "Erstellen Sie ein neues Zimmer. Sie können es später bearbeiten.", fr: "Créez une nouvelle chambre. Vous pourrez la modifier plus tard." },
   "rooms.formPhotos": { en: "Photos", it: "Foto", de: "Fotos", fr: "Photos" },
+  "rooms.toastCreated": { en: "Room created", it: "Camera creata", de: "Zimmer erstellt", fr: "Chambre créée" },
+  "rooms.toastUpdated": { en: "Room updated", it: "Camera aggiornata", de: "Zimmer aktualisiert", fr: "Chambre mise à jour" },
   "rooms.formName": { en: "Room name", it: "Nome camera", de: "Zimmername", fr: "Nom de la chambre" },
   "rooms.formNamePlaceholder": { en: "e.g. Olive Suite", it: "es. Camera Rossa", de: "z.B. Suite Olive", fr: "ex. Suite Olive" },
   "rooms.formType": { en: "Type", it: "Tipologia", de: "Typ", fr: "Type" },

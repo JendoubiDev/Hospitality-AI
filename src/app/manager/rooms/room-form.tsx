@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
@@ -69,6 +70,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     }
 
     setLoading(false);
+    toast.success(isEdit ? t("rooms.toastUpdated") : t("rooms.toastCreated"));
     if (onSuccess) {
       onSuccess();
     } else {
