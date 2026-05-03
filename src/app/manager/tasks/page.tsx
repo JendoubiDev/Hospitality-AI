@@ -84,6 +84,12 @@ export default function TasksPage() {
     custom: t("tasks.custom"),
   };
 
+  const priorityLabel: Record<string, string> = {
+    high: t("tasks.priority.high"),
+    medium: t("tasks.priority.medium"),
+    low: t("tasks.priority.low"),
+  };
+
   // Form state
   const [form, setForm] = useState({
     description: "",
@@ -349,36 +355,36 @@ export default function TasksPage() {
           </ResponsiveDialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What needs to be done?" />
+              <Label>{t("tasks.description")}</Label>
+              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={t("tasks.descriptionPlaceholder")} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Type</Label>
+                <Label>{t("common.type")}</Label>
                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {TASK_TYPES.map((t) => <SelectItem key={t} value={t}>{typeBadgeLabel[t] || t}</SelectItem>)}
+                    {TASK_TYPES.map((tt) => <SelectItem key={tt} value={tt}>{typeBadgeLabel[tt] || tt}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Priority</Label>
+                <Label>{t("tasks.priority")}</Label>
                 <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {PRIORITIES.map((p) => <SelectItem key={p} value={p} className="capitalize">{p}</SelectItem>)}
+                    {PRIORITIES.map((p) => <SelectItem key={p} value={p}>{priorityLabel[p] || p}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Assignee</Label>
-                <Input value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })} placeholder="Name" />
+                <Label>{t("tasks.assignee")}</Label>
+                <Input value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })} placeholder={t("tasks.assigneePlaceholder")} />
               </div>
               <div className="space-y-2">
-                <Label>Due date</Label>
+                <Label>{t("tasks.dueDate")}</Label>
                 <DatePicker
                   value={form.due_date}
                   onChange={(v) => setForm({ ...form, due_date: v })}
@@ -390,7 +396,7 @@ export default function TasksPage() {
           <ResponsiveDialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
             <Button onClick={handleSave} disabled={saving || !form.description.trim()}>
-              {saving ? t("tasks.saving") : editingTask ? t("toast.taskUpdated") : t("toast.taskCreated")}
+              {saving ? t("tasks.saving") : editingTask ? t("tasks.update") : t("tasks.create")}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

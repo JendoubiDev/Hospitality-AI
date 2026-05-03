@@ -111,6 +111,17 @@ const translations = {
   "tasks.guestRequest": { en: "Guest Request", it: "Richiesta ospite", de: "Gästeanfrage", fr: "Demande client" },
   "tasks.custom": { en: "Custom", it: "Personalizzato", de: "Benutzerdefiniert", fr: "Personnalisé" },
   "tasks.saving": { en: "Saving...", it: "Salvando...", de: "Speichern...", fr: "Enregistrement..." },
+  "tasks.description": { en: "Description", it: "Descrizione", de: "Beschreibung", fr: "Description" },
+  "tasks.descriptionPlaceholder": { en: "What needs to be done?", it: "Cosa va fatto?", de: "Was muss erledigt werden?", fr: "Que faut-il faire ?" },
+  "tasks.priority": { en: "Priority", it: "Priorità", de: "Priorität", fr: "Priorité" },
+  "tasks.assignee": { en: "Assignee", it: "Assegnatario", de: "Zuständig", fr: "Assigné à" },
+  "tasks.assigneePlaceholder": { en: "Name", it: "Nome", de: "Name", fr: "Nom" },
+  "tasks.dueDate": { en: "Due date", it: "Scadenza", de: "Fällig am", fr: "Échéance" },
+  "tasks.create": { en: "Create task", it: "Crea attività", de: "Aufgabe erstellen", fr: "Créer la tâche" },
+  "tasks.update": { en: "Save changes", it: "Salva modifiche", de: "Änderungen speichern", fr: "Enregistrer" },
+  "tasks.priority.low": { en: "Low", it: "Bassa", de: "Niedrig", fr: "Faible" },
+  "tasks.priority.medium": { en: "Medium", it: "Media", de: "Mittel", fr: "Moyenne" },
+  "tasks.priority.high": { en: "High", it: "Alta", de: "Hoch", fr: "Élevée" },
   "tasks.allDone": { en: "All done!", it: "Tutto fatto!", de: "Alles erledigt!", fr: "Tout est fait !" },
 
   // Account
