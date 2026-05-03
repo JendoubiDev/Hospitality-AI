@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,33 @@ type Notification = {
   time: string;
   read: boolean;
 };
+
+// Read state lives in localStorage — the API does not persist it yet (a
+// per-user notifications table is post-pilot scope). Storing the seen IDs
+// keeps the badge accurate across reloads and tab switches.
+const SEEN_KEY = "bedly.notifications.seen";
+
+function loadSeenIds(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return new Set(parsed.filter((x): x is string => typeof x === "string"));
+  } catch {
+    // Corrupted entry — wipe and start fresh.
+  }
+  return new Set();
+}
+
+function persistSeenIds(ids: Set<string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Storage quota or privacy mode — degrade silently to in-memory only.
+  }
+}
 
 const typeIcons = {
   booking: BookOpen,
@@ -48,11 +75,38 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Initial fetch
+    // Initial fetch — mark items as read if they're already in the seen set
+    // from a prior session, so the badge respects history across reloads.
     fetch("/api/notifications")
       .then((r) => r.json())
-      .then((data) => setNotifications(Array.isArray(data) ? data : []))
+      .then((data: Notification[]) => {
+        if (!Array.isArray(data)) return setNotifications([]);
+        const seen = loadSeenIds();
+        setNotifications(data.map((n) => ({ ...n, read: n.read || seen.has(n.id) })));
+      })
       .catch(() => {});
+  }, []);
+
+  // Open ↔ mark-all-seen: opening the popover counts as the user seeing
+  // everything currently in the list. We flip read locally and persist the
+  // IDs so the badge stays at zero until a fresh notification arrives.
+  const handleOpenChange = useCallback((next: boolean) => {
+    setOpen(next);
+    if (next) {
+      setNotifications((prev) => {
+        if (prev.length === 0) return prev;
+        const seen = loadSeenIds();
+        let mutated = false;
+        for (const n of prev) {
+          if (!seen.has(n.id)) {
+            seen.add(n.id);
+            mutated = true;
+          }
+        }
+        if (mutated) persistSeenIds(seen);
+        return prev.every((n) => n.read) ? prev : prev.map((n) => ({ ...n, read: true }));
+      });
+    }
   }, []);
 
   // Realtime subscription: add a notification on new booking INSERT.
@@ -80,7 +134,7 @@ export default function NotificationBell() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -116,17 +170,16 @@ export default function NotificationBell() {
                 <button
                   key={n.id}
                   onClick={() => {
-                    // Mark this notification read locally so the badge
-                    // counter and the highlight on the row both clear
-                    // immediately. The backend already returns notifications
-                    // with their persisted read state on the next mount —
-                    // we don't have a /api/notifications/[id]/read PATCH yet,
-                    // so the read state is in-memory only for now.
+                    // Mark this single notification read locally and persist
+                    // its ID so the badge stays in sync across reloads.
                     setNotifications((prev) =>
                       prev.map((item) =>
                         item.id === n.id ? { ...item, read: true } : item
                       )
                     );
+                    const seen = loadSeenIds();
+                    seen.add(n.id);
+                    persistSeenIds(seen);
                     setOpen(false);
                     router.push(typeRoutes[n.type]);
                   }}
