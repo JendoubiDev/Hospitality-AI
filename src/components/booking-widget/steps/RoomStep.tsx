@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useBookingStore } from "../store";
 import { type Room } from "../data";
 import { localISODate } from "@/lib/utils/local-date";
+import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,9 @@ function RoomCard({
   onToggle,
   multiMode,
   isBestValue,
+  partyTotalPerNight,
+  partyTotal,
+  hasSurcharge,
 }: {
   room: Room;
   nights: number;
@@ -59,8 +63,15 @@ function RoomCard({
   onToggle: () => void;
   multiMode: boolean;
   isBestValue: boolean;
+  /** Per-night total at current adults/children/childrenUnderAgeCount.
+   *  When the room has no tier pricing this equals room.pricePerNight. */
+  partyTotalPerNight: number;
+  /** Same value × nights. */
+  partyTotal: number;
+  /** True when the per-night total is higher than the base — used to
+   *  show the small "from €X base" caption explaining the surcharge. */
+  hasSurcharge: boolean;
 }) {
-  const total = room.pricePerNight * nights;
 
   return (
     <Card
@@ -138,12 +149,17 @@ function RoomCard({
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-lg font-bold text-foreground">
-              &euro;{room.pricePerNight}
+              &euro;{partyTotalPerNight}
             </span>
             <span className="text-sm text-muted-foreground">/night</span>
+            {hasSurcharge && (
+              <span className="text-xs text-muted-foreground ml-1">
+                (base &euro;{room.pricePerNight})
+              </span>
+            )}
           </div>
           <div className="text-sm font-semibold text-foreground">
-            Total &euro;{total}
+            Total &euro;{partyTotal}
           </div>
         </div>
       </CardContent>
@@ -162,8 +178,29 @@ export default function RoomStep() {
     checkIn, checkOut, nights,
     selectedRoom, selectedRooms, selectRoom, toggleRoom,
     next, setCheckIn, setCheckOut, goTo,
+    adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
   const { propertyId } = useWidgetData();
+
+  // Helper: per-night total + flag-if-surcharge for a single room at the
+  // current party size. Returns the legacy flat price when the room has
+  // no tier pricing or party fits within base_guests with no children.
+  function roomPartyPricing(room: Room): { perNight: number; total: number; hasSurcharge: boolean } {
+    const breakdown = calculateRoomTotal(
+      {
+        price: room.pricePerNight,
+        base_guests: room.baseGuests,
+        extra_adult_fee: room.extraAdultFee,
+        child_fee: room.childFee,
+        child_free_under_age: room.childFreeUnderAge,
+      },
+      { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
+      1
+    );
+    const perNight = breakdown.total;
+    const hasSurcharge = perNight > room.pricePerNight;
+    return { perNight, total: Math.round(perNight * (nights || 1) * 100) / 100, hasSurcharge };
+  }
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -248,17 +285,24 @@ export default function RoomStep() {
     }
   }
 
-  const totalPrice = selectedRooms.reduce((sum, r) => sum + r.pricePerNight * nights, 0);
+  // Total price uses the party-aware calculator so 3A+1C reflects
+  // the real surcharges in the bottom bar.
+  const totalPrice = selectedRooms.reduce(
+    (sum, r) => sum + roomPartyPricing(r).total,
+    0
+  );
   const noRooms = !loading && !loadError && rooms.length === 0;
 
-  // Calculate best value room (lowest price per m²)
+  // Calculate best value room — uses party-adjusted total/m² so a room
+  // with cheap base but high surcharge won't win over a more inclusive
+  // one once the actual party size is in.
   const bestValueRoomId = (() => {
     const eligible = rooms.filter((r) => r.sizeSqm > 0);
     if (eligible.length < 2) return null;
     let best = eligible[0];
-    let bestRatio = best.pricePerNight / best.sizeSqm;
+    let bestRatio = roomPartyPricing(best).perNight / best.sizeSqm;
     for (const r of eligible) {
-      const ratio = r.pricePerNight / r.sizeSqm;
+      const ratio = roomPartyPricing(r).perNight / r.sizeSqm;
       if (ratio < bestRatio) {
         bestRatio = ratio;
         best = r;
@@ -416,17 +460,23 @@ export default function RoomStep() {
             )}
 
             <div className="space-y-3">
-              {rooms.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  room={room}
-                  nights={nights}
-                  isSelected={selectedRooms.some((r) => r.id === room.id)}
-                  onToggle={() => handleRoomClick(room)}
-                  multiMode={multiMode}
-                  isBestValue={room.id === bestValueRoomId}
-                />
-              ))}
+              {rooms.map((room) => {
+                const pricing = roomPartyPricing(room);
+                return (
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    nights={nights}
+                    isSelected={selectedRooms.some((r) => r.id === room.id)}
+                    onToggle={() => handleRoomClick(room)}
+                    multiMode={multiMode}
+                    isBestValue={room.id === bestValueRoomId}
+                    partyTotalPerNight={pricing.perNight}
+                    partyTotal={pricing.total}
+                    hasSurcharge={pricing.hasSurcharge}
+                  />
+                );
+              })}
             </div>
           </>
         )}

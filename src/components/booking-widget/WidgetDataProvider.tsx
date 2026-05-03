@@ -14,6 +14,11 @@ export interface WidgetRoom {
   photos: string[];
   description: string | null;
   pricePerNight: number;
+  // Model C tiered pricing — all nullable when host hasn't opted in.
+  base_guests: number | null;
+  extra_adult_fee: number | null;
+  child_fee: number | null;
+  child_free_under_age: number | null;
 }
 
 export interface WidgetExtra {
@@ -44,6 +49,7 @@ interface PaymentPolicy {
 
 interface WidgetDataContextType {
   extras: WidgetExtra[];
+  rooms: WidgetRoom[];
   lowestPrice: number;
   loading: boolean;
   propertyId: string | undefined;
@@ -62,6 +68,7 @@ interface WidgetDataContextType {
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
   extras: [],
+  rooms: [],
   lowestPrice: 0,
   loading: true,
   propertyId: undefined,
@@ -80,6 +87,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
   const [extras, setExtras] = useState<WidgetExtra[]>([]);
+  const [rooms, setRooms] = useState<WidgetRoom[]>([]);
   const [lowestPrice, setLowestPrice] = useState(0);
   const [propertyName, setPropertyName] = useState("");
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy | null>(null);
@@ -107,6 +115,29 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       }
       if (Array.isArray(roomsData) && roomsData.length > 0) {
         setLowestPrice(Math.min(...roomsData.map((r: { price: number }) => r.price)));
+        // Persist rooms (with tier-pricing fields) so DateStep / RoomStep
+        // can compute party-aware totals without a second fetch.
+        const num = (v: unknown): number | null =>
+          v == null ? null : Number(v);
+        setRooms(
+          roomsData.map((r: Record<string, unknown>) => ({
+            id: r.id as string,
+            name: r.name as string,
+            emoji: (r.emoji as string | null) ?? null,
+            type: r.type as string,
+            price: Number(r.price),
+            pricePerNight: Number(r.price),
+            max_guests: r.max_guests as number,
+            size_sqm: (r.size_sqm as number | null) ?? null,
+            amenities: (r.amenities as string[]) ?? [],
+            photos: (r.photos as string[]) ?? [],
+            description: (r.description as string | null) ?? null,
+            base_guests: num(r.base_guests),
+            extra_adult_fee: num(r.extra_adult_fee),
+            child_fee: num(r.child_fee),
+            child_free_under_age: num(r.child_free_under_age),
+          }))
+        );
       }
       const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean } | null;
       if (prop?.name) setPropertyName(prop.name);
@@ -125,7 +156,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );

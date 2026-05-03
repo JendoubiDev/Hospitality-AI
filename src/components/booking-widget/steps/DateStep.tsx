@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 
 function formatDate(d: Date | null): string {
   if (!d) return "Select date";
@@ -22,8 +23,20 @@ function formatDate(d: Date | null): string {
 }
 
 export default function DateStep() {
-  const { checkIn, checkOut, setCheckIn, setCheckOut, nights, next, adults, children: childrenCount, setAdults, setChildren } =
-    useBookingStore();
+  const {
+    checkIn,
+    checkOut,
+    setCheckIn,
+    setCheckOut,
+    nights,
+    next,
+    adults,
+    children: childrenCount,
+    childrenUnderAgeCount,
+    setAdults,
+    setChildren,
+    setChildrenUnderAgeCount,
+  } = useBookingStore();
 
   // Widget is anonymous (no user session) so it doesn't sit under the
   // manager I18nProvider. Locale picker for the widget is a separate task;
@@ -56,8 +69,44 @@ export default function DateStep() {
     [checkIn, checkOut, setCheckIn, setCheckOut]
   );
 
-  const { lowestPrice, unavailableDates } = useWidgetData();
+  const { lowestPrice, unavailableDates, rooms } = useWidgetData();
   const canContinue = checkIn && checkOut && nights > 0;
+
+  // Party-aware "lowest per-night" — for each room compute the per-night
+  // total at the current adults/children/childrenUnderAgeCount, then take
+  // the minimum. Falls back to the legacy lowestPrice when rooms aren't
+  // loaded yet (initial render). Capacity-incompatible rooms are skipped
+  // so we never quote a price for a room that wouldn't fit the party.
+  const partySize = adults + childrenCount;
+  const lowestNightlyForParty = (() => {
+    if (rooms.length === 0) return lowestPrice;
+    const candidates = rooms
+      .filter((r) => r.max_guests >= partySize)
+      .map((r) =>
+        calculateRoomTotal(
+          {
+            price: r.pricePerNight,
+            base_guests: r.base_guests,
+            extra_adult_fee: r.extra_adult_fee,
+            child_fee: r.child_fee,
+            child_free_under_age: r.child_free_under_age,
+          },
+          { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
+          1
+        ).total
+      );
+    return candidates.length > 0 ? Math.min(...candidates) : lowestPrice;
+  })();
+
+  // Single-room shortcut for the "Of which under {age} years" sub-counter.
+  // If the property has exactly one room AND that room has a free-under-age
+  // threshold AND the guest has booked at least one child, we show the
+  // sub-counter directly in DateStep so the discount is visible up-front.
+  // Multi-room properties keep the sub-counter in ReviewStep — different
+  // rooms could have different thresholds, so showing one here would be
+  // misleading.
+  const soleRoomThreshold =
+    rooms.length === 1 ? rooms[0].child_free_under_age : null;
 
   return (
     <div className="flex flex-col h-full">
@@ -106,12 +155,23 @@ export default function DateStep() {
             childrenCount={childrenCount}
             onAdults={setAdults}
             onChildren={setChildren}
+            childFreeUnderAge={soleRoomThreshold}
+            childrenUnderAgeCount={childrenUnderAgeCount}
+            onChildrenUnderAgeCount={setChildrenUnderAgeCount}
             labels={{
               title: tt("guests.partyTitle"),
               adults: tt("guests.adults"),
               adultsHint: tt("guests.adultsHint"),
               children: tt("guests.children"),
-              childrenHint: tt("guests.childrenHint"),
+              // Hide the "Under 12" hint that was hardcoded — the actual
+              // threshold lives on the room (child_free_under_age) and is
+              // surfaced in the dedicated sub-counter below when set.
+              childrenHint: undefined,
+              childrenUnderAge: tt("widget.review.ofWhichUnderAge").replace(
+                "{age}",
+                String(soleRoomThreshold ?? 0)
+              ),
+              childrenUnderAgeHint: tt("widget.review.ofWhichUnderAgeHint"),
             }}
           />
         </div>
@@ -134,7 +194,7 @@ export default function DateStep() {
           <div className="text-sm text-muted-foreground">
             From{" "}
             <span className="font-semibold text-foreground">
-              &euro;{lowestPrice}
+              &euro;{lowestNightlyForParty}
             </span>
             /night
           </div>
@@ -144,7 +204,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue ? `Continue · From €${lowestPrice}/night` : "Continue"}
+          {canContinue ? `Continue · From €${lowestNightlyForParty}/night` : "Continue"}
         </Button>
       </div>
     </div>
