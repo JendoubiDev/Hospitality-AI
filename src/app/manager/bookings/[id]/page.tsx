@@ -487,11 +487,16 @@ export default function BookingDetailPage() {
               </div>
               {/* 4 states, in order of precedence:
                   1. verified_at set                     → "Verified"
-                  2. front_photo set, verified_at null   → "Pending review" (NEW — guest
+                  2. front_photo set, verified_at null   → "Pending review" (guest
                                                             submitted, AI low confidence
                                                             or auto-verify off; manager
                                                             decides manually)
-                  3. verificationSent (this session)     → "Link sent"
+                  3. guest_documents row exists OR sent  → "Link sent" — derived from
+                                                            the row's existence so the
+                                                            state survives a refresh,
+                                                            with verificationSent as the
+                                                            in-session fallback before
+                                                            the next status fetch.
                   4. nothing happened yet                → "Send verification" CTA */}
               {verificationStatus?.verified_at ? (
                 <div className="flex items-center gap-2">
@@ -526,7 +531,7 @@ export default function BookingDetailPage() {
                     <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
                   </Button>
                 </div>
-              ) : verificationSent ? (
+              ) : (verificationStatus || verificationSent) ? (
                 <div className="flex items-center gap-2">
                   <Badge variant="success" className="text-xs">
                     <CheckCircle2 size={10} className="mr-1" />

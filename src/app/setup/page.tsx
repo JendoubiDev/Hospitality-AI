@@ -577,6 +577,24 @@ export default function SetupPage() {
     </div>
   );
 
+  // Horizontal scrollable photo strip for the review step. Photos here are
+  // data URLs (uploaded but not yet saved to Supabase Storage), so we render
+  // via plain <img> rather than next/image — same pattern used for the ID
+  // document preview in booking detail.
+  const PhotoStrip = ({ photos, alt }: { photos: string[]; alt: string }) => (
+    <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+      {photos.map((src, idx) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={idx}
+          src={src}
+          alt={`${alt} ${idx + 1}`}
+          className="h-20 w-28 rounded-lg object-cover shrink-0 border border-border"
+        />
+      ))}
+    </div>
+  );
+
   const renderStep4Preview = () => (
     <div className="space-y-4">
       <Card>
@@ -613,6 +631,9 @@ export default function SetupPage() {
                 <div className="text-sm text-muted-foreground">/night</div>
               </div>
             </div>
+            {unit.photos.length > 0 && (
+              <PhotoStrip photos={unit.photos} alt={propertyName} />
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -623,15 +644,20 @@ export default function SetupPage() {
               <Button variant="ghost" size="sm" onClick={() => setStep(2)}>Edit</Button>
             </div>
             {rooms.filter(r => r.name.trim()).map((room, i) => (
-              <div key={i} className="flex items-center gap-3 py-2">
-                <div className="flex-1">
-                  <div className="font-semibold text-foreground">{room.name}</div>
-                  <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
+              <div key={i} className="space-y-2 py-2 border-b border-border last:border-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <div className="font-semibold text-foreground">{room.name}</div>
+                    <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-foreground">€{room.price}</div>
+                    <div className="text-sm text-muted-foreground">/night</div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold text-foreground">€{room.price}</div>
-                  <div className="text-sm text-muted-foreground">/night</div>
-                </div>
+                {room.photos.length > 0 && (
+                  <PhotoStrip photos={room.photos} alt={room.name} />
+                )}
               </div>
             ))}
           </CardContent>
