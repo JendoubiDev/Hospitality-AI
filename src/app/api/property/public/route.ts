@@ -30,22 +30,28 @@ export async function GET(request: NextRequest) {
 
   const bank = readBankTransfer(settings);
   const plan = ((settings.plan as Plan) || "free") as Plan;
+  const allowPayAtProperty = settings.allow_pay_at_property === true;
+  const bankTransferEnabled = bank.enabled;
+  const stripeChargesEnabled = data.stripe_charges_enabled ?? false;
+
   return NextResponse.json({
+    property_public_loaded: true,
     name: data.name,
     address: data.address,
     marketingConsentEnabled: settings.marketing_consent_enabled === true,
     payment_policy: readPaymentPolicy(settings),
-    allow_pay_at_property: settings.allow_pay_at_property === true,
+    allow_pay_at_property: allowPayAtProperty,
     // Only surface the public-safe subset to the widget — no BIC leak etc.
-    bank_transfer_enabled: bank.enabled,
+    bank_transfer_enabled: bankTransferEnabled,
     // Stripe Connect state. The widget gates the payment step on
     // stripe_charges_enabled=true — a property without Connect, pay-at-property,
     // or bank transfer enabled has no way to collect money and must show the
     // "not accepting bookings yet" overlay instead of letting guests complete
     // a phantom booking. Source of truth for these flags is Stripe's
     // account.updated webhook (see src/app/api/stripe/connect/webhook/route.ts).
-    stripe_charges_enabled: data.stripe_charges_enabled ?? false,
+    stripe_charges_enabled: stripeChargesEnabled,
     stripe_onboarding_status: data.stripe_onboarding_status ?? "not_started",
+    has_any_payment_channel: stripeChargesEnabled || allowPayAtProperty || bankTransferEnabled,
     // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
     phone_verification_required: hasFeature(plan, "phone_verification"),
     id_pre_booking_available: hasFeature(plan, "id_pre_booking"),

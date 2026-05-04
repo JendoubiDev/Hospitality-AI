@@ -28,21 +28,17 @@ export function resolveBookingGateState({
   loading,
   demoMode,
   propertyLoadFailed,
-  stripeChargesEnabled,
-  allowPayAtProperty,
-  allowBankTransfer,
+  hasAnyPaymentChannel,
 }: {
   loading: boolean;
   demoMode: boolean;
   propertyLoadFailed: boolean;
-  stripeChargesEnabled: boolean;
-  allowPayAtProperty: boolean;
-  allowBankTransfer: boolean;
+  hasAnyPaymentChannel: boolean;
 }): BookingGateState {
   if (loading) return "loading";
   if (demoMode) return "ready";
   if (propertyLoadFailed) return "unavailable";
-  if (stripeChargesEnabled || allowPayAtProperty || allowBankTransfer) return "ready";
+  if (hasAnyPaymentChannel) return "ready";
   return "not_accepting";
 }
 
@@ -72,7 +68,7 @@ function BookingLinkUnavailable() {
 function StepContent() {
   const step = useBookingStore((s) => s.step);
   const direction = useBookingStore((s) => s.direction);
-  const { loading, stripeChargesEnabled, allowPayAtProperty, allowBankTransfer, propertyLoadFailed, demoMode, propertyName } = useWidgetData();
+  const { loading, hasAnyPaymentChannel, propertyLoadFailed, demoMode, propertyName } = useWidgetData();
 
   const animation =
     direction === "forward"
@@ -83,9 +79,7 @@ function StepContent() {
     loading,
     demoMode,
     propertyLoadFailed,
-    stripeChargesEnabled,
-    allowPayAtProperty,
-    allowBankTransfer,
+    hasAnyPaymentChannel,
   });
 
   if (gateState === "unavailable") {

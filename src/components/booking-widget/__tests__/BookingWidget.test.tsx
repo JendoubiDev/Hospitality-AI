@@ -5,22 +5,20 @@ const BASE = {
   loading: false,
   demoMode: false,
   propertyLoadFailed: false,
-  stripeChargesEnabled: false,
-  allowPayAtProperty: false,
-  allowBankTransfer: false,
+  hasAnyPaymentChannel: false,
 };
 
 describe("BookingWidget payment gate", () => {
   it("allows a valid property when Stripe charges are enabled", () => {
-    expect(resolveBookingGateState({ ...BASE, stripeChargesEnabled: true })).toBe("ready");
+    expect(resolveBookingGateState({ ...BASE, hasAnyPaymentChannel: true })).toBe("ready");
   });
 
   it("allows a valid property when pay-at-property is enabled", () => {
-    expect(resolveBookingGateState({ ...BASE, allowPayAtProperty: true })).toBe("ready");
+    expect(resolveBookingGateState({ ...BASE, hasAnyPaymentChannel: true })).toBe("ready");
   });
 
   it("allows a valid property when bank transfer is enabled", () => {
-    expect(resolveBookingGateState({ ...BASE, allowBankTransfer: true })).toBe("ready");
+    expect(resolveBookingGateState({ ...BASE, hasAnyPaymentChannel: true })).toBe("ready");
   });
 
   it("shows not-accepting only for a valid property with no payment channel", () => {

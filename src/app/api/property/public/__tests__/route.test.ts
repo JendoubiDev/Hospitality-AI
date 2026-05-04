@@ -65,7 +65,9 @@ describe("GET /api/property/public — payment channel flags", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       name: "Casa Test",
+      property_public_loaded: true,
       stripe_charges_enabled: true,
+      has_any_payment_channel: true,
       stripe_onboarding_status: "completed",
       allow_pay_at_property: false,
       bank_transfer_enabled: false,
@@ -84,6 +86,7 @@ describe("GET /api/property/public — payment channel flags", () => {
       stripe_charges_enabled: false,
       allow_pay_at_property: true,
       bank_transfer_enabled: false,
+      has_any_payment_channel: true,
     });
   });
 
@@ -109,8 +112,26 @@ describe("GET /api/property/public — payment channel flags", () => {
       stripe_charges_enabled: false,
       allow_pay_at_property: false,
       bank_transfer_enabled: true,
+      has_any_payment_channel: true,
     });
     expect(JSON.stringify(body)).not.toContain("IT60X0542811101000000123456");
     expect(JSON.stringify(body)).not.toContain("TESTITMM");
+  });
+
+  it("marks a valid property with no payment channels as loaded but not chargeable", async () => {
+    propertyFetchMock.mockResolvedValue({
+      data: propertyWith(),
+      error: null,
+    });
+
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      property_public_loaded: true,
+      stripe_charges_enabled: false,
+      allow_pay_at_property: false,
+      bank_transfer_enabled: false,
+      has_any_payment_channel: false,
+    });
   });
 });

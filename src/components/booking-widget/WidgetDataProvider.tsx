@@ -59,6 +59,7 @@ interface WidgetDataContextType {
   allowPayAtProperty: boolean;
   allowBankTransfer: boolean;
   stripeChargesEnabled: boolean;
+  hasAnyPaymentChannel: boolean;
   propertyLoadFailed: boolean;
   phoneVerificationRequired: boolean;
   idPreBookingAvailable: boolean;
@@ -79,6 +80,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   allowPayAtProperty: false,
   allowBankTransfer: false,
   stripeChargesEnabled: false,
+  hasAnyPaymentChannel: false,
   propertyLoadFailed: false,
   phoneVerificationRequired: false,
   idPreBookingAvailable: false,
@@ -97,6 +99,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
   const [allowBankTransfer, setAllowBankTransfer] = useState(false);
   const [stripeChargesEnabled, setStripeChargesEnabled] = useState(false);
+  const [hasAnyPaymentChannel, setHasAnyPaymentChannel] = useState(false);
   const [propertyLoadFailed, setPropertyLoadFailed] = useState(false);
   const [phoneVerificationRequired, setPhoneVerificationRequired] = useState(false);
   const [idPreBookingAvailable, setIdPreBookingAvailable] = useState(false);
@@ -150,25 +153,30 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean } | null;
+      if (prop?.property_public_loaded !== true) {
+        throw new Error("Property payload incomplete");
+      }
       setPropertyName(prop?.name || "");
       setMarketingConsentEnabled(prop?.marketingConsentEnabled === true);
       setPaymentPolicy(prop?.payment_policy || null);
       setAllowPayAtProperty(prop?.allow_pay_at_property === true);
       setAllowBankTransfer(prop?.bank_transfer_enabled === true);
       setStripeChargesEnabled(prop?.stripe_charges_enabled === true);
+      setHasAnyPaymentChannel(prop?.has_any_payment_channel === true);
       setPhoneVerificationRequired(prop?.phone_verification_required === true);
       setIdPreBookingAvailable(prop?.id_pre_booking_available === true);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch((err) => {
       console.error("[WidgetDataProvider] Failed to load widget data:", err);
+      setHasAnyPaymentChannel(false);
       setPropertyLoadFailed(true);
     }).finally(() => setLoading(false));
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
       {children}
     </WidgetDataContext.Provider>
   );
