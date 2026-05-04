@@ -27,6 +27,21 @@ import {
   Crown,
   Receipt,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// Per-plan price book. Annual is shown as a per-month equivalent — the
+// user is billed once for 12× this value. Stripe is the source of truth
+// (api/stripe/subscribe mirrors these), this map only drives the display.
+const PRICE_BOOK = {
+  pro:      { monthly: 59,  annual: 49  },
+  business: { monthly: 179, annual: 149 },
+} as const;
+
+const ANNUAL_SAVINGS_PCT = Math.round(
+  (1 - PRICE_BOOK.pro.annual / PRICE_BOOK.pro.monthly) * 100
+);
+
+type BillingInterval = "monthly" | "annual";
 import { toast } from "sonner";
 
 type BillingData = {
@@ -74,6 +89,9 @@ export default function BillingPage() {
   const [data, setData] = useState<BillingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
+  // Default to annual — that's the discounted option and the one we want to
+  // nudge the user toward. They can always flip back to monthly with one tap.
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("annual");
 
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
@@ -117,7 +135,7 @@ export default function BillingPage() {
       const res = await fetch("/api/stripe/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: targetPlan }),
+        body: JSON.stringify({ plan: targetPlan, billing: billingInterval }),
       });
       const json = await res.json();
       if (json.url) window.location.href = json.url;
@@ -197,27 +215,52 @@ export default function BillingPage() {
               </div>
             </div>
 
+            {/* Billing-interval toggle — surfaced whenever an upgrade CTA
+                is visible (Free → Pro/Business, or Pro → Business). Annual
+                is the default since that's the discounted option we want to
+                nudge users toward. */}
+            {(isFree || displayPlan === "pro") && (
+              <BillingIntervalToggle
+                value={billingInterval}
+                onChange={setBillingInterval}
+                monthlyLabel={t("billing.monthly")}
+                annualLabel={t("billing.annual")}
+                savingsLabel={t("billing.saveAmount").replace("{percent}", String(ANNUAL_SAVINGS_PCT))}
+              />
+            )}
+
             {isFree && (
               <>
                 <p className="text-sm text-muted-foreground">{t("billing.freeDesc")}</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => handleUpgrade("pro")}>
-                    {t("billing.upgrade")} Pro <ArrowRight size={14} />
+                    {t("billing.upgrade")} Pro · €{PRICE_BOOK.pro[billingInterval]}{t("billing.perMonth")}
+                    <ArrowRight size={14} />
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                    {t("billing.upgrade")} Business <ArrowRight size={14} />
+                    {t("billing.upgrade")} Business · €{PRICE_BOOK.business[billingInterval]}{t("billing.perMonth")}
+                    <ArrowRight size={14} />
                   </Button>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {billingInterval === "annual" ? t("billing.billedAnnually") : t("billing.billedMonthly")}
+                </p>
               </>
             )}
 
             {planDesc && !isFree && (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm text-muted-foreground">{planDesc}</p>
                 {displayPlan === "pro" && (
-                  <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                    {t("billing.upgrade")} Business <ArrowRight size={14} />
-                  </Button>
+                  <div className="flex flex-col items-end gap-1">
+                    <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
+                      {t("billing.upgrade")} Business · €{PRICE_BOOK.business[billingInterval]}{t("billing.perMonth")}
+                      <ArrowRight size={14} />
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      {billingInterval === "annual" ? t("billing.billedAnnually") : t("billing.billedMonthly")}
+                    </span>
+                  </div>
                 )}
               </div>
             )}
@@ -357,6 +400,54 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+function BillingIntervalToggle({
+  value,
+  onChange,
+  monthlyLabel,
+  annualLabel,
+  savingsLabel,
+}: {
+  value: BillingInterval;
+  onChange: (next: BillingInterval) => void;
+  monthlyLabel: string;
+  annualLabel: string;
+  savingsLabel: string;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Billing interval"
+      className="inline-flex items-center gap-1 bg-muted/50 p-1 rounded-full"
+    >
+      <button
+        role="radio"
+        type="button"
+        aria-checked={value === "monthly"}
+        onClick={() => onChange("monthly")}
+        className={cn(
+          "px-4 py-1.5 rounded-full text-sm font-medium transition-colors",
+          value === "monthly" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+        )}
+      >
+        {monthlyLabel}
+      </button>
+      <button
+        role="radio"
+        type="button"
+        aria-checked={value === "annual"}
+        onClick={() => onChange("annual")}
+        className={cn(
+          "px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5",
+          value === "annual" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+        )}
+      >
+        {annualLabel}
+        <Badge variant="success" className="text-[10px] py-0 px-1.5 h-4">{savingsLabel}</Badge>
+      </button>
     </div>
   );
 }

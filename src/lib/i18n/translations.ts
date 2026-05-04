@@ -961,6 +961,11 @@ const translations = {
   "billing.planPayment": { en: "Plan & Payment", it: "Piano e pagamento", de: "Plan & Zahlung", fr: "Plan & Paiement" },
   "billing.planPaymentDesc": { en: "Manage your subscription and payment method.", it: "Gestisci il tuo abbonamento e metodo di pagamento.", de: "Verwalten Sie Ihr Abonnement und Ihre Zahlungsmethode.", fr: "Gérez votre abonnement et votre moyen de paiement." },
   "billing.perMonth": { en: "/month", it: "/mese", de: "/Monat", fr: "/mois" },
+  "billing.monthly": { en: "Monthly", it: "Mensile", de: "Monatlich", fr: "Mensuel" },
+  "billing.annual": { en: "Annual", it: "Annuale", de: "Jährlich", fr: "Annuel" },
+  "billing.saveAmount": { en: "Save {percent}%", it: "Risparmia {percent}%", de: "Spare {percent}%", fr: "Économisez {percent}%" },
+  "billing.billedAnnually": { en: "billed annually", it: "addebitato annualmente", de: "jährlich abgerechnet", fr: "facturé annuellement" },
+  "billing.billedMonthly": { en: "billed monthly", it: "addebitato mensilmente", de: "monatlich abgerechnet", fr: "facturé mensuellement" },
 
   // Stats (delta suffixes)
   "stats.vsLastPeriod": { en: "vs prev. period", it: "vs periodo prec.", de: "vs Vorperiode", fr: "vs période préc." },
