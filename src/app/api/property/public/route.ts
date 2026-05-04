@@ -15,19 +15,15 @@ export async function GET(request: NextRequest) {
     .from("properties")
     .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status")
     .eq("id", propertyId)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return NextResponse.json({
-      name: "",
-      address: "",
-      marketingConsentEnabled: false,
-      payment_policy: null,
-      stripe_charges_enabled: false,
-      stripe_onboarding_status: "not_started",
-      allow_pay_at_property: false,
-      bank_transfer_enabled: false,
-    });
+  if (error) {
+    console.error("[api/property/public GET]", error);
+    return NextResponse.json({ error: "Failed to load property" }, { status: 500 });
+  }
+
+  if (!data) {
+    return NextResponse.json({ error: "Property not found" }, { status: 404 });
   }
 
   const settings = (data.settings || {}) as Record<string, unknown>;

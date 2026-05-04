@@ -12,6 +12,7 @@ import GuestInfoStep from "./steps/GuestInfoStep";
 import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
 import { analytics } from "@/lib/analytics/events";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import {
   Sheet,
   SheetContent,
@@ -19,24 +20,83 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, X } from "lucide-react";
+
+export type BookingGateState = "loading" | "ready" | "unavailable" | "not_accepting";
+
+export function resolveBookingGateState({
+  loading,
+  demoMode,
+  propertyLoadFailed,
+  stripeChargesEnabled,
+  allowPayAtProperty,
+  allowBankTransfer,
+}: {
+  loading: boolean;
+  demoMode: boolean;
+  propertyLoadFailed: boolean;
+  stripeChargesEnabled: boolean;
+  allowPayAtProperty: boolean;
+  allowBankTransfer: boolean;
+}): BookingGateState {
+  if (loading) return "loading";
+  if (demoMode) return "ready";
+  if (propertyLoadFailed) return "unavailable";
+  if (stripeChargesEnabled || allowPayAtProperty || allowBankTransfer) return "ready";
+  return "not_accepting";
+}
+
+function BookingLinkUnavailable() {
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">
+      <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+        <AlertCircle className="h-7 w-7 text-muted-foreground" aria-hidden />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-xl font-bold text-foreground">{tt("widget.linkUnavailable.title")}</h2>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          {tt("widget.linkUnavailable.description")}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function StepContent() {
   const step = useBookingStore((s) => s.step);
   const direction = useBookingStore((s) => s.direction);
-  const { loading, stripeChargesEnabled, allowPayAtProperty, allowBankTransfer, demoMode, propertyName } = useWidgetData();
+  const { loading, stripeChargesEnabled, allowPayAtProperty, allowBankTransfer, propertyLoadFailed, demoMode, propertyName } = useWidgetData();
 
   const animation =
     direction === "forward"
       ? "animate-[slide-up_0.25s_ease-out]"
       : "animate-[slide-down_0.25s_ease-out]";
 
-  // Gate: the property has no way to collect payment. Demo widgets bypass
-  // the gate since they're not real bookings to begin with.
-  const canAcceptBookings =
-    demoMode || stripeChargesEnabled || allowPayAtProperty || allowBankTransfer;
+  const gateState = resolveBookingGateState({
+    loading,
+    demoMode,
+    propertyLoadFailed,
+    stripeChargesEnabled,
+    allowPayAtProperty,
+    allowBankTransfer,
+  });
 
-  if (!loading && !canAcceptBookings) {
+  if (gateState === "unavailable") {
+    return (
+      <div className="flex-1 flex flex-col min-h-0">
+        <BookingLinkUnavailable />
+      </div>
+    );
+  }
+
+  if (gateState === "not_accepting") {
     return (
       <div className="flex-1 flex flex-col min-h-0">
         <NotAcceptingOverlay propertyName={propertyName} />

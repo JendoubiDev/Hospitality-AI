@@ -1160,6 +1160,8 @@ const translations = {
   "widget.review.freeChildren": { en: "free under {age}y", it: "gratis sotto {age} anni", de: "kostenlos unter {age}", fr: "gratuit < {age} ans" },
   "widget.review.ofWhichUnderAge": { en: "Of which under {age} years", it: "Di cui sotto {age} anni", de: "Davon unter {age} Jahren", fr: "Dont moins de {age} ans" },
   "widget.review.ofWhichUnderAgeHint": { en: "Children below this age stay free.", it: "I bambini sotto questa età stanno gratis.", de: "Kinder unter diesem Alter sind kostenlos.", fr: "Les enfants sous cet âge sont gratuits." },
+  "widget.linkUnavailable.title": { en: "Booking link unavailable", it: "Link di prenotazione non disponibile", de: "Buchungslink nicht verfügbar", fr: "Lien de réservation indisponible" },
+  "widget.linkUnavailable.description": { en: "We couldn't load this property's booking details. Please check the link or ask the host to resend it.", it: "Non siamo riusciti a caricare i dettagli di prenotazione della struttura. Controlla il link o chiedi all'host di inviarlo di nuovo.", de: "Wir konnten die Buchungsdetails dieser Unterkunft nicht laden. Bitte prüfen Sie den Link oder bitten Sie den Gastgeber, ihn erneut zu senden.", fr: "Impossible de charger les détails de réservation de cet établissement. Vérifiez le lien ou demandez à l'hôte de le renvoyer." },
 
   // Guests / party size (#85)
   "guests.partyTitle": { en: "Who's coming?", it: "Quanti siete?", de: "Wer kommt?", fr: "Qui vient ?" },
