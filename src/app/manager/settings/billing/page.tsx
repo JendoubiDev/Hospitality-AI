@@ -164,6 +164,37 @@ export default function BillingPage() {
     setPortalLoading(false);
   };
 
+  // Plan-switch flow: open the Stripe portal directly on the "confirm this
+  // price for your subscription" step. The generic portal config doesn't
+  // expose plan switching, so calling /portal with no intent silently lands
+  // the user on a page that only shows Cancel + Update card.
+  const switchPlanInPortal = async (targetPlan: PlanKey, interval: BillingInterval) => {
+    if (targetPlan === "free") {
+      // Free isn't a paid Stripe plan — there's nothing to "switch to".
+      // Cancellation belongs to the dedicated cancellation card below; the
+      // user gets there via the generic portal.
+      return openPortal();
+    }
+    setPortalLoading(true);
+    try {
+      const res = await fetch("/api/stripe/portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intent: "switch_to_plan",
+          targetPlan,
+          interval: interval === "annual" ? "year" : "month",
+        }),
+      });
+      const json = await res.json();
+      if (json.url) window.location.href = json.url;
+      else toast.error(t("billing.portalError"));
+    } catch {
+      toast.error(t("billing.portalError"));
+    }
+    setPortalLoading(false);
+  };
+
   const handleUpgrade = async (targetPlan: "pro" | "business") => {
     try {
       const res = await fetch("/api/stripe/subscribe", {
@@ -231,6 +262,7 @@ export default function BillingPage() {
             t={t}
             formatDate={formatDate}
             onUpgrade={handleUpgrade}
+            onSwitchPlan={switchPlanInPortal}
             onPortal={openPortal}
             portalLoading={portalLoading}
           />
@@ -390,6 +422,7 @@ function PlanCard({
   t,
   formatDate,
   onUpgrade,
+  onSwitchPlan,
   onPortal,
   portalLoading,
 }: {
@@ -402,6 +435,7 @@ function PlanCard({
   t: (key: TranslationKey) => string;
   formatDate: (ts: number) => string;
   onUpgrade: (plan: "pro" | "business") => Promise<void>;
+  onSwitchPlan: (plan: PlanKey, interval: BillingInterval) => Promise<void>;
   onPortal: () => Promise<void>;
   portalLoading: boolean;
 }) {
@@ -435,34 +469,44 @@ function PlanCard({
       </Button>
     );
   } else if (isCurrent && !isCurrentExactInterval) {
-    // Same plan, but the user is looking at the other billing interval. Hand
-    // the swap off to the Stripe portal — Stripe handles the prorated math.
+    // Same plan, other billing interval. Drop the user straight onto the
+    // Stripe-hosted "confirm new price" step (subscription_update_confirm)
+    // — the generic portal hides this UI behind a config toggle and most
+    // users would otherwise land on a page with no apparent next step.
     cta = (
-      <Button variant="default" className="w-full" onClick={onPortal} disabled={portalLoading}>
+      <Button
+        variant="default"
+        className="w-full"
+        onClick={() => onSwitchPlan(plan, billingInterval)}
+        disabled={portalLoading}
+      >
         {billingInterval === "annual"
           ? t("billing.switchToAnnual")
           : t("billing.switchToMonthly")}
       </Button>
     );
   } else if (isHigherTier) {
-    // For Free → Pro/Business we open Stripe Checkout via /api/stripe/subscribe
-    // so the user picks a card. For an existing paid subscriber moving Pro →
-    // Business we route through the portal because /subscribe creates a NEW
-    // subscription rather than upgrading the existing one.
+    // Free → Pro/Business spawns a fresh Stripe Checkout (the user has no
+    // subscription yet). Pro → Business reuses the existing subscription
+    // and switches its line item via the portal — Stripe handles the
+    // prorated math.
     const handler =
       currentPlan === "free" && (plan === "pro" || plan === "business")
         ? () => onUpgrade(plan)
-        : onPortal;
+        : () => onSwitchPlan(plan, billingInterval);
     cta = (
       <Button className="w-full" onClick={handler} disabled={portalLoading}>
         {t("billing.upgradeTo").replace("{plan}", label)}
       </Button>
     );
   } else if (isLowerTier) {
-    // Always portal — Stripe applies the downgrade at the end of the period
-    // and shows the user how much credit they have left.
+    // Same flow as upgrade for paid → paid; Stripe applies the downgrade
+    // at the end of the period. For Free downgrades we fall back to the
+    // generic portal so the user can cancel through the dedicated flow.
+    const handler =
+      plan === "free" ? onPortal : () => onSwitchPlan(plan, billingInterval);
     cta = (
-      <Button variant="outline" className="w-full" onClick={onPortal} disabled={portalLoading}>
+      <Button variant="outline" className="w-full" onClick={handler} disabled={portalLoading}>
         {t("billing.downgradeTo").replace("{plan}", label)}
       </Button>
     );
