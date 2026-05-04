@@ -105,16 +105,6 @@ export default function NotificationsSettingsPage() {
   return (
     <div className="space-y-6">
       <SettingsHeader icon={Bell} title={t("notifications.title")} subtitle={t("settings.notificationsSubtitle")} />
-      {/* Section icon row — kept for visual continuity with the other settings cards */}
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
-          <Bell size={18} className="text-violet-500" />
-        </div>
-        <div>
-          <h3 className="font-semibold text-foreground text-sm">{t("notifications.title")}</h3>
-          <p className="text-xs text-muted-foreground">{t("notifications.desc")}</p>
-        </div>
-      </div>
 
       <Card>
         <CardContent className="p-0">

@@ -107,22 +107,13 @@ export default function ImportPage() {
 
   return (
     <div className="space-y-6">
-      <SettingsHeader icon={Upload} title={t("import.title")} subtitle={t("settings.importSubtitle")} />
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-          <Upload size={18} className="text-emerald-500" />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-foreground text-sm">{t("import.title")}</h3>
-            <InfoPopover
-              title={t("import.howTo")}
-              steps={[t("import.howToStep1"), t("import.howToStep2"), t("import.howToStep3"), t("import.howToStep4")]}
-              note={t("import.howToNote")}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">{t("import.subtitle")}</p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <SettingsHeader icon={Upload} title={t("import.title")} subtitle={t("settings.importSubtitle")} />
+        <InfoPopover
+          title={t("import.howTo")}
+          steps={[t("import.howToStep1"), t("import.howToStep2"), t("import.howToStep3"), t("import.howToStep4")]}
+          note={t("import.howToNote")}
+        />
       </div>
 
       {/* Step dots (minimal) */}

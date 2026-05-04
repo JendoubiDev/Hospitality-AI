@@ -147,26 +147,13 @@ export default function TeamSettingsPage() {
     <FeatureGate feature="team_management" title={t("team.title")}>
     <div className="space-y-6">
       <SettingsHeader icon={Users} title={t("settings.team")} subtitle={t("settings.teamSubtitle")} />
-      {/* Section icon row — kept for visual continuity with the other settings cards */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Users size={18} className="text-primary" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-foreground text-sm">{t("team.title")}</h3>
-              <Badge variant="secondary" className="text-xs">{team.length}</Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">{t("team.desc")}</p>
-          </div>
-        </div>
-        {team.length > 0 && (
+      {team.length > 0 && (
+        <div className="flex justify-end">
           <Button size="sm" onClick={openAdd}>
             <Plus size={14} className="mr-1" /> {t("team.addMember")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Team list */}
       <Card>
