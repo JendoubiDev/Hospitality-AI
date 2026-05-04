@@ -24,9 +24,11 @@ import {
   CheckCircle2,
   Circle,
   Sparkles,
+  Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/manager/CountUp";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { Confetti } from "@/components/manager/Confetti";
 
 type Booking = {
@@ -171,11 +173,7 @@ export default function HomePage() {
     <div className="p-2 lg:p-0 space-y-6">
       <Confetti active={showConfetti} />
 
-      {/* Greeting */}
-      <div>
-        <h1 className="text-xl font-bold text-foreground">{t(getGreetingKey() as Parameters<typeof t>[0])} 👋</h1>
-        <p className="text-sm text-muted-foreground">{formatToday()}</p>
-      </div>
+      <PageHeader icon={Home} title={`${t(getGreetingKey() as Parameters<typeof t>[0])} 👋`} subtitle={formatToday()} />
 
       {/* Onboarding checklist */}
       {showOnboarding && (

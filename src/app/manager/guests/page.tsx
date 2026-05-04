@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Users, Search, AlertCircle, Download } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 import { useI18n } from "@/lib/i18n/context";
@@ -96,14 +97,12 @@ export default function GuestsPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users size={18} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">{t("guests.title")}</h2>
-          <Badge variant="secondary" className="ml-1">
-            {guests.length}
-          </Badge>
-        </div>
+      <PageHeader
+        icon={Users}
+        title={t("guests.title")}
+        trailing={<Badge variant="secondary">{guests.length}</Badge>}
+      />
+      <div className="flex justify-end -mt-4 mb-4">
         <Button
           variant="outline"
           size="sm"

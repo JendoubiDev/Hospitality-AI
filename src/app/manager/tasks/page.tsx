@@ -33,6 +33,7 @@ import { ClipboardList, Plus, Edit3, Trash2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/manager/FeatureGate";
+import { PageHeader } from "@/components/manager/PageHeader";
 
 type Task = {
   id: string;
@@ -336,12 +337,12 @@ export default function TasksPage() {
     <div className="p-2 lg:p-0 space-y-6">
       <FeatureGate feature="task_management" title="Task Management">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <ClipboardList size={18} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">{t("nav.tasks")}</h2>
-          <Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>
-        </div>
+      <PageHeader
+        icon={ClipboardList}
+        title={t("nav.tasks")}
+        trailing={<Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>}
+      />
+      <div className="flex justify-end -mt-4 mb-4">
         <Button size="sm" onClick={openNewDialog}>
           <Plus size={16} className="mr-1" /> {t("tasks.newTask")}
         </Button>

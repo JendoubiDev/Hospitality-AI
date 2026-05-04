@@ -12,7 +12,8 @@ import {
   ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle, ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift, RefreshCw } from "lucide-react";
+import { BedDouble, ChevronLeft, ChevronRight, Plus, Minus, CreditCard, Banknote, Gift, RefreshCw, Calendar as CalendarIcon } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -271,8 +272,8 @@ export default function CalendarPage() {
   return (
     <div className="p-2 lg:p-0 space-y-4">
       <Tabs defaultValue="week">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold text-foreground">{t("calendar.title")}</h2>
+        <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
+        <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

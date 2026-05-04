@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import StatusBadge from "@/components/manager/StatusBadge";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Pagination,
@@ -338,12 +339,12 @@ export default function BookingsPage() {
     <div className="p-2 lg:p-0 space-y-6">
       <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-2">
-            <BookOpen size={18} className="text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h2>
-            <Badge variant="secondary" className="ml-1">{bookings.length}</Badge>
-          </div>
+        <PageHeader
+          icon={BookOpen}
+          title={t("bookings.title")}
+          trailing={<Badge variant="secondary">{bookings.length}</Badge>}
+        />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 -mt-4 mb-4">
           <div className="flex items-center gap-2">
             {/* View toggle */}
             <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">

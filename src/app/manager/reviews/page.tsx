@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { Star, AlertTriangle, CheckCircle2, Sparkles, Copy, Check, RefreshCw } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -219,11 +220,12 @@ export default function ReviewsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-foreground">{t("reviews.title")}</h2>
-            <Badge variant="secondary">{reviews.length}</Badge>
-          </div>
-          <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+          <PageHeader
+            icon={Star}
+            title={t("reviews.title")}
+            trailing={<Badge variant="secondary">{reviews.length}</Badge>}
+          />
+          <div className="flex items-center gap-4 -mt-4 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <Star size={14} className="text-amber-400 fill-amber-400" /> {avgRating} {t("reviews.average")}
             </span>

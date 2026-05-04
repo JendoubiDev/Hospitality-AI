@@ -40,6 +40,7 @@ import {
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
 import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Image from "next/image";
 import { getAmenityIcon } from "@/lib/amenities";
@@ -156,11 +157,12 @@ export default function RoomsPage() {
   return (
     <div className="p-2 lg:p-0 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">{t("rooms.title")}</h2>
-          <Badge variant="secondary">{rooms.length}</Badge>
-        </div>
+      <PageHeader
+        icon={BedDouble}
+        title={t("rooms.title")}
+        trailing={<Badge variant="secondary">{rooms.length}</Badge>}
+      />
+      <div className="flex items-center justify-end gap-2 -mt-4 mb-4">
         <div className="flex items-center gap-2">
           <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
             <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")}>

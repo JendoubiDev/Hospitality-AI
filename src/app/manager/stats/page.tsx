@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import { BarChart3, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock, XCircle, AlertCircle, Wallet } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import Link from "next/link";
@@ -148,10 +149,7 @@ export default function StatsPage() {
   if (error) {
     return (
       <div className="p-2 lg:p-0 space-y-4">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-          {infoPopover}
-        </div>
+        <PageHeader icon={BarChart3} title={t("stats.title")} trailing={infoPopover} />
         <Alert variant="destructive"><AlertCircle size={16} /><AlertTitle>{error}</AlertTitle></Alert>
       </div>
     );
@@ -160,10 +158,7 @@ export default function StatsPage() {
   if (!data || data.totalBookings === 0) {
     return (
       <div className="p-2 lg:p-0 space-y-6">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-          {infoPopover}
-        </div>
+        <PageHeader icon={BarChart3} title={t("stats.title")} trailing={infoPopover} />
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BarChart3 size={40} className="text-muted-foreground" />
@@ -207,10 +202,7 @@ export default function StatsPage() {
     <div className={cn("p-2 lg:p-0 space-y-6", loading && "opacity-60 pointer-events-none")}>
       {/* Header with period selector */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-foreground">{t("stats.title")}</h2>
-          {infoPopover}
-        </div>
+        <PageHeader icon={BarChart3} title={t("stats.title")} trailing={infoPopover} />
         {periodSelector}
       </div>
 

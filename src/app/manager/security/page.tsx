@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { ShieldCheck, ShieldAlert, ShieldX, CheckCircle2, XCircle, AlertCircle, MinusCircle } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { FINDINGS, CHECKLIST, AUDIT_DATE, AUDIT_VERSION, computeScore, countBySeverity, countByStatus, type Severity, type FindingStatus, type CheckStatus } from "./security-data";
 
 function severityVariant(s: Severity): "destructive" | "default" | "secondary" | "outline" {
@@ -32,13 +33,11 @@ export default function SecurityPage() {
   const categories = Array.from(new Set(CHECKLIST.map((c) => c.category)));
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <ShieldCheck size={24} className="text-primary" />
-          Security Dashboard
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">{AUDIT_VERSION} &middot; Last audit: {AUDIT_DATE}</p>
-      </div>
+      <PageHeader
+        icon={ShieldCheck}
+        title="Security Dashboard"
+        subtitle={`${AUDIT_VERSION} · Last audit: ${AUDIT_DATE}`}
+      />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="sm:col-span-2 lg:col-span-1">
           <CardContent className="pt-6 flex flex-col items-center gap-2">

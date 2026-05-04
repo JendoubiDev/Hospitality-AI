@@ -24,6 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Gift, Plus, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { PageHeader } from "@/components/manager/PageHeader";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -162,14 +163,12 @@ export default function ExtrasPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Gift size={18} className="text-primary" />
-          <h2 className="text-lg font-semibold text-foreground">{t("extras.title")}</h2>
-          <Badge variant="secondary" className="ml-1">
-            {extras.length}
-          </Badge>
-        </div>
+      <PageHeader
+        icon={Gift}
+        title={t("extras.title")}
+        trailing={<Badge variant="secondary">{extras.length}</Badge>}
+      />
+      <div className="flex justify-end -mt-4 mb-4">
         <Button size="sm" onClick={openAdd}>
           <Plus size={16} /> {t("extras.addExtra")}
         </Button>
