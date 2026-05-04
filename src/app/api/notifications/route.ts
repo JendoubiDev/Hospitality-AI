@@ -23,7 +23,17 @@ export async function GET() {
     if (!propertyId) return NextResponse.json([]);
     const notifications: Array<{
       id: string;
-      type: "booking" | "cancellation" | "message" | "checkin" | "checkout" | "task";
+      type:
+        | "booking"
+        | "cancellation"
+        | "message"
+        | "checkin"
+        | "checkout"
+        | "task"
+        | "payment"
+        | "refund"
+        | "verification_submitted"
+        | "bank_transfer_pending";
       title: string;
       description: string;
       time: string;
@@ -201,6 +211,123 @@ export async function GET() {
           title: `New ${rev.rating}-star review`,
           description: guestArr?.name ? `${guestArr.name}: "${(rev.comment || "").slice(0, 50)}"` : (rev.comment || "").slice(0, 60),
           time: relativeTime(rev.created_at),
+          read: false,
+        });
+      }
+    }
+
+    // Recent successful payments (last 24h). We tell the host "X paid Y €Z"
+    // for genuine money-in events — refunds (kind='refund' or amount<0) get
+    // their own row below so the host doesn't confuse the two.
+    const { data: recentPayments } = await supabase
+      .from("payments")
+      .select("id, amount, kind, status, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
+      .eq("bookings.rooms.property_id", propertyId)
+      .eq("status", "completed")
+      .neq("kind", "refund")
+      .gt("amount", 0)
+      .gte("created_at", yesterday)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (recentPayments) {
+      for (const p of recentPayments) {
+        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string } } | null;
+        const guestName = booking?.guests?.name || "Guest";
+        const ref = booking?.booking_ref || "";
+        notifications.push({
+          id: `payment-${p.id}`,
+          type: "payment",
+          title: `Payment received €${Number(p.amount).toFixed(0)}`,
+          description: ref ? `${guestName} — #${ref}` : guestName,
+          time: relativeTime(p.created_at),
+          read: false,
+        });
+      }
+    }
+
+    // Refunds in the last 24h. Catch both modelling conventions: an
+    // explicit kind='refund' row, or a negative-amount kind row that some
+    // older flows insert.
+    const { data: recentRefunds } = await supabase
+      .from("payments")
+      .select("id, amount, kind, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
+      .eq("bookings.rooms.property_id", propertyId)
+      .or("kind.eq.refund,amount.lt.0")
+      .gte("created_at", yesterday)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (recentRefunds) {
+      for (const p of recentRefunds) {
+        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string } } | null;
+        const guestName = booking?.guests?.name || "Guest";
+        const ref = booking?.booking_ref || "";
+        const absAmount = Math.abs(Number(p.amount));
+        notifications.push({
+          id: `refund-${p.id}`,
+          type: "refund",
+          title: `Refund issued €${absAmount.toFixed(0)}`,
+          description: ref ? `${guestName} — #${ref}` : guestName,
+          time: relativeTime(p.created_at),
+          read: false,
+        });
+      }
+    }
+
+    // Identity-verification submissions awaiting host review. front_photo
+    // not null + verified_at null = guest uploaded their doc but the AI
+    // didn't auto-verify with high confidence. The host needs to make the
+    // call manually, so we surface it on the bell until they do.
+    const { data: pendingVerifications } = await supabase
+      .from("guest_documents")
+      .select("id, doc_type, created_at, guests(name), bookings!inner(booking_ref, rooms!inner(property_id))")
+      .eq("bookings.rooms.property_id", propertyId)
+      .not("front_photo", "is", null)
+      .is("verified_at", null)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (pendingVerifications) {
+      for (const d of pendingVerifications) {
+        const booking = (d as Record<string, unknown>).bookings as { booking_ref?: string } | null;
+        const guests = (d as Record<string, unknown>).guests as { name?: string } | { name?: string }[] | null;
+        const guestName = (Array.isArray(guests) ? guests[0]?.name : guests?.name) || "Guest";
+        const ref = booking?.booking_ref || "";
+        notifications.push({
+          id: `verification-${d.id}`,
+          type: "verification_submitted",
+          title: `ID verification submitted`,
+          description: ref ? `${guestName} — #${ref}` : guestName,
+          time: relativeTime(d.created_at),
+          read: false,
+        });
+      }
+    }
+
+    // Bank-transfer reservations that are still waiting for the host to
+    // mark the wire received. If the booking is in pending status with
+    // pending_payment_method='bank_transfer', it's blocking the host's
+    // calendar — they need a nudge.
+    const { data: bankPending } = await supabase
+      .from("bookings")
+      .select("id, booking_ref, created_at, total, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
+      .eq("status", "pending")
+      .eq("pending_payment_method", "bank_transfer")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (bankPending) {
+      for (const b of bankPending) {
+        const guest = (b as Record<string, unknown>).guests as { name?: string } | null;
+        const room = (b as Record<string, unknown>).rooms as { name?: string } | null;
+        notifications.push({
+          id: `bank-${b.id}`,
+          type: "bank_transfer_pending",
+          title: `Bank transfer pending`,
+          description: `${guest?.name || "Guest"} — ${room?.name || "Room"} · #${b.booking_ref}`,
+          time: relativeTime(b.created_at),
           read: false,
         });
       }

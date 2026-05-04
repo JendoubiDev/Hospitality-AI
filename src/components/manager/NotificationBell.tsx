@@ -7,13 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { Bell, BookOpen, MessageCircle, LogIn, LogOut, XCircle, ClipboardList } from "lucide-react";
+import { Bell, BookOpen, MessageCircle, LogIn, LogOut, XCircle, ClipboardList, Wallet, Undo2, ShieldCheck, Banknote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
 type Notification = {
   id: string;
-  type: "booking" | "cancellation" | "message" | "checkin" | "checkout" | "task";
+  type:
+    | "booking"
+    | "cancellation"
+    | "message"
+    | "checkin"
+    | "checkout"
+    | "task"
+    | "payment"
+    | "refund"
+    | "verification_submitted"
+    | "bank_transfer_pending";
   title: string;
   description: string;
   time: string;
@@ -54,6 +64,10 @@ const typeIcons = {
   checkin: LogIn,
   checkout: LogOut,
   task: ClipboardList,
+  payment: Wallet,
+  refund: Undo2,
+  verification_submitted: ShieldCheck,
+  bank_transfer_pending: Banknote,
 };
 
 const typeColors = {
@@ -63,6 +77,10 @@ const typeColors = {
   checkin: "text-primary",
   checkout: "text-primary",
   task: "text-muted-foreground",
+  payment: "text-emerald-600",
+  refund: "text-destructive",
+  verification_submitted: "text-primary",
+  bank_transfer_pending: "text-amber-600",
 };
 
 const typeRoutes: Record<string, string> = {
@@ -72,6 +90,10 @@ const typeRoutes: Record<string, string> = {
   checkin: "/manager/bookings",
   checkout: "/manager/bookings",
   task: "/manager/home",
+  payment: "/manager/settings/billing",
+  refund: "/manager/settings/billing",
+  verification_submitted: "/manager/bookings",
+  bank_transfer_pending: "/manager/bookings?status=pending",
 };
 
 export default function NotificationBell() {
@@ -168,6 +190,70 @@ export default function NotificationBell() {
             prev.some((p) => p.id === id) ? prev : [note, ...prev]
           );
         }
+      }
+    );
+
+    // Money-in / money-out: live notifications when a payment row lands.
+    // We split refunds into their own type so the host can tell at a
+    // glance whether the bell is good news or a rollback.
+    channel.on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "payments" },
+      (payload) => {
+        const row = payload.new as {
+          id?: string;
+          amount?: number | string;
+          kind?: string;
+          status?: string;
+        } | null;
+        if (!row?.id) return;
+        const amountNum = Number(row.amount ?? 0);
+        const isRefund = row.kind === "refund" || amountNum < 0;
+        // Only fire for completed payments (or refunds, which arrive completed).
+        if (!isRefund && row.status !== "completed") return;
+        const id = isRefund ? `refund-${row.id}` : `payment-${row.id}`;
+        const abs = Math.abs(amountNum).toFixed(0);
+        const note: Notification = {
+          id,
+          type: isRefund ? "refund" : "payment",
+          title: isRefund
+            ? `${t("notifications.refundIssued")} €${abs}`
+            : `${t("notifications.paymentReceived")} €${abs}`,
+          description: t("notifications.justNow"),
+          time: t("notifications.justNow"),
+          read: false,
+        };
+        setNotifications((prev) =>
+          prev.some((p) => p.id === id) ? prev : [note, ...prev]
+        );
+      }
+    );
+
+    // Verification submitted: triggers when the guest completes the
+    // /verify flow and the AI didn't auto-verify with high confidence.
+    // We compare the front_photo column flipping from null to set so we
+    // don't fire on unrelated updates (e.g. expires_at refresh).
+    channel.on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "guest_documents" },
+      (payload) => {
+        const next = payload.new as { id?: string; front_photo?: string | null; verified_at?: string | null } | null;
+        const prevRow = payload.old as { front_photo?: string | null } | null;
+        if (!next?.id) return;
+        const justSubmitted = next.front_photo && !prevRow?.front_photo;
+        if (!justSubmitted || next.verified_at) return;
+        const id = `verification-${next.id}`;
+        const note: Notification = {
+          id,
+          type: "verification_submitted",
+          title: t("notifications.verificationSubmitted"),
+          description: t("notifications.verificationSubmittedDesc"),
+          time: t("notifications.justNow"),
+          read: false,
+        };
+        setNotifications((prev) =>
+          prev.some((p) => p.id === id) ? prev : [note, ...prev]
+        );
       }
     );
   });
