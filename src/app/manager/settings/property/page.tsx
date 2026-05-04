@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
 import { toast } from "sonner";
@@ -388,6 +389,7 @@ export default function PropertySettingsPage() {
 
   return (
     <div className="space-y-3">
+      <SettingsHeader icon={SettingsIcon} title={t("settings.property")} subtitle={t("settings.propertySubtitle")} />
       {/* ── Section Nav (mobile: scrollable pills, desktop: sticky sidebar handled by scroll) ── */}
       <nav className="hidden gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:z-10 lg:bg-background lg:py-2" aria-label="Property sections">
         {sections.map((s) => (

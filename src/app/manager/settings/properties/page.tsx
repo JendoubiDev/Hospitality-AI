@@ -12,6 +12,8 @@ import {
 import { FeatureGate } from "@/components/manager/FeatureGate";
 import { toast } from "sonner";
 import { Building2, PlusCircle, AlertCircle } from "lucide-react";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
+import { useI18n } from "@/lib/i18n/context";
 
 type Property = {
   id: string;
@@ -22,6 +24,7 @@ type Property = {
 };
 
 export default function PropertiesPage() {
+  const { t } = useI18n();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +98,7 @@ export default function PropertiesPage() {
   return (
     <FeatureGate feature="multi_property" title="Multi-Property Management">
       <div className="space-y-6">
+        <SettingsHeader icon={Building2} title={t("settings.properties")} subtitle={t("settings.propertiesSubtitle")} />
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">

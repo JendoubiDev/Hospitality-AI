@@ -12,6 +12,7 @@ import {
   Sparkles,
   ArrowRight,
   RefreshCw,
+  Banknote,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
+import { useI18n } from "@/lib/i18n/context";
 import {
   createConnectAccount,
   getOnboardingLink,
@@ -103,6 +106,7 @@ const STATUS_COPY: Record<
 export default function PayoutsPage() {
   const router = useRouter();
   const params = useSearchParams();
+  const { t } = useI18n();
   const [property, setProperty] = useState<PropertyPayoutState | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -237,12 +241,7 @@ export default function PayoutsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold text-foreground">Payouts</h1>
-        <p className="text-sm text-muted-foreground">
-          How guest payments reach your bank account.
-        </p>
-      </div>
+      <SettingsHeader icon={Banknote} title={t("settings.payouts")} subtitle={t("settings.payoutsSubtitle")} />
 
       <Card>
         <CardContent className="space-y-6">

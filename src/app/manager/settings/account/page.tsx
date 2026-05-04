@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { AlertCircle, CheckCircle2, ShieldCheck, ShieldOff, Shield, Mail, Globe } from "lucide-react";
+import { AlertCircle, CheckCircle2, ShieldCheck, ShieldOff, Shield, Mail, Globe, UserCircle } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -17,6 +17,7 @@ import { LOCALE_LABELS, type Locale } from "@/lib/i18n/translations";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 
 const locales: Locale[] = ["en", "it", "de", "fr"];
 
@@ -90,6 +91,7 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
+      <SettingsHeader icon={UserCircle} title={t("settings.account")} subtitle={t("settings.accountSubtitle")} />
       {/* ══════ SECURITY ══════ */}
       <Card>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">

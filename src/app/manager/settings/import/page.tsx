@@ -17,6 +17,7 @@ import {
   parseCSV, autoMapColumns, GUEST_FIELDS, BOOKING_FIELDS, ROOM_FIELDS, type ParseResult,
 } from "@/lib/import/csv-parser";
 import { useI18n } from "@/lib/i18n/context";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 
 type ImportType = "guests" | "bookings" | "rooms";
@@ -106,7 +107,7 @@ export default function ImportPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      <SettingsHeader icon={Upload} title={t("import.title")} subtitle={t("settings.importSubtitle")} />
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
           <Upload size={18} className="text-emerald-500" />

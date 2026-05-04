@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Bell, Mail, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import {
   DEFAULT_PREFERENCES,
   CATEGORY_LABELS,
@@ -103,7 +104,8 @@ export default function NotificationsSettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      <SettingsHeader icon={Bell} title={t("notifications.title")} subtitle={t("settings.notificationsSubtitle")} />
+      {/* Section icon row — kept for visual continuity with the other settings cards */}
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
           <Bell size={18} className="text-violet-500" />

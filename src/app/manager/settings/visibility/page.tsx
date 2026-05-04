@@ -19,8 +19,10 @@ import {
   RefreshCw,
   BookOpen,
   ArrowLeft,
+  Globe,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import ListingGuide from "@/components/manager/ListingGuide";
 import { FeatureGate } from "@/components/manager/FeatureGate";
@@ -212,11 +214,11 @@ export default function VisibilityPage() {
       {/* ─── START VIEW ─── */}
       {view === "start" && (
         <>
-          {/* Header */}
-          <div>
-            <h1 className="text-2xl font-bold">{t("visibility.title" as TranslationKey)}</h1>
-            <p className="text-muted-foreground mt-1">{t("visibility.subtitle" as TranslationKey)}</p>
-          </div>
+          <SettingsHeader
+            icon={Globe}
+            title={t("visibility.title" as TranslationKey)}
+            subtitle={t("visibility.subtitle" as TranslationKey)}
+          />
 
           {error && (
             <Alert variant="destructive">

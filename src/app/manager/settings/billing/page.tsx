@@ -43,6 +43,7 @@ const ANNUAL_SAVINGS_PCT = Math.round(
 
 type BillingInterval = "monthly" | "annual";
 import { toast } from "sonner";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 
 type BillingData = {
   subscription: {
@@ -170,6 +171,7 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-6">
+      <SettingsHeader icon={CreditCard} title={t("billing.title")} subtitle={t("settings.billingSubtitle")} />
       {/* ══════ PLAN & PAYMENT ══════ */}
       <Card>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
