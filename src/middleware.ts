@@ -13,7 +13,52 @@ const ALLOWED_ORIGINS = [
 
 const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
 
+// Pilot mode (May 2026): bedly.io is not publicly launched yet, so every
+// marketing route should funnel visitors through the waitlist on
+// /coming-soon. Pilot host (Nadia) and her guests still need /manager,
+// /login, /setup, /book, /chat, /verify, /guide and /api to keep working,
+// plus /(legal) so privacy / terms / cookies stay accessible from the
+// coming-soon footer.
+//
+// Flip COMING_SOON to false (or set NEXT_PUBLIC_COMING_SOON=0 in Vercel
+// env) to expose the marketing site for the public launch on 1 June 2026.
+const COMING_SOON =
+  process.env.NEXT_PUBLIC_COMING_SOON !== "0";
+
+const COMING_SOON_ALLOWLIST = [
+  "/coming-soon",
+  "/manager",
+  "/login",
+  "/setup",
+  "/book",
+  "/chat",
+  "/verify",
+  "/guide",
+  "/api",
+  "/privacy",
+  "/terms",
+  "/cookies",
+];
+
+function isComingSoonAllowed(pathname: string): boolean {
+  if (pathname === "/coming-soon") return true;
+  return COMING_SOON_ALLOWLIST.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 export async function middleware(request: NextRequest) {
+  // Pilot-mode gate: anything that isn't an app surface or legal page
+  // bounces to /coming-soon. Runs before everything else so we never
+  // bother authenticating against marketing routes.
+  if (
+    COMING_SOON &&
+    request.method === "GET" &&
+    !isComingSoonAllowed(request.nextUrl.pathname)
+  ) {
+    return NextResponse.redirect(new URL("/coming-soon", request.url));
+  }
+
   // Auth v2: /signup is absorbed into /login (single email entry branches
   // new vs returning users via /api/auth/check-email). Redirect stale links.
   if (request.nextUrl.pathname === "/signup") {
