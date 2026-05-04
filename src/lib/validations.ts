@@ -154,8 +154,12 @@ export const roomToggleSchema = z.object({
 // ── Messages (public) ──
 export const publicMessageSchema = z.object({
   content: z.string().min(1).max(5000),
-  sender: z.enum(["guest", "manager", "ai"]),
-  propertyId: z.string().uuid(),
+  // sender is server-derived from auth state; propertyId is server-derived
+  // from the bookingId lookup. We accept them as optional client hints so
+  // legacy callers keep validating, but the route always overwrites them
+  // before insert.
+  sender: z.enum(["guest", "manager", "ai"]).optional(),
+  propertyId: z.string().uuid().optional(),
   bookingId: z.string().uuid().nullable().optional(),
   guestId: z.string().uuid().nullable().optional(),
   channel: z.string().max(50).optional().default("web"),

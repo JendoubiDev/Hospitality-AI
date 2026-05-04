@@ -100,13 +100,14 @@ export default function ChatPage() {
 
     setSending(true);
     try {
+      // The server resolves the real property_id from the bookingId — we
+      // only need to send the booking and the content. Past versions sent
+      // a placeholder UUID here that the server happened to overwrite.
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          propertyId: "00000000-0000-0000-0000-000000000001",
           bookingId,
-          sender: "guest",
           content: text,
           channel: "web",
         }),
