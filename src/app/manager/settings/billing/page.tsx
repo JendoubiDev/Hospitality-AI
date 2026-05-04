@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import { PLAN_LABELS, PLAN_PRICES } from "@/lib/plans/config";
+import { PLAN_LABELS } from "@/lib/plans/config";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -20,30 +20,64 @@ import {
 import {
   CreditCard,
   FileText,
-  ArrowRight,
   ExternalLink,
   AlertTriangle,
   CheckCircle2,
-  Crown,
   Receipt,
+  Check,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { SettingsHeader } from "@/components/manager/SettingsHeader";
 
-// Per-plan price book. Annual is shown as a per-month equivalent — the
-// user is billed once for 12× this value. Stripe is the source of truth
+type PlanKey = "free" | "pro" | "business";
+type BillingInterval = "monthly" | "annual";
+
+// Per-plan price book. Annual is shown as a per-month equivalent — the user
+// is billed once for 12× this value. Stripe is the source of truth
 // (api/stripe/subscribe mirrors these), this map only drives the display.
-const PRICE_BOOK = {
+const PRICE_BOOK: Record<PlanKey, Record<BillingInterval, number>> = {
+  free:     { monthly: 0,   annual: 0   },
   pro:      { monthly: 59,  annual: 49  },
   business: { monthly: 179, annual: 149 },
-} as const;
+};
 
 const ANNUAL_SAVINGS_PCT = Math.round(
   (1 - PRICE_BOOK.pro.annual / PRICE_BOOK.pro.monthly) * 100
 );
 
-type BillingInterval = "monthly" | "annual";
-import { toast } from "sonner";
-import { SettingsHeader } from "@/components/manager/SettingsHeader";
+// Plan ordering so we can compute "is the card a higher/lower tier than the
+// user's current plan?" without sprinkling string compares everywhere.
+const PLAN_RANK: Record<PlanKey, number> = { free: 0, pro: 1, business: 2 };
+
+// Up to ~6 short bullets per plan — keep it scannable, the comparison page on
+// the marketing site has the full feature matrix.
+const PLAN_HIGHLIGHTS: Record<PlanKey, Array<{ key: TranslationKey; count?: number }>> = {
+  free: [
+    { key: "billing.feature.rooms", count: 3 },
+    { key: "billing.feature.bookingsLimit", count: 10 },
+    { key: "billing.feature.basicWidget" },
+    { key: "billing.feature.csvExport" },
+  ],
+  pro: [
+    { key: "billing.feature.rooms", count: 15 },
+    { key: "billing.feature.unlimitedBookings" },
+    { key: "billing.feature.aiReplies" },
+    { key: "billing.feature.aiTranslate" },
+    { key: "billing.feature.smartLock" },
+    { key: "billing.feature.team" },
+    { key: "billing.feature.customBranding" },
+  ],
+  business: [
+    { key: "billing.feature.rooms", count: 50 },
+    { key: "billing.feature.multiProperty" },
+    { key: "billing.feature.aiConcierge" },
+    { key: "billing.feature.otaSync" },
+    { key: "billing.feature.pnl" },
+    { key: "billing.feature.dedicatedSupport" },
+  ],
+};
 
 type BillingData = {
   subscription: {
@@ -78,12 +112,6 @@ function formatCurrency(amount: number, currency: string) {
   return `€${value.toFixed(2)}`;
 }
 
-// Note (#50): we used to synthesize a fake "pro €29 invoices" data set when
-// /api/stripe/billing returned empty, which contradicted the config's
-// €49/month label. Displaying phantom invoices is a legal risk — the number
-// shown to a user must only ever be what Stripe actually charged. Empty
-// accounts now render the honest "no billing history yet" state below.
-
 export default function BillingPage() {
   const { t, locale } = useI18n();
   const { plan } = usePlan();
@@ -101,9 +129,6 @@ export default function BillingPage() {
     fetch("/api/stripe/billing")
       .then((r) => r.json())
       .then((json) => {
-        // When Stripe returns a real subscription we show it; otherwise we
-        // leave `data` null so the Free-plan empty states render. Never
-        // fabricate invoices.
         if (json.error) return;
         setData({
           subscription: json.subscription ?? null,
@@ -111,12 +136,20 @@ export default function BillingPage() {
           invoices: Array.isArray(json.invoices) ? json.invoices : [],
         });
       })
-      .catch(() => {
-        // Network blip: keep data null, user will see Free/empty state —
-        // still safer than minting fake invoices.
-      })
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  // Once the subscription comes back, snap the toggle to whatever the user
+  // is actually paying for so the "Active" badge lines up immediately. The
+  // setState-in-effect rule fires here because seed-from-async is the
+  // intended pattern — the user can still flip the toggle afterwards.
+  useEffect(() => {
+    const interval = data?.subscription?.interval;
+    if (interval !== "year" && interval !== "month") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBillingInterval(interval === "year" ? "annual" : "monthly");
+  }, [data?.subscription?.interval]);
 
   const openPortal = async () => {
     setPortalLoading(true);
@@ -152,9 +185,9 @@ export default function BillingPage() {
   if (loading) {
     return (
       <div className="space-y-6">
+        <Skeleton className="h-12 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
         <Skeleton className="h-32 rounded-xl" />
-        <Skeleton className="h-48 rounded-xl" />
-        <Skeleton className="h-20 rounded-xl" />
       </div>
     );
   }
@@ -162,120 +195,63 @@ export default function BillingPage() {
   const sub = data?.subscription;
   const pm = data?.paymentMethod;
   const invoices = data?.invoices || [];
-  // displayPlan is always the real plan — no more demo override that
-  // displayed "Pro €49/month" above €29 mock invoices (#50).
-  const displayPlan = plan;
+  const displayPlan = plan as PlanKey;
   const isFree = displayPlan === "free";
   const isCancelling = sub?.cancelAtPeriodEnd === true;
-  const planDesc = displayPlan === "pro" ? t("billing.proDesc") : displayPlan === "business" ? t("billing.businessDesc") : null;
+  // Map Stripe's "month" / "year" to our local "monthly" / "annual".
+  const currentInterval: BillingInterval =
+    sub?.interval === "year" ? "annual" : "monthly";
 
   return (
     <div className="space-y-6">
       <SettingsHeader icon={CreditCard} title={t("billing.title")} subtitle={t("settings.billingSubtitle")} />
-      {/* ══════ PLAN & PAYMENT ══════ */}
-      <Card>
-        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Crown size={18} className="text-primary" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-foreground text-sm">{t("billing.planPayment")}</h3>
-            <p className="text-xs text-muted-foreground">{t("billing.planPaymentDesc")}</p>
-          </div>
-        </div>
-        <CardContent className="px-5 pb-5 pt-2 space-y-6">
-          {/* Current Plan */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium text-foreground">{t("billing.currentPlan")}</h4>
-              {!isFree && (
-                <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                  {t("billing.changePlan")} <ExternalLink size={12} className="ml-1" />
-                </Button>
-              )}
+
+      {/* ══════ INTERVAL TOGGLE ══════ */}
+      <div className="flex justify-center">
+        <BillingIntervalToggle
+          value={billingInterval}
+          onChange={setBillingInterval}
+          monthlyLabel={t("billing.monthly")}
+          annualLabel={t("billing.annual")}
+          savingsLabel={t("billing.saveAmount").replace("{percent}", String(ANNUAL_SAVINGS_PCT))}
+        />
+      </div>
+
+      {/* ══════ PLAN PICKER ══════ */}
+      <div className="grid gap-4 md:grid-cols-3">
+        {(["free", "pro", "business"] as PlanKey[]).map((p) => (
+          <PlanCard
+            key={p}
+            plan={p}
+            currentPlan={displayPlan}
+            currentInterval={currentInterval}
+            billingInterval={billingInterval}
+            sub={sub ?? null}
+            isCancelling={isCancelling}
+            t={t}
+            formatDate={formatDate}
+            onUpgrade={handleUpgrade}
+            onPortal={openPortal}
+            portalLoading={portalLoading}
+          />
+        ))}
+      </div>
+
+      {/* ══════ MANAGE SUBSCRIPTION ══════ */}
+      {!isFree && (
+        <Card>
+          <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+            <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <SettingsIcon size={18} className="text-primary" />
             </div>
-
-            <div className="flex items-center gap-4 rounded-xl bg-muted/30 p-4">
-              <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <Crown size={20} className="text-primary" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold text-foreground">{PLAN_LABELS[displayPlan]}</span>
-                  <span className="text-sm text-muted-foreground">€{PLAN_PRICES[displayPlan]}{t("billing.perMonth")}</span>
-                </div>
-                {sub && !isCancelling && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {t("billing.renewsOn")} {formatDate(sub.currentPeriodEnd)}
-                  </p>
-                )}
-                {sub && isCancelling && (
-                  <p className="text-xs text-destructive mt-0.5">
-                    {t("billing.cancelsOn")} {formatDate(sub.currentPeriodEnd)}
-                  </p>
-                )}
-              </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-sm">{t("billing.manageSubscription")}</h3>
+              <p className="text-xs text-muted-foreground">{t("billing.manageSubscriptionDesc")}</p>
             </div>
-
-            {/* Billing-interval toggle — surfaced whenever an upgrade CTA
-                is visible (Free → Pro/Business, or Pro → Business). Annual
-                is the default since that's the discounted option we want to
-                nudge users toward. */}
-            {(isFree || displayPlan === "pro") && (
-              <BillingIntervalToggle
-                value={billingInterval}
-                onChange={setBillingInterval}
-                monthlyLabel={t("billing.monthly")}
-                annualLabel={t("billing.annual")}
-                savingsLabel={t("billing.saveAmount").replace("{percent}", String(ANNUAL_SAVINGS_PCT))}
-              />
-            )}
-
-            {isFree && (
-              <>
-                <p className="text-sm text-muted-foreground">{t("billing.freeDesc")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => handleUpgrade("pro")}>
-                    {t("billing.upgrade")} Pro · €{PRICE_BOOK.pro[billingInterval]}{t("billing.perMonth")}
-                    <ArrowRight size={14} />
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                    {t("billing.upgrade")} Business · €{PRICE_BOOK.business[billingInterval]}{t("billing.perMonth")}
-                    <ArrowRight size={14} />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {billingInterval === "annual" ? t("billing.billedAnnually") : t("billing.billedMonthly")}
-                </p>
-              </>
-            )}
-
-            {planDesc && !isFree && (
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <p className="text-sm text-muted-foreground">{planDesc}</p>
-                {displayPlan === "pro" && (
-                  <div className="flex flex-col items-end gap-1">
-                    <Button variant="outline" size="sm" onClick={() => handleUpgrade("business")}>
-                      {t("billing.upgrade")} Business · €{PRICE_BOOK.business[billingInterval]}{t("billing.perMonth")}
-                      <ArrowRight size={14} />
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      {billingInterval === "annual" ? t("billing.billedAnnually") : t("billing.billedMonthly")}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
-
-          <Separator />
-
-          {/* Payment Method */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium text-foreground">{t("billing.payment")}</h4>
-
+          <CardContent className="px-5 pb-5 pt-2 space-y-4">
             {pm ? (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-14 rounded-lg border border-border flex items-center justify-center bg-muted/30">
                     <CreditCard size={20} className="text-muted-foreground" />
@@ -290,22 +266,20 @@ export default function BillingPage() {
                   </div>
                 </div>
                 <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                  {t("billing.updateCard")}
+                  {t("billing.openPortal")} <ExternalLink size={12} className="ml-1" />
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">{t("billing.noPaymentMethod")}</p>
-                {!isFree && (
-                  <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
-                    {t("billing.addPaymentMethod")}
-                  </Button>
-                )}
+                <Button variant="outline" size="sm" onClick={openPortal} disabled={portalLoading}>
+                  {t("billing.openPortal")} <ExternalLink size={12} className="ml-1" />
+                </Button>
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ══════ INVOICES ══════ */}
       <Card>
@@ -403,6 +377,156 @@ export default function BillingPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+function PlanCard({
+  plan,
+  currentPlan,
+  currentInterval,
+  billingInterval,
+  sub,
+  isCancelling,
+  t,
+  formatDate,
+  onUpgrade,
+  onPortal,
+  portalLoading,
+}: {
+  plan: PlanKey;
+  currentPlan: PlanKey;
+  currentInterval: BillingInterval;
+  billingInterval: BillingInterval;
+  sub: BillingData["subscription"];
+  isCancelling: boolean;
+  t: (key: TranslationKey) => string;
+  formatDate: (ts: number) => string;
+  onUpgrade: (plan: "pro" | "business") => Promise<void>;
+  onPortal: () => Promise<void>;
+  portalLoading: boolean;
+}) {
+  const isFree = plan === "free";
+  const isCurrent = plan === currentPlan;
+  const isCurrentExactInterval = isCurrent && currentInterval === billingInterval;
+  const rank = PLAN_RANK[plan];
+  const currentRank = PLAN_RANK[currentPlan];
+  const isHigherTier = rank > currentRank;
+  const isLowerTier = rank < currentRank;
+  const isProCard = plan === "pro";
+  const price = PRICE_BOOK[plan][billingInterval];
+  const label = PLAN_LABELS[plan];
+
+  // Feature replacement supports a single {count} token. Keeping the helper
+  // local since the plan card is the only consumer.
+  const renderFeature = (key: TranslationKey, count?: number) => {
+    const raw = t(key);
+    return count != null ? raw.replace("{count}", String(count)) : raw;
+  };
+
+  // CTA decision tree — see comments inline. We always render a CTA so the
+  // card heights line up across the grid.
+  let cta: React.ReactNode;
+  if (isCurrentExactInterval) {
+    // Already on this exact plan + interval. Show the active state and (if
+    // there's a real Stripe subscription) the renewal/cancellation date.
+    cta = (
+      <Button variant="outline" disabled className="w-full">
+        <Check size={14} /> {t("billing.activePlan")}
+      </Button>
+    );
+  } else if (isCurrent && !isCurrentExactInterval) {
+    // Same plan, but the user is looking at the other billing interval. Hand
+    // the swap off to the Stripe portal — Stripe handles the prorated math.
+    cta = (
+      <Button variant="default" className="w-full" onClick={onPortal} disabled={portalLoading}>
+        {billingInterval === "annual"
+          ? t("billing.switchToAnnual")
+          : t("billing.switchToMonthly")}
+      </Button>
+    );
+  } else if (isHigherTier) {
+    // For Free → Pro/Business we open Stripe Checkout via /api/stripe/subscribe
+    // so the user picks a card. For an existing paid subscriber moving Pro →
+    // Business we route through the portal because /subscribe creates a NEW
+    // subscription rather than upgrading the existing one.
+    const handler =
+      currentPlan === "free" && (plan === "pro" || plan === "business")
+        ? () => onUpgrade(plan)
+        : onPortal;
+    cta = (
+      <Button className="w-full" onClick={handler} disabled={portalLoading}>
+        {t("billing.upgradeTo").replace("{plan}", label)}
+      </Button>
+    );
+  } else if (isLowerTier) {
+    // Always portal — Stripe applies the downgrade at the end of the period
+    // and shows the user how much credit they have left.
+    cta = (
+      <Button variant="outline" className="w-full" onClick={onPortal} disabled={portalLoading}>
+        {t("billing.downgradeTo").replace("{plan}", label)}
+      </Button>
+    );
+  }
+
+  return (
+    <Card
+      className={cn(
+        "flex flex-col",
+        isCurrentExactInterval && "ring-2 ring-primary border-primary",
+        isProCard && !isCurrentExactInterval && "border-primary/40"
+      )}
+    >
+      <CardContent className="p-5 flex flex-col flex-1 gap-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-lg font-bold text-foreground">{label}</h3>
+          {isProCard && !isCurrentExactInterval && (
+            <Badge variant="success" className="text-[10px] py-0 px-1.5 h-5 shrink-0">
+              {t("billing.mostPopular")}
+            </Badge>
+          )}
+          {isCurrentExactInterval && (
+            <Badge variant="success" className="text-[10px] py-0 px-1.5 h-5 shrink-0">
+              {t("billing.activePlan")}
+            </Badge>
+          )}
+        </div>
+
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl font-bold text-foreground">€{price}</span>
+            {!isFree && (
+              <span className="text-sm text-muted-foreground">{t("billing.perMonth")}</span>
+            )}
+          </div>
+          {!isFree && (
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {billingInterval === "annual"
+                ? t("billing.billedAnnually")
+                : t("billing.billedMonthly")}
+            </p>
+          )}
+        </div>
+
+        <ul className="space-y-2 text-sm flex-1">
+          {PLAN_HIGHLIGHTS[plan].map((f, i) => (
+            <li key={i} className="flex items-start gap-2">
+              <Check size={14} className="text-primary mt-0.5 shrink-0" />
+              <span className="text-foreground">{renderFeature(f.key, f.count)}</span>
+            </li>
+          ))}
+        </ul>
+
+        {cta}
+
+        {isCurrentExactInterval && sub && (
+          <p className="text-xs text-muted-foreground text-center">
+            {isCancelling
+              ? `${t("billing.cancelsOn")} ${formatDate(sub.currentPeriodEnd)}`
+              : `${t("billing.renewsOn")} ${formatDate(sub.currentPeriodEnd)}`}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
