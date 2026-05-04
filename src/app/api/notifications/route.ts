@@ -23,7 +23,7 @@ export async function GET() {
     if (!propertyId) return NextResponse.json([]);
     const notifications: Array<{
       id: string;
-      type: "booking" | "message" | "checkin" | "task";
+      type: "booking" | "cancellation" | "message" | "checkin" | "checkout" | "task";
       title: string;
       description: string;
       time: string;
@@ -99,6 +99,60 @@ export async function GET() {
           title: `Check-in today`,
           description: `${guest?.name || "Guest"} — ${room?.name || "Room"}`,
           time: "Today",
+          read: false,
+        });
+      }
+    }
+
+    // Today's check-outs for this property — symmetric to check-ins so the
+    // host's bell carries every "what's happening at the property today".
+    const { data: todayCheckouts } = await supabase
+      .from("bookings")
+      .select("id, booking_ref, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
+      .eq("check_out", todayStr)
+      .eq("status", "checked-in");
+
+    if (todayCheckouts) {
+      for (const b of todayCheckouts) {
+        const guest = (b as Record<string, unknown>).guests as { name: string } | null;
+        const room = (b as Record<string, unknown>).rooms as { name: string } | null;
+        notifications.push({
+          id: `checkout-${b.id}`,
+          type: "checkout",
+          title: `Check-out today`,
+          description: `${guest?.name || "Guest"} — ${room?.name || "Room"}`,
+          time: "Today",
+          read: false,
+        });
+      }
+    }
+
+    // Cancellations in the last 24h. Critical state change for the host —
+    // they need to know a room just opened up, not discover it from the
+    // bookings list when they happen to look. The bell did not surface this
+    // before (#new): the last 24h INSERT query would also pick up cancelled
+    // rows but only if they were created and cancelled inside the window.
+    // updated_at catches the genuine "this booking was just cancelled" case.
+    const { data: cancellations } = await supabase
+      .from("bookings")
+      .select("id, booking_ref, updated_at, check_in, check_out, guests(name), rooms!inner(name, property_id)")
+      .eq("rooms.property_id", propertyId)
+      .eq("status", "cancelled")
+      .gte("updated_at", yesterday)
+      .order("updated_at", { ascending: false })
+      .limit(5);
+
+    if (cancellations) {
+      for (const b of cancellations) {
+        const guest = (b as Record<string, unknown>).guests as { name: string } | null;
+        const room = (b as Record<string, unknown>).rooms as { name: string } | null;
+        notifications.push({
+          id: `cancellation-${b.id}`,
+          type: "cancellation",
+          title: `Booking cancelled #${b.booking_ref}`,
+          description: `${guest?.name || "Guest"} — ${room?.name || "Room"}`,
+          time: relativeTime(b.updated_at),
           read: false,
         });
       }

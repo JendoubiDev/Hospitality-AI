@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { Bell, BookOpen, MessageCircle, LogIn, ClipboardList } from "lucide-react";
+import { Bell, BookOpen, MessageCircle, LogIn, LogOut, XCircle, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
 type Notification = {
   id: string;
-  type: "booking" | "message" | "checkin" | "task";
+  type: "booking" | "cancellation" | "message" | "checkin" | "checkout" | "task";
   title: string;
   description: string;
   time: string;
@@ -49,22 +49,28 @@ function persistSeenIds(ids: Set<string>): void {
 
 const typeIcons = {
   booking: BookOpen,
+  cancellation: XCircle,
   message: MessageCircle,
   checkin: LogIn,
+  checkout: LogOut,
   task: ClipboardList,
 };
 
 const typeColors = {
   booking: "text-primary",
+  cancellation: "text-destructive",
   message: "text-primary",
   checkin: "text-primary",
+  checkout: "text-primary",
   task: "text-muted-foreground",
 };
 
 const typeRoutes: Record<string, string> = {
   booking: "/manager/bookings",
+  cancellation: "/manager/bookings?status=cancelled",
   message: "/manager/inbox",
   checkin: "/manager/bookings",
+  checkout: "/manager/bookings",
   task: "/manager/home",
 };
 
@@ -109,7 +115,9 @@ export default function NotificationBell() {
     }
   }, []);
 
-  // Realtime subscription: add a notification on new booking INSERT.
+  // Realtime: a new INSERT on bookings = a fresh booking just hit the
+  // dashboard. We add it to the bell live; the next /api/notifications
+  // refetch fills in the canonical fields.
   useRealtimeChannel("notification-bell-bookings", (channel) => {
     channel.on(
       "postgres_changes",
@@ -117,7 +125,7 @@ export default function NotificationBell() {
       (payload) => {
         const row = payload.new as { id?: string; booking_ref?: string } | null;
         const newNotification: Notification = {
-          id: row?.id ?? String(Date.now()),
+          id: `booking-${row?.id ?? Date.now()}`,
           type: "booking",
           title: t("notifications.newBookingReceived"),
           description: row?.booking_ref
@@ -126,7 +134,40 @@ export default function NotificationBell() {
           time: t("notifications.justNow"),
           read: false,
         };
-        setNotifications((prev) => [newNotification, ...prev]);
+        setNotifications((prev) =>
+          prev.some((p) => p.id === newNotification.id) ? prev : [newNotification, ...prev]
+        );
+      }
+    );
+
+    // UPDATE events catch status changes — most importantly cancellations,
+    // which the previous INSERT-only listener silently dropped (#bell-bug).
+    // We compare new vs old status so we only fire when something actually
+    // changed, not on every arbitrary booking update.
+    channel.on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "bookings" },
+      (payload) => {
+        const next = payload.new as { id?: string; booking_ref?: string; status?: string } | null;
+        const prevRow = payload.old as { status?: string } | null;
+        if (!next?.id || next.status === prevRow?.status) return;
+
+        if (next.status === "cancelled") {
+          const id = `cancellation-${next.id}`;
+          const note: Notification = {
+            id,
+            type: "cancellation",
+            title: t("notifications.bookingCancelled"),
+            description: next.booking_ref
+              ? `${t("notifications.refPrefix")} #${next.booking_ref}`
+              : t("notifications.bookingCancelled"),
+            time: t("notifications.justNow"),
+            read: false,
+          };
+          setNotifications((prev) =>
+            prev.some((p) => p.id === id) ? prev : [note, ...prev]
+          );
+        }
       }
     );
   });

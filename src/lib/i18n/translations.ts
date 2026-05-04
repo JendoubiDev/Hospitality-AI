@@ -497,6 +497,7 @@ const translations = {
   "notifications.newBookingReceived": { en: "New booking received", it: "Ricevuta una nuova prenotazione", de: "Neue Buchung eingegangen", fr: "Nouvelle réservation reçue" },
   "notifications.newBookingDesc": { en: "A new booking was just made", it: "È appena arrivata una nuova prenotazione", de: "Eine neue Buchung wurde gerade vorgenommen", fr: "Une nouvelle réservation vient d'être effectuée" },
   "notifications.refPrefix": { en: "Ref", it: "Rif.", de: "Ref.", fr: "Réf." },
+  "notifications.bookingCancelled": { en: "Booking cancelled", it: "Prenotazione annullata", de: "Buchung storniert", fr: "Réservation annulée" },
   "notifications.justNow": { en: "just now", it: "poco fa", de: "soeben", fr: "à l'instant" },
   "notifications.aria": { en: "Notifications", it: "Notifiche", de: "Benachrichtigungen", fr: "Notifications" },
   "notifications.ariaUnread": { en: "{count} unread", it: "{count} non lette", de: "{count} ungelesen", fr: "{count} non lues" },
