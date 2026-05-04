@@ -67,15 +67,29 @@ export default function VerifyPage() {
   // Property-customised house rules pulled from /context. Falls back to the
   // 7 default rules in i18n if the host hasn't set their own.
   const [houseRules, setHouseRules] = useState<string[] | null>(null);
+  const [contextLoading, setContextLoading] = useState(true);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>("info");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setLinkError(tt("verify.error.invalidLink"));
+      setContextLoading(false);
+      return;
+    }
+    setContextLoading(true);
+    setLinkError(null);
     fetch(`/api/verify/${encodeURIComponent(token)}/context`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          throw new Error(typeof data?.error === "string" ? data.error : tt("verify.error.invalidLink"));
+        }
+        return data;
+      })
       .then((data: { locale?: string; houseRules?: string[] | null } | null) => {
         if (!data) return;
         if (data.locale) setLocale(normalizeLocale(data.locale));
@@ -83,11 +97,11 @@ export default function VerifyPage() {
           setHouseRules(data.houseRules);
         }
       })
-      .catch(() => {
-        // Network or 404 — keep the URL-derived locale + default rules. The
-        // verification submission itself uses the token, not this context.
-      });
-  }, [token]);
+      .catch((err) => {
+        setLinkError(err instanceof Error ? err.message : tt("verify.error.invalidLink"));
+      })
+      .finally(() => setContextLoading(false));
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Form state
   const [docType, setDocType] = useState("passport");
@@ -216,6 +230,29 @@ export default function VerifyPage() {
 
       <Card className="w-full max-w-md">
         <CardContent className="p-6">
+          {contextLoading && (
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+              <Spinner className="h-5 w-5" />
+              <p className="text-base">{tt("verify.loadingLink")}</p>
+            </div>
+          )}
+
+          {!contextLoading && linkError && (
+            <div className="space-y-5 py-6 text-center">
+              <AlertCircle size={32} className="mx-auto text-destructive" />
+              <div className="space-y-2">
+                <h2 className="text-xl font-bold text-foreground">{tt("verify.error.linkTitle")}</h2>
+                <p className="text-base text-muted-foreground">{linkError}</p>
+              </div>
+              <Alert variant="destructive" className="text-left">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{tt("verify.error.contactHost")}</AlertDescription>
+              </Alert>
+            </div>
+          )}
+
+          {!contextLoading && !linkError && (
+          <>
           {/* Progress with explicit step label so the guest can orient
               themselves. The 3 segments alone left people guessing how
               many steps remained. */}
@@ -681,6 +718,8 @@ export default function VerifyPage() {
                 </CardContent>
               </Card>
             </div>
+          )}
+          </>
           )}
         </CardContent>
       </Card>

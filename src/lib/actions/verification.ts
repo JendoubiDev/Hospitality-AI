@@ -21,29 +21,50 @@ export async function createVerificationRequest(bookingId: string) {
     return { error: "Booking not found" };
   }
 
-  // Check if verification already exists
+  // Check if verification already exists. A booking can have legacy duplicate
+  // guest_documents rows, so always use the newest one the manager sees.
   const { data: existing } = await supabase
     .from("guest_documents")
-    .select("id, token, verified_at")
+    .select("id, token, verified_at, expires_at")
     .eq("booking_id", bookingId)
-    .single();
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   if (existing?.verified_at) {
     return { error: "Already verified", alreadyVerified: true };
   }
 
   if (existing) {
-    // Resend link with existing token
+    let token = existing.token;
+    let resent = true;
+    const expired = existing.expires_at && new Date(existing.expires_at) < new Date();
+
+    if (expired) {
+      token = randomBytes(32).toString("hex");
+      const { error: updateError } = await supabase
+        .from("guest_documents")
+        .update({
+          token,
+          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        })
+        .eq("id", existing.id);
+      if (updateError) return { error: updateError.message };
+      resent = false;
+    }
+
+    // Resend a still-valid link, or send a freshly rotated link if the old
+    // token had expired. Never email an expired identity-verification token.
     await sendVerificationLink({
       guestName: booking.guests.name,
       guestEmail: booking.guests.email,
-      token: existing.token,
+      token,
       propertyName: property.name,
       roomName: booking.rooms?.name || "Room",
       checkIn: booking.check_in,
       locale: booking.guests.language || undefined,
     });
-    return { success: true, resent: true };
+    return { success: true, resent };
   }
 
   // Create new verification request

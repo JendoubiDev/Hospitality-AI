@@ -34,7 +34,7 @@ export async function GET(
   // leak any booking-detail fields the guest doesn't already know.
   const { data: doc } = await supabase
     .from("guest_documents")
-    .select("guests(language), bookings(rooms(property_id))")
+    .select("expires_at, verified_at, guests(language), bookings(rooms(property_id))")
     .eq("token", token)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -42,6 +42,12 @@ export async function GET(
 
   if (!doc) {
     return NextResponse.json({ error: "Invalid or expired link" }, { status: 404 });
+  }
+  if (doc.verified_at) {
+    return NextResponse.json({ error: "Already verified" }, { status: 409 });
+  }
+  if (doc.expires_at && new Date(doc.expires_at) < new Date()) {
+    return NextResponse.json({ error: "Link expired" }, { status: 410 });
   }
 
   // Supabase typings turn nested singletons into arrays — narrow them.

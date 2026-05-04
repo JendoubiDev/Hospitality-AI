@@ -1139,6 +1139,10 @@ const translations = {
   "verify.done.nextManual2": { en: "If anything needs your attention they'll reach out via email or WhatsApp.", it: "Se serve la tua attenzione, ti contatteranno via email o WhatsApp.", de: "Falls etwas Ihre Aufmerksamkeit erfordert, melden sie sich per E-Mail oder WhatsApp.", fr: "Si quelque chose nécessite votre attention, ils vous contacteront par email ou WhatsApp." },
   "verify.error.fallback": { en: "Verification failed", it: "Verifica fallita", de: "Verifizierung fehlgeschlagen", fr: "Échec de la vérification" },
   "verify.error.unexpected": { en: "Something went wrong. Please try again.", it: "Si è verificato un errore. Riprova.", de: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.", fr: "Une erreur s'est produite. Veuillez réessayer." },
+  "verify.error.invalidLink": { en: "Invalid or expired link", it: "Link non valido o scaduto", de: "Ungültiger oder abgelaufener Link", fr: "Lien invalide ou expiré" },
+  "verify.error.linkTitle": { en: "Verification link unavailable", it: "Link di verifica non disponibile", de: "Verifizierungslink nicht verfügbar", fr: "Lien de vérification indisponible" },
+  "verify.error.contactHost": { en: "Please ask the host to send a new verification link.", it: "Chiedi all'host di inviarti un nuovo link di verifica.", de: "Bitte bitten Sie den Gastgeber, einen neuen Verifizierungslink zu senden.", fr: "Demandez à l'hôte de vous envoyer un nouveau lien de vérification." },
+  "verify.loadingLink": { en: "Checking verification link...", it: "Controllo del link di verifica...", de: "Verifizierungslink wird geprüft...", fr: "Vérification du lien..." },
 
   // Verification email (server-rendered, locale picked from guest.language)
   "verifyEmail.subject": { en: "Verify your identity for check-in — {property}", it: "Verifica la tua identità per il check-in — {property}", de: "Identität für den Check-in verifizieren — {property}", fr: "Vérifiez votre identité pour l'arrivée — {property}" },
