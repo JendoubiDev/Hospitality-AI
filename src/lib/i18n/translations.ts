@@ -470,7 +470,7 @@ const translations = {
   "settings.team": { en: "Team", it: "Team", de: "Team", fr: "Équipe" },
   "settings.payouts": { en: "Payouts", it: "Pagamenti", de: "Auszahlungen", fr: "Paiements" },
   "settings.account": { en: "Account", it: "Account", de: "Konto", fr: "Compte" },
-  "settings.properties": { en: "Properties", it: "Proprietà", de: "Unterkünfte", fr: "Propriétés" },
+  "settings.properties": { en: "My properties", it: "Le mie proprietà", de: "Meine Unterkünfte", fr: "Mes propriétés" },
   "settings.propertySubtitle": { en: "Name, address, check-in/out times and house rules.", it: "Nome, indirizzo, orari check-in/out e regole della casa.", de: "Name, Adresse, Check-in/-out-Zeiten und Hausregeln.", fr: "Nom, adresse, horaires check-in/out et règlement intérieur." },
   "settings.teamSubtitle": { en: "Invite collaborators and manage their roles.", it: "Invita collaboratori e gestisci i loro ruoli.", de: "Mitarbeiter einladen und ihre Rollen verwalten.", fr: "Invitez des collaborateurs et gérez leurs rôles." },
   "settings.payoutsSubtitle": { en: "Connect Stripe so guests can pay you and you receive your payouts.", it: "Collega Stripe per ricevere i pagamenti degli ospiti.", de: "Verbinden Sie Stripe, um Zahlungen der Gäste zu erhalten.", fr: "Connectez Stripe pour recevoir les paiements des clients." },
