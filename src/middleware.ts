@@ -20,8 +20,12 @@ const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
 // plus /(legal) so privacy / terms / cookies stay accessible from the
 // coming-soon footer.
 //
-// Flip COMING_SOON to false (or set NEXT_PUBLIC_COMING_SOON=0 in Vercel
-// env) to expose the marketing site for the public launch on 1 June 2026.
+// Toggling per-environment:
+// - Production (bedly.io): no env var set → COMING_SOON stays true → gate ON
+// - Preview (staging.bedly.io): NEXT_PUBLIC_COMING_SOON=0 in Vercel Preview
+//   scope → gate OFF, full landing visible for E2E testing.
+// - Public launch (1 June 2026): set NEXT_PUBLIC_COMING_SOON=0 in Production
+//   scope too. No code change needed — just flip the env var.
 const COMING_SOON =
   process.env.NEXT_PUBLIC_COMING_SOON !== "0";
 
