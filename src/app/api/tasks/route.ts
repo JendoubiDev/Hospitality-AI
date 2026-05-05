@@ -1,20 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
 import { dbErrorResponse } from "@/lib/api-error";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
-    const { data, error } = await supabase
+
+    // Multi-property aware: aggregate every task across every property the
+    // host owns; optional ?property_id= narrows. Admin client for the same
+    // RLS reason as the rest of the manager surfaces (single-property scope
+    // through get_my_property_ids() would drop the second property's rows).
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) return NextResponse.json([]);
+    const filterId = request.nextUrl.searchParams.get("property_id");
+    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    const admin = createAdminClient();
+
+    const { data, error } = await admin
       .from("tasks")
-      .select("*")
-      .eq("property_id", propertyId)
+      .select("*, properties(id, name)")
+      .in("property_id", targetIds)
       .order("due_date", { ascending: true, nullsFirst: false });
 
     if (error) return dbErrorResponse(error, "tasks");
@@ -52,7 +62,6 @@ export async function POST(request: NextRequest) {
     if (auth.error) return auth.error;
     const { supabase } = auth;
 
-    // Plan gate: task_management requires Pro+
     const gate = await requireFeature("task_management");
     if (gate) return gate;
 
@@ -62,12 +71,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const propertyId = await getPropertyId();
+    // Multi-property: honour an explicit property_id from the form picker
+    // when the caller owns it; otherwise default to the cookie-active
+    // property so single-property hosts behave exactly as before.
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    const requestedPropertyId = (parsed.data as { property_id?: string }).property_id;
+    let targetPropertyId: string;
+    if (requestedPropertyId && ownedIds.includes(requestedPropertyId)) {
+      targetPropertyId = requestedPropertyId;
+    } else {
+      targetPropertyId = await getPropertyId();
+    }
+
+    // Strip property_id from the spread so we control the column explicitly.
+    const taskFields = { ...parsed.data } as Record<string, unknown>;
+    delete taskFields.property_id;
+
     const { data, error } = await supabase
       .from("tasks")
       .insert({
-        property_id: propertyId,
-        ...parsed.data,
+        property_id: targetPropertyId,
+        ...taskFields,
       })
       .select()
       .single();
@@ -92,13 +116,19 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
 
-    // Plan gate: task_management requires Pro+
     const gate = await requireFeature("task_management");
     if (gate) return gate;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
 
-    const { error } = await supabase.from("tasks").update(updates).eq("id", id).eq("property_id", propertyId);
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+    }
+    const admin = createAdminClient();
+    const { error } = await admin
+      .from("tasks")
+      .update(updates)
+      .eq("id", id)
+      .in("property_id", ownedIds);
     if (error) return dbErrorResponse(error, "tasks");
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -115,12 +145,19 @@ export async function DELETE(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
 
-    // Plan gate: task_management requires Pro+
     const gate = await requireFeature("task_management");
     if (gate) return gate;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
-    const { error } = await supabase.from("tasks").delete().eq("id", id).eq("property_id", propertyId);
+
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+    }
+    const admin = createAdminClient();
+    const { error } = await admin
+      .from("tasks")
+      .delete()
+      .eq("id", id)
+      .in("property_id", ownedIds);
     if (error) return dbErrorResponse(error, "tasks");
     return NextResponse.json({ success: true });
   } catch (err) {

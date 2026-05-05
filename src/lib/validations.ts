@@ -39,6 +39,9 @@ export const createTaskSchema = z.object({
   due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   status: z.enum(["pending", "in-progress", "done"]).default("pending"),
+  // Optional explicit target for multi-property hosts; the route validates
+  // ownership before honouring it and falls back to getPropertyId() otherwise.
+  property_id: z.string().uuid().optional(),
 });
 
 export const updateTaskSchema = z.object({
