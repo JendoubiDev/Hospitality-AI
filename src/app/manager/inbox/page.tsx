@@ -22,7 +22,6 @@ import {
   Edit3,
   Bot,
   Search,
-  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -83,7 +82,6 @@ export default function InboxPage() {
   const [sentMessages, setSentMessages] = useState<Record<string, Message[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [showTemplates, setShowTemplates] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(true);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
@@ -438,43 +436,9 @@ export default function InboxPage() {
             )}
           </div>
 
-          {/* Quick templates */}
-          {showTemplates && (
-            <div className="border-t border-border bg-muted/30 px-4 py-2 overflow-x-auto">
-              <div className="flex gap-2">
-                {[
-                  { label: t("inbox.templateCheckIn"), text: t("inbox.templateCheckInText") },
-                  { label: t("inbox.templateCheckOut"), text: t("inbox.templateCheckOutText") },
-                  { label: t("inbox.templateWifi"), text: t("inbox.templateWifiText") },
-                  { label: t("inbox.templateParking"), text: t("inbox.templateParkingText") },
-                  { label: t("inbox.templateDirections"), text: t("inbox.templateDirectionsText") },
-                  { label: t("inbox.templateThankYou"), text: t("inbox.templateThankYouText") },
-                ].map((tmpl) => (
-                  <button
-                    key={tmpl.label}
-                    onClick={() => { setReplyText(tmpl.text); setShowTemplates(false); }}
-                    className="shrink-0 text-xs px-3 py-1.5 rounded-full border border-border bg-background text-foreground hover:bg-muted transition-colors whitespace-nowrap"
-                  >
-                    {tmpl.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Reply input */}
           <div className="border-t border-border bg-card px-4 py-3">
             <div className="flex gap-2 items-end">
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => setShowTemplates(!showTemplates)}
-                className={cn("h-10 w-10 shrink-0", showTemplates && "text-primary")}
-                title="Quick replies"
-                aria-label="Quick replies"
-              >
-                <Zap size={18} />
-              </Button>
               <Input
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
