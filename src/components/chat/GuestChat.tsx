@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { MessageCircle, Send, X, User, Building2, RotateCcw } from "lucide-react";
+import { MessageCircle, Send, X, User, Building2, RotateCcw, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
@@ -15,9 +14,32 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  detected_lang?: string | null;
+  original_content?: string | null;
+  is_translated?: boolean;
   _optimistic?: boolean;
   _failed?: boolean;
 };
+
+const SUPPORTED_LOCALES = ["en", "it", "de", "fr"] as const;
+type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+const LOCALE_LABELS: Record<Locale, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+};
+
+function isLocale(v: unknown): v is Locale {
+  return typeof v === "string" && (SUPPORTED_LOCALES as readonly string[]).includes(v);
+}
+
+function detectBrowserLocale(): Locale {
+  if (typeof navigator === "undefined") return "en";
+  const lang = (navigator.language || "en").toLowerCase().split("-")[0];
+  return isLocale(lang) ? lang : "en";
+}
 
 export default function GuestChat({
   propertyId,
@@ -33,22 +55,44 @@ export default function GuestChat({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [locale, setLocale] = useState<Locale>("en");
+  const [autoTranslate, setAutoTranslate] = useState(true);
+  const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
+  const [showLangPicker, setShowLangPicker] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Fetch messages
+  const localeStorageKey = `chat-locale-${bookingId || propertyId}`;
+
+  // Load locale preference from storage / browser on mount.
   useEffect(() => {
-    if (!isOpen) return;
-    const params = bookingId ? `bookingId=${bookingId}` : `propertyId=${propertyId}`;
-    fetch(`/api/messages?${params}`)
+    if (typeof window === "undefined") return;
+    const stored = window.localStorage.getItem(localeStorageKey);
+    setLocale(isLocale(stored) ? stored : detectBrowserLocale());
+  }, [localeStorageKey]);
+
+  const persistLocale = (next: Locale) => {
+    setLocale(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(localeStorageKey, next);
+    }
+  };
+
+  const fetchMessages = useCallback(() => {
+    const idParam = bookingId ? `bookingId=${bookingId}` : `propertyId=${propertyId}`;
+    fetch(`/api/messages?${idParam}&locale=${locale}`)
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data)) setMessages(data);
-      });
-  }, [isOpen, propertyId, bookingId]);
+      })
+      .catch(() => {});
+  }, [bookingId, propertyId, locale]);
 
-  // Real-time subscription. Restarts when propertyId / bookingId change (new
-  // filter) or when `isOpen` flips (so the unread counter logic captures the
-  // latest closure).
+  // Fetch messages when the panel opens or the locale changes.
+  useEffect(() => {
+    if (!isOpen) return;
+    fetchMessages();
+  }, [isOpen, fetchMessages]);
+
   useRealtimeChannel(
     "guest-messages",
     (channel) => {
@@ -65,7 +109,6 @@ export default function GuestChat({
         (payload) => {
           const newMsg = payload.new as Message;
           setMessages((prev) => {
-            // Remove optimistic version if it exists, add real one
             const filtered = prev.filter((m) => !(m._optimistic && m.content === newMsg.content && m.sender === newMsg.sender));
             if (filtered.some((m) => m.id === newMsg.id)) return prev;
             return [...filtered, newMsg];
@@ -73,10 +116,15 @@ export default function GuestChat({
           if (!isOpen && newMsg.sender === "manager") {
             setUnread((u) => u + 1);
           }
+          // If the incoming message isn't already in the viewer's locale,
+          // refetch so the API can serve the translation cached by the GET path.
+          if (newMsg.detected_lang && newMsg.detected_lang !== locale) {
+            fetchMessages();
+          }
         }
       );
     },
-    [propertyId, bookingId, isOpen]
+    [propertyId, bookingId, isOpen, locale]
   );
 
   // Auto scroll
@@ -90,7 +138,6 @@ export default function GuestChat({
     const tempId = optimisticId || `temp-${Date.now()}`;
 
     if (!optimisticId) {
-      // Add optimistic message
       const optimisticMsg: Message = {
         id: tempId,
         sender: "guest",
@@ -115,10 +162,8 @@ export default function GuestChat({
         }),
       });
       if (!res.ok) throw new Error("Send failed");
-      // Mark optimistic message as confirmed (real-time will replace it)
       setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _optimistic: false } : m));
     } catch {
-      // Mark as failed
       setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, _failed: true, _optimistic: false } : m));
     }
     setSending(false);
@@ -132,9 +177,12 @@ export default function GuestChat({
   };
 
   const handleRetry = (msg: Message) => {
-    // Reset failed state and retry
     setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, _failed: false, _optimistic: true } : m));
     sendMessage(msg.content, msg.id);
+  };
+
+  const toggleShowOriginal = (msgId: string) => {
+    setShowOriginal((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
   };
 
   return (
@@ -161,13 +209,54 @@ export default function GuestChat({
       {isOpen && (
         <div className="fixed bottom-6 right-4 z-50 w-[calc(100vw-2rem)] max-w-[360px] h-[calc(100vh-6rem)] max-h-[500px] flex flex-col rounded-2xl shadow-2xl border border-border overflow-hidden bg-background">
           {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-3 bg-primary text-primary-foreground">
+          <div className="flex items-center gap-2 px-3 py-3 bg-primary text-primary-foreground">
             <Building2 size={18} />
-            <div className="flex-1">
-              <div className="font-semibold text-base">Chat with host</div>
-              <div className="text-sm opacity-80">Usually replies within minutes</div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-base truncate">Chat with host</div>
+              <div className="text-xs opacity-80 truncate">Usually replies within minutes</div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="opacity-80 hover:opacity-100">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowLangPicker((v) => !v)}
+                className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30 transition-colors"
+                title="Language"
+              >
+                <Globe size={12} />
+                <span>{locale.toUpperCase()}</span>
+              </button>
+              {showLangPicker && (
+                <div className="absolute right-0 mt-2 w-40 rounded-xl bg-card text-foreground shadow-lg border border-border overflow-hidden z-50">
+                  {SUPPORTED_LOCALES.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      onClick={() => { persistLocale(l); setShowLangPicker(false); }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors",
+                        l === locale && "bg-muted font-semibold"
+                      )}
+                    >
+                      {LOCALE_LABELS[l]}
+                    </button>
+                  ))}
+                  <div className="border-t border-border px-3 py-2 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Auto-translate</span>
+                    <button
+                      type="button"
+                      onClick={() => setAutoTranslate((v) => !v)}
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-xs font-semibold",
+                        autoTranslate ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                      )}
+                    >
+                      {autoTranslate ? "ON" : "OFF"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            <button onClick={() => setIsOpen(false)} className="opacity-80 hover:opacity-100 shrink-0">
               <X size={18} />
             </button>
           </div>
@@ -193,7 +282,14 @@ export default function GuestChat({
               </div>
             )}
 
-            {messages.map((msg) => (
+            {messages.map((msg) => {
+              const wantsOriginal = !autoTranslate || showOriginal[msg.id];
+              const displayContent = wantsOriginal && msg.original_content ? msg.original_content : msg.content;
+              const sourceLabel = msg.detected_lang && isLocale(msg.detected_lang)
+                ? LOCALE_LABELS[msg.detected_lang]
+                : msg.detected_lang ?? null;
+
+              return (
               <div key={msg.id} className={cn("flex gap-2 max-w-[85%]", msg.sender === "guest" ? "ml-auto flex-row-reverse" : "mr-auto")}>
                 <div className={cn(
                   "h-7 w-7 rounded-full flex items-center justify-center shrink-0",
@@ -210,8 +306,23 @@ export default function GuestChat({
                     msg._optimistic && "opacity-60",
                     msg._failed && "opacity-80"
                   )}>
-                    {msg.content}
+                    {displayContent}
                   </div>
+
+                  {msg.is_translated && autoTranslate && sourceLabel && (
+                    <button
+                      type="button"
+                      onClick={() => toggleShowOriginal(msg.id)}
+                      className={cn(
+                        "mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors",
+                        msg.sender === "guest" ? "ml-auto" : ""
+                      )}
+                    >
+                      <Globe size={11} />
+                      {showOriginal[msg.id] ? "Show translation" : `From ${sourceLabel}`}
+                    </button>
+                  )}
+
                   <div className={cn("text-xs mt-0.5 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
                     {msg._failed ? (
                       <>
@@ -227,7 +338,8 @@ export default function GuestChat({
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {sending && (
               <div className="flex justify-end">

@@ -3,12 +3,11 @@
 import { useParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { LogoFull } from "@/components/Logo";
-import {Send, User, Building2, MessageCircle, RotateCcw, AlertCircle } from "lucide-react";
+import { Send, User, Building2, MessageCircle, RotateCcw, AlertCircle, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
@@ -17,13 +16,41 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  detected_lang?: string | null;
+  original_content?: string | null;
+  is_translated?: boolean;
   _optimistic?: boolean;
   _failed?: boolean;
 };
 
+const SUPPORTED_LOCALES = ["en", "it", "de", "fr"] as const;
+type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+const LOCALE_LABELS: Record<Locale, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+};
+
+function isLocale(v: unknown): v is Locale {
+  return typeof v === "string" && (SUPPORTED_LOCALES as readonly string[]).includes(v);
+}
+
+function detectBrowserLocale(): Locale {
+  if (typeof navigator === "undefined") return "en";
+  const lang = (navigator.language || "en").toLowerCase().split("-")[0];
+  return isLocale(lang) ? lang : "en";
+}
+
 export default function ChatPage() {
   const params = useParams();
   const bookingId = params.bookingId as string;
+
+  const [locale, setLocale] = useState<Locale>("en");
+  const [autoTranslate, setAutoTranslate] = useState(true);
+  const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
+  const [showLangPicker, setShowLangPicker] = useState(false);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -32,11 +59,25 @@ export default function ChatPage() {
   const [fetchError, setFetchError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Initialise locale from localStorage (per-booking) or browser language.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = window.localStorage.getItem(`chat-locale-${bookingId}`);
+    setLocale(isLocale(stored) ? stored : detectBrowserLocale());
+  }, [bookingId]);
+
+  const persistLocale = (next: Locale) => {
+    setLocale(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`chat-locale-${bookingId}`, next);
+    }
+  };
+
   // Fetch messages
   const fetchMessages = useCallback(() => {
     setLoading(true);
     setFetchError(false);
-    fetch(`/api/messages?bookingId=${bookingId}`)
+    fetch(`/api/messages?bookingId=${bookingId}&locale=${locale}`)
       .then((r) => {
         if (!r.ok) throw new Error("Fetch failed");
         return r.json();
@@ -46,13 +87,17 @@ export default function ChatPage() {
       })
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
-  }, [bookingId]);
+  }, [bookingId, locale]);
 
   useEffect(() => {
     fetchMessages();
   }, [fetchMessages]);
 
-  // Real-time subscription: new messages for this booking's thread.
+  // Real-time subscription. The raw payload from Supabase carries the
+  // original-language content. If the new message's detected_lang differs
+  // from the viewer's locale, refetch the thread so the API can resolve and
+  // cache the translation instead of leaving the user staring at a foreign
+  // string.
   useRealtimeChannel(
     `chat-${bookingId}`,
     (channel) => {
@@ -71,10 +116,13 @@ export default function ChatPage() {
             if (filtered.some((m) => m.id === newMsg.id)) return prev;
             return [...filtered, newMsg];
           });
+          if (newMsg.detected_lang && newMsg.detected_lang !== locale) {
+            fetchMessages();
+          }
         }
       );
     },
-    [bookingId]
+    [bookingId, locale]
   );
 
   // Auto scroll
@@ -100,9 +148,6 @@ export default function ChatPage() {
 
     setSending(true);
     try {
-      // The server resolves the real property_id from the bookingId — we
-      // only need to send the booking and the content. Past versions sent
-      // a placeholder UUID here that the server happened to overwrite.
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -132,6 +177,10 @@ export default function ChatPage() {
     sendMessage(msg.content, msg.id);
   };
 
+  const toggleShowOriginal = (msgId: string) => {
+    setShowOriginal((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
+  };
+
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
       {/* Header */}
@@ -141,6 +190,47 @@ export default function ChatPage() {
           <div className="flex-1">
             <div className="font-semibold text-base">Your Host</div>
             <div className="text-sm opacity-80">Chat with your host</div>
+          </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowLangPicker((v) => !v)}
+              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30 transition-colors"
+              title="Language"
+            >
+              <Globe size={12} />
+              <span>{LOCALE_LABELS[locale]}</span>
+            </button>
+            {showLangPicker && (
+              <div className="absolute right-0 mt-2 w-40 rounded-xl bg-card text-foreground shadow-lg border border-border overflow-hidden z-50">
+                {SUPPORTED_LOCALES.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => { persistLocale(l); setShowLangPicker(false); }}
+                    className={cn(
+                      "w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors",
+                      l === locale && "bg-muted font-semibold"
+                    )}
+                  >
+                    {LOCALE_LABELS[l]}
+                  </button>
+                ))}
+                <div className="border-t border-border px-3 py-2 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Auto-translate</span>
+                  <button
+                    type="button"
+                    onClick={() => setAutoTranslate((v) => !v)}
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-xs font-semibold",
+                      autoTranslate ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                    )}
+                  >
+                    {autoTranslate ? "ON" : "OFF"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           <Badge variant="secondary" className="text-sm bg-primary-foreground/20 text-primary-foreground border-0">
             Online
@@ -187,7 +277,14 @@ export default function ChatPage() {
             </div>
           )}
 
-          {messages.map((msg) => (
+          {messages.map((msg) => {
+            const wantsOriginal = !autoTranslate || showOriginal[msg.id];
+            const displayContent = wantsOriginal && msg.original_content ? msg.original_content : msg.content;
+            const sourceLabel = msg.detected_lang && isLocale(msg.detected_lang)
+              ? LOCALE_LABELS[msg.detected_lang]
+              : msg.detected_lang ?? null;
+
+            return (
             <div key={msg.id} className={cn("flex gap-3 max-w-[85%]", msg.sender === "guest" ? "ml-auto flex-row-reverse" : "mr-auto")}>
               <div className={cn(
                 "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
@@ -204,8 +301,23 @@ export default function ChatPage() {
                   msg._optimistic && "opacity-60",
                   msg._failed && "opacity-80"
                 )}>
-                  {msg.content}
+                  {displayContent}
                 </div>
+
+                {msg.is_translated && autoTranslate && sourceLabel && (
+                  <button
+                    type="button"
+                    onClick={() => toggleShowOriginal(msg.id)}
+                    className={cn(
+                      "mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors",
+                      msg.sender === "guest" ? "ml-auto" : ""
+                    )}
+                  >
+                    <Globe size={11} />
+                    {showOriginal[msg.id] ? "Show translation" : `Translated from ${sourceLabel}`}
+                  </button>
+                )}
+
                 <div className={cn("text-xs mt-1 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
                   {msg._failed ? (
                     <>
@@ -221,7 +333,8 @@ export default function ChatPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
 
           {sending && (
             <div className="flex justify-end">
