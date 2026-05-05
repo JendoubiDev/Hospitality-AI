@@ -103,7 +103,21 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (err) {
-    console.error("[api/stripe/portal]", err);
-    return NextResponse.json({ error: "Failed to create portal session" }, { status: 500 });
+    // Surface Stripe-specific details so we can tell apart a missing
+    // portal config, a customer/price mismatch, and a network failure.
+    const stripeErr = err as { type?: string; code?: string; message?: string; raw?: { message?: string } };
+    console.error("[api/stripe/portal]", {
+      type: stripeErr?.type,
+      code: stripeErr?.code,
+      message: stripeErr?.message,
+      raw: stripeErr?.raw?.message,
+    });
+    return NextResponse.json(
+      {
+        error: "Failed to create portal session",
+        detail: stripeErr?.message ?? "unknown",
+      },
+      { status: 500 },
+    );
   }
 }
