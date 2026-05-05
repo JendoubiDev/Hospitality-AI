@@ -159,9 +159,9 @@ export const publicMessageSchema = z.object({
   // legacy callers keep validating, but the route always overwrites them
   // before insert.
   sender: z.enum(["guest", "manager", "ai"]).optional(),
-  propertyId: z.string().uuid().optional(),
+  propertyId: z.string().max(S).optional(),
   bookingId: z.string().uuid().nullable().optional(),
-  guestId: z.string().uuid().nullable().optional(),
+  guestId: z.string().max(S).nullable().optional(),
   channel: z.string().max(50).optional().default("web"),
 });
 

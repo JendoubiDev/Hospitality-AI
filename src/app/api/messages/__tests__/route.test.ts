@@ -93,6 +93,19 @@ describe("/api/messages anonymous guest access", () => {
     expect(await res.json()).toEqual(messagesResult.data);
   });
 
+  it("loads a booking-scoped thread even when auth cookies are present", async () => {
+    authResult = {
+      error: null,
+      user: { id: "manager_1" },
+      supabase: makeClient("api"),
+    };
+
+    const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(messagesResult.data);
+  });
+
   it("returns 404 for an unknown booking instead of leaking a database error", async () => {
     bookingResult = { data: null, error: null };
 
@@ -103,13 +116,19 @@ describe("/api/messages anonymous guest access", () => {
   });
 
   it("derives property and guest from the booking before inserting", async () => {
+    authResult = {
+      error: null,
+      user: { id: "manager_1" },
+      supabase: makeClient("api"),
+    };
+
     const res = await POST(req("/api/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         bookingId,
-        propertyId: "55555555-5555-4555-8555-555555555555",
-        guestId: "66666666-6666-4666-8666-666666666666",
+        propertyId: "public-chat-widget",
+        guestId: "browser-hint",
         sender: "manager",
         content: "Hi host",
         channel: "web",

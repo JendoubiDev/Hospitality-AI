@@ -50,52 +50,40 @@ export async function GET(request: NextRequest) {
     const limitParam = request.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
 
-    // Two callers share this endpoint:
-    // - Manager dashboard (authenticated): we scope by their property_id.
-    // - Guest chat at /chat/[bookingId] (anonymous): they only get messages
-    //   for that specific booking, gated by the property-scoped anon RLS
-    //   policy (#101 / migration 041 — and migration 050 widens it so
-    //   pending/cancelled bookings can still load their thread).
-    const { requireAuth } = await import("@/lib/supabase/auth-guard");
-    const auth = await requireAuth();
+    if (bookingId) {
+      const admin = createAdminClient();
+      const thread = await resolveBookingThread(admin, bookingId);
+      if (thread.error) {
+        console.error("[api/messages GET] booking lookup failed", thread.error);
+        return NextResponse.json({ error: "Could not load messages" }, { status: 500 });
+      }
+      if (!thread.data) {
+        return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
+      }
 
-    if (!auth.error) {
-      const propertyId = await getPropertyId();
-      let query = auth.supabase
+      const { data, error } = await admin
         .from("messages")
         .select("*")
-        .eq("property_id", propertyId)
+        .eq("booking_id", bookingId)
         .order("created_at", { ascending: true })
         .limit(limit);
-      if (bookingId) query = query.eq("booking_id", bookingId);
-      const { data, error } = await query;
       if (error) return NextResponse.json([], { status: 500 });
-      return NextResponse.json(data);
+      return NextResponse.json(data || []);
     }
 
-    // Anonymous path — bookingId is the only access token the guest has.
-    if (!bookingId) {
-      return NextResponse.json({ error: "bookingId required" }, { status: 400 });
-    }
+    const { requireAuth } = await import("@/lib/supabase/auth-guard");
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
 
-    const admin = createAdminClient();
-    const thread = await resolveBookingThread(admin, bookingId);
-    if (thread.error) {
-      console.error("[api/messages GET] booking lookup failed", thread.error);
-      return NextResponse.json({ error: "Could not load messages" }, { status: 500 });
-    }
-    if (!thread.data) {
-      return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
-    }
-
-    const { data, error } = await admin
+    const propertyId = await getPropertyId();
+    const { data, error } = await auth.supabase
       .from("messages")
       .select("*")
-      .eq("booking_id", bookingId)
+      .eq("property_id", propertyId)
       .order("created_at", { ascending: true })
       .limit(limit);
     if (error) return NextResponse.json([], { status: 500 });
-    return NextResponse.json(data || []);
+    return NextResponse.json(data);
   } catch (err) {
     console.error("[api/messages GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -110,17 +98,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    // Determine sender from auth state — never trust client-provided sender field
+    // Public booking threads must stay guest-authored even if the browser has
+    // Bedly auth cookies from the manager app open in another tab.
     let sender: "guest" | "manager" = "guest";
-    try {
-      const { requireAuth } = await import("@/lib/supabase/auth-guard");
-      const auth = await requireAuth();
-      if (!auth.error && auth.user) {
-        // Authenticated users sending messages are managers/staff
-        sender = "manager";
+    if (!parsed.data.bookingId) {
+      try {
+        const { requireAuth } = await import("@/lib/supabase/auth-guard");
+        const auth = await requireAuth();
+        if (!auth.error && auth.user) {
+          sender = "manager";
+        }
+      } catch {
+        // Not authenticated — sender stays "guest"
       }
-    } catch {
-      // Not authenticated — sender stays "guest"
     }
 
     // Resolve property_id authoritatively. For guests we look it up from the
