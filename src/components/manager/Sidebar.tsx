@@ -21,6 +21,7 @@ import {
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useUserRole } from "@/lib/hooks/useUserRole";
+import { PropertySwitcher } from "@/components/manager/PropertySwitcher";
 
 type NavItemDef = { href: string; labelKey: TranslationKey; icon: React.ComponentType<{ size?: number }> };
 
@@ -176,7 +177,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useI18n();
   const { userRole, loading: roleLoading } = useUserRole();
-  const { propertyName, propertyInitials, propertyTagline, propertyLogo } = usePlan();
+  const { propertyId, propertyName, propertyInitials, propertyTagline, propertyLogo } = usePlan();
   const [unreadCount, setUnreadCount] = useState(0);
 
   const isCollaborator = !roleLoading && userRole?.role === "collaborator";
@@ -228,6 +229,13 @@ export default function Sidebar() {
       </div>
 
       <Separator />
+
+      {/* Multi-property switcher — self-hides for free/pro plans or when the
+          user only owns one property, so single-property accounts see no
+          extra chrome here. */}
+      <div className="px-3 pt-3">
+        <PropertySwitcher currentPropertyId={propertyId || undefined} />
+      </div>
 
       {/* Navigation — only page links, no settings */}
       <ScrollArea className="flex-1">

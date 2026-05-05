@@ -9,6 +9,7 @@ interface PlanContextType {
   has: (feature: Feature) => boolean;
   canAdd: (currentRoomCount: number) => boolean;
   limits: { maxRooms: number; maxProperties: number };
+  propertyId: string;
   propertyName: string;
   propertyInitials: string;
   propertyTagline: string;
@@ -21,6 +22,7 @@ const PlanContext = createContext<PlanContextType>({
   has: () => false,
   canAdd: () => false,
   limits: PLAN_LIMITS.free,
+  propertyId: "",
   propertyName: "",
   propertyInitials: "",
   propertyTagline: "",
@@ -30,6 +32,7 @@ const PlanContext = createContext<PlanContextType>({
 export function PlanProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan>("free");
   const [loading, setLoading] = useState(true);
+  const [propertyId, setPropertyId] = useState("");
   const [propertyName, setPropertyName] = useState("");
   const [propertyTagline, setPropertyTagline] = useState("");
   const [propertyLogo, setPropertyLogo] = useState("");
@@ -41,6 +44,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         if (data?.settings?.plan) {
           setPlan(data.settings.plan as Plan);
         }
+        if (data?.id) setPropertyId(data.id);
         if (data?.name) setPropertyName(data.name);
         if (data?.settings?.tagline) setPropertyTagline(data.settings.tagline);
         if (data?.settings?.logoUrl) setPropertyLogo(data.settings.logoUrl);
@@ -62,6 +66,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     has: (feature: Feature) => hasFeature(plan, feature),
     canAdd: (currentRoomCount: number) => canAddRoom(plan, currentRoomCount),
     limits: PLAN_LIMITS[plan],
+    propertyId,
     propertyName,
     propertyInitials,
     propertyTagline,

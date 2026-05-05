@@ -10,7 +10,6 @@ import { Check, ChevronDown, Building2, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlan } from "@/lib/plans/context";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 type Property = {
   id: string;
@@ -20,11 +19,16 @@ type Property = {
 
 export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: string }) {
   const { has } = usePlan();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>(currentPropertyId);
   const [switching, setSwitching] = useState<string | null>(null);
+
+  // Sync the trigger label when the parent's currentPropertyId resolves
+  // (PlanProvider hydrates async after mount).
+  useEffect(() => {
+    if (currentPropertyId) setActiveId(currentPropertyId);
+  }, [currentPropertyId]);
 
   const isMulti = has("multi_property");
 
@@ -54,9 +58,12 @@ export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: st
         body: JSON.stringify({ property_id: id }),
       });
       if (res.ok) {
-        setActiveId(id);
-        setOpen(false);
-        router.refresh();
+        // Hard reload so the PlanProvider re-fetches /api/property and every
+        // page-level useEffect that reads property-scoped data starts over
+        // against the new active property cookie. router.refresh() alone only
+        // re-runs server components, leaving client state on the previous
+        // property.
+        window.location.assign("/manager/home");
       }
     } finally {
       setSwitching(null);
