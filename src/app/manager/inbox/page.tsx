@@ -8,6 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import {
   MessageCircle,
   Mail,
@@ -16,6 +24,7 @@ import {
   ArrowLeft,
   Send,
   Search,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -126,9 +135,18 @@ export default function InboxPage() {
     return true;
   });
 
-  const allMessages = selected
-    ? [...selected.messages, ...(sentMessages[selected.id] || [])]
-    : [];
+  // Merge optimistic sent messages with the canonical thread, dropping any
+  // optimistic copy whose content already appears in selected.messages from
+  // the server (the realtime subscription refetches once the row lands).
+  const allMessages = (() => {
+    if (!selected) return [];
+    const optimistic = (sentMessages[selected.id] || []).filter((opt) =>
+      !selected.messages.some(
+        (m) => m.role === "manager" && m.text === opt.text
+      )
+    );
+    return [...selected.messages, ...optimistic];
+  })();
 
   const handleSelectConversation = (id: string) => {
     setSelectedId(id);
@@ -314,20 +332,26 @@ export default function InboxPage() {
                 {selected.booking_ref && <span>· #{selected.booking_ref}</span>}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setAutoTranslate(!autoTranslate)}
-              className={cn(
-                "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full transition-colors shrink-0",
-                autoTranslate
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground bg-muted/50"
-              )}
-              title={autoTranslate ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
-            >
-              <Globe size={12} />
-              {autoTranslate ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5 h-9 shrink-0">
+                  <Globe size={14} className={autoTranslate ? "text-primary" : "text-muted-foreground"} />
+                  <span className="text-xs">{autoTranslate ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}</span>
+                  <ChevronDown size={14} className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel>{t("inbox.autoTranslate")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-2 flex items-start justify-between gap-3">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{t("inbox.autoTranslate")}</span>
+                    <span className="text-xs text-muted-foreground">Show guest messages in your language ({LOCALE_LABELS[locale] ?? locale})</span>
+                  </div>
+                  <Switch checked={autoTranslate} onCheckedChange={setAutoTranslate} />
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Messages */}
@@ -370,7 +394,6 @@ export default function InboxPage() {
                   )}
 
                   <div className={cn("text-xs mt-1 px-1", isGuest ? "text-muted-foreground" : "text-muted-foreground text-right")}>
-                    {!isGuest && <span className="text-primary mr-1">{"✓✓"}</span>}
                     {msg.time}
                   </div>
                 </div>
