@@ -8,6 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
@@ -29,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import type { ReactNode } from "react";
 
@@ -64,6 +72,7 @@ type Message = {
 type Conversation = {
   id: string;
   property_id?: string;
+  property_name?: string | null;
   booking_id?: string;
   guest_name: string;
   channel: string;
@@ -79,6 +88,8 @@ type Filter = "all" | "unread";
 
 export default function InboxPage() {
   const { t, locale } = useI18n();
+  const { has } = usePlan();
+  const isMulti = has("multi_property");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -86,6 +97,7 @@ export default function InboxPage() {
   const [sentMessages, setSentMessages] = useState<Record<string, Message[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [autoTranslate, setAutoTranslate] = useState(true);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
@@ -129,8 +141,19 @@ export default function InboxPage() {
   const selected = conversations.find((c) => c.id === selectedId);
   const unreadCount = conversations.filter((m) => m.unread).length;
 
+  // Unique properties present in the loaded conversations — drives the
+  // multi-property filter pill.
+  const propertyOptions = (() => {
+    const map = new Map<string, string>();
+    for (const c of conversations) {
+      if (c.property_id && c.property_name) map.set(c.property_id, c.property_name);
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  })();
+
   const filteredConversations = conversations.filter((c) => {
     if (filter === "unread" && !c.unread) return false;
+    if (propertyFilter !== "all" && c.property_id !== propertyFilter) return false;
     if (searchQuery && !c.guest_name.toLowerCase().includes(searchQuery.toLowerCase()) && !c.preview.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
@@ -252,6 +275,19 @@ export default function InboxPage() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          {isMulti && propertyOptions.length > 1 && (
+            <Select value={propertyFilter} onValueChange={setPropertyFilter}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder={t("rooms.filterProperty")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
+                {propertyOptions.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         <Separator />
@@ -303,6 +339,9 @@ export default function InboxPage() {
                         </Badge>
                       )}
                     </div>
+                    {isMulti && conv.property_name && (
+                      <div className="text-xs text-muted-foreground mt-0.5 truncate">{conv.property_name}</div>
+                    )}
                   </div>
                 </div>
               );

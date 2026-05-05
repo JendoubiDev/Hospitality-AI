@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sendMessageSchema, markReadSchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import {
@@ -35,22 +36,31 @@ type MessageRow = {
   translations: Record<string, string> | null;
   guests?: { name: string } | null;
   bookings?: { booking_ref: string } | null;
+  properties?: { id: string; name: string } | null;
 };
 
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
 
     const localeParam = request.nextUrl.searchParams.get("locale");
     const viewerLocale: Locale = isLocale(localeParam) ? localeParam : "en";
 
-    const { data: messages, error } = await supabase
+    // Aggregate every conversation across every property the host owns,
+    // optionally narrowed via ?property_id=. Uses the admin client so the
+    // single-property RLS scope on messages doesn't drop the second
+    // property's threads.
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) return NextResponse.json([]);
+    const filterId = request.nextUrl.searchParams.get("property_id");
+    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    const admin = createAdminClient();
+
+    const { data: messages, error } = await admin
       .from("messages")
-      .select("*, guests(name), bookings(booking_ref)")
-      .eq("property_id", propertyId)
+      .select("*, guests(name), bookings(booking_ref), properties(id, name)")
+      .in("property_id", targetIds)
       .order("created_at", { ascending: true });
 
     if (error) {
@@ -64,7 +74,7 @@ export async function GET(request: NextRequest) {
     // Lazy auto-translate: detect language and translate to viewerLocale on
     // first read, then cache in messages.translations jsonb.
     const typedMessages = messages as MessageRow[];
-    await ensureTranslationsForLocale(supabase, typedMessages, viewerLocale);
+    await ensureTranslationsForLocale(admin, typedMessages, viewerLocale);
 
     // Group by guest thread. The messages table uses sender/created_at; older
     // conversation code used direction/sent_at, which made guest messages
@@ -99,6 +109,7 @@ export async function GET(request: NextRequest) {
       return {
         id: threadId,
         property_id: lastMsg.property_id,
+        property_name: lastMsg.properties?.name ?? null,
         booking_id: lastMsg.booking_id || undefined,
         guest_name: lastMsg.guests?.name || "Unknown Guest",
         channel: lastMsg.channel || "web",
@@ -128,8 +139,6 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
 
     const body = await request.json();
     const parsed = sendMessageSchema.safeParse(body);
@@ -138,25 +147,39 @@ export async function POST(request: NextRequest) {
     }
     const { guest_id, content, channel, booking_id } = parsed.data;
 
-    const { data: guestBookings } = await supabase
+    // Multi-property aware: resolve the actual property the guest's
+    // booking belongs to (must be one we own) instead of pinning the
+    // reply to the cookie-active property.
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "No properties for this user" }, { status: 403 });
+    }
+    const admin = createAdminClient();
+    const { data: guestBookings } = await admin
       .from("bookings")
       .select("id, rooms!inner(property_id)")
       .eq("guest_id", guest_id)
-      .eq("rooms.property_id", propertyId)
+      .in("rooms.property_id", ownedIds)
       .limit(1);
     if (!guestBookings || guestBookings.length === 0) {
-      return NextResponse.json({ error: "Guest not found in your property" }, { status: 403 });
+      return NextResponse.json({ error: "Guest not found in your properties" }, { status: 403 });
+    }
+    // Supabase types the joined `rooms` as either an object or an array
+    // depending on the relation cardinality; cast through unknown to keep
+    // TS happy with both shapes.
+    const joinedRooms = (guestBookings[0] as unknown as { rooms: { property_id: string } | Array<{ property_id: string }> }).rooms;
+    const targetPropertyId = Array.isArray(joinedRooms) ? joinedRooms[0]?.property_id : joinedRooms?.property_id;
+    if (!targetPropertyId) {
+      return NextResponse.json({ error: "Could not resolve property" }, { status: 403 });
     }
 
-    // Detect language up-front so the guest's GET can serve a translation
-    // without paying the detection cost on first view.
     const detected_lang = await detectLanguage(content);
 
-    const { data, error } = await supabase
+    const { data, error } = await admin
       .from("messages")
       .insert({
         guest_id,
-        property_id: propertyId,
+        property_id: targetPropertyId,
         booking_id: booking_id || null,
         channel: channel || "web",
         sender: "manager",
@@ -185,13 +208,15 @@ export async function PATCH(request: NextRequest) {
 
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
 
-    await supabase
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) return NextResponse.json({ success: true });
+
+    const admin = createAdminClient();
+    await admin
       .from("messages")
       .update({ read: true })
-      .eq("property_id", propertyId)
+      .in("property_id", ownedIds)
       .eq("guest_id", parsed.data.guest_id)
       .eq("sender", "guest")
       .eq("read", false);

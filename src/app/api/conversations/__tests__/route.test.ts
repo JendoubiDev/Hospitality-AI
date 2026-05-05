@@ -24,6 +24,11 @@ vi.mock("@/lib/supabase/auth-guard", () => ({
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyId: vi.fn(() => Promise.resolve(propertyId)),
+  getOwnedPropertyIds: vi.fn(() => Promise.resolve([propertyId])),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: vi.fn(() => makeClient()),
 }));
 
 vi.mock("@/lib/translation", () => ({
@@ -42,6 +47,10 @@ function makeBuilder(table: string) {
   const builder: Record<string, unknown> = {
     select: () => builder,
     eq: (column: string, value: unknown) => {
+      eqCalls.push([column, value]);
+      return builder;
+    },
+    in: (column: string, value: unknown) => {
       eqCalls.push([column, value]);
       return builder;
     },
@@ -141,7 +150,7 @@ describe("/api/conversations", () => {
 
     expect(res.status).toBe(200);
     expect(eqCalls).toContainEqual(["guest_id", guestId]);
-    expect(eqCalls).toContainEqual(["rooms.property_id", propertyId]);
+    expect(eqCalls).toContainEqual(["rooms.property_id", [propertyId]]);
     expect(insertedPayload).toMatchObject({
       guest_id: guestId,
       booking_id: bookingId,
