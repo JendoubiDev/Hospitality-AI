@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Mail, Smartphone } from "lucide-react";
+import { Bell, BellRing, Mail, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
@@ -17,6 +17,13 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@/lib/notifications/preferences";
+import {
+  isPushSupported,
+  pushPermission,
+  isCurrentlySubscribed,
+  subscribeToPush,
+  unsubscribeFromPush,
+} from "@/lib/push/client";
 
 const CATEGORIES: NotificationCategory[] = [
   "new_booking",
@@ -30,12 +37,24 @@ const CATEGORIES: NotificationCategory[] = [
   "weekly_summary",
 ];
 
+type PushStatus = "loading" | "unsupported" | "blocked" | "off" | "on";
+
 export default function NotificationsSettingsPage() {
   const { t, locale } = useI18n();
   const [prefs, setPrefs] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushStatus>("loading");
+  const [pushBusy, setPushBusy] = useState(false);
+
+  const refreshPushStatus = useCallback(async () => {
+    if (!isPushSupported()) return setPushStatus("unsupported");
+    const perm = pushPermission();
+    if (perm === "denied") return setPushStatus("blocked");
+    const subscribed = await isCurrentlySubscribed();
+    setPushStatus(subscribed ? "on" : "off");
+  }, []);
 
   useEffect(() => {
     fetch("/api/notification-preferences")
@@ -45,7 +64,43 @@ export default function NotificationsSettingsPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+    refreshPushStatus();
+  }, [refreshPushStatus]);
+
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    const result = await subscribeToPush();
+    setPushBusy(false);
+    if (result.ok) {
+      toast.success(t("notifications.push.enabled"));
+      refreshPushStatus();
+    } else {
+      toast.error(t("notifications.push.enableFailed"));
+      refreshPushStatus();
+    }
+  };
+
+  const handleDisablePush = async () => {
+    setPushBusy(true);
+    await unsubscribeFromPush();
+    setPushBusy(false);
+    toast.success(t("notifications.push.disabled"));
+    refreshPushStatus();
+  };
+
+  const handleTestPush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await fetch("/api/push/test", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.sent > 0) toast.success(t("notifications.push.testSent"));
+      else toast.error(t("notifications.push.testFailed"));
+    } catch {
+      toast.error(t("notifications.push.testFailed"));
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const toggle = (category: NotificationCategory, channel: NotificationChannel) => {
     setPrefs((prev) => ({
@@ -105,6 +160,50 @@ export default function NotificationsSettingsPage() {
   return (
     <div className="space-y-6">
       <SettingsHeader icon={Bell} title={t("notifications.title")} subtitle={t("settings.notificationsSubtitle")} />
+
+      {/* Device-level push subscription. The per-category toggles below decide
+          which categories trigger a push; this card decides whether this
+          specific browser/device receives any push at all. */}
+      <Card>
+        <CardContent className="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <BellRing size={18} />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-foreground">
+                {t("notifications.push.title")}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1 max-w-md">
+                {pushStatus === "unsupported"
+                  ? t("notifications.push.unsupported")
+                  : pushStatus === "blocked"
+                  ? t("notifications.push.blocked")
+                  : pushStatus === "on"
+                  ? t("notifications.push.descOn")
+                  : t("notifications.push.descOff")}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {pushStatus === "on" && (
+              <>
+                <Button variant="outline" size="sm" onClick={handleTestPush} disabled={pushBusy}>
+                  {t("notifications.push.test")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleDisablePush} disabled={pushBusy}>
+                  {t("notifications.push.disable")}
+                </Button>
+              </>
+            )}
+            {pushStatus === "off" && (
+              <Button size="sm" onClick={handleEnablePush} disabled={pushBusy}>
+                {t("notifications.push.enable")}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardContent className="p-0">

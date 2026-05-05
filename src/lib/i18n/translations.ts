@@ -921,6 +921,23 @@ const translations = {
   "notifications.disableAll": { en: "Disable all", it: "Disattiva tutto", de: "Alle deaktivieren", fr: "Tout désactiver" },
   "notifications.empty": { en: "No new notifications", it: "Nessuna nuova notifica", de: "Keine neuen Benachrichtigungen", fr: "Aucune nouvelle notification" },
 
+  // Push notifications (PWA / browser)
+  "notifications.push.title": { en: "Push on this device", it: "Notifiche push su questo dispositivo", de: "Push auf diesem Gerät", fr: "Push sur cet appareil" },
+  "notifications.push.descOn": { en: "You'll get a system notification when something happens at your property.", it: "Riceverai una notifica di sistema quando succede qualcosa alla tua struttura.", de: "Sie erhalten eine Systembenachrichtigung, wenn an Ihrer Unterkunft etwas passiert.", fr: "Vous recevrez une notification système quand quelque chose se passe dans votre établissement." },
+  "notifications.push.descOff": { en: "Enable to get system notifications on this device, even when Bedly is closed.", it: "Attiva per ricevere notifiche di sistema su questo dispositivo, anche con Bedly chiuso.", de: "Aktivieren, um Systembenachrichtigungen auf diesem Gerät zu erhalten — auch wenn Bedly geschlossen ist.", fr: "Activez pour recevoir des notifications système sur cet appareil, même quand Bedly est fermé." },
+  "notifications.push.enable": { en: "Enable push", it: "Attiva push", de: "Push aktivieren", fr: "Activer le push" },
+  "notifications.push.disable": { en: "Disable push", it: "Disattiva push", de: "Push deaktivieren", fr: "Désactiver le push" },
+  "notifications.push.test": { en: "Send test notification", it: "Invia notifica di test", de: "Testbenachrichtigung senden", fr: "Envoyer une notification test" },
+  "notifications.push.subscribed": { en: "Enabled", it: "Attive", de: "Aktiviert", fr: "Activées" },
+  "notifications.push.notSubscribed": { en: "Off", it: "Disattive", de: "Aus", fr: "Désactivées" },
+  "notifications.push.unsupported": { en: "Push isn't supported on this browser. On iPhone, install Bedly to your home screen first.", it: "Le notifiche push non sono supportate da questo browser. Su iPhone, installa prima Bedly nella schermata Home.", de: "Push wird in diesem Browser nicht unterstützt. Auf iPhone installieren Sie Bedly zuerst auf dem Home-Bildschirm.", fr: "Le push n'est pas pris en charge par ce navigateur. Sur iPhone, installez d'abord Bedly sur l'écran d'accueil." },
+  "notifications.push.blocked": { en: "Notifications are blocked. Allow them in your browser settings, then come back here.", it: "Le notifiche sono bloccate. Abilitale nelle impostazioni del browser e torna qui.", de: "Benachrichtigungen sind blockiert. Erlauben Sie sie in den Browsereinstellungen und kommen Sie zurück.", fr: "Les notifications sont bloquées. Autorisez-les dans les paramètres du navigateur, puis revenez." },
+  "notifications.push.enabled": { en: "Push notifications enabled", it: "Notifiche push attivate", de: "Push-Benachrichtigungen aktiviert", fr: "Notifications push activées" },
+  "notifications.push.disabled": { en: "Push notifications disabled", it: "Notifiche push disattivate", de: "Push-Benachrichtigungen deaktiviert", fr: "Notifications push désactivées" },
+  "notifications.push.enableFailed": { en: "Could not enable push", it: "Impossibile attivare le push", de: "Push konnte nicht aktiviert werden", fr: "Impossible d'activer le push" },
+  "notifications.push.testSent": { en: "Test notification sent", it: "Notifica di test inviata", de: "Testbenachrichtigung gesendet", fr: "Notification test envoyée" },
+  "notifications.push.testFailed": { en: "Could not send test", it: "Impossibile inviare il test", de: "Test konnte nicht gesendet werden", fr: "Impossible d'envoyer le test" },
+
   // Demo
   "demo.banner": { en: "You're exploring a demo with sample data. It resets daily.", it: "Stai esplorando una demo con dati di esempio. Si resetta giornalmente.", de: "Sie erkunden eine Demo mit Beispieldaten. Sie wird täglich zurückgesetzt.", fr: "Vous explorez une démo avec des données d'exemple. Elle se réinitialise quotidiennement." },
 
