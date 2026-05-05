@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function getMonthBounds(offset = 0) {
   const now = new Date();
@@ -31,8 +32,24 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await getPropertyId();
+
+    // Multi-property aware: aggregate every metric across every property the
+    // host owns. Optional ?property_id= narrows the rollup to a single
+    // property when the host engages the filter on the stats page. Admin
+    // client because rooms/bookings RLS is single-property scoped.
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({
+        dailyRevenue: [], dailyLabels: [], sparkRevenue: [],
+        periodTotal: 0, prevPeriodTotal: 0, revenueChange: 0,
+        totalRevenue: 0, occupancy: 0, occupancyChange: 0,
+        adr: 0, avgStay: 0, cancellationRate: 0, totalBookings: 0,
+        channels: [], topRooms: [],
+      });
+    }
+    const filterId = request.nextUrl.searchParams.get("property_id");
+    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    const supabase = createAdminClient();
     const periodParam = request.nextUrl.searchParams.get("period") || "7";
     const periodDays = parseInt(periodParam, 10) || 7;
 
@@ -45,7 +62,7 @@ export async function GET(request: NextRequest) {
     const { data: bookings, error } = await supabase
       .from("bookings")
       .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms!inner(name, property_id)")
-      .eq("rooms.property_id", propertyId)
+      .in("rooms.property_id", targetIds)
       .neq("status", "cancelled")
       .gte("check_in", dateFloor.toISOString().split("T")[0]);
 
@@ -101,7 +118,7 @@ export async function GET(request: NextRequest) {
     const { count: roomCount } = await supabase
       .from("rooms")
       .select("id", { count: "exact", head: true })
-      .eq("property_id", propertyId)
+      .in("property_id", targetIds)
       .eq("active", true);
 
     const totalRooms = roomCount ?? 0;
@@ -139,7 +156,7 @@ export async function GET(request: NextRequest) {
     const { count: cancelledCount } = await supabase
       .from("bookings")
       .select("id, rooms!inner(property_id)", { count: "exact", head: true })
-      .eq("rooms.property_id", propertyId)
+      .in("rooms.property_id", targetIds)
       .eq("status", "cancelled");
 
     const totalBookingsAll = rows.length + (cancelledCount ?? 0);
