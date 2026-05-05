@@ -13,6 +13,7 @@ import { calcExtraPrice } from "@/lib/pricing/extras";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { createEmailVerification } from "@/lib/email-verification";
+import { notifyHostNewBooking } from "@/lib/push/notify-host";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -237,6 +238,18 @@ export async function submitBooking(data: {
     });
   } catch {
     // Email failure should not block booking
+  }
+
+  // Web Push to the host. Fire-and-forget; never blocks booking confirmation.
+  // Only push if the booking is actually live — pending bookings (unverified
+  // email) shouldn't ping the host yet because the guest may never confirm.
+  if (!emailVerificationToken) {
+    notifyHostNewBooking(property.id, {
+      guestName: data.guest.name,
+      roomName: roomDetails?.name || null,
+      bookingRef,
+      bookingId,
+    });
   }
 
   return { bookingRef: bookingRef, bookingId: bookingId };

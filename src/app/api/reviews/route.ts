@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { safeFromName } from "@/lib/email/sanitize-from";
 import { z } from "zod";
 import { dbErrorResponse } from "@/lib/api-error";
+import { notifyHostNewReview } from "@/lib/push/notify-host";
 
 const submitSchema = z.object({
   bookingId: z.string().uuid(),
@@ -84,6 +85,16 @@ export async function POST(request: NextRequest) {
     `New review: ${stars} from ${guest?.name || "Guest"} (${booking.booking_ref})${comment ? `: "${comment.slice(0, 100)}"` : ""}`,
     "booking"
   );
+
+  // Web Push to host (respects new_review preference)
+  const pushPropertyId = ((booking as Record<string, unknown>).rooms as { property_id?: string } | null)?.property_id;
+  if (pushPropertyId) {
+    notifyHostNewReview(pushPropertyId, {
+      guestName: guest?.name ?? null,
+      rating,
+      comment: comment ?? null,
+    });
+  }
 
   // Email notification to manager
   try {

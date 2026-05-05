@@ -1,0 +1,130 @@
+// Category-specific helpers that find the host's user_id from a property and
+// dispatch a Web Push notification. Every helper is non-blocking (returns a
+// promise but the caller fires-and-forgets) and silently degrades on missing
+// configuration — push must never break the booking/payment/message path.
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUser } from "./server";
+
+/**
+ * Resolve the property owner's user_id. Two storage shapes coexist:
+ *  - `properties.owner_user_id` column (newer rows)
+ *  - `properties.settings->>owner_user_id` JSONB key (legacy)
+ * Both paths are checked so we don't miss older properties.
+ */
+async function resolveOwnerUserId(propertyId: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("properties")
+    .select("owner_user_id, settings")
+    .eq("id", propertyId)
+    .single();
+  if (!data) return null;
+  if (data.owner_user_id) return data.owner_user_id as string;
+  const legacy = (data.settings as Record<string, unknown> | null)?.owner_user_id;
+  return typeof legacy === "string" ? legacy : null;
+}
+
+function safeName(name: string | null | undefined): string {
+  return (name && name.trim()) || "Guest";
+}
+
+function fireAndForget(p: Promise<unknown>): void {
+  // Never let a push failure crash the calling handler. We log inside
+  // sendPushToUser already; this just swallows the unhandled-rejection.
+  p.catch((err) => console.error("[push.notifyHost]", err));
+}
+
+export function notifyHostNewBooking(
+  propertyId: string,
+  args: { guestName: string | null; roomName: string | null; bookingRef: string; bookingId: string }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    await sendPushToUser(userId, {
+      category: "new_booking",
+      title: "New booking",
+      body: `${safeName(args.guestName)} — ${args.roomName || "Room"} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `booking-${args.bookingId}`,
+    });
+  })());
+}
+
+export function notifyHostBookingCancelled(
+  propertyId: string,
+  args: { guestName: string | null; bookingRef: string; bookingId: string }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    await sendPushToUser(userId, {
+      category: "cancellation",
+      title: "Booking cancelled",
+      body: `${safeName(args.guestName)} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `cancel-${args.bookingId}`,
+    });
+  })());
+}
+
+export function notifyHostNewMessage(
+  propertyId: string,
+  args: { guestName: string | null; preview: string; bookingId: string | null }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    const body = args.preview.length > 80 ? args.preview.slice(0, 77) + "..." : args.preview;
+    await sendPushToUser(userId, {
+      category: "new_message",
+      title: `Message from ${safeName(args.guestName)}`,
+      body,
+      url: args.bookingId ? `/manager/inbox?booking=${args.bookingId}` : "/manager/inbox",
+      // Tag keyed on guest+booking so several rapid messages collapse into one
+      // visible notification instead of stacking — the host taps once and sees
+      // the latest in-app.
+      tag: `msg-${args.bookingId || "general"}`,
+    });
+  })());
+}
+
+export function notifyHostNewReview(
+  propertyId: string,
+  args: { guestName: string | null; rating: number; comment: string | null }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    const previewSrc = args.comment?.trim();
+    const preview = previewSrc
+      ? previewSrc.length > 80 ? `"${previewSrc.slice(0, 77)}..."` : `"${previewSrc}"`
+      : `from ${safeName(args.guestName)}`;
+    await sendPushToUser(userId, {
+      category: "new_review",
+      title: `New ${args.rating}-star review`,
+      body: preview,
+      url: "/manager/reviews",
+      tag: "review-new",
+    });
+  })());
+}
+
+export function notifyHostPaymentReceived(
+  propertyId: string,
+  args: { guestName: string | null; amount: number; bookingRef: string; bookingId: string; isRefund?: boolean }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    const eur = `€${Math.abs(args.amount).toFixed(0)}`;
+    await sendPushToUser(userId, {
+      category: "payment_received",
+      title: args.isRefund ? `Refund issued ${eur}` : `Payment received ${eur}`,
+      body: `${safeName(args.guestName)} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `pay-${args.bookingId}`,
+    });
+  })());
+}

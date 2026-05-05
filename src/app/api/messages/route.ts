@@ -5,6 +5,7 @@ import { createApiClient } from "@/lib/supabase/api-client";
 import { publicMessageSchema } from "@/lib/validations";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { dbErrorResponse } from "@/lib/api-error";
+import { notifyHostNewMessage } from "@/lib/push/notify-host";
 import {
   detectLanguage,
   ensureTranslationsForLocale,
@@ -204,6 +205,23 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return dbErrorResponse(error, "messages");
+
+    // Push to host on guest-side messages only. Manager-sent messages are the
+    // host themselves, no point pinging their own device.
+    if (sender === "guest" && verifiedPropertyId) {
+      let guestName: string | null = null;
+      if (verifiedGuestId) {
+        const admin = createAdminClient();
+        const { data: g } = await admin.from("guests").select("name").eq("id", verifiedGuestId).single();
+        guestName = (g?.name as string | undefined) || null;
+      }
+      notifyHostNewMessage(verifiedPropertyId, {
+        guestName,
+        preview: trimmedContent,
+        bookingId: insertBookingId,
+      });
+    }
+
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/messages POST]", err);

@@ -4,6 +4,7 @@ import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
 import { rateLimit } from "@/lib/rate-limit";
+import { notifyHostBookingCancelled } from "@/lib/push/notify-host";
 
 export async function POST(request: NextRequest) {
   // Rate limit cancellation attempts
@@ -139,6 +140,24 @@ export async function POST(request: NextRequest) {
     ? "(refund FAILED — manual intervention needed)"
     : "(no refund — outside policy)";
   notifySlack(`Booking cancelled: #${ref} ${refundMsg}`, "booking");
+
+  // Push the host. This route is the guest-initiated cancel path (verified by
+  // matching guest email), so the host learns about it from us — they need
+  // to know a room just opened up.
+  const cancelRoom = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  const cancelPropertyId = cancelRoom?.property_id;
+  if (cancelPropertyId) {
+    const { data: cancelGuest } = await supabase
+      .from("guests")
+      .select("name")
+      .eq("id", (booking as Record<string, unknown>).guest_id as string)
+      .single();
+    notifyHostBookingCancelled(cancelPropertyId, {
+      guestName: (cancelGuest?.name as string | undefined) ?? null,
+      bookingRef: ref,
+      bookingId: booking.id as string,
+    });
+  }
 
   return NextResponse.json({
     success: true,

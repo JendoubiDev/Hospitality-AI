@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
+import { notifyHostPaymentReceived } from "@/lib/push/notify-host";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -218,6 +219,31 @@ export async function POST(request: NextRequest) {
           });
 
           notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
+
+          // Web Push to host (respects payment_received preference). Done
+          // before after() because the host wants the ping fast — receipt
+          // email + PDF can lag without affecting the notification.
+          try {
+            const { data: pushBooking } = await supabase
+              .from("bookings")
+              .select("id, guests(name), rooms(property_id)")
+              .eq("booking_ref", bookingRef)
+              .single();
+            const pushGuest = (pushBooking as { guests?: { name?: string } | { name?: string }[] } | null)?.guests;
+            const pushGuestName = (Array.isArray(pushGuest) ? pushGuest[0]?.name : pushGuest?.name) ?? null;
+            const pushRoom = (pushBooking as { rooms?: { property_id?: string } | { property_id?: string }[] } | null)?.rooms;
+            const pushPropertyId = (Array.isArray(pushRoom) ? pushRoom[0]?.property_id : pushRoom?.property_id) ?? null;
+            if (pushPropertyId && pushBooking?.id) {
+              notifyHostPaymentReceived(pushPropertyId, {
+                guestName: pushGuestName,
+                amount: amountPaid,
+                bookingRef,
+                bookingId: pushBooking.id as string,
+              });
+            }
+          } catch (pushErr) {
+            console.error("[Stripe Webhook] push lookup failed", pushErr);
+          }
 
           // ─── Defer email + PDF generation post-response via after() ──────────
           // These are non-critical side-effects that must not block the 200 OK
