@@ -57,16 +57,20 @@ COMMENT ON TABLE stripe_webhook_logs IS
 
 -- Hot-path indexes from the security/performance review.
 CREATE INDEX IF NOT EXISTS idx_messages_property_sent
-  ON messages(property_id, sent_at DESC);
+  ON messages(property_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_bookings_room_dates_all
   ON bookings(room_id, check_in, check_out);
 
-CREATE INDEX IF NOT EXISTS idx_reviews_created_at
-  ON reviews(created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_audit_logs_property_created
-  ON audit_logs(property_id, created_at DESC);
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'reviews'
+  ) THEN
+    EXECUTE 'CREATE INDEX IF NOT EXISTS idx_reviews_created_at ON reviews(created_at DESC)';
+  END IF;
+END$$;
 
 CREATE INDEX IF NOT EXISTS idx_payments_status_due
   ON payments(status, due_at)
