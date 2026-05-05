@@ -33,12 +33,19 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age)")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age)")
       .eq("booking_ref", bookingRef)
       .single();
 
     if (bookingError || !booking) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
+
+    if (booking.stripe_checkout_session_id) {
+      return NextResponse.json(
+        { error: "Checkout session already exists for this booking" },
+        { status: 409 }
+      );
     }
 
     type RoomShape = {
