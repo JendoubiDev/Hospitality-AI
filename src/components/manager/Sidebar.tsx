@@ -17,6 +17,7 @@ import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
   CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp, Eye, Banknote, ShieldCheck,
+  Building2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -109,10 +110,20 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
 function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; pathname: string }) {
   const router = useRouter();
   const { user } = useSession();
+  const { has } = usePlan();
   const userEmail = user?.email ?? "";
 
-  const menuItems = [
+  // The /manager/settings/properties page (plural — manage and ADD multiple
+  // properties) was previously only reachable from the PropertySwitcher
+  // popover, which itself self-hides when the user owns ≤ 1 property. That
+  // chicken-and-egg meant Business users on a fresh account had no way to
+  // create their second property from the UI. Surface it in the user menu
+  // when the plan supports multi_property.
+  const menuItems: Array<{ href: string; label: string; icon: typeof Settings }> = [
     { href: "/manager/settings/property", label: t("settings.property"), icon: Settings },
+    ...(has("multi_property")
+      ? [{ href: "/manager/settings/properties", label: t("settings.properties"), icon: Building2 }]
+      : []),
     { href: "/manager/settings/team", label: t("settings.team"), icon: Users },
     { href: "/manager/settings/payouts", label: t("settings.payouts"), icon: Banknote },
     { href: "/manager/settings/account", label: t("settings.account"), icon: UserCircle },
