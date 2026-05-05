@@ -5,16 +5,18 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import { FeatureGate } from "@/components/manager/FeatureGate";
 import { toast } from "sonner";
-import { Building2, PlusCircle, AlertCircle } from "lucide-react";
+import { Building2, PlusCircle, AlertCircle, AlertTriangle } from "lucide-react";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { useI18n } from "@/lib/i18n/context";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
+import { usePlan } from "@/lib/plans/context";
+import { PLAN_LABELS } from "@/lib/plans/config";
 
 type Property = {
   id: string;
@@ -26,6 +28,7 @@ type Property = {
 
 export default function PropertiesPage() {
   const { t } = useI18n();
+  const { plan, limits } = usePlan();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,10 +99,33 @@ export default function PropertiesPage() {
     }
   }
 
+  // Edge case: a Business host with 3 properties downgrades to Pro (which
+  // caps at 1). The /api/properties feature gate may still let them view
+  // the list (multi_property is on while Stripe finalises the change), but
+  // they can no longer create new ones and need to know their old extras
+  // are over the new tier's limit.
+  const overLimit =
+    Number.isFinite(limits.maxProperties) &&
+    properties.length > limits.maxProperties;
+
   return (
     <FeatureGate feature="multi_property" title="Multi-Property Management">
       <div className="space-y-6">
         <SettingsHeader icon={Building2} title={t("settings.properties")} subtitle={t("settings.propertiesSubtitle")} />
+        {overLimit && (
+          <Alert variant="destructive">
+            <AlertTriangle size={16} />
+            <div>
+              <AlertTitle>{t("properties.overLimit.title")}</AlertTitle>
+              <AlertDescription>
+                {t("properties.overLimit.body")
+                  .replace("{count}", String(properties.length))
+                  .replace("{plan}", PLAN_LABELS[plan])
+                  .replace("{max}", String(limits.maxProperties))}
+              </AlertDescription>
+            </div>
+          </Alert>
+        )}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">

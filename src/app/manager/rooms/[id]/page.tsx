@@ -20,11 +20,19 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Trash2, BedDouble, Users, Maximize } from "lucide-react";
+import { ChevronRight, Trash2, BedDouble, Users, Maximize, Copy } from "lucide-react";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type RoomData = {
   id: string;
@@ -40,14 +48,27 @@ type RoomData = {
   active: boolean;
 };
 
+type PropertyOption = { id: string; name: string };
+
 export default function EditRoomPage() {
   const { t } = useI18n();
+  const { has, propertyId: activePropertyId } = usePlan();
   const params = useParams();
   const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [properties, setProperties] = useState<PropertyOption[]>([]);
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [duplicateTarget, setDuplicateTarget] = useState<string>("");
+  const [duplicating, setDuplicating] = useState(false);
+
+  const isMulti = has("multi_property");
+  // Only render the duplicate flow when the host actually has somewhere to
+  // copy to. Otherwise it's noise.
+  const otherProperties = properties.filter((p) => p.id !== activePropertyId);
+  const canDuplicate = isMulti && otherProperties.length >= 1;
 
   useEffect(() => {
     fetch(`/api/rooms?all=true`)
@@ -58,6 +79,38 @@ export default function EditRoomPage() {
       })
       .finally(() => setLoading(false));
   }, [params.id]);
+
+  useEffect(() => {
+    if (!isMulti) return;
+    fetch("/api/properties")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setProperties(data);
+      })
+      .catch(() => {});
+  }, [isMulti]);
+
+  const handleDuplicate = async () => {
+    if (!room || !duplicateTarget) return;
+    setDuplicating(true);
+    try {
+      const res = await fetch(`/api/rooms/${room.id}/duplicate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_property_id: duplicateTarget }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed");
+        return;
+      }
+      toast.success(t("rooms.duplicate.success"));
+      setDuplicateDialogOpen(false);
+      setDuplicateTarget("");
+    } finally {
+      setDuplicating(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!room) return;
@@ -199,6 +252,21 @@ export default function EditRoomPage() {
             </CardContent>
           </Card>
 
+          {/* Duplicate to another property — multi-property hosts only */}
+          {canDuplicate && (
+            <Card>
+              <CardContent className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-medium text-foreground">{t("rooms.duplicate.button")}</div>
+                  <div className="text-xs text-muted-foreground">{t("rooms.duplicate.dialogBody")}</div>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setDuplicateDialogOpen(true)}>
+                  <Copy size={14} /> {t("rooms.duplicate.button")}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Danger zone */}
           <Card className="border-destructive/20">
             <CardContent className="flex items-center justify-between">
@@ -213,6 +281,38 @@ export default function EditRoomPage() {
           </Card>
         </div>
       </div>
+
+      {/* Duplicate dialog */}
+      {canDuplicate && (
+        <ResponsiveDialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>{t("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>{t("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <div className="py-2">
+              <Select value={duplicateTarget} onValueChange={setDuplicateTarget}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t("rooms.duplicate.dialogTitle")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {otherProperties.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <ResponsiveDialogFooter className="gap-2 sm:gap-0">
+              <Button variant="outline" onClick={() => setDuplicateDialogOpen(false)}>
+                {t("common.cancel")}
+              </Button>
+              <Button onClick={handleDuplicate} disabled={!duplicateTarget || duplicating}>
+                {duplicating ? "..." : t("rooms.duplicate.button")}
+              </Button>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      )}
 
       {/* Delete dialog */}
       <ResponsiveDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

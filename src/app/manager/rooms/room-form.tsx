@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import { Building2 } from "lucide-react";
 
 type RoomData = {
   id?: string;
@@ -44,6 +46,11 @@ type RoomData = {
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
   const { t } = useI18n();
+  const { has, propertyName } = usePlan();
+  // Make the target property explicit when the host runs multi_property —
+  // otherwise users on Business with two properties can't tell which one
+  // the room is being added to without remembering the active switcher state.
+  const showPropertyTarget = has("multi_property") && !!propertyName;
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [roomType, setRoomType] = useState(room?.type || "Double");
@@ -83,6 +90,18 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     <Card className={cn(onSuccess && "border-0 shadow-none")}>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {showPropertyTarget && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 bg-primary/5 text-sm">
+              <Building2 size={14} className="text-primary shrink-0" />
+              <span className="text-foreground">
+                {isEdit
+                  ? `${t("rooms.editingIn")} `
+                  : `${t("rooms.addingTo")} `}
+                <span className="font-semibold">{propertyName}</span>
+              </span>
+            </div>
+          )}
+
           {/* Photos */}
           <div>
             <Label className="mb-2 block">{t("rooms.formPhotos")}</Label>
