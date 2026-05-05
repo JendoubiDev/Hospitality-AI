@@ -29,6 +29,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: vi.fn(() => makeClient("admin")),
 }));
 
+vi.mock("@/lib/translation", () => ({
+  detectLanguage: vi.fn(() => Promise.resolve("en")),
+  ensureTranslationsForLocale: vi.fn(() => Promise.resolve()),
+  isLocale: (v: unknown) => typeof v === "string" && ["en", "it", "de", "fr"].includes(v),
+}));
+
 function makeClient(kind: "api" | "admin") {
   return {
     from: (table: string) => makeBuilder(kind, table),
@@ -90,7 +96,7 @@ describe("/api/messages anonymous guest access", () => {
     const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(messagesResult.data);
+    expect(await res.json()).toMatchObject(messagesResult.data as object[]);
   });
 
   it("loads a booking-scoped thread even when auth cookies are present", async () => {
@@ -103,7 +109,7 @@ describe("/api/messages anonymous guest access", () => {
     const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(messagesResult.data);
+    expect(await res.json()).toMatchObject(messagesResult.data as object[]);
   });
 
   it("returns 404 for an unknown booking instead of leaking a database error", async () => {

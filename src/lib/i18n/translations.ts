@@ -339,6 +339,8 @@ const translations = {
   "inbox.translating": { en: "Translating...", it: "Traduzione...", de: "Übersetzung...", fr: "Traduction..." },
   "inbox.autoTranslate": { en: "Auto-translate", it: "Traduzione auto", de: "Auto-Übersetzung", fr: "Traduction auto" },
   "inbox.autoTranslateOn": { en: "Auto-translate ON", it: "Traduzione auto ON", de: "Auto-Übersetzung AN", fr: "Traduction auto ON" },
+  "inbox.translatedFrom": { en: "Translated from", it: "Tradotto dal", de: "Übersetzt aus dem", fr: "Traduit du" },
+  "inbox.showTranslation": { en: "Show translation", it: "Mostra traduzione", de: "Übersetzung anzeigen", fr: "Voir la traduction" },
   "inbox.quickReplies": { en: "Quick replies", it: "Risposte rapide", de: "Schnellantworten", fr: "Réponses rapides" },
 
   // Bookings

@@ -5,6 +5,12 @@ import { createApiClient } from "@/lib/supabase/api-client";
 import { publicMessageSchema } from "@/lib/validations";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { dbErrorResponse } from "@/lib/api-error";
+import {
+  detectLanguage,
+  ensureTranslationsForLocale,
+  isLocale,
+  type Locale,
+} from "@/lib/translation";
 
 type BookingThread = {
   bookingId: string;
@@ -44,11 +50,34 @@ async function resolveBookingThread(admin: SupabaseClient, bookingId: string): P
   };
 }
 
+type RawMessage = {
+  id: string;
+  content: string;
+  detected_lang: string | null;
+  translations: Record<string, string> | null;
+  [key: string]: unknown;
+};
+
+function enrichMessages(rows: RawMessage[], viewerLocale: Locale) {
+  return rows.map((m) => {
+    const translation = m.translations?.[viewerLocale];
+    const isTranslated = !!translation && m.detected_lang !== viewerLocale;
+    return {
+      ...m,
+      content: isTranslated ? translation! : m.content,
+      original_content: isTranslated ? m.content : null,
+      is_translated: isTranslated,
+    };
+  });
+}
+
 export async function GET(request: NextRequest) {
   try {
     const bookingId = request.nextUrl.searchParams.get("bookingId");
     const limitParam = request.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Math.min(Math.max(1, parseInt(limitParam, 10) || 100), 1000) : 100;
+    const localeParam = request.nextUrl.searchParams.get("locale");
+    const viewerLocale: Locale = isLocale(localeParam) ? localeParam : "en";
 
     if (bookingId) {
       const admin = createAdminClient();
@@ -68,7 +97,9 @@ export async function GET(request: NextRequest) {
         .order("created_at", { ascending: true })
         .limit(limit);
       if (error) return NextResponse.json([], { status: 500 });
-      return NextResponse.json(data || []);
+      const rows = (data || []) as RawMessage[];
+      await ensureTranslationsForLocale(admin, rows as never, viewerLocale);
+      return NextResponse.json(enrichMessages(rows, viewerLocale));
     }
 
     const { requireAuth } = await import("@/lib/supabase/auth-guard");
@@ -83,7 +114,9 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: true })
       .limit(limit);
     if (error) return NextResponse.json([], { status: 500 });
-    return NextResponse.json(data);
+    const rows = (data || []) as RawMessage[];
+    await ensureTranslationsForLocale(auth.supabase, rows as never, viewerLocale);
+    return NextResponse.json(enrichMessages(rows, viewerLocale));
   } catch (err) {
     console.error("[api/messages GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -98,8 +131,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    // Public booking threads must stay guest-authored even if the browser has
-    // Bedly auth cookies from the manager app open in another tab.
     let sender: "guest" | "manager" = "guest";
     if (!parsed.data.bookingId) {
       try {
@@ -113,11 +144,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Resolve property_id authoritatively. For guests we look it up from the
-    // booking's room using the service role; anon clients intentionally cannot
-    // read bookings after the security migrations. For managers we read their
-    // own property. The client is never trusted with this value — it can supply
-    // a hint but we always overwrite.
     let verifiedPropertyId: string | undefined = parsed.data.propertyId;
     let verifiedGuestId: string | null | undefined = parsed.data.guestId;
     let writer: SupabaseClient | null = null;
@@ -138,7 +164,6 @@ export async function POST(request: NextRequest) {
       verifiedGuestId = thread.data.guestId;
       writer = admin;
     } else {
-      // Manager: use their own property
       try {
         verifiedPropertyId = await getPropertyId();
       } catch { /* keep parsed value */ }
@@ -148,6 +173,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Could not resolve property" }, { status: 400 });
     }
 
+    const trimmedContent = parsed.data.content.trim();
+    const detected_lang = await detectLanguage(trimmedContent);
+
     const { data, error } = await writer
       .from("messages")
       .insert({
@@ -155,8 +183,9 @@ export async function POST(request: NextRequest) {
         property_id: verifiedPropertyId,
         guest_id: verifiedGuestId || null,
         sender,
-        content: parsed.data.content.trim(),
+        content: trimmedContent,
         channel: parsed.data.channel || "web",
+        detected_lang,
       })
       .select()
       .single();

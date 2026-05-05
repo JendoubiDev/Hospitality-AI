@@ -24,6 +24,12 @@ vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyId: vi.fn(() => Promise.resolve(propertyId)),
 }));
 
+vi.mock("@/lib/translation", () => ({
+  detectLanguage: vi.fn(() => Promise.resolve("en")),
+  ensureTranslationsForLocale: vi.fn(() => Promise.resolve()),
+  isLocale: (v: unknown) => typeof v === "string" && ["en", "it", "de", "fr"].includes(v),
+}));
+
 function makeClient() {
   return {
     from: (table: string) => makeBuilder(table),
@@ -92,9 +98,13 @@ function req(body: Record<string, unknown>) {
   });
 }
 
+function getReq(qs = "") {
+  return new NextRequest(`http://localhost/api/conversations${qs}`);
+}
+
 describe("/api/conversations", () => {
   it("builds inbox conversations from sender and created_at", async () => {
-    const res = await GET();
+    const res = await GET(getReq());
 
     expect(res.status).toBe(200);
     expect(orderColumn).toBe("created_at");

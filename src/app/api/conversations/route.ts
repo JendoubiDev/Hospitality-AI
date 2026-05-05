@@ -3,6 +3,12 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { sendMessageSchema, markReadSchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
+import {
+  detectLanguage,
+  ensureTranslationsForLocale,
+  isLocale,
+  type Locale,
+} from "@/lib/translation";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -15,12 +21,31 @@ function relativeTime(dateStr: string): string {
   return `${days}d ago`;
 }
 
-export async function GET() {
+type MessageRow = {
+  id: string;
+  content: string;
+  sender: string;
+  read: boolean;
+  channel: string | null;
+  guest_id: string | null;
+  booking_id: string | null;
+  property_id: string;
+  created_at: string;
+  detected_lang: string | null;
+  translations: Record<string, string> | null;
+  guests?: { name: string } | null;
+  bookings?: { booking_ref: string } | null;
+};
+
+export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
     const propertyId = await getPropertyId();
+
+    const localeParam = request.nextUrl.searchParams.get("locale");
+    const viewerLocale: Locale = isLocale(localeParam) ? localeParam : "en";
 
     const { data: messages, error } = await supabase
       .from("messages")
@@ -36,11 +61,16 @@ export async function GET() {
       return NextResponse.json([]);
     }
 
+    // Lazy auto-translate: detect language and translate to viewerLocale on
+    // first read, then cache in messages.translations jsonb.
+    const typedMessages = messages as MessageRow[];
+    await ensureTranslationsForLocale(supabase, typedMessages, viewerLocale);
+
     // Group by guest thread. The messages table uses sender/created_at; older
     // conversation code used direction/sent_at, which made guest messages
     // invisible to the owner inbox after the public chat rewrite.
-    const grouped = new Map<string, typeof messages>();
-    for (const msg of messages) {
+    const grouped = new Map<string, MessageRow[]>();
+    for (const msg of typedMessages) {
       const threadId = msg.guest_id || msg.booking_id || msg.id;
       if (!grouped.has(threadId)) grouped.set(threadId, []);
       grouped.get(threadId)!.push(msg);
@@ -48,32 +78,38 @@ export async function GET() {
 
     const conversations = Array.from(grouped.entries()).map(([threadId, msgs]) => {
       const lastMsg = msgs[msgs.length - 1];
-      const unreadCount = msgs.filter((m: Record<string, unknown>) => m.sender === "guest" && !m.read).length;
+      const unreadCount = msgs.filter((m) => m.sender === "guest" && !m.read).length;
+
+      const buildMessage = (m: MessageRow) => {
+        const translation = m.translations?.[viewerLocale];
+        const isTranslated = !!translation && m.detected_lang !== viewerLocale;
+        return {
+          id: m.id,
+          role: m.sender === "guest" ? "guest" : "manager",
+          text: isTranslated ? translation! : m.content,
+          original_text: isTranslated ? m.content : undefined,
+          detected_lang: m.detected_lang ?? undefined,
+          is_translated: isTranslated,
+          time: relativeTime(m.created_at),
+        };
+      };
+
+      const lastMsgBuilt = buildMessage(lastMsg);
 
       return {
         id: threadId,
         booking_id: lastMsg.booking_id || undefined,
-        guest_name: (lastMsg as Record<string, unknown>).guests
-          ? ((lastMsg as Record<string, unknown>).guests as { name: string }).name
-          : "Unknown Guest",
+        guest_name: lastMsg.guests?.name || "Unknown Guest",
         channel: lastMsg.channel || "web",
-        preview: lastMsg.content || "",
+        preview: lastMsgBuilt.text,
         time: relativeTime(lastMsg.created_at),
         unread: unreadCount > 0,
         unread_count: unreadCount,
-        booking_ref: (lastMsg as Record<string, unknown>).bookings
-          ? ((lastMsg as Record<string, unknown>).bookings as { booking_ref: string }).booking_ref
-          : undefined,
-        messages: msgs.map((m) => ({
-          id: m.id,
-          role: m.sender === "guest" ? "guest" : "manager",
-          text: m.content,
-          time: relativeTime(m.created_at),
-        })),
+        booking_ref: lastMsg.bookings?.booking_ref || undefined,
+        messages: msgs.map(buildMessage),
       };
     });
 
-    // Sort by most recent message
     conversations.sort((a, b) => {
       const aTime = grouped.get(a.id)!.at(-1)!.created_at;
       const bTime = grouped.get(b.id)!.at(-1)!.created_at;
@@ -101,8 +137,6 @@ export async function POST(request: NextRequest) {
     }
     const { guest_id, content, channel, booking_id } = parsed.data;
 
-    // Validate the guest actually belongs to one of this property's bookings
-    // to prevent cross-tenant message injection.
     const { data: guestBookings } = await supabase
       .from("bookings")
       .select("id")
@@ -111,6 +145,10 @@ export async function POST(request: NextRequest) {
     if (!guestBookings || guestBookings.length === 0) {
       return NextResponse.json({ error: "Guest not found in your property" }, { status: 403 });
     }
+
+    // Detect language up-front so the guest's GET can serve a translation
+    // without paying the detection cost on first view.
+    const detected_lang = await detectLanguage(content);
 
     const { data, error } = await supabase
       .from("messages")
@@ -122,6 +160,7 @@ export async function POST(request: NextRequest) {
         sender: "manager",
         content,
         read: true,
+        detected_lang,
       })
       .select()
       .single();

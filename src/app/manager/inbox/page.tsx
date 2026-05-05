@@ -38,7 +38,22 @@ const channelIcons: Record<string, ReactNode> = {
   web: <Globe size={12} />,
 };
 
-type Message = { id: string; role: string; text: string; time: string };
+const LOCALE_LABELS: Record<string, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+};
+
+type Message = {
+  id: string;
+  role: string;
+  text: string;
+  time: string;
+  detected_lang?: string;
+  original_text?: string;
+  is_translated?: boolean;
+};
 type Conversation = {
   id: string;
   booking_id?: string;
@@ -54,10 +69,8 @@ type Conversation = {
 
 type Filter = "all" | "unread";
 
-// Templates are built dynamically with t() inside the component — see getTemplates()
-
 export default function InboxPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { has } = usePlan();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,17 +83,16 @@ export default function InboxPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [showTemplates, setShowTemplates] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(true);
-  const [translations, setTranslations] = useState<Record<string, { text: string; lang: string }>>({});
-  const [translatingMsg, setTranslatingMsg] = useState<string | null>(null);
-  const [translateOnSend, setTranslateOnSend] = useState(false);
+  const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    fetch("/api/conversations")
+    setLoading(true);
+    fetch(`/api/conversations?locale=${locale}`)
       .then((r) => r.json())
       .then((data) => setConversations(Array.isArray(data) ? data : []))
       .catch(() => toast.error(t("toast.loadFailed")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selected = conversations.find((c) => c.id === selectedId);
   const unreadCount = conversations.filter((m) => m.unread).length;
@@ -139,55 +151,24 @@ export default function InboxPage() {
     setLoadingAi(false);
   };
 
-  const translateMessage = async (msgId: string, text: string) => {
-    if (translations[msgId]) return; // Already translated
-    setTranslatingMsg(msgId);
-    try {
-      const res = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, targetLanguage: "English" }),
-      });
-      const data = await res.json();
-      if (data.translated) {
-        setTranslations((prev) => ({ ...prev, [msgId]: { text: data.translated, lang: data.detectedLanguage } }));
-      }
-    } catch {
-      // Silent fail
-    }
-    setTranslatingMsg(null);
+  const toggleShowOriginal = (msgId: string) => {
+    setShowOriginal((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
   };
 
   const handleSend = async () => {
     if (!replyText.trim() || !selected) return;
-    let text = replyText;
-
-    // Translate before sending if toggle is on
-    if (translateOnSend) {
-      try {
-        // Detect guest language from their last message
-        const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
-        const guestLang = lastGuestMsg
-          ? (translations[lastGuestMsg.id]?.lang || "English")
-          : "English";
-
-        if (guestLang !== "English") {
-          const res = await fetch("/api/translate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, targetLanguage: guestLang }),
-          });
-          const data = await res.json();
-          if (data.translated) text = data.translated;
-        }
-      } catch {
-        // Send original if translation fails
-      }
-    }
+    const text = replyText;
 
     setReplyText("");
     setAiSuggestion(null);
-    const newMsg: Message = { id: `sent-${Date.now()}`, role: "manager", text, time: "Just now" };
+    const newMsg: Message = {
+      id: `sent-${Date.now()}`,
+      role: "manager",
+      text,
+      time: "Just now",
+      detected_lang: locale,
+      is_translated: false,
+    };
     setSentMessages((prev) => ({
       ...prev,
       [selected.id]: [...(prev[selected.id] || []), newMsg],
@@ -339,13 +320,31 @@ export default function InboxPage() {
                 {selected.booking_ref && <span>· #{selected.booking_ref}</span>}
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setAutoTranslate(!autoTranslate)}
+              className={cn(
+                "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full transition-colors shrink-0",
+                autoTranslate
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground bg-muted/50"
+              )}
+              title={autoTranslate ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
+            >
+              <Globe size={12} />
+              {autoTranslate ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
+            </button>
           </div>
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20">
             {allMessages.map((msg) => {
-              const translation = translations[msg.id];
               const isGuest = msg.role === "guest";
+              const wantsOriginal = !autoTranslate || showOriginal[msg.id];
+              const displayText = wantsOriginal && msg.original_text ? msg.original_text : msg.text;
+              const sourceLabel = msg.detected_lang
+                ? LOCALE_LABELS[msg.detected_lang] ?? msg.detected_lang
+                : null;
 
               return (
               <div key={msg.id || msg.time} className={cn("flex gap-3 max-w-[80%]", isGuest ? "mr-auto" : "ml-auto flex-row-reverse")}>
@@ -356,35 +355,28 @@ export default function InboxPage() {
                       ? "bg-card text-foreground rounded-tl-md"
                       : "bg-primary text-primary-foreground rounded-tr-md"
                   )}>
-                    {msg.text}
+                    {displayText}
                   </div>
 
-                  {/* Translation for guest messages */}
-                  {isGuest && translation && (
-                    <div className="mt-1.5 rounded-xl bg-primary/5 border border-primary/20 px-3 py-2" role="region" aria-label="Translation">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <Globe size={11} className="text-primary" />
-                        <span className="text-xs font-medium text-primary">{translation.lang} &rarr; English</span>
-                      </div>
-                      <p className="text-sm text-foreground">{translation.text}</p>
-                    </div>
-                  )}
-
-                  {/* Translate button for guest messages without translation */}
-                  {isGuest && !translation && autoTranslate && (
+                  {/* Auto-translation indicator + show-original toggle */}
+                  {msg.is_translated && autoTranslate && sourceLabel && (
                     <button
                       type="button"
-                      onClick={() => translateMessage(msg.id, msg.text)}
-                      disabled={translatingMsg === msg.id}
-                      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                      onClick={() => toggleShowOriginal(msg.id)}
+                      className={cn(
+                        "mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors",
+                        isGuest ? "" : "ml-auto"
+                      )}
                     >
                       <Globe size={11} />
-                      {translatingMsg === msg.id ? t("inbox.translating") : t("inbox.translate")}
+                      {showOriginal[msg.id]
+                        ? t("inbox.showTranslation")
+                        : `${t("inbox.translatedFrom")} ${sourceLabel}`}
                     </button>
                   )}
 
                   <div className={cn("text-xs mt-1 px-1", isGuest ? "text-muted-foreground" : "text-muted-foreground text-right")}>
-                    {!isGuest && <span className="text-primary mr-1">&check;&check;</span>}
+                    {!isGuest && <span className="text-primary mr-1">{"✓✓"}</span>}
                     {msg.time}
                   </div>
                 </div>
@@ -441,28 +433,7 @@ export default function InboxPage() {
           )}
 
           {/* Reply input */}
-          <div className="border-t border-border bg-card px-4 py-3 space-y-2">
-            {/* Translate toggle */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTranslateOnSend(!translateOnSend)}
-                className={cn(
-                  "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full transition-colors",
-                  translateOnSend
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-foreground bg-muted/50"
-                )}
-              >
-                <Globe size={12} />
-                {translateOnSend ? t("inbox.autoTranslateOn") : t("inbox.autoTranslate")}
-              </button>
-              {translateOnSend && (
-                <span className="text-xs text-muted-foreground">
-                  Your reply will be translated to the guest&apos;s language
-                </span>
-              )}
-            </div>
+          <div className="border-t border-border bg-card px-4 py-3">
             <div className="flex gap-2 items-end">
               <Button
                 size="icon"
