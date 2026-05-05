@@ -160,7 +160,9 @@ export const publicMessageSchema = z.object({
   // before insert.
   sender: z.enum(["guest", "manager", "ai"]).optional(),
   propertyId: z.string().max(S).optional(),
-  bookingId: z.string().uuid().nullable().optional(),
+  // Accept either a UUID (canonical) or a booking_ref (e.g. "CS-88FBAC5D")
+  // — the route resolves either to the canonical bookings.id before insert.
+  bookingId: z.string().min(1).max(S).nullable().optional(),
   guestId: z.string().max(S).nullable().optional(),
   channel: z.string().max(50).optional().default("web"),
 });

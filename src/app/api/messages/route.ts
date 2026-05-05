@@ -18,14 +18,21 @@ type BookingThread = {
   guestId: string | null;
 };
 
-async function resolveBookingThread(admin: SupabaseClient, bookingId: string): Promise<{
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function resolveBookingThread(admin: SupabaseClient, bookingIdOrRef: string): Promise<{
   data: BookingThread | null;
   error: unknown;
 }> {
+  // The path param is conventionally the UUID (per ConfirmationStep + email
+  // templates), but anyone hand-typing or pasting a booking_ref like
+  // "CS-88FBAC5D" should not crash the route with a UUID syntax error from
+  // Postgres. Resolve by booking_ref when the value isn't a UUID.
+  const lookupColumn = UUID_REGEX.test(bookingIdOrRef) ? "id" : "booking_ref";
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select("id, room_id, guest_id")
-    .eq("id", bookingId)
+    .eq(lookupColumn, bookingIdOrRef)
     .maybeSingle();
 
   if (bookingError) return { data: null, error: bookingError };
@@ -93,7 +100,7 @@ export async function GET(request: NextRequest) {
       const { data, error } = await admin
         .from("messages")
         .select("*")
-        .eq("booking_id", bookingId)
+        .eq("booking_id", thread.data.bookingId)
         .order("created_at", { ascending: true })
         .limit(limit);
       if (error) return NextResponse.json([], { status: 500 });
@@ -146,6 +153,7 @@ export async function POST(request: NextRequest) {
 
     let verifiedPropertyId: string | undefined = parsed.data.propertyId;
     let verifiedGuestId: string | null | undefined = parsed.data.guestId;
+    let verifiedBookingId: string | null = null;
     let writer: SupabaseClient | null = null;
     if (sender === "guest") {
       if (!parsed.data.bookingId) {
@@ -162,6 +170,7 @@ export async function POST(request: NextRequest) {
       }
       verifiedPropertyId = thread.data.propertyId;
       verifiedGuestId = thread.data.guestId;
+      verifiedBookingId = thread.data.bookingId;
       writer = admin;
     } else {
       try {
@@ -176,10 +185,14 @@ export async function POST(request: NextRequest) {
     const trimmedContent = parsed.data.content.trim();
     const detected_lang = await detectLanguage(trimmedContent);
 
+    const insertBookingId = sender === "guest"
+      ? verifiedBookingId
+      : (parsed.data.bookingId && UUID_REGEX.test(parsed.data.bookingId) ? parsed.data.bookingId : null);
+
     const { data, error } = await writer
       .from("messages")
       .insert({
-        booking_id: parsed.data.bookingId || null,
+        booking_id: insertBookingId,
         property_id: verifiedPropertyId,
         guest_id: verifiedGuestId || null,
         sender,
