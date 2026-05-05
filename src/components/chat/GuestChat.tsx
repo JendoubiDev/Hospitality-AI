@@ -5,7 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { MessageCircle, Send, X, User, Building2, RotateCcw, Globe } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import { MessageCircle, Send, X, User, Building2, RotateCcw, Globe, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
@@ -58,7 +68,6 @@ export default function GuestChat({
   const [locale, setLocale] = useState<Locale>("en");
   const [autoTranslate, setAutoTranslate] = useState(true);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
-  const [showLangPicker, setShowLangPicker] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const localeStorageKey = `chat-locale-${bookingId || propertyId}`;
@@ -209,56 +218,44 @@ export default function GuestChat({
       {isOpen && (
         <div className="fixed bottom-6 right-4 z-50 w-[calc(100vw-2rem)] max-w-[360px] h-[calc(100vh-6rem)] max-h-[500px] flex flex-col rounded-2xl shadow-2xl border border-border overflow-hidden bg-background">
           {/* Header */}
-          <div className="flex items-center gap-2 px-3 py-3 bg-primary text-primary-foreground">
-            <Building2 size={18} />
+          <div className="flex items-center gap-2 px-3 py-3 bg-card border-b border-border">
+            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <Building2 size={16} />
+            </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-base truncate">Chat with host</div>
-              <div className="text-xs opacity-80 truncate">Usually replies within minutes</div>
+              <div className="font-semibold text-sm text-foreground truncate">Chat with host</div>
+              <div className="text-xs text-muted-foreground truncate">Usually replies in minutes</div>
             </div>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowLangPicker((v) => !v)}
-                className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30 transition-colors"
-                title="Language"
-              >
-                <Globe size={12} />
-                <span>{locale.toUpperCase()}</span>
-              </button>
-              {showLangPicker && (
-                <div className="absolute right-0 mt-2 w-40 rounded-xl bg-card text-foreground shadow-lg border border-border overflow-hidden z-50">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1 h-8 px-2 text-xs">
+                  <Globe size={12} />
+                  <span>{locale.toUpperCase()}</span>
+                  <ChevronDown size={12} className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>Language</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={locale} onValueChange={(v) => persistLocale(v as Locale)}>
                   {SUPPORTED_LOCALES.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => { persistLocale(l); setShowLangPicker(false); }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors",
-                        l === locale && "bg-muted font-semibold"
-                      )}
-                    >
+                    <DropdownMenuRadioItem key={l} value={l}>
                       {LOCALE_LABELS[l]}
-                    </button>
+                    </DropdownMenuRadioItem>
                   ))}
-                  <div className="border-t border-border px-3 py-2 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Auto-translate</span>
-                    <button
-                      type="button"
-                      onClick={() => setAutoTranslate((v) => !v)}
-                      className={cn(
-                        "px-2 py-0.5 rounded-full text-xs font-semibold",
-                        autoTranslate ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
-                      )}
-                    >
-                      {autoTranslate ? "ON" : "OFF"}
-                    </button>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">Auto-translate</span>
+                    <span className="text-xs text-muted-foreground">Translate host messages</span>
                   </div>
+                  <Switch checked={autoTranslate} onCheckedChange={setAutoTranslate} />
                 </div>
-              )}
-            </div>
-            <button onClick={() => setIsOpen(false)} className="opacity-80 hover:opacity-100 shrink-0">
-              <X size={18} />
-            </button>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="h-8 w-8 shrink-0">
+              <X size={16} />
+            </Button>
           </div>
 
           {/* Messages */}

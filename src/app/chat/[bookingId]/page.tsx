@@ -6,8 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import { LogoFull } from "@/components/Logo";
-import { Send, User, Building2, MessageCircle, RotateCcw, AlertCircle, Globe } from "lucide-react";
+import { Send, User, Building2, MessageCircle, RotateCcw, AlertCircle, Globe, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 
@@ -50,7 +60,6 @@ export default function ChatPage() {
   const [locale, setLocale] = useState<Locale>("en");
   const [autoTranslate, setAutoTranslate] = useState(true);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
-  const [showLangPicker, setShowLangPicker] = useState(false);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -184,57 +193,40 @@ export default function ChatPage() {
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-primary text-primary-foreground">
+      <header className="sticky top-0 z-40 bg-card border-b border-border">
         <div className="mx-auto max-w-xl flex items-center gap-3 px-4 py-3">
           <LogoFull />
-          <div className="flex-1">
-            <div className="font-semibold text-base">Your Host</div>
-            <div className="text-sm opacity-80">Chat with your host</div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-base text-foreground truncate">Your Host</div>
+            <div className="text-sm text-muted-foreground truncate">Usually replies in ~1h</div>
           </div>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowLangPicker((v) => !v)}
-              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30 transition-colors"
-              title="Language"
-            >
-              <Globe size={12} />
-              <span>{LOCALE_LABELS[locale]}</span>
-            </button>
-            {showLangPicker && (
-              <div className="absolute right-0 mt-2 w-40 rounded-xl bg-card text-foreground shadow-lg border border-border overflow-hidden z-50">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5 h-9">
+                <Globe size={14} />
+                <span>{LOCALE_LABELS[locale]}</span>
+                <ChevronDown size={14} className="text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuLabel>Language</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={locale} onValueChange={(v) => persistLocale(v as Locale)}>
                 {SUPPORTED_LOCALES.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => { persistLocale(l); setShowLangPicker(false); }}
-                    className={cn(
-                      "w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors",
-                      l === locale && "bg-muted font-semibold"
-                    )}
-                  >
+                  <DropdownMenuRadioItem key={l} value={l}>
                     {LOCALE_LABELS[l]}
-                  </button>
+                  </DropdownMenuRadioItem>
                 ))}
-                <div className="border-t border-border px-3 py-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Auto-translate</span>
-                  <button
-                    type="button"
-                    onClick={() => setAutoTranslate((v) => !v)}
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-xs font-semibold",
-                      autoTranslate ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
-                    )}
-                  >
-                    {autoTranslate ? "ON" : "OFF"}
-                  </button>
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">Auto-translate</span>
+                  <span className="text-xs text-muted-foreground">Show host messages in your language</span>
                 </div>
+                <Switch checked={autoTranslate} onCheckedChange={setAutoTranslate} />
               </div>
-            )}
-          </div>
-          <Badge variant="secondary" className="text-sm bg-primary-foreground/20 text-primary-foreground border-0">
-            Online
-          </Badge>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
