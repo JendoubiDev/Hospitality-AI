@@ -148,16 +148,34 @@ describe("POST /api/auth/verify-otp", () => {
     expect(verifyOtpMock).not.toHaveBeenCalled();
   });
 
-  it("rate-limits after 10 attempts for same email", async () => {
+  it("rate-limits the 6th hourly attempt for same email", async () => {
     verifyOtpMock.mockResolvedValue({
       data: { user: null },
       error: { message: "invalid" },
     });
     const email = `burst-${Date.now()}@example.com`;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 5; i++) {
       await POST(req({ email, code: "000000" }, `10.2.0.${i}`));
     }
     const blocked = await POST(req({ email, code: "000000" }, "10.2.0.99"));
     expect(blocked.status).toBe(429);
+  });
+
+  it("locks an email for 15 minutes after 3 failed verifications", async () => {
+    verifyOtpMock.mockResolvedValue({
+      data: { user: null },
+      error: { message: "invalid" },
+    });
+    const email = `lock-${Date.now()}@example.com`;
+
+    expect((await POST(req({ email, code: "000000" }, "10.3.0.1"))).status).toBe(400);
+    expect((await POST(req({ email, code: "000000" }, "10.3.0.2"))).status).toBe(400);
+    const locked = await POST(req({ email, code: "000000" }, "10.3.0.3"));
+    expect(locked.status).toBe(429);
+
+    verifyOtpMock.mockClear();
+    const stillLocked = await POST(req({ email, code: "123456" }, "10.3.0.4"));
+    expect(stillLocked.status).toBe(429);
+    expect(verifyOtpMock).not.toHaveBeenCalled();
   });
 });

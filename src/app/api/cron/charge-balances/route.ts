@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
+import { requireCronAuth } from "@/lib/cron-auth";
 
 /**
  * Daily cron — charge any scheduled balance payments whose due_at has passed.
@@ -17,10 +18,8 @@ import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
 const MAX_ATTEMPTS = 3;
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const cronAuthError = requireCronAuth(request);
+  if (cronAuthError) return cronAuthError;
 
   const stripe = getStripe();
   if (!stripe) {

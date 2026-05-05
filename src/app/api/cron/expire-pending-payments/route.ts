@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
+import { requireCronAuth } from "@/lib/cron-auth";
 
 /**
  * Daily cron — cancel pending bookings that are stuck waiting for something:
@@ -13,10 +14,8 @@ import { notifySlack } from "@/lib/slack";
 const EMAIL_VERIFICATION_WINDOW_HOURS = 6;
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const cronAuthError = requireCronAuth(request);
+  if (cronAuthError) return cronAuthError;
 
   const supabase = createAdminClient();
   const nowIso = new Date().toISOString();

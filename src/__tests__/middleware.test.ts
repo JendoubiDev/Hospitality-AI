@@ -45,6 +45,14 @@ beforeEach(() => {
 });
 
 describe("middleware /manager/* no-property gate (A5)", () => {
+  it("sets CSP without unsafe-eval", async () => {
+    getUserMock.mockResolvedValue({ data: { user: null } });
+    const res = await middleware(req("/login"));
+    const csp = res.headers.get("content-security-policy") || "";
+    expect(csp).toContain("'unsafe-inline'");
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
+
   it("redirects unauthed users to /login (existing behaviour)", async () => {
     getUserMock.mockResolvedValue({ data: { user: null } });
     const res = await middleware(req("/manager/home"));

@@ -3,13 +3,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { requireCronAuth } from "@/lib/cron-auth";
 
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   // Accept either the Vercel cron secret (automated) or an authenticated manager session (manual "Sync now")
   const authHeader = request.headers.get("authorization");
-  const isCron = authHeader === `Bearer ${process.env.CRON_SECRET}`;
+  const isCron = Boolean(authHeader);
+  if (isCron) {
+    const cronAuthError = requireCronAuth(request);
+    if (cronAuthError) return cronAuthError;
+  }
   let sessionPropertyId: string | null = null;
   if (!isCron) {
     const supabaseSession = await createClient();

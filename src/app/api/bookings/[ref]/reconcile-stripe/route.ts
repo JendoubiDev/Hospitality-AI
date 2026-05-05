@@ -3,6 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { getPropertyId } from "@/lib/supabase/get-property-id";
 
 /**
  * Stripe webhook reconciliation for bookings.
@@ -58,10 +59,8 @@ export async function POST(
     // empty body is fine for the manager path
   }
 
-  // Auth path: any authenticated session is treated as manager-side. RLS
-  // already scopes the bookings table to the manager's property, so a
-  // logged-in user from another tenant can't reconcile someone else's
-  // booking via this endpoint.
+  // Auth path: manager-side callers may omit session_id, but they still need
+  // explicit property membership because this route uses the admin client below.
   const userClient = await createClient();
   const { data: userData } = await userClient.auth.getUser();
   const isAuthed = Boolean(userData?.user);
@@ -70,7 +69,7 @@ export async function POST(
 
   const { data: booking, error: bookingErr } = await supabase
     .from("bookings")
-    .select("id, status, paid, total, booking_ref, stripe_checkout_session_id, stripe_account_id, stripe_payment_intent_id")
+    .select("id, status, paid, total, booking_ref, stripe_checkout_session_id, stripe_account_id, stripe_payment_intent_id, rooms(property_id)")
     .eq("booking_ref", ref)
     .single();
 
@@ -86,6 +85,17 @@ export async function POST(
     }
     if (!booking.stripe_checkout_session_id || providedSessionId !== booking.stripe_checkout_session_id) {
       return NextResponse.json({ error: "Session mismatch" }, { status: 403 });
+    }
+  } else {
+    const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+    let callerPropertyId: string;
+    try {
+      callerPropertyId = await getPropertyId();
+    } catch {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+    if (!room?.property_id || room.property_id !== callerPropertyId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
   }
 

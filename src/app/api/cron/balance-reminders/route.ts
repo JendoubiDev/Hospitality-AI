@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendBalanceReminder } from "@/lib/email/balance";
 import { dbErrorResponse } from "@/lib/api-error";
+import { requireCronAuth } from "@/lib/cron-auth";
 
 /**
  * Daily cron — send T-3 day reminders for upcoming balance charges.
@@ -12,10 +13,8 @@ import { dbErrorResponse } from "@/lib/api-error";
  */
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const cronAuthError = requireCronAuth(request);
+  if (cronAuthError) return cronAuthError;
 
   const supabase = createAdminClient();
   const now = Date.now();

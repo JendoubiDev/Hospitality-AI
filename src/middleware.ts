@@ -107,11 +107,11 @@ export async function middleware(request: NextRequest) {
   // every page rendered blank. Proper nonce propagation into Next.js 16
   // requires threading headers() through every layout/Script component —
   // revisit as a dedicated security task. For now we ship with
-  // 'unsafe-inline' + 'unsafe-eval' (the Next.js default) and still keep
+  // 'unsafe-inline' and still keep
   // object-src, frame-ancestors, base-uri, etc. locked down.
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.posthog.com https://vercel.live",
+    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
