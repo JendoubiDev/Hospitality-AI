@@ -61,10 +61,19 @@ export default function GuestsPage() {
 
   const fetchGuests = () => {
     setError(null);
-    fetch("/api/guests")
+    // /api/guests returns { data, total, page, limit } — request the max
+    // limit so the existing client-side pagination/search still has the
+    // full visible set to work with. Single-property pilot has few guests;
+    // proper server-side pagination is a follow-up when properties scale.
+    fetch("/api/guests?limit=100")
       .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setGuests(data);
+      .then((payload) => {
+        if (payload && Array.isArray(payload.data)) {
+          setGuests(payload.data);
+        } else if (Array.isArray(payload)) {
+          // Backwards compat: in case the route ever reverts to a bare array.
+          setGuests(payload);
+        }
       })
       .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
