@@ -9,6 +9,8 @@ let messagesResult: { data: unknown[] | null; error: unknown };
 let insertedPayload: Record<string, unknown> | null;
 let updatedPayload: Record<string, unknown> | null;
 let orderColumn: string | null;
+let eqCalls: Array<[string, unknown]>;
+let bookingLookupResult: unknown[];
 
 vi.mock("@/lib/supabase/auth-guard", () => ({
   requireAuth: vi.fn(() =>
@@ -39,8 +41,11 @@ function makeClient() {
 function makeBuilder(table: string) {
   const builder: Record<string, unknown> = {
     select: () => builder,
-    eq: () => builder,
-    limit: () => Promise.resolve({ data: [{ id: "booking_1" }], error: null }),
+    eq: (column: string, value: unknown) => {
+      eqCalls.push([column, value]);
+      return builder;
+    },
+    limit: () => Promise.resolve({ data: table === "bookings" ? bookingLookupResult : [{ id: "booking_1" }], error: null }),
     order: (column: string) => {
       orderColumn = column;
       return Promise.resolve(messagesResult);
@@ -56,7 +61,7 @@ function makeBuilder(table: string) {
     single: () => Promise.resolve({ data: { id: "msg_manager" }, error: null }),
     then: (onFulfilled: (value: unknown) => unknown) => {
       if (table === "bookings") {
-        return Promise.resolve({ data: [{ id: bookingId }], error: null }).then(onFulfilled);
+        return Promise.resolve({ data: bookingLookupResult, error: null }).then(onFulfilled);
       }
       return Promise.resolve({ data: null, error: null }).then(onFulfilled);
     },
@@ -70,6 +75,8 @@ beforeEach(() => {
   orderColumn = null;
   insertedPayload = null;
   updatedPayload = null;
+  eqCalls = [];
+  bookingLookupResult = [{ id: bookingId, rooms: { property_id: propertyId } }];
   messagesResult = {
     data: [
       {
@@ -133,6 +140,8 @@ describe("/api/conversations", () => {
     );
 
     expect(res.status).toBe(200);
+    expect(eqCalls).toContainEqual(["guest_id", guestId]);
+    expect(eqCalls).toContainEqual(["rooms.property_id", propertyId]);
     expect(insertedPayload).toMatchObject({
       guest_id: guestId,
       booking_id: bookingId,
@@ -143,6 +152,22 @@ describe("/api/conversations", () => {
     });
     expect(insertedPayload).not.toHaveProperty("direction");
     expect(insertedPayload).not.toHaveProperty("sent_at");
+  });
+
+  it("rejects manager replies to guests outside the active property", async () => {
+    bookingLookupResult = [];
+
+    const res = await POST(
+      req({
+        guest_id: guestId,
+        booking_id: bookingId,
+        content: "This should not send",
+        channel: "web",
+      })
+    );
+
+    expect(res.status).toBe(403);
+    expect(insertedPayload).toBeNull();
   });
 
   it("marks guest-authored unread messages as read", async () => {

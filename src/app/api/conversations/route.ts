@@ -140,8 +140,9 @@ export async function POST(request: NextRequest) {
 
     const { data: guestBookings } = await supabase
       .from("bookings")
-      .select("id")
+      .select("id, rooms!inner(property_id)")
       .eq("guest_id", guest_id)
+      .eq("rooms.property_id", propertyId)
       .limit(1);
     if (!guestBookings || guestBookings.length === 0) {
       return NextResponse.json({ error: "Guest not found in your property" }, { status: 403 });

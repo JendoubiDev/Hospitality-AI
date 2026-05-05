@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { requireFeature } from "@/lib/plans/server";
+import { getProperty } from "@/lib/supabase/get-property-id";
 import {
   buildSystemPrompt,
   buildUserPrompt,
@@ -25,17 +26,19 @@ export async function POST(request: NextRequest) {
     const gate = await requireFeature("ai_listing");
     if (gate) return gate;
 
+    const activeProperty = await getProperty();
     const body = await request.json();
     const platform = body.platform as Platform;
     if (!platform || !VALID_PLATFORMS.includes(platform)) {
       return NextResponse.json({ error: "Invalid platform. Use 'booking' or 'airbnb'." }, { status: 400 });
     }
 
-    // Fetch property
+    // Fetch the active property. Using limit(1) here can leak content between
+    // properties when an owner switches between multiple properties.
     const { data: property, error: propError } = await supabase
       .from("properties")
       .select("*")
-      .limit(1)
+      .eq("id", activeProperty.id)
       .single();
 
     if (propError || !property) {
