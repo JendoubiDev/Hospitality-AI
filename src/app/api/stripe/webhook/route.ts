@@ -45,6 +45,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  if (Date.now() / 1000 - event.created > 300) {
+    return NextResponse.json({ error: "Stale event" }, { status: 400 });
+  }
+
   const supabase = createAdminClient();
 
   // ─── Atomic idempotency: INSERT first; handle 23505 conflict ───
@@ -58,7 +62,6 @@ export async function POST(request: NextRequest) {
       stripe_event_id: event.id,
       event_type: event.type,
       status: "processing",
-      payload: { event_type: event.type },
     })
     .select("id")
     .single();

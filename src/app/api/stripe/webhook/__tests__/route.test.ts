@@ -137,7 +137,7 @@ function req(body = "{}") {
 }
 
 function stripeEvent(type: string, object: Record<string, unknown>, id = "evt_test") {
-  return { id, type, data: { object } };
+  return { id, type, created: Math.floor(Date.now() / 1000), data: { object } };
 }
 
 const { POST } = await import("../route");
@@ -348,6 +348,16 @@ describe("POST /api/stripe/webhook — idempotency", () => {
     });
     const res = await POST(req());
     expect(res.status).toBe(400);
+  });
+
+  it("returns 400 for stale signed events", async () => {
+    constructEventMock.mockReturnValue({
+      ...stripeEvent("invoice.payment_succeeded", {}),
+      created: Math.floor(Date.now() / 1000) - 301,
+    });
+    const res = await POST(req());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Stale event" });
   });
 
   it("silently no-ops unknown event types", async () => {

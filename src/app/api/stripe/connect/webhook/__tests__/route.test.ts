@@ -9,6 +9,11 @@ const propertyUpdateMock = vi.fn();
 const claimEmailRpcMock = vi.fn();
 const getUserByIdMock = vi.fn();
 const sendHostPaymentModelEmailMock = vi.fn();
+const chargeRetrieveMock = vi.fn();
+let propertyLookupResult: { id: string } | null = { id: "prop_1" };
+let paymentLookupResult: { id: string; booking_id: string; amount?: number } | null = null;
+let lastBookingUpdate: Record<string, unknown> | null = null;
+let lastPaymentUpdate: Record<string, unknown> | null = null;
 
 // Run `after()` callbacks inline so the test can assert on the email side-effect.
 vi.mock("next/server", async () => {
@@ -25,6 +30,7 @@ vi.mock("next/server", async () => {
 vi.mock("@/lib/stripe", () => ({
   getStripe: () => ({
     webhooks: { constructEvent: constructEventMock },
+    charges: { retrieve: chargeRetrieveMock },
   }),
 }));
 
@@ -49,10 +55,36 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       if (table === "properties") {
         const builder: Record<string, unknown> = {
+          select: () => builder,
           update: () => builder,
-          eq: () => Promise.resolve(propertyUpdateMock()),
+          eq: () => builder,
+          maybeSingle: () => Promise.resolve({ data: propertyLookupResult, error: null }),
           then: (onFulfilled: (r: unknown) => unknown) =>
             Promise.resolve(propertyUpdateMock()).then(onFulfilled),
+        };
+        return builder;
+      }
+      if (table === "payments") {
+        const builder: Record<string, unknown> = {
+          select: () => builder,
+          eq: () => builder,
+          in: () => builder,
+          maybeSingle: () => Promise.resolve({ data: paymentLookupResult, error: null }),
+          update: (data: Record<string, unknown>) => {
+            lastPaymentUpdate = data;
+            return { eq: () => Promise.resolve({ error: null }) };
+          },
+        };
+        return builder;
+      }
+      if (table === "bookings") {
+        const builder: Record<string, unknown> = {
+          update: (data: Record<string, unknown>) => {
+            lastBookingUpdate = data;
+            return {
+              eq: () => Promise.resolve({ error: null }),
+            };
+          },
         };
         return builder;
       }
@@ -90,6 +122,11 @@ beforeEach(() => {
   claimEmailRpcMock.mockReset();
   getUserByIdMock.mockReset();
   sendHostPaymentModelEmailMock.mockReset();
+  chargeRetrieveMock.mockReset();
+  propertyLookupResult = { id: "prop_1" };
+  paymentLookupResult = null;
+  lastBookingUpdate = null;
+  lastPaymentUpdate = null;
   process.env.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_test";
   webhookLogFetchMock.mockResolvedValue({ data: null });
   webhookLogUpdateMock.mockResolvedValue({ error: null });
@@ -123,6 +160,27 @@ describe("POST /api/stripe/connect/webhook", () => {
     });
     const res = await POST(req("{}"));
     expect(res.status).toBe(400);
+  });
+
+  it("returns 400 for stale signed events", async () => {
+    constructEventMock.mockReturnValue({
+      id: "evt_stale",
+      type: "account.updated",
+      created: Math.floor(Date.now() / 1000) - 301,
+      data: {
+        object: {
+          id: "acct_1",
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+        },
+      },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Stale event" });
+    expect(propertyUpdateMock).not.toHaveBeenCalled();
   });
 
   it("short-circuits on already-successful events (idempotency)", async () => {
@@ -307,5 +365,92 @@ describe("POST /api/stripe/connect/webhook", () => {
     expect(res.status).toBe(200);
     expect(claimEmailRpcMock).not.toHaveBeenCalled();
     expect(sendHostPaymentModelEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("syncs connected-account charge.refunded events", async () => {
+    paymentLookupResult = { id: "pay_1", booking_id: "book_1", amount: 100 };
+    constructEventMock.mockReturnValue({
+      id: "evt_refund",
+      type: "charge.refunded",
+      account: "acct_1",
+      data: {
+        object: {
+          payment_intent: "pi_1",
+          amount: 10000,
+          amount_refunded: 2500,
+        },
+      },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    expect(lastPaymentUpdate).toMatchObject({ status: "partially_refunded" });
+    expect(lastBookingUpdate).toMatchObject({ paid: 75 });
+  });
+
+  it("no-ops connected-account refunds for unknown properties", async () => {
+    propertyLookupResult = null;
+    paymentLookupResult = { id: "pay_1", booking_id: "book_1", amount: 100 };
+    constructEventMock.mockReturnValue({
+      id: "evt_unknown_refund",
+      type: "charge.refunded",
+      account: "acct_unknown",
+      data: {
+        object: {
+          payment_intent: "pi_1",
+          amount: 10000,
+          amount_refunded: 10000,
+        },
+      },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    expect(lastPaymentUpdate).toBeNull();
+    expect(lastBookingUpdate).toBeNull();
+  });
+
+  it("retrieves the charge for charge.refund.updated before syncing", async () => {
+    paymentLookupResult = { id: "pay_2", booking_id: "book_2", amount: 100 };
+    chargeRetrieveMock.mockResolvedValue({
+      payment_intent: "pi_2",
+      amount: 10000,
+      amount_refunded: 10000,
+    });
+    constructEventMock.mockReturnValue({
+      id: "evt_refund_updated",
+      type: "charge.refund.updated",
+      account: "acct_1",
+      data: { object: { charge: "ch_1" } },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    expect(chargeRetrieveMock).toHaveBeenCalledWith("ch_1", undefined, {
+      stripeAccount: "acct_1",
+    });
+    expect(lastPaymentUpdate).toMatchObject({ status: "refunded" });
+    expect(lastBookingUpdate).toMatchObject({ status: "cancelled", paid: 0 });
+  });
+
+  it("syncs later refunds for already partially-refunded payments", async () => {
+    paymentLookupResult = { id: "pay_3", booking_id: "book_3", amount: 100 };
+    constructEventMock.mockReturnValue({
+      id: "evt_second_refund",
+      type: "charge.refunded",
+      account: "acct_1",
+      data: {
+        object: {
+          payment_intent: { id: "pi_3" },
+          amount: 10000,
+          amount_refunded: 10000,
+        },
+      },
+    });
+
+    const res = await POST(req("{}"));
+    expect(res.status).toBe(200);
+    expect(lastPaymentUpdate).toMatchObject({ status: "refunded" });
+    expect(lastBookingUpdate).toMatchObject({ status: "cancelled", paid: 0 });
   });
 });

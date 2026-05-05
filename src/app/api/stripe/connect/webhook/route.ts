@@ -14,6 +14,54 @@ import { sendHostPaymentModelEmail } from "@/lib/email/host-payment-model";
 // `stripe_event_id` is unique across the whole platform, so there's no
 // collision risk between the two endpoints.
 
+type RefundableCharge = {
+  payment_intent?: string | { id?: string } | null;
+  amount_refunded?: number | null;
+  amount?: number | null;
+};
+
+async function syncRefundedCharge(
+  supabase: ReturnType<typeof createAdminClient>,
+  charge: RefundableCharge
+) {
+  const paymentIntentId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id;
+  if (!paymentIntentId) return;
+
+  const { data: payment } = await supabase
+    .from("payments")
+    .select("id, booking_id, amount")
+    .eq("stripe_id", paymentIntentId)
+    .in("status", ["completed", "partially_refunded"])
+    .maybeSingle();
+
+  if (!payment?.booking_id) return;
+
+  const amountRefunded = (charge.amount_refunded ?? 0) / 100;
+  const originalAmount = (charge.amount ?? 0) / 100;
+  const netPaid = Math.max(0, originalAmount - amountRefunded);
+  const isFullRefund = netPaid === 0;
+
+  await supabase
+    .from("payments")
+    .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
+    .eq("id", payment.id);
+
+  if (isFullRefund) {
+    await supabase
+      .from("bookings")
+      .update({ status: "cancelled", paid: 0 })
+      .eq("id", payment.booking_id);
+  } else {
+    await supabase
+      .from("bookings")
+      .update({ paid: netPaid })
+      .eq("id", payment.booking_id);
+  }
+}
+
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   const stripe = getStripe();
@@ -42,6 +90,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  if (Date.now() / 1000 - event.created > 300) {
+    return NextResponse.json({ error: "Stale event" }, { status: 400 });
+  }
+
   const supabase = createAdminClient();
 
   // Idempotency — skip if we've already successfully processed this event.
@@ -60,7 +112,6 @@ export async function POST(request: NextRequest) {
       stripe_event_id: event.id,
       event_type: event.type,
       status: "processing",
-      payload: { event_type: event.type, source: "connect" },
     });
   } else {
     await supabase
@@ -149,6 +200,48 @@ export async function POST(request: NextRequest) {
             });
           }
         }
+        break;
+      }
+
+      case "charge.refunded": {
+        const stripeAccount = (event as { account?: string }).account;
+        if (!stripeAccount) break;
+
+        const { data: prop } = await supabase
+          .from("properties")
+          .select("id")
+          .eq("stripe_account_id", stripeAccount)
+          .maybeSingle();
+        if (!prop?.id) break;
+
+        await syncRefundedCharge(supabase, event.data.object as RefundableCharge);
+        break;
+      }
+
+      case "charge.refund.updated": {
+        const stripeAccount = (event as { account?: string }).account;
+        if (!stripeAccount) break;
+
+        const { data: prop } = await supabase
+          .from("properties")
+          .select("id")
+          .eq("stripe_account_id", stripeAccount)
+          .maybeSingle();
+        if (!prop?.id) break;
+
+        const refund = event.data.object as {
+          charge?: string | { id?: string } | null;
+        };
+        const chargeId =
+          typeof refund.charge === "string" ? refund.charge : refund.charge?.id;
+        if (!chargeId) break;
+
+        const charge = await stripe.charges.retrieve(
+          chargeId,
+          undefined,
+          { stripeAccount }
+        );
+        await syncRefundedCharge(supabase, charge as RefundableCharge);
         break;
       }
 
