@@ -30,6 +30,16 @@ import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type GuestRow = Guest & { property_names?: string[] };
 
 const ITEMS_PER_PAGE = 10;
 
@@ -53,10 +63,13 @@ function formatDate(dateStr: string | null) {
 
 export default function GuestsPage() {
   const { t } = useI18n();
-  const [guests, setGuests] = useState<Guest[]>([]);
+  const { has } = usePlan();
+  const isMulti = has("multi_property");
+  const [guests, setGuests] = useState<GuestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   const fetchGuests = () => {
@@ -83,15 +96,32 @@ export default function GuestsPage() {
     requestAnimationFrame(() => fetchGuests());
   }, []);
 
+  // Unique property names across all loaded guests, sorted, for the
+  // multi-property filter dropdown. Single-property hosts get an empty
+  // list and the dropdown self-hides.
+  const propertyOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const g of guests) {
+      for (const n of g.property_names ?? []) names.add(n);
+    }
+    return Array.from(names).sort();
+  }, [guests]);
+
   const filtered = useMemo(() => {
-    if (!search.trim()) return guests;
-    const q = search.toLowerCase();
-    return guests.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) ||
-        g.email.toLowerCase().includes(q)
-    );
-  }, [guests, search]);
+    let result = guests;
+    if (propertyFilter !== "all") {
+      result = result.filter((g) => g.property_names?.includes(propertyFilter));
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(
+        (g) =>
+          g.name.toLowerCase().includes(q) ||
+          g.email.toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [guests, search, propertyFilter]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice(
@@ -99,10 +129,10 @@ export default function GuestsPage() {
     currentPage * ITEMS_PER_PAGE
   );
 
-  // Reset page when search changes
+  // Reset page when filters change
   useEffect(() => {
     requestAnimationFrame(() => setCurrentPage(1));
-  }, [search]);
+  }, [search, propertyFilter]);
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
@@ -133,19 +163,34 @@ export default function GuestsPage() {
         </Button>
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          placeholder={t("guests.search")}
-          className="pl-9"
-          aria-label="Search guests"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      {/* Search + multi-property filter */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative max-w-sm flex-1 min-w-[220px]">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            placeholder={t("guests.search")}
+            className="pl-9"
+            aria-label="Search guests"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        {isMulti && propertyOptions.length > 1 && (
+          <Select value={propertyFilter} onValueChange={setPropertyFilter}>
+            <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
+              <SelectValue placeholder={t("rooms.filterProperty")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
+              {propertyOptions.map((name) => (
+                <SelectItem key={name} value={name}>{name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {error ? (
@@ -228,13 +273,20 @@ export default function GuestsPage() {
                         <div aria-label={"Avatar for " + guest.name} className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
                           {getInitials(guest.name)}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="font-medium text-foreground">
                             {guest.name}
                           </div>
                           <div className="text-sm text-muted-foreground md:hidden">
                             {guest.email}
                           </div>
+                          {isMulti && guest.property_names && guest.property_names.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {guest.property_names.map((n) => (
+                                <Badge key={n} variant="outline" className="text-xs font-normal">{n}</Badge>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </TableCell>
