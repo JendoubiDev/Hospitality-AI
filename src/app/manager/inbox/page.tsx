@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { analytics } from "@/lib/analytics/events";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   MessageCircle,
@@ -17,18 +15,18 @@ import {
   Globe,
   ArrowLeft,
   Send,
-  Sparkles,
-  Check,
-  Edit3,
-  Bot,
   Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
-import { usePlan } from "@/lib/plans/context";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import type { ReactNode } from "react";
+
+// AI reply suggestions removed (issue: no clear utility for managers in
+// pilot). Quick reply templates removed in the same cleanup. The inbox
+// reply surface is now plain Input + Send, with auto-translate handled
+// in the conversation header.
 
 const channelIcons: Record<string, ReactNode> = {
   whatsapp: <MessageCircle size={12} />,
@@ -72,13 +70,10 @@ type Filter = "all" | "unread";
 
 export default function InboxPage() {
   const { t, locale } = useI18n();
-  const { has } = usePlan();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
-  const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
-  const [loadingAi, setLoadingAi] = useState(false);
   const [sentMessages, setSentMessages] = useState<Record<string, Message[]>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -139,7 +134,6 @@ export default function InboxPage() {
     setSelectedId(id);
     const conv = conversations.find((c) => c.id === id);
     if (conv) {
-      setAiSuggestion(null);
       setReplyText("");
       if (conv.unread) {
         setConversations((prev) => prev.map((c) => c.id === id ? { ...c, unread: false, unread_count: 0 } : c));
@@ -152,33 +146,6 @@ export default function InboxPage() {
     }
   };
 
-  const generateAiReply = async () => {
-    if (!selected) return;
-    setLoadingAi(true);
-    try {
-      const lastGuestMsg = [...allMessages].reverse().find((m) => m.role === "guest");
-      const res = await fetch("/api/ai-reply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          guestMessage: lastGuestMsg?.text || selected.preview,
-          guestName: selected.guest_name,
-          conversationHistory: allMessages,
-        }),
-      });
-      const data = await res.json();
-      if (data.suggestion) {
-        setAiSuggestion(data.suggestion);
-        analytics.aiReplyGenerated();
-      } else {
-        toast.error(t("toast.aiSuggestFailed"));
-      }
-    } catch {
-      toast.error(t("toast.aiReplyFailed"));
-    }
-    setLoadingAi(false);
-  };
-
   const toggleShowOriginal = (msgId: string) => {
     setShowOriginal((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
   };
@@ -188,7 +155,6 @@ export default function InboxPage() {
     const text = replyText;
 
     setReplyText("");
-    setAiSuggestion(null);
     const newMsg: Message = {
       id: `sent-${Date.now()}`,
       role: "manager",
@@ -214,7 +180,7 @@ export default function InboxPage() {
         }),
       });
       if (!res.ok) throw new Error("Send failed");
-      analytics.messageSent(!!aiSuggestion);
+      analytics.messageSent(false);
     } catch {
       toast.error(t("toast.messageFailed"));
     }
@@ -412,28 +378,6 @@ export default function InboxPage() {
               );
             })}
 
-            {/* AI suggestion */}
-            {aiSuggestion && (
-              <div className="ml-auto max-w-[80%]">
-                <Card className="border-primary/20 bg-primary/5 shadow-sm">
-                  <CardContent className="p-3 space-y-2">
-                    <div className="flex items-center gap-1.5">
-                      <Bot size={12} className="text-primary" />
-                      <span className="text-xs font-semibold text-primary uppercase tracking-wider">AI Draft</span>
-                    </div>
-                    <p className="text-base text-foreground leading-relaxed break-words">{aiSuggestion}</p>
-                    <div className="flex gap-2">
-                      <Button size="sm" className="h-7 text-xs" onClick={() => { setReplyText(aiSuggestion); handleSend(); }}>
-                        <Check size={12} /> Send
-                      </Button>
-                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setReplyText(aiSuggestion); setAiSuggestion(null); }}>
-                        <Edit3 size={12} /> Edit
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
           </div>
 
           {/* Reply input */}
@@ -446,19 +390,6 @@ export default function InboxPage() {
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
                 className="flex-1 h-10"
               />
-              {has("ai_replies") && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={generateAiReply}
-                  disabled={loadingAi}
-                  className="h-10 w-10 shrink-0"
-                  title="AI suggest"
-                  aria-label="AI suggest"
-                >
-                  {loadingAi ? <Spinner className="h-4 w-4" /> : <Sparkles size={18} className="text-primary" />}
-                </Button>
-              )}
               <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0" aria-label="Send">
                 <Send size={18} />
               </Button>
