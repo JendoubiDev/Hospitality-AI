@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -112,6 +113,17 @@ export default function InboxPage() {
     setLoading(true);
     fetchConversations().finally(() => setLoading(false));
   }, [fetchConversations]);
+
+  // Auto-select a conversation when arriving via push notification or deep
+  // link (?booking=<id>). We match on booking_id so the URL is stable across
+  // sessions even though conversation.id is generated server-side.
+  const searchParams = useSearchParams();
+  const bookingParam = searchParams?.get("booking") ?? null;
+  useEffect(() => {
+    if (!bookingParam || conversations.length === 0) return;
+    const match = conversations.find((c) => c.booking_id === bookingParam);
+    if (match) setSelectedId(match.id);
+  }, [bookingParam, conversations]);
 
   // Realtime: refetch conversations whenever a new message lands on this
   // property. The filter narrows server-side broadcast to the manager's
