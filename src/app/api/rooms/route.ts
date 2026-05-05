@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRooms, getAvailableRooms } from "@/lib/data/rooms";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,15 +12,29 @@ export async function GET(request: NextRequest) {
     const propertyId = request.nextUrl.searchParams.get("propertyId");
 
     if (all === "true") {
-      // Manager-only: return rooms scoped to the authenticated user's property.
+      // Manager dashboard: aggregate rooms across every property the user
+      // owns. The host's mental model is "see everything, then filter" —
+      // not "switch property to see its rooms" — so the cookie-based
+      // active-property scope no longer drives this list. Optional
+      // ?property_id= narrows to a single property when the host engages
+      // the filter dropdown.
       const auth = await requireAuth();
       if (auth.error) return auth.error;
-      const { supabase } = auth;
-      const myPropertyId = await getPropertyId();
-      const { data } = await supabase
+      const ownedIds = await getOwnedPropertyIds(auth.user.id);
+      if (ownedIds.length === 0) return NextResponse.json([]);
+
+      const filterId = request.nextUrl.searchParams.get("property_id");
+      const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+
+      // Use the admin client + an explicit owner check via getOwnedPropertyIds
+      // because RLS on rooms is currently scoped to a single property via
+      // get_my_property_ids() and would filter out the second property's
+      // rooms even though the user owns both.
+      const admin = createAdminClient();
+      const { data } = await admin
         .from("rooms")
-        .select("*")
-        .eq("property_id", myPropertyId)
+        .select("*, properties(id, name)")
+        .in("property_id", targetIds)
         .order("price");
       return NextResponse.json(data || []);
     }

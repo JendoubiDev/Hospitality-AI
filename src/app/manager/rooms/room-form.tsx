@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createRoom, updateRoom } from "@/lib/actions/rooms";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +36,7 @@ type RoomData = {
   photos?: string[];
   description?: string | null;
   emoji?: string | null;
+  property_id?: string;
   // Tiered pricing (Model C, optional)
   base_guests?: number | null;
   extra_adult_fee?: number | null;
@@ -46,17 +47,42 @@ type RoomData = {
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
   const { t } = useI18n();
-  const { has, propertyName } = usePlan();
-  // Make the target property explicit when the host runs multi_property —
-  // otherwise users on Business with two properties can't tell which one
-  // the room is being added to without remembering the active switcher state.
-  const showPropertyTarget = has("multi_property") && !!propertyName;
+  const { has, propertyId: activePropertyId } = usePlan();
+  const isEdit = !!room?.id;
+  const isMulti = has("multi_property");
+
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [roomType, setRoomType] = useState(room?.type || "Double");
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
-  const isEdit = !!room?.id;
+  const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
+  // For new rooms in multi-property: an explicit picker. Default to the
+  // active-cookie property (the most recent context the host was viewing)
+  // but the user is free to retarget another property without changing the
+  // global active state.
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>(activePropertyId);
+
+  useEffect(() => {
+    if (!isMulti) return;
+    fetch("/api/properties")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setPropertyOptions(data);
+      })
+      .catch(() => {});
+  }, [isMulti]);
+
+  // Keep the picker in sync with the active property after PlanProvider
+  // hydrates (it fires async after first render).
+  useEffect(() => {
+    if (!selectedPropertyId && activePropertyId) setSelectedPropertyId(activePropertyId);
+  }, [activePropertyId, selectedPropertyId]);
+
+  const showPropertyPicker = isMulti && !isEdit && propertyOptions.length > 1;
+  const editingPropertyName = isEdit
+    ? propertyOptions.find((p) => p.id === room?.property_id)?.name
+    : propertyOptions.find((p) => p.id === selectedPropertyId)?.name;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -65,6 +91,9 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
     const formData = new FormData(e.currentTarget);
     formData.set("type", roomType);
+    if (!isEdit && selectedPropertyId) {
+      formData.set("property_id", selectedPropertyId);
+    }
 
     const result = isEdit
       ? await updateRoom(room!.id!, formData)
@@ -90,17 +119,35 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     <Card className={cn(onSuccess && "border-0 shadow-none")}>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {showPropertyTarget && (
+          {showPropertyPicker ? (
+            <div className="flex flex-col gap-1.5 px-3 py-3 rounded-lg border border-primary/20 bg-primary/5">
+              <Label htmlFor="room-target-property" className="flex items-center gap-2 text-sm">
+                <Building2 size={14} className="text-primary" />
+                {t("rooms.targetProperty")}
+              </Label>
+              <Select value={selectedPropertyId} onValueChange={setSelectedPropertyId}>
+                <SelectTrigger id="room-target-property">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {propertyOptions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t("rooms.targetPropertyHelp")}</p>
+            </div>
+          ) : isMulti && editingPropertyName ? (
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 bg-primary/5 text-sm">
               <Building2 size={14} className="text-primary shrink-0" />
               <span className="text-foreground">
                 {isEdit
                   ? `${t("rooms.editingIn")} `
                   : `${t("rooms.addingTo")} `}
-                <span className="font-semibold">{propertyName}</span>
+                <span className="font-semibold">{editingPropertyName}</span>
               </span>
             </div>
-          )}
+          ) : null}
 
           {/* Photos */}
           <div>

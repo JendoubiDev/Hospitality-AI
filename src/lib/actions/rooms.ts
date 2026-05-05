@@ -8,7 +8,32 @@ import { type Plan, PLAN_LIMITS, canAddRoom, PLAN_LABELS } from "@/lib/plans/con
 
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
-  const property = await getProperty();
+  // Multi-property: the form may pass an explicit property_id (the host
+  // picked it from the form picker). Validate that the caller owns that
+  // property before honouring it; otherwise fall back to the active-cookie
+  // default for single-property hosts.
+  const requestedPropertyId = (formData.get("property_id") as string | null)?.trim() || null;
+  let property = await getProperty();
+  if (requestedPropertyId && requestedPropertyId !== property.id) {
+    const admin = createAdminClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: "Not authenticated" };
+    const { data: target } = await admin
+      .from("properties")
+      .select("id, name, address, settings")
+      .eq("id", requestedPropertyId)
+      .eq("owner_user_id", user.id)
+      .maybeSingle();
+    if (!target) return { error: "Target property not found or not yours" };
+    const targetSettings = (target.settings || {}) as Record<string, unknown>;
+    property = {
+      id: target.id,
+      name: target.name || "Your Property",
+      address: target.address || "",
+      settings: targetSettings,
+      plan: (targetSettings.plan as string) || "free",
+    };
+  }
   const propertyId = property.id;
 
   // Plan limit: maxRooms
