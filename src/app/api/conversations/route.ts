@@ -26,7 +26,7 @@ export async function GET() {
       .from("messages")
       .select("*, guests(name), bookings(booking_ref)")
       .eq("property_id", propertyId)
-      .order("sent_at", { ascending: true });
+      .order("created_at", { ascending: true });
 
     if (error) {
       return dbErrorResponse(error, "conversations");
@@ -36,26 +36,29 @@ export async function GET() {
       return NextResponse.json([]);
     }
 
-    // Group by guest_id
+    // Group by guest thread. The messages table uses sender/created_at; older
+    // conversation code used direction/sent_at, which made guest messages
+    // invisible to the owner inbox after the public chat rewrite.
     const grouped = new Map<string, typeof messages>();
     for (const msg of messages) {
-      const guestId = msg.guest_id || msg.id;
-      if (!grouped.has(guestId)) grouped.set(guestId, []);
-      grouped.get(guestId)!.push(msg);
+      const threadId = msg.guest_id || msg.booking_id || msg.id;
+      if (!grouped.has(threadId)) grouped.set(threadId, []);
+      grouped.get(threadId)!.push(msg);
     }
 
-    const conversations = Array.from(grouped.entries()).map(([guestId, msgs]) => {
+    const conversations = Array.from(grouped.entries()).map(([threadId, msgs]) => {
       const lastMsg = msgs[msgs.length - 1];
-      const unreadCount = msgs.filter((m: Record<string, unknown>) => m.direction === "inbound" && !m.read).length;
+      const unreadCount = msgs.filter((m: Record<string, unknown>) => m.sender === "guest" && !m.read).length;
 
       return {
-        id: guestId,
+        id: threadId,
+        booking_id: lastMsg.booking_id || undefined,
         guest_name: (lastMsg as Record<string, unknown>).guests
           ? ((lastMsg as Record<string, unknown>).guests as { name: string }).name
           : "Unknown Guest",
         channel: lastMsg.channel || "web",
         preview: lastMsg.content || "",
-        time: relativeTime(lastMsg.sent_at),
+        time: relativeTime(lastMsg.created_at),
         unread: unreadCount > 0,
         unread_count: unreadCount,
         booking_ref: (lastMsg as Record<string, unknown>).bookings
@@ -63,17 +66,17 @@ export async function GET() {
           : undefined,
         messages: msgs.map((m) => ({
           id: m.id,
-          role: m.direction === "inbound" ? "guest" : "manager",
+          role: m.sender === "guest" ? "guest" : "manager",
           text: m.content,
-          time: relativeTime(m.sent_at),
+          time: relativeTime(m.created_at),
         })),
       };
     });
 
     // Sort by most recent message
     conversations.sort((a, b) => {
-      const aTime = grouped.get(a.id)!.at(-1)!.sent_at;
-      const bTime = grouped.get(b.id)!.at(-1)!.sent_at;
+      const aTime = grouped.get(a.id)!.at(-1)!.created_at;
+      const bTime = grouped.get(b.id)!.at(-1)!.created_at;
       return new Date(bTime).getTime() - new Date(aTime).getTime();
     });
 
@@ -116,10 +119,9 @@ export async function POST(request: NextRequest) {
         property_id: propertyId,
         booking_id: booking_id || null,
         channel: channel || "web",
-        direction: "outbound",
+        sender: "manager",
         content,
         read: true,
-        sent_at: new Date().toISOString(),
       })
       .select()
       .single();
@@ -150,7 +152,7 @@ export async function PATCH(request: NextRequest) {
       .update({ read: true })
       .eq("property_id", propertyId)
       .eq("guest_id", parsed.data.guest_id)
-      .eq("direction", "inbound")
+      .eq("sender", "guest")
       .eq("read", false);
 
     return NextResponse.json({ success: true });

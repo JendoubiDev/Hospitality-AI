@@ -41,6 +41,7 @@ const channelIcons: Record<string, ReactNode> = {
 type Message = { id: string; role: string; text: string; time: string };
 type Conversation = {
   id: string;
+  booking_id?: string;
   guest_name: string;
   channel: string;
   preview: string;
@@ -198,6 +199,7 @@ export default function InboxPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           guest_id: selected.id,
+          booking_id: selected.booking_id,
           content: text,
           channel: selected.channel,
         }),
