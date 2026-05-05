@@ -17,9 +17,25 @@ import { PageHeader } from "@/components/manager/PageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Room = { id: string; name: string; emoji: string; photos: string[]; price: number };
+type Room = {
+  id: string;
+  name: string;
+  emoji: string;
+  photos: string[];
+  price: number;
+  property_id?: string;
+  properties?: { id: string; name: string } | null;
+};
 type Booking = {
   id: string;
   room_id: string;
@@ -140,6 +156,8 @@ function BookingPopover({
 export default function CalendarPage() {
   const router = useRouter();
   const { t, locale } = useI18n();
+  const { has } = usePlan();
+  const isMulti = has("multi_property");
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
@@ -154,6 +172,7 @@ export default function CalendarPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [propertyFilter, setPropertyFilter] = useState<string>("all");
 
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
@@ -197,6 +216,24 @@ export default function CalendarPage() {
   const days = getWeekDays(weekStart);
   const todayStr = localISODate(new Date());
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
+
+  // Multi-property: derive the unique property list from rooms (each room
+  // carries the parent property via the API join), then narrow rooms +
+  // bookings client-side. Single-property hosts see no extra UI.
+  const propertyOptions = (() => {
+    const map = new Map<string, string>();
+    for (const r of rooms) {
+      if (r.properties?.id && r.properties.name) map.set(r.properties.id, r.properties.name);
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  })();
+  const displayedRooms = propertyFilter === "all"
+    ? rooms
+    : rooms.filter((r) => r.property_id === propertyFilter || r.properties?.id === propertyFilter);
+  const visibleRoomIds = new Set(displayedRooms.map((r) => r.id));
+  const displayedBookings = propertyFilter === "all"
+    ? bookings
+    : bookings.filter((b) => visibleRoomIds.has(b.room_id));
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
     const room = rooms.find((r) => r.id === roomId);
@@ -275,6 +312,19 @@ export default function CalendarPage() {
         <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
         <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
+            {isMulti && propertyOptions.length > 1 && (
+              <Select value={propertyFilter} onValueChange={setPropertyFilter}>
+                <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
+                  <SelectValue placeholder={t("rooms.filterProperty")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
+                  {propertyOptions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -302,7 +352,7 @@ export default function CalendarPage() {
             todayLabel={t("calendar.today")}
           />
 
-          {rooms.length === 0 ? emptyState : (
+          {displayedRooms.length === 0 ? emptyState : (
             <Card>
               <CardContent className="p-2 sm:p-4 overflow-x-auto lg:overflow-x-visible">
                 <div className="min-w-[390px] sm:min-w-[600px] lg:min-w-0">
@@ -321,13 +371,16 @@ export default function CalendarPage() {
                   </div>
 
                   {/* Room rows */}
-                  {rooms.map((room) => (
+                  {displayedRooms.map((room) => (
                     <div key={room.id} className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
-                      <div className="flex items-center text-xs sm:text-sm font-medium text-card-foreground pr-1">
+                      <div className="flex flex-col justify-center text-xs sm:text-sm font-medium text-card-foreground pr-1 min-w-0">
                         <span className="truncate">{room.name}</span>
+                        {isMulti && room.properties?.name && (
+                          <span className="text-[10px] text-muted-foreground truncate">{room.properties.name}</span>
+                        )}
                       </div>
                       {days.map((d, i) => {
-                        const booking = getBookingForCell(room.id, d, bookings);
+                        const booking = getBookingForCell(room.id, d, displayedBookings);
                         const dateStr = localISODate(d);
 
                         if (booking) {
@@ -379,7 +432,7 @@ export default function CalendarPage() {
             todayLabel={t("calendar.today")}
           />
 
-          {rooms.length === 0 ? emptyState : (
+          {displayedRooms.length === 0 ? emptyState : (
             <Card>
               <CardContent className="p-2 sm:p-3">
                 {/* Day-of-week header — same style as week view */}
@@ -399,7 +452,7 @@ export default function CalendarPage() {
                     const dateStr = localISODate(date);
                     const isToday = dateStr === todayStr;
                     const isCurrentMonth = date.getMonth() === monthYear.month;
-                    const dayBookings = getBookingsForDay(date, bookings);
+                    const dayBookings = getBookingsForDay(date, displayedBookings);
                     const hasBookings = dayBookings.length > 0;
 
                     return (
