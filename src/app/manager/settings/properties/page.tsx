@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Building2, PlusCircle, AlertCircle } from "lucide-react";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { useI18n } from "@/lib/i18n/context";
+import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 
 type Property = {
   id: string;
@@ -160,10 +161,10 @@ export default function PropertiesPage() {
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Address</label>
-                <Input
-                  placeholder="Via Roma 1, Milano"
+                <AddressAutocomplete
                   value={form.address}
-                  onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                  onChange={(v) => setForm((f) => ({ ...f, address: v }))}
+                  placeholder="Via Roma 1, Milano"
                 />
               </div>
               <div>

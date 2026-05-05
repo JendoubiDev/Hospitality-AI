@@ -24,6 +24,7 @@ import {
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
+import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -431,7 +432,11 @@ export default function PropertySettingsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="prop-address">{t("property.address")}</Label>
-              <Input id="prop-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+              <AddressAutocomplete
+                id="prop-address"
+                value={address}
+                onChange={(v) => setAddress(v)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="prop-description">{t("property.description")}</Label>
