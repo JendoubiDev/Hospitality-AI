@@ -26,6 +26,8 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  booking_id?: string | null;
+  property_id?: string | null;
   detected_lang?: string | null;
   original_content?: string | null;
   is_translated?: boolean;
@@ -62,6 +64,7 @@ export default function ChatPage() {
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
   const [messages, setMessages] = useState<Message[]>([]);
+  const [canonicalBookingId, setCanonicalBookingId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -92,7 +95,11 @@ export default function ChatPage() {
         return r.json();
       })
       .then((data) => {
-        if (Array.isArray(data)) setMessages(data);
+        if (Array.isArray(data)) {
+          setMessages(data);
+          const resolved = data.find((m: Message) => m.booking_id)?.booking_id;
+          if (resolved) setCanonicalBookingId(resolved);
+        }
       })
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
@@ -102,21 +109,24 @@ export default function ChatPage() {
     fetchMessages();
   }, [fetchMessages]);
 
-  // Real-time subscription. The raw payload from Supabase carries the
-  // original-language content. If the new message's detected_lang differs
-  // from the viewer's locale, refetch the thread so the API can resolve and
-  // cache the translation instead of leaving the user staring at a foreign
-  // string.
+  // Real-time subscription. Uses the canonical bookings.id resolved from
+  // the GET response so the filter works even when the URL carried a
+  // booking_ref. Until that resolves, the channel is set up but the filter
+  // returns no rows — fine, it just means no realtime until first GET.
+  // The raw payload from Supabase carries the original-language content; if
+  // the new message's detected_lang differs from the viewer's locale, we
+  // refetch so the API can populate the translation cache.
   useRealtimeChannel(
-    `chat-${bookingId}`,
+    `chat-${canonicalBookingId ?? bookingId}`,
     (channel) => {
+      if (!canonicalBookingId) return;
       channel.on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
           table: "messages",
-          filter: `booking_id=eq.${bookingId}`,
+          filter: `booking_id=eq.${canonicalBookingId}`,
         },
         (payload) => {
           const newMsg = payload.new as Message;
@@ -131,7 +141,7 @@ export default function ChatPage() {
         }
       );
     },
-    [bookingId, locale]
+    [canonicalBookingId, locale]
   );
 
   // Auto scroll

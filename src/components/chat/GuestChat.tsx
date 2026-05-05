@@ -24,6 +24,8 @@ type Message = {
   sender: "guest" | "manager" | "ai";
   content: string;
   created_at: string;
+  booking_id?: string | null;
+  property_id?: string | null;
   detected_lang?: string | null;
   original_content?: string | null;
   is_translated?: boolean;
@@ -62,6 +64,7 @@ export default function GuestChat({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [canonicalBookingId, setCanonicalBookingId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -91,7 +94,13 @@ export default function GuestChat({
     fetch(`/api/messages?${idParam}&locale=${locale}`)
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data)) setMessages(data);
+        if (Array.isArray(data)) {
+          setMessages(data);
+          if (bookingId) {
+            const resolved = data.find((m: Message) => m.booking_id)?.booking_id;
+            if (resolved) setCanonicalBookingId(resolved);
+          }
+        }
       })
       .catch(() => {});
   }, [bookingId, propertyId, locale]);
@@ -102,18 +111,26 @@ export default function GuestChat({
     fetchMessages();
   }, [isOpen, fetchMessages]);
 
+  // Filter realtime by the canonical booking UUID (resolved from the GET
+  // response) so it works whether the parent passed a booking_ref or a UUID.
+  // Falls back to property_id when the widget is mounted without a booking.
+  const realtimeFilter = bookingId
+    ? canonicalBookingId
+      ? `booking_id=eq.${canonicalBookingId}`
+      : null
+    : `property_id=eq.${propertyId}`;
+
   useRealtimeChannel(
-    "guest-messages",
+    `guest-messages-${canonicalBookingId ?? bookingId ?? propertyId}`,
     (channel) => {
+      if (!realtimeFilter) return;
       channel.on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
           table: "messages",
-          filter: bookingId
-            ? `booking_id=eq.${bookingId}`
-            : `property_id=eq.${propertyId}`,
+          filter: realtimeFilter,
         },
         (payload) => {
           const newMsg = payload.new as Message;
@@ -125,15 +142,13 @@ export default function GuestChat({
           if (!isOpen && newMsg.sender === "manager") {
             setUnread((u) => u + 1);
           }
-          // If the incoming message isn't already in the viewer's locale,
-          // refetch so the API can serve the translation cached by the GET path.
           if (newMsg.detected_lang && newMsg.detected_lang !== locale) {
             fetchMessages();
           }
         }
       );
     },
-    [propertyId, bookingId, isOpen, locale]
+    [realtimeFilter, isOpen, locale]
   );
 
   // Auto scroll

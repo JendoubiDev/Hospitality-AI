@@ -98,6 +98,7 @@ export async function GET(request: NextRequest) {
 
       return {
         id: threadId,
+        property_id: lastMsg.property_id,
         booking_id: lastMsg.booking_id || undefined,
         guest_name: lastMsg.guests?.name || "Unknown Guest",
         channel: lastMsg.channel || "web",

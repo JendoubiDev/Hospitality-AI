@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
+import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import type { ReactNode } from "react";
 
 const channelIcons: Record<string, ReactNode> = {
@@ -56,6 +57,7 @@ type Message = {
 };
 type Conversation = {
   id: string;
+  property_id?: string;
   booking_id?: string;
   guest_name: string;
   channel: string;
@@ -85,14 +87,42 @@ export default function InboxPage() {
   const [autoTranslate, setAutoTranslate] = useState(true);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    setLoading(true);
-    fetch(`/api/conversations?locale=${locale}`)
+  const fetchConversations = useCallback(() => {
+    return fetch(`/api/conversations?locale=${locale}`)
       .then((r) => r.json())
       .then((data) => setConversations(Array.isArray(data) ? data : []))
-      .catch(() => toast.error(t("toast.loadFailed")))
-      .finally(() => setLoading(false));
+      .catch(() => toast.error(t("toast.loadFailed")));
   }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setLoading(true);
+    fetchConversations().finally(() => setLoading(false));
+  }, [fetchConversations]);
+
+  // Realtime: refetch conversations whenever a new message lands on this
+  // property. The filter narrows server-side broadcast to the manager's
+  // property; on insert we re-run the GET so the API can also resolve and
+  // cache any pending translation for the viewer's locale.
+  const propertyId = conversations[0]?.property_id ?? null;
+  useRealtimeChannel(
+    `inbox-${propertyId ?? "pending"}`,
+    (channel) => {
+      if (!propertyId) return;
+      channel.on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: `property_id=eq.${propertyId}`,
+        },
+        () => {
+          fetchConversations();
+        }
+      );
+    },
+    [propertyId, fetchConversations]
+  );
 
   const selected = conversations.find((c) => c.id === selectedId);
   const unreadCount = conversations.filter((m) => m.unread).length;
