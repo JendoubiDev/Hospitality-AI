@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 
 const DEFAULT_LIMIT = 20;
@@ -10,9 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
 
-    // H-08: Parse pagination params with sensible defaults and a hard cap.
     const searchParams = request.nextUrl.searchParams;
     const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
     const limit = Math.min(
@@ -21,21 +20,30 @@ export async function GET(request: NextRequest) {
     );
     const offset = (page - 1) * limit;
 
-    // H-08: Scope to the authenticated manager's property via rooms join.
-    const propertyId = await getPropertyId();
+    // Multi-property aware: aggregate across every property the user owns,
+    // optionally narrowed via ?property_id= when the host engages the filter
+    // dropdown. Same pattern as /api/rooms?all=true — admin client because
+    // the rooms RLS policy is single-property scoped through
+    // get_my_property_ids() and would drop the second property's rows.
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ data: [], total: 0, page, limit });
+    }
+    const filterId = searchParams.get("property_id");
+    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    const admin = createAdminClient();
 
-    // Count total matching rows for pagination metadata
-    const { count, error: countError } = await supabase
+    const { count, error: countError } = await admin
       .from("bookings")
       .select("id, rooms!inner(property_id)", { count: "exact", head: true })
-      .eq("rooms.property_id", propertyId);
+      .in("rooms.property_id", targetIds);
 
     if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
 
-    const { data, error } = await supabase
+    const { data, error } = await admin
       .from("bookings")
-      .select("*, rooms!inner(name, emoji, type, property_id), guests(name, email, phone)")
-      .eq("rooms.property_id", propertyId)
+      .select("*, rooms!inner(name, emoji, type, property_id, properties(id, name)), guests(name, email, phone)")
+      .in("rooms.property_id", targetIds)
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
 

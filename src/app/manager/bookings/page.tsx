@@ -34,6 +34,14 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { usePlan } from "@/lib/plans/context";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -54,7 +62,16 @@ type BookingRow = {
   channel: string;
   adults?: number;
   children?: number;
-  rooms: { name: string; emoji: string; type: string; photos: string[] } | null;
+  rooms:
+    | {
+        name: string;
+        emoji: string;
+        type: string;
+        photos: string[];
+        property_id?: string;
+        properties?: { id: string; name: string } | null;
+      }
+    | null;
   guests: { name: string; email: string; phone: string } | null;
 };
 
@@ -80,9 +97,12 @@ function getInitials(name: string | undefined) {
 export default function BookingsPage() {
   const { t } = useI18n();
   const { pushUndo } = useUndo();
+  const { has } = usePlan();
+  const isMulti = has("multi_property");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const router = useRouter();
 
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -109,6 +129,25 @@ export default function BookingsPage() {
     }).catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  // Unique properties present in the loaded bookings — drives the filter
+  // dropdown options. Auto-empty for single-property hosts so the dropdown
+  // self-hides via the propertyOptions.length > 1 guard at render.
+  const propertyOptions = (() => {
+    const map = new Map<string, string>();
+    for (const b of bookings) {
+      const id = b.rooms?.properties?.id;
+      const name = b.rooms?.properties?.name;
+      if (id && name) map.set(id, name);
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  })();
+
+  // Property scope happens before status tabs so e.g. selecting Villa Test +
+  // "Pending" still narrows correctly.
+  const propertyScopedBookings = propertyFilter === "all"
+    ? bookings
+    : bookings.filter((b) => b.rooms?.properties?.id === propertyFilter);
 
   async function handleStatusAction(e: React.MouseEvent, bookingId: string, newStatus: BookingStatus, label: string) {
     e.stopPropagation();
@@ -220,6 +259,9 @@ export default function BookingsPage() {
                         <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                         <div className="text-sm text-muted-foreground truncate">
                           {b.rooms?.name} &middot; {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
+                          {isMulti && b.rooms?.properties?.name && (
+                            <> &middot; <span className="text-foreground">{b.rooms.properties.name}</span></>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -388,8 +430,8 @@ export default function BookingsPage() {
 
         {view === "list" ? (
           <>
-            {/* Tabs — scrollable on mobile */}
-            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            {/* Tabs — scrollable on mobile + multi-property filter */}
+            <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
               <TabsList className="w-max sm:w-auto">
                 {filters.map((f) => (
                   <TabsTrigger key={f.value} value={f.value} className="text-sm">
@@ -397,6 +439,19 @@ export default function BookingsPage() {
                   </TabsTrigger>
                 ))}
               </TabsList>
+              {isMulti && propertyOptions.length > 1 && (
+                <Select value={propertyFilter} onValueChange={setPropertyFilter}>
+                  <SelectTrigger className="w-32 sm:w-44 ml-auto shrink-0">
+                    <SelectValue placeholder={t("rooms.filterProperty")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
+                    {propertyOptions.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
             {loading ? (
@@ -423,8 +478,8 @@ export default function BookingsPage() {
                     <CardContent className="p-0">
                       {renderTable(
                         f.value === "all"
-                          ? bookings
-                          : bookings.filter((b) => b.status === f.value)
+                          ? propertyScopedBookings
+                          : propertyScopedBookings.filter((b) => b.status === f.value)
                       )}
                     </CardContent>
                   </Card>
@@ -435,7 +490,7 @@ export default function BookingsPage() {
         ) : (
           /* ── Calendar View ── */
           <CalendarView
-            bookings={bookings}
+            bookings={propertyScopedBookings}
             rooms={rooms}
             weekStart={weekStart}
             setWeekStart={setWeekStart}
