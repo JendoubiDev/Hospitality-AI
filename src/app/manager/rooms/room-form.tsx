@@ -57,11 +57,13 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
   const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
-  // For new rooms in multi-property: an explicit picker. Default to the
-  // active-cookie property (the most recent context the host was viewing)
-  // but the user is free to retarget another property without changing the
-  // global active state.
-  const [selectedPropertyId, setSelectedPropertyId] = useState<string>(activePropertyId);
+  // For new rooms in multi-property the host needs an explicit picker.
+  // Stored as a user-override only — the rendered value falls back to the
+  // active-cookie property until they change it. This avoids a useEffect
+  // that would call setState synchronously after the async PlanProvider
+  // hydrates activePropertyId (eslint react-hooks rule blocks that pattern).
+  const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
+  const effectiveTargetId = pickedPropertyId || activePropertyId;
 
   useEffect(() => {
     if (!isMulti) return;
@@ -73,16 +75,10 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
       .catch(() => {});
   }, [isMulti]);
 
-  // Keep the picker in sync with the active property after PlanProvider
-  // hydrates (it fires async after first render).
-  useEffect(() => {
-    if (!selectedPropertyId && activePropertyId) setSelectedPropertyId(activePropertyId);
-  }, [activePropertyId, selectedPropertyId]);
-
   const showPropertyPicker = isMulti && !isEdit && propertyOptions.length > 1;
   const editingPropertyName = isEdit
     ? propertyOptions.find((p) => p.id === room?.property_id)?.name
-    : propertyOptions.find((p) => p.id === selectedPropertyId)?.name;
+    : propertyOptions.find((p) => p.id === effectiveTargetId)?.name;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -91,8 +87,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
     const formData = new FormData(e.currentTarget);
     formData.set("type", roomType);
-    if (!isEdit && selectedPropertyId) {
-      formData.set("property_id", selectedPropertyId);
+    if (!isEdit && effectiveTargetId) {
+      formData.set("property_id", effectiveTargetId);
     }
 
     const result = isEdit
@@ -125,7 +121,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 <Building2 size={14} className="text-primary" />
                 {t("rooms.targetProperty")}
               </Label>
-              <Select value={selectedPropertyId} onValueChange={setSelectedPropertyId}>
+              <Select value={effectiveTargetId} onValueChange={setPickedPropertyId}>
                 <SelectTrigger id="room-target-property">
                   <SelectValue />
                 </SelectTrigger>
