@@ -10,8 +10,8 @@ const HOUR = 60 * 60 * 1000;
 // Env-configurable so staging can loosen limits during demo / pre-launch
 // iteration without touching production. Supabase enforces its own per-email
 // OTP ceiling on top of ours regardless.
-const OTP_IP_LIMIT = Number(process.env.OTP_IP_LIMIT_PER_HOUR) || 30;
-const OTP_EMAIL_LIMIT = Number(process.env.OTP_EMAIL_LIMIT_PER_HOUR) || 15;
+const OTP_IP_LIMIT = Number(process.env.OTP_IP_LIMIT_PER_HOUR) || 300;
+const OTP_EMAIL_LIMIT = Number(process.env.OTP_EMAIL_LIMIT_PER_HOUR) || 50;
 
 export async function POST(request: NextRequest) {
   const parsed = sendOtpSchema.safeParse(await request.json().catch(() => ({})));

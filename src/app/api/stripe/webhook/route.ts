@@ -52,6 +52,56 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
+  async function ownerProperties(userId: string) {
+    const { data: byOwner, error: ownerErr } = await supabase
+      .from("properties")
+      .select("id, settings")
+      .eq("owner_user_id", userId);
+    if (ownerErr) throw ownerErr;
+
+    const { data: bySettings, error: settingsErr } = await supabase
+      .from("properties")
+      .select("id, settings")
+      .contains("settings", { owner_user_id: userId });
+    if (settingsErr) throw settingsErr;
+
+    const merged = new Map<string, { id: string; settings: Record<string, unknown> | null }>();
+    for (const property of [...(byOwner ?? []), ...(bySettings ?? [])]) {
+      merged.set(property.id, {
+        id: property.id,
+        settings: (property.settings as Record<string, unknown> | null) ?? null,
+      });
+    }
+    return [...merged.values()];
+  }
+
+  async function updateOwnerSubscriptionState(
+    userId: string,
+    settingsPatch: Record<string, unknown>,
+    columnPatch: Record<string, unknown> = {}
+  ) {
+    const properties = await ownerProperties(userId);
+    if (properties.length === 0) {
+      console.warn(`[Stripe Webhook] No property found for subscription owner ${userId}`);
+      return;
+    }
+
+    for (const property of properties) {
+      const currentSettings = property.settings || {};
+      const { error: updateErr } = await supabase
+        .from("properties")
+        .update({
+          ...columnPatch,
+          settings: {
+            ...currentSettings,
+            ...settingsPatch,
+          },
+        })
+        .eq("id", property.id);
+      if (updateErr) throw updateErr;
+    }
+  }
+
   // ─── Atomic idempotency: INSERT first; handle 23505 conflict ───
   // This avoids the TOCTOU race where two concurrent deliveries both pass
   // the SELECT check and both proceed to process the same event.
@@ -394,28 +444,15 @@ export async function POST(request: NextRequest) {
           const customerId = subscription.customer as string;
 
           await withRetry(async () => {
-            const { data: properties, error } = await supabase
-              .from("properties")
-              .select("id, settings")
-              .contains("settings", { owner_user_id: userId })
-              .limit(1);
-            if (error) throw error;
-
-            if (properties?.[0]) {
-              const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
-              const { error: updateErr } = await supabase
-                .from("properties")
-                .update({
-                  settings: {
-                    ...currentSettings,
-                    plan,
-                    stripe_customer_id: customerId,
-                    stripe_subscription_id: subscription.id,
-                  },
-                })
-                .eq("id", properties[0].id);
-              if (updateErr) throw updateErr;
-            }
+            await updateOwnerSubscriptionState(
+              userId,
+              {
+                plan,
+                stripe_customer_id: customerId,
+                stripe_subscription_id: subscription.id,
+              },
+              { plan, stripe_customer_id: customerId }
+            );
           });
 
           notifySlack(`New subscription: ${plan} plan by user ${userId}`, "payment");
@@ -466,31 +503,15 @@ export async function POST(request: NextRequest) {
 
         if (userId && plan) {
           await withRetry(async () => {
-            const { data: properties, error } = await supabase
-              .from("properties")
-              .select("id, settings")
-              .contains("settings", { owner_user_id: userId })
-              .limit(1);
-            if (error) throw error;
-
-            if (properties?.[0]) {
-              const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
-              const { error: updateErr } = await supabase
-                .from("properties")
-                .update({
-                  // Canonical column — keep current plan active until period end
-                  plan: effectivePlan,
-                  // Keep settings JSONB in sync; surface cancellation state to billing UI
-                  settings: {
-                    ...currentSettings,
-                    plan: effectivePlan,
-                    stripe_cancel_at_period_end: cancelAtPeriodEnd,
-                    stripe_cancel_at: cancelAt,
-                  },
-                })
-                .eq("id", properties[0].id);
-              if (updateErr) throw updateErr;
-            }
+            await updateOwnerSubscriptionState(
+              userId,
+              {
+                plan: effectivePlan,
+                stripe_cancel_at_period_end: cancelAtPeriodEnd,
+                stripe_cancel_at: cancelAt,
+              },
+              { plan: effectivePlan }
+            );
           });
         }
         break;
@@ -502,27 +523,14 @@ export async function POST(request: NextRequest) {
 
         if (userId) {
           await withRetry(async () => {
-            const { data: properties, error } = await supabase
-              .from("properties")
-              .select("id, settings")
-              .contains("settings", { owner_user_id: userId })
-              .limit(1);
-            if (error) throw error;
-
-            if (properties?.[0]) {
-              const currentSettings = (properties[0].settings || {}) as Record<string, unknown>;
-              const { error: updateErr } = await supabase
-                .from("properties")
-                .update({
-                  settings: {
-                    ...currentSettings,
-                    plan: "free",
-                    stripe_subscription_id: null,
-                  },
-                })
-                .eq("id", properties[0].id);
-              if (updateErr) throw updateErr;
-            }
+            await updateOwnerSubscriptionState(
+              userId,
+              {
+                plan: "free",
+                stripe_subscription_id: null,
+              },
+              { plan: "free" }
+            );
           });
         }
         break;
