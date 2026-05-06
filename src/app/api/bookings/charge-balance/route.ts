@@ -94,20 +94,26 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const intent = await stripe.paymentIntents.create({
-      amount: Math.round(balanceRow.amount * 100),
-      currency: "eur",
-      customer: booking.stripe_customer_id,
-      payment_method: booking.stripe_payment_method,
-      off_session: true,
-      confirm: true,
-      ...(stripeAccountId ? { on_behalf_of: stripeAccountId } : {}),
-      metadata: {
-        booking_ref: booking.booking_ref,
-        payment_kind: "balance",
-        triggered_by: "manager_manual",
+    // For Direct Charges, the PaymentIntent must be created on the connected
+    // account (via stripeAccount option). Using on_behalf_of on the platform
+    // account is a different model and would fail with "No such customer" for
+    // customers that were created on the connected account.
+    const intent = await stripe.paymentIntents.create(
+      {
+        amount: Math.round(balanceRow.amount * 100),
+        currency: "eur",
+        customer: booking.stripe_customer_id,
+        payment_method: booking.stripe_payment_method,
+        off_session: true,
+        confirm: true,
+        metadata: {
+          booking_ref: booking.booking_ref,
+          payment_kind: "balance",
+          triggered_by: "manager_manual",
+        },
       },
-    });
+      stripeAccountId ? { stripeAccount: stripeAccountId } : undefined
+    );
 
     if (intent.status === "succeeded") {
       await supabase

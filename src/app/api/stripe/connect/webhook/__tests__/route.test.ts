@@ -44,7 +44,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       if (table === "stripe_webhook_logs") {
         const builder: Record<string, unknown> = {
           select: () => builder,
-          insert: () => { webhookLogInsertMock(); return Promise.resolve({ error: null }); },
+          insert: () => Promise.resolve(webhookLogInsertMock() ?? { error: null }),
           update: () => builder,
           eq: () => builder,
           maybeSingle: () => Promise.resolve(webhookLogFetchMock()),
@@ -196,6 +196,7 @@ describe("POST /api/stripe/connect/webhook", () => {
         },
       },
     });
+    webhookLogInsertMock.mockReturnValue({ error: { code: "23505" } });
     webhookLogFetchMock.mockResolvedValue({ data: { id: "log_1", status: "success" } });
 
     const res = await POST(req("{}"));

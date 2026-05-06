@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accountUpdatedPayloadSchema } from "@/lib/validations";
 import { deriveOnboardingStatus } from "@/lib/stripe/connect";
 import { sendHostPaymentModelEmail } from "@/lib/email/host-payment-model";
+import { processCheckoutSession } from "@/lib/stripe/process-checkout-session";
 
 // Stripe Connect events live on a separate webhook endpoint with its own
 // signing secret — platform-level events (account.*, capability.*, person.*)
@@ -96,28 +98,32 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
-  // Idempotency — skip if we've already successfully processed this event.
-  const { data: existingLog } = await supabase
-    .from("stripe_webhook_logs")
-    .select("id, status")
-    .eq("stripe_event_id", event.id)
-    .maybeSingle();
-
-  if (existingLog?.status === "success") {
-    return NextResponse.json({ received: true, deduplicated: true });
-  }
-
-  if (!existingLog) {
-    await supabase.from("stripe_webhook_logs").insert({
-      stripe_event_id: event.id,
-      event_type: event.type,
-      status: "processing",
-    });
-  } else {
-    await supabase
-      .from("stripe_webhook_logs")
-      .update({ status: "processing", updated_at: new Date().toISOString() })
-      .eq("id", existingLog.id);
+  // ─── Atomic idempotency: INSERT first; handle 23505 conflict ───
+  // Matches the pattern used in the platform webhook to prevent TOCTOU races
+  // where two concurrent deliveries of the same event both pass a SELECT check.
+  const { error: insertErr } = await supabase.from("stripe_webhook_logs").insert({
+    stripe_event_id: event.id,
+    event_type: event.type,
+    status: "processing",
+  });
+  if (insertErr) {
+    if (insertErr.code === "23505") {
+      const { data: existing } = await supabase
+        .from("stripe_webhook_logs")
+        .select("status")
+        .eq("stripe_event_id", event.id)
+        .maybeSingle();
+      if (existing?.status === "success") {
+        return NextResponse.json({ received: true, deduplicated: true });
+      }
+      // status "processing" → another instance is handling it; deduplicate
+      if (existing?.status === "processing") {
+        return NextResponse.json({ received: true, deduplicated: true });
+      }
+      // status "error" → fall through and retry
+    } else {
+      throw insertErr;
+    }
   }
 
   try {
@@ -242,6 +248,32 @@ export async function POST(request: NextRequest) {
           { stripeAccount }
         );
         await syncRefundedCharge(supabase, charge as RefundableCharge);
+        break;
+      }
+
+      case "checkout.session.completed": {
+        // Direct Charges: Stripe fires this on the connected account's event
+        // stream. Without this handler, Direct Charges bookings would stay
+        // `pending` forever because the platform webhook never sees the event.
+        const stripeAccount = (event as { account?: string }).account;
+        if (!stripeAccount) break;
+        const session = event.data.object as Stripe.Checkout.Session;
+        await processCheckoutSession(session, stripe, supabase, { stripeAccount });
+        break;
+      }
+
+      case "checkout.session.expired": {
+        const stripeAccount = (event as { account?: string }).account;
+        if (!stripeAccount) break;
+        const session = event.data.object as Stripe.Checkout.Session;
+        const bookingRef = session.metadata?.booking_ref;
+        if (bookingRef) {
+          await supabase
+            .from("bookings")
+            .update({ status: "cancelled" })
+            .eq("booking_ref", bookingRef)
+            .eq("status", "pending");
+        }
         break;
       }
 
