@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     // Verify booking belongs to this property
     const { data: bookingCheck } = await supabase
       .from("bookings")
-      .select("id, rooms!inner(property_id)")
+      .select("id, stripe_account_id, rooms!inner(property_id)")
       .eq("id", parsed.data.bookingId)
       .eq("rooms.property_id", propertyId)
       .single();
@@ -62,15 +62,20 @@ export async function POST(request: NextRequest) {
       ? Math.round(parsed.data.amount * 100)
       : undefined; // undefined → Stripe refunds the full PaymentIntent amount
 
-    const refund = await stripe.refunds.create({
-      payment_intent: payment.stripe_id,
-      ...(refundAmountCents !== undefined && { amount: refundAmountCents }),
-      reason: "requested_by_customer",
-      metadata: {
-        booking_id: parsed.data.bookingId,
-        reason: parsed.data.reason || "Manager initiated refund",
+    const refund = await stripe.refunds.create(
+      {
+        payment_intent: payment.stripe_id,
+        ...(refundAmountCents !== undefined && { amount: refundAmountCents }),
+        reason: "requested_by_customer",
+        metadata: {
+          booking_id: parsed.data.bookingId,
+          reason: parsed.data.reason || "Manager initiated refund",
+        },
       },
-    });
+      bookingCheck.stripe_account_id
+        ? { stripeAccount: bookingCheck.stripe_account_id }
+        : undefined
+    );
 
     const refundedAmount = refund.amount / 100;
     const isFullRefund = refundedAmount >= (payment.amount ?? 0);

@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   const { data: booking, error: bookingErr } = await supabase
     .from("bookings")
     .select(
-      "id, booking_ref, check_in, status, paid, guest_id, cancellation_policy_snapshot, rooms(property_id)"
+      "id, booking_ref, check_in, status, paid, guest_id, stripe_account_id, cancellation_policy_snapshot, rooms(property_id)"
     )
     .eq("booking_ref", ref)
     .single();
@@ -89,17 +89,22 @@ export async function POST(request: NextRequest) {
           .single();
 
         if (payment?.stripe_id) {
-          await stripe.refunds.create({
-            payment_intent: payment.stripe_id,
-            // Stripe expects refund amount in cents; we store amounts in whole euros
-            amount: refundCalc.refund_amount * 100,
-            reason: "requested_by_customer",
-            metadata: {
-              booking_ref: ref,
-              auto_refund: "true",
-              refund_percent: String(refundCalc.refund_percent),
+          await stripe.refunds.create(
+            {
+              payment_intent: payment.stripe_id,
+              // Stripe expects refund amount in cents; we store amounts in whole euros
+              amount: refundCalc.refund_amount * 100,
+              reason: "requested_by_customer",
+              metadata: {
+                booking_ref: ref,
+                auto_refund: "true",
+                refund_percent: String(refundCalc.refund_percent),
+              },
             },
-          });
+            booking.stripe_account_id
+              ? { stripeAccount: booking.stripe_account_id }
+              : undefined
+          );
 
           await supabase
             .from("payments")
