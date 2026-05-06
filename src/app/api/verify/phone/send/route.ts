@@ -27,7 +27,10 @@ export async function POST(request: NextRequest) {
   const twilio = getTwilio();
   const serviceSid = getVerifyServiceSid();
   if (!twilio || !serviceSid) {
-    // Dev fallback — pretend it worked. The check route accepts code "000000" in this mode.
+    if (process.env.NODE_ENV === "production") {
+      console.error("[verify/phone/send] CRITICAL: Twilio env vars missing in production — phone verification disabled");
+      return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });
+    }
     return NextResponse.json({ success: true, dev_mode: true });
   }
 

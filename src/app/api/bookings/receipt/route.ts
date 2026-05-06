@@ -13,8 +13,10 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const ref = form.get("ref") as string | null;
   const file = form.get("file") as File | null;
+  const email = form.get("email") as string | null;
 
   if (!ref || !file) return NextResponse.json({ error: "Missing ref or file" }, { status: 400 });
+  if (!email) return NextResponse.json({ error: "Email required for verification" }, { status: 400 });
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "File too large (max 5MB)" }, { status: 400 });
   if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ error: "Unsupported file type" }, { status: 400 });
 
@@ -22,11 +24,21 @@ export async function POST(request: NextRequest) {
 
   const { data: booking } = await supabase
     .from("bookings")
-    .select("id, pending_payment_method, rooms(property_id)")
+    .select("id, guest_id, pending_payment_method, rooms(property_id)")
     .eq("booking_ref", ref)
     .single();
 
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+
+  // Verify the email matches the guest on this booking
+  const { data: guest } = await supabase
+    .from("guests")
+    .select("email")
+    .eq("id", booking.guest_id)
+    .single();
+  if (!guest || guest.email?.toLowerCase() !== email.toLowerCase()) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
   if (booking.pending_payment_method !== "bank_transfer") {
     return NextResponse.json({ error: "This booking is not awaiting a bank transfer" }, { status: 400 });
   }

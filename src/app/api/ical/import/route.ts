@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
         blocks.push({
           feed_id: feed.id,
           room_id: feed.room_id,
-          external_uid: uid || `${feed.id}-${start.toISOString()}`,
+          external_uid: (uid || `${feed.id}-${start.toISOString()}`).slice(0, 500),
           summary: (typeof ev.summary === "string" ? ev.summary : "Blocked").slice(0, 200),
           check_in: start.toISOString().split("T")[0],
           check_out: end.toISOString().split("T")[0],
@@ -114,11 +114,12 @@ export async function GET(request: NextRequest) {
       // Remove blocks that no longer exist in the feed
       const currentUids = blocks.map((b) => b.external_uid);
       if (currentUids.length > 0) {
+        const sanitizedUids = currentUids.map(u => u.replace(/['"\\]/g, "").slice(0, 500));
         await supabase
           .from("ical_blocks")
           .delete()
           .eq("feed_id", feed.id)
-          .not("external_uid", "in", `(${currentUids.map((u) => `"${u}"`).join(",")})`);
+          .not("external_uid", "in", `(${sanitizedUids.map((u) => `"${u}"`).join(",")})`);
       } else {
         // No events in feed — remove all blocks for this feed
         await supabase

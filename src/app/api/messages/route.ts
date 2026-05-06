@@ -6,6 +6,7 @@ import { publicMessageSchema } from "@/lib/validations";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { dbErrorResponse } from "@/lib/api-error";
 import { notifyHostNewMessage } from "@/lib/push/notify-host";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   detectLanguage,
   ensureTranslationsForLocale,
@@ -180,6 +181,17 @@ export async function POST(request: NextRequest) {
       verifiedGuestId = thread.data.guestId;
       verifiedBookingId = thread.data.bookingId;
       writer = admin;
+
+      // Per-booking rate limit: 20 messages/hr per booking, 60/hr per IP
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+      const bookingRl = await rateLimit(`messages:booking:${verifiedBookingId}`, 20, 60 * 60 * 1000);
+      if (!bookingRl.success) {
+        return NextResponse.json({ error: "Too many messages. Please wait before sending more." }, { status: 429 });
+      }
+      const ipRl = await rateLimit(`messages:ip:${ip}`, 60, 60 * 60 * 1000);
+      if (!ipRl.success) {
+        return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+      }
     } else {
       try {
         verifiedPropertyId = await getPropertyId();

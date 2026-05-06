@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import DOMPurify from "dompurify";
 
 function markdownToHtml(md: string): string {
   let html = md
@@ -42,7 +43,10 @@ function markdownToHtml(md: string): string {
 }
 
 export function BlogArticleContent({ content }: { content: string }) {
-  const html = useMemo(() => markdownToHtml(content), [content]);
+  const html = useMemo(() => {
+    const raw = markdownToHtml(content);
+    return typeof window !== "undefined" ? DOMPurify.sanitize(raw) : raw;
+  }, [content]);
 
   return (
     <article

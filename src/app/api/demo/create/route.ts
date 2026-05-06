@@ -43,7 +43,7 @@ async function handleDemoCreate(request: NextRequest) {
     const now = new Date();
     const demoId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const email = `demo-${demoId}@bedly.demo`;
-    const password = `Demo${demoId}!`;
+    const password = crypto.randomBytes(16).toString("hex");
 
     // 1. Create auth user
     const { data: authUser, error: authError } = await supabase.auth.admin.createUser({

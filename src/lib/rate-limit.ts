@@ -66,9 +66,10 @@ if (typeof setInterval !== "undefined") {
   setInterval(() => evictExpired(Date.now()), 5 * 60 * 1000);
 }
 
-// Warn once at module load so Sentry catches it before the first request.
+// Error once at module load so Vercel surfaces this as an error-level log.
 if (typeof process !== "undefined" && process.env.NODE_ENV === "production" && !process.env.UPSTASH_REDIS_REST_URL) {
-  console.warn("[rate-limit] UPSTASH_REDIS_REST_URL not set — using in-memory fallback (not safe for multi-instance deployments)");
+  const msg = "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL not set — in-memory rate limits active. NOT safe for multi-instance Vercel deployments.";
+  console.error(msg);
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
