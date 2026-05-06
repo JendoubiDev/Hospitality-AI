@@ -78,8 +78,16 @@ export async function middleware(request: NextRequest) {
     const isApi = request.nextUrl.pathname.startsWith("/api/");
 
     // Skip CSRF check for webhook endpoints (third parties can't send Origin)
-    const isWebhook = request.nextUrl.pathname.startsWith("/api/webhook") ||
-      request.nextUrl.pathname.startsWith("/api/stripe/webhook");
+    // Whitelist all server-to-server webhook receivers from CSRF checks —
+    // third parties (Stripe, etc.) can't send a same-origin Origin header.
+    // The check matches /api/webhook*, /api/stripe/webhook*, and also
+    // /api/stripe/connect/webhook* which was previously falling through to
+    // the 403 branch because "connect/webhook" doesn't startsWith
+    // "stripe/webhook".
+    const pathname = request.nextUrl.pathname;
+    const isWebhook = pathname.startsWith("/api/webhook") ||
+      pathname.startsWith("/api/stripe/webhook") ||
+      pathname.startsWith("/api/stripe/connect/webhook");
 
     if (!isWebhook) {
       if (origin !== null) {
