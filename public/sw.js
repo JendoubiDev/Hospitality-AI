@@ -56,28 +56,50 @@ self.addEventListener("push", (event) => {
   );
 });
 
+function sameOriginTargetUrl(rawUrl) {
+  try {
+    const url = new URL(rawUrl || "/manager/home", self.location.origin);
+    return url.origin === self.location.origin
+      ? url
+      : new URL("/manager/home", self.location.origin);
+  } catch {
+    return new URL("/manager/home", self.location.origin);
+  }
+}
+
 // Notification click: focus an existing tab on the target URL if one is open,
 // otherwise open a new one. Same-origin check keeps us safe from a poisoned
 // payload trying to redirect to a third-party origin.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetPath = (event.notification.data && event.notification.data.url) || "/manager/home";
+  const targetUrl = sameOriginTargetUrl(event.notification.data && event.notification.data.url);
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
         try {
           const url = new URL(client.url);
-          if (url.origin === self.location.origin) {
-            client.focus();
-            if ("navigate" in client) client.navigate(targetPath).catch(() => {});
-            return;
+          if (url.href === targetUrl.href) {
+            return client.focus();
           }
         } catch {
           /* ignore malformed client URL */
         }
       }
-      return self.clients.openWindow(targetPath);
+
+      for (const client of clients) {
+        try {
+          const url = new URL(client.url);
+          if (url.origin === targetUrl.origin && "navigate" in client) {
+            const navigatedClient = await client.navigate(targetUrl.href);
+            return (navigatedClient || client).focus();
+          }
+        } catch {
+          /* ignore malformed client URL */
+        }
+      }
+
+      return self.clients.openWindow(targetUrl.href);
     })
   );
 });

@@ -81,7 +81,7 @@ export function notifyHostNewMessage(
       category: "new_message",
       title: `Message from ${safeName(args.guestName)}`,
       body,
-      url: args.bookingId ? `/manager/inbox?booking=${args.bookingId}` : "/manager/inbox",
+      url: args.bookingId ? `/manager/inbox?booking=${encodeURIComponent(args.bookingId)}` : "/manager/inbox",
       // Tag keyed on guest+booking so several rapid messages collapse into one
       // visible notification instead of stacking — the host taps once and sees
       // the latest in-app.
