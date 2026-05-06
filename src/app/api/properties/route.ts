@@ -13,7 +13,7 @@ const createSchema = z.object({
 });
 
 /** GET /api/properties — list all properties owned by the current user */
-export async function GET(_req: NextRequest) {
+export async function GET() {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       .insert({
         ...parsed.data,
         owner_user_id: user.id,
-        settings: { plan },
+        settings: { owner_user_id: user.id, plan },
       })
       .select()
       .single();
