@@ -48,6 +48,15 @@ export async function GET(request: NextRequest) {
       });
     }
     const filterId = request.nextUrl.searchParams.get("property_id");
+    if (filterId && !ownedIds.includes(filterId)) {
+      return NextResponse.json({
+        dailyRevenue: [], dailyLabels: [], sparkRevenue: [],
+        periodTotal: 0, prevPeriodTotal: 0, revenueChange: 0,
+        totalRevenue: 0, occupancy: 0, occupancyChange: 0,
+        adr: 0, avgStay: 0, cancellationRate: 0, totalBookings: 0,
+        channels: [], topRooms: [],
+      });
+    }
     const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const supabase = createAdminClient();
     const periodParam = request.nextUrl.searchParams.get("period") || "7";

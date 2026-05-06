@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProperty, getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds, getProperty } from "@/lib/supabase/get-property-id";
 import { revalidatePath } from "next/cache";
 import { type Plan, PLAN_LIMITS, canAddRoom, PLAN_LABELS } from "@/lib/plans/config";
 
@@ -86,22 +86,30 @@ export async function createRoom(formData: FormData) {
   return { success: true };
 }
 
-async function assertRoomBelongsToUser(id: string): Promise<void> {
-  const propertyId = await getPropertyId();
+async function assertRoomBelongsToOwnedProperty(id: string): Promise<{ propertyId: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const ownedIds = await getOwnedPropertyIds(user.id);
+  if (ownedIds.length === 0) throw new Error("Not authorized for this room");
+
   const admin = createAdminClient();
   const { data } = await admin
     .from("rooms")
     .select("property_id")
     .eq("id", id)
-    .single();
-  if (!data || data.property_id !== propertyId) {
+    .in("property_id", ownedIds)
+    .maybeSingle();
+  if (!data?.property_id) {
     throw new Error("Not authorized for this room");
   }
+  return { propertyId: data.property_id };
 }
 
 export async function updateRoom(id: string, formData: FormData) {
-  await assertRoomBelongsToUser(id);
-  const supabase = await createClient();
+  const { propertyId } = await assertRoomBelongsToOwnedProperty(id);
+  const admin = createAdminClient();
 
   const numOrNull = (key: string): number | null => {
     const v = formData.get(key);
@@ -110,7 +118,7 @@ export async function updateRoom(id: string, formData: FormData) {
     return Number.isFinite(n) ? n : null;
   };
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("rooms")
     .update({
       name: formData.get("name") as string,
@@ -129,7 +137,8 @@ export async function updateRoom(id: string, formData: FormData) {
       child_fee: numOrNull("child_fee"),
       child_free_under_age: numOrNull("child_free_under_age"),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("property_id", propertyId);
 
   if (error) return { error: error.message };
 
@@ -138,16 +147,16 @@ export async function updateRoom(id: string, formData: FormData) {
 }
 
 export async function toggleRoomActive(id: string, active: boolean) {
-  await assertRoomBelongsToUser(id);
-  const supabase = await createClient();
-  await supabase.from("rooms").update({ active }).eq("id", id);
+  const { propertyId } = await assertRoomBelongsToOwnedProperty(id);
+  const supabase = createAdminClient();
+  await supabase.from("rooms").update({ active }).eq("id", id).eq("property_id", propertyId);
   revalidatePath("/manager");
 }
 
 export async function deleteRoom(id: string) {
-  await assertRoomBelongsToUser(id);
+  const { propertyId } = await assertRoomBelongsToOwnedProperty(id);
   const supabase = createAdminClient();
-  const { error } = await supabase.from("rooms").delete().eq("id", id);
+  const { error } = await supabase.from("rooms").delete().eq("id", id).eq("property_id", propertyId);
   if (error) return { error: error.message };
   revalidatePath("/manager");
   return { success: true };

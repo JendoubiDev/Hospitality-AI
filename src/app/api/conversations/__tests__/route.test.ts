@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const propertyId = "33333333-3333-4333-8333-333333333333";
+const otherPropertyId = "33333333-3333-4333-8333-999999999999";
 const guestId = "44444444-4444-4444-8444-444444444444";
 const bookingId = "55555555-5555-4555-8555-555555555555";
 
@@ -126,7 +127,8 @@ describe("/api/conversations", () => {
     expect(orderColumn).toBe("created_at");
     expect(await res.json()).toMatchObject([
       {
-        id: guestId,
+        id: bookingId,
+        guest_id: guestId,
         booking_id: bookingId,
         guest_name: "Nadia Guest",
         preview: "What time is check-in?",
@@ -136,6 +138,14 @@ describe("/api/conversations", () => {
         messages: [{ id: "msg_guest", role: "guest", text: "What time is check-in?" }],
       },
     ]);
+  });
+
+  it("does not widen an unauthorized property filter to all conversations", async () => {
+    const res = await GET(getReq(`?property_id=${otherPropertyId}`));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+    expect(orderColumn).toBeNull();
   });
 
   it("sends manager replies using the current messages schema", async () => {
@@ -150,6 +160,7 @@ describe("/api/conversations", () => {
 
     expect(res.status).toBe(200);
     expect(eqCalls).toContainEqual(["guest_id", guestId]);
+    expect(eqCalls).toContainEqual(["id", bookingId]);
     expect(eqCalls).toContainEqual(["rooms.property_id", [propertyId]]);
     expect(insertedPayload).toMatchObject({
       guest_id: guestId,

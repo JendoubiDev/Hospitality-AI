@@ -54,6 +54,9 @@ export async function GET(request: NextRequest) {
     const ownedIds = await getOwnedPropertyIds(auth.user.id);
     if (ownedIds.length === 0) return NextResponse.json([]);
     const filterId = request.nextUrl.searchParams.get("property_id");
+    if (filterId && !ownedIds.includes(filterId)) {
+      return NextResponse.json([]);
+    }
     const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const admin = createAdminClient();
 
@@ -81,7 +84,7 @@ export async function GET(request: NextRequest) {
     // invisible to the owner inbox after the public chat rewrite.
     const grouped = new Map<string, MessageRow[]>();
     for (const msg of typedMessages) {
-      const threadId = msg.guest_id || msg.booking_id || msg.id;
+      const threadId = msg.booking_id || (msg.guest_id ? `${msg.property_id}:${msg.guest_id}` : msg.id);
       if (!grouped.has(threadId)) grouped.set(threadId, []);
       grouped.get(threadId)!.push(msg);
     }
@@ -108,6 +111,7 @@ export async function GET(request: NextRequest) {
 
       return {
         id: threadId,
+        guest_id: lastMsg.guest_id || undefined,
         property_id: lastMsg.property_id,
         property_name: lastMsg.properties?.name ?? null,
         booking_id: lastMsg.booking_id || undefined,
@@ -155,15 +159,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No properties for this user" }, { status: 403 });
     }
     const admin = createAdminClient();
-    const { data: guestBookings } = await admin
+    let bookingQuery = admin
       .from("bookings")
       .select("id, rooms!inner(property_id)")
       .eq("guest_id", guest_id)
-      .in("rooms.property_id", ownedIds)
-      .limit(1);
+      .in("rooms.property_id", ownedIds);
+    if (booking_id) {
+      bookingQuery = bookingQuery.eq("id", booking_id);
+    }
+    const { data: guestBookings } = await bookingQuery.limit(1);
     if (!guestBookings || guestBookings.length === 0) {
       return NextResponse.json({ error: "Guest not found in your properties" }, { status: 403 });
     }
+    const targetBookingId = (guestBookings[0] as { id?: string }).id ?? null;
     // Supabase types the joined `rooms` as either an object or an array
     // depending on the relation cardinality; cast through unknown to keep
     // TS happy with both shapes.
@@ -180,7 +188,7 @@ export async function POST(request: NextRequest) {
       .insert({
         guest_id,
         property_id: targetPropertyId,
-        booking_id: booking_id || null,
+        booking_id: targetBookingId,
         channel: channel || "web",
         sender: "manager",
         content,

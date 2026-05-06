@@ -72,6 +72,7 @@ type Message = {
 };
 type Conversation = {
   id: string;
+  guest_id?: string;
   property_id?: string;
   property_name?: string | null;
   booking_id?: string;
@@ -193,7 +194,7 @@ export default function InboxPage() {
         fetch("/api/conversations", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guest_id: id }),
+          body: JSON.stringify({ guest_id: conv.guest_id ?? id }),
         }).catch(() => {});
       }
     }

@@ -30,6 +30,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
     const filterId = searchParams.get("property_id");
+    if (filterId && !ownedIds.includes(filterId)) {
+      return NextResponse.json({ data: [], total: 0, page, limit });
+    }
     const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const admin = createAdminClient();
 

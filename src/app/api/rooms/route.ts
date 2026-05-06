@@ -24,6 +24,9 @@ export async function GET(request: NextRequest) {
       if (ownedIds.length === 0) return NextResponse.json([]);
 
       const filterId = request.nextUrl.searchParams.get("property_id");
+      if (filterId && !ownedIds.includes(filterId)) {
+        return NextResponse.json([]);
+      }
       const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
 
       // Use the admin client + an explicit owner check via getOwnedPropertyIds
