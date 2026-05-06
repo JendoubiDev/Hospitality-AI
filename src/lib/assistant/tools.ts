@@ -267,19 +267,19 @@ export function createAssistantTools(supabase: SupabaseClient, propertyId: strin
       execute: async ({ unreadOnly, limit }) => {
         let query = supabase
           .from("messages")
-          .select("id, content, sent_at, direction, read, channel, guests(name)")
+          .select("id, content, created_at, sender, read, channel, guests(name)")
           .eq("property_id", propertyId)
-          .order("sent_at", { ascending: false })
+          .order("created_at", { ascending: false })
           .limit(limit || 10);
 
-        if (unreadOnly) query = query.eq("direction", "inbound").eq("read", false);
+        if (unreadOnly) query = query.eq("sender", "guest").eq("read", false);
 
         const { data, error } = await query;
         if (error) return { error: error.message };
 
         const msgs = (data || []).map((m) => {
           const guest = (m as Record<string, unknown>).guests as { name: string } | null;
-          return { from: m.direction === "inbound" ? (guest?.name || "Guest") : "Manager", content: m.content, time: m.sent_at, read: m.read };
+          return { from: m.sender === "guest" ? (guest?.name || "Guest") : "Manager", content: m.content, time: m.created_at, read: m.read };
         });
 
         return { count: msgs.length, unreadCount: msgs.filter((m) => !m.read && m.from !== "Manager").length, messages: msgs };

@@ -70,11 +70,11 @@ export async function GET() {
     // Unread messages for this property
     const { data: unreadMessages } = await supabase
       .from("messages")
-      .select("id, content, sent_at, guests(name)")
+      .select("id, content, created_at, guests(name)")
       .eq("property_id", propertyId)
-      .eq("direction", "inbound")
+      .eq("sender", "guest")
       .eq("read", false)
-      .order("sent_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(5);
 
     if (unreadMessages) {
@@ -85,7 +85,7 @@ export async function GET() {
           type: "message",
           title: `Message from ${guest?.name || "Guest"}`,
           description: (m.content || "").slice(0, 60) + ((m.content || "").length > 60 ? "..." : ""),
-          time: relativeTime(m.sent_at),
+          time: relativeTime(m.created_at),
           read: false,
         });
       }

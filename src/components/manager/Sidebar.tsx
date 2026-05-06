@@ -16,7 +16,7 @@ import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
-  CreditCard, Bell, Upload, UserCircle, Globe, ChevronUp, Eye, Banknote, ShieldCheck,
+  CreditCard, Bell, Upload, UserCircle, ChevronUp, Eye, Banknote, ShieldCheck,
   Building2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -208,8 +208,8 @@ export default function Sidebar() {
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "messages" },
       (payload) => {
-        // Only count incoming messages (direction: "in")
-        if ((payload.new as { direction?: string })?.direction === "in") {
+        // Only count guest-authored messages in the current messages schema.
+        if ((payload.new as { sender?: string })?.sender === "guest") {
           setUnreadCount((prev) => prev + 1);
         }
       }

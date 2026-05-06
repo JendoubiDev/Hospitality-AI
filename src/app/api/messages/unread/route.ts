@@ -15,18 +15,18 @@ export async function GET() {
       .from("messages")
       .select("*", { count: "exact", head: true })
       .eq("property_id", propertyId)
-      .eq("direction", "inbound")
+      .eq("sender", "guest")
       .eq("read", false);
 
     if (error) {
-      // Fallback: count inbound messages from last 24h if 'read' column doesn't exist
+      // Fallback: count recent guest messages if 'read' column doesn't exist.
       const since = new Date(Date.now() - 86400000).toISOString();
       const { count: fallbackCount } = await supabase
         .from("messages")
         .select("*", { count: "exact", head: true })
         .eq("property_id", propertyId)
-        .eq("direction", "inbound")
-        .gte("sent_at", since);
+        .eq("sender", "guest")
+        .gte("created_at", since);
 
       return NextResponse.json({ count: fallbackCount ?? 0 });
     }
