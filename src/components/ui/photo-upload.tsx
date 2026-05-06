@@ -10,7 +10,7 @@ export function PhotoUpload({
   photos,
   onPhotosChange,
   roomId,
-  maxPhotos = 5,
+  maxPhotos = 20,
   className,
 }: {
   photos: string[];
