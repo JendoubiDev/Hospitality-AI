@@ -16,7 +16,7 @@ import { usePlan } from "@/lib/plans/context";
 import {
   Home, BookOpen, BedDouble, Calendar, MessageCircle, BarChart3,
   Gift, Users, Settings, LogOut, CheckSquare, Star, Sparkles,
-  CreditCard, Bell, Upload, UserCircle, ChevronUp, Eye, Banknote, ShieldCheck,
+  CreditCard, Bell, Upload, UserCircle, ChevronUp, Eye, Banknote,
   Building2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -44,7 +44,10 @@ const insightsNav: NavItemDef[] = [
   { href: "/manager/stats", labelKey: "nav.stats", icon: BarChart3 },
   { href: "/manager/inbox", labelKey: "nav.inbox", icon: MessageCircle },
   { href: "/manager/reviews", labelKey: "nav.reviews", icon: Star },
-  { href: "/manager/security", labelKey: "nav.security", icon: ShieldCheck },
+  // /manager/security is internal Bedly-team-only — leaks audit findings,
+  // mitigation status, and code references that hosts must not see. Do not
+  // re-add to the user-facing nav. Route-level access control tracked
+  // separately (Bedly admin role / internal email allowlist).
 ];
 
 const collaboratorNavItems: NavItemDef[] = [
