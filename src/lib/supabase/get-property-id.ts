@@ -102,15 +102,39 @@ export async function getPropertyByRoomId(roomId: string): Promise<
 
 const ACTIVE_PROPERTY_COOKIE = "bedly-active-property";
 
-/** Returns all properties owned by the current user (for multi-property switcher). */
+/**
+ * Returns every property the user can access — owned (`properties.owner_user_id`)
+ * plus active team memberships (`team_members.auth_user_id, active = true`).
+ *
+ * Name is preserved for caller compatibility; semantics widened so collaborators
+ * stop seeing empty results from aggregate routes (/api/tasks, /api/bookings-list,
+ * /api/conversations, /api/rooms, /api/stats, /api/guests, /api/agreements/download).
+ */
 export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("properties")
-    .select("id")
-    .eq("owner_user_id", userId)
-    .order("created_at", { ascending: true });
-  return (data ?? []).map((p: { id: string }) => p.id);
+  const [{ data: owned }, { data: memberships }] = await Promise.all([
+    admin
+      .from("properties")
+      .select("id")
+      .eq("owner_user_id", userId)
+      .order("created_at", { ascending: true }),
+    admin
+      .from("team_members")
+      .select("property_id")
+      .eq("auth_user_id", userId)
+      .eq("active", true),
+  ]);
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const p of owned ?? []) {
+    const id = p.id as string;
+    if (!seen.has(id)) { seen.add(id); ids.push(id); }
+  }
+  for (const m of memberships ?? []) {
+    const id = m.property_id as string;
+    if (!seen.has(id)) { seen.add(id); ids.push(id); }
+  }
+  return ids;
 }
 
 export async function getPropertyId(): Promise<string> {
@@ -128,13 +152,17 @@ export async function getPropertyId(): Promise<string> {
 
     const admin = createAdminClient();
 
-    // Check team_members
+    // Check team_members. `.single()` would throw on multi-membership
+    // (collaborator added to 2+ properties); `.limit(1).maybeSingle()` returns
+    // the first or null without erroring. Cookie selection below handles the
+    // multi-membership case explicitly.
     const { data: member } = await admin
       .from("team_members")
       .select("property_id")
       .eq("auth_user_id", user.id)
       .eq("active", true)
-      .single();
+      .limit(1)
+      .maybeSingle();
 
     if (member?.property_id) return member.property_id;
 

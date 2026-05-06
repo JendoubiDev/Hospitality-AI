@@ -112,12 +112,11 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
   const { user } = useSession();
   const userEmail = user?.email ?? "";
 
-  // The /manager/settings/properties page (plural — manage and ADD multiple
-  // properties) was previously only reachable from the PropertySwitcher
-  // popover, which itself self-hides when the user owns ≤ 1 property. That
-  // chicken-and-egg meant Business users on a fresh account had no way to
-  // create their second property from the UI. Surface it in the user menu
-  // when the plan supports multi_property.
+  // /manager/settings/properties is now always visible. The page itself
+  // FeatureGate-s on `multi_property`, showing the upgrade prompt to Free/Pro
+  // — that's the discoverability surface for the plan boundary. Hiding the
+  // link entirely produced the chicken-and-egg where Business users on fresh
+  // accounts couldn't reach the page to create their second property.
   const menuItems: Array<{ href: string; label: string; icon: typeof Settings }> = [
     { href: "/manager/settings/property", label: t("settings.property"), icon: Settings },
     { href: "/manager/settings/properties", label: t("settings.properties"), icon: Building2 },
