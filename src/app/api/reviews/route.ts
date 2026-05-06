@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { safeFromName } from "@/lib/email/sanitize-from";
 import { z } from "zod";
 import { dbErrorResponse } from "@/lib/api-error";
+import { logNotificationDelivery } from "@/lib/notifications/delivery-logger";
 import { notifyHostNewReview } from "@/lib/push/notify-host";
 
 const submitSchema = z.object({
@@ -97,8 +98,10 @@ export async function POST(request: NextRequest) {
   }
 
   // Email notification to manager
+  let reviewPropertyId: string | null = null;
   try {
     const roomData = (booking as Record<string, unknown>).rooms as { property_id?: string } | null;
+    reviewPropertyId = roomData?.property_id ?? null;
     if (roomData?.property_id) {
       const { data: prop } = await supabase
         .from("properties")
@@ -114,6 +117,7 @@ export async function POST(request: NextRequest) {
         const owner = users?.find((u) => u.id === ownerUserId);
 
         if (owner?.email && resend) {
+          const emailStarted = Date.now();
           const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
           const starsHtml = "&#11088;".repeat(rating) + "&#9734;".repeat(5 - rating);
 
@@ -135,11 +139,40 @@ export async function POST(request: NextRequest) {
               </div>
             `,
           });
+          await logNotificationDelivery({
+            propertyId: roomData.property_id,
+            userId: ownerUserId,
+            channel: "email",
+            category: "new_review",
+            recipient: owner.email,
+            status: "sent",
+            provider: "resend",
+            latencyMs: Date.now() - emailStarted,
+          });
+        } else {
+          await logNotificationDelivery({
+            propertyId: roomData.property_id,
+            userId: ownerUserId,
+            channel: "email",
+            category: "new_review",
+            recipient: owner?.email,
+            status: "skipped",
+            provider: "resend",
+            errorMessage: resend ? "Owner email not found" : "Resend not configured",
+          });
         }
       }
     }
   } catch (emailErr) {
     console.error("[reviews] Manager email notification failed:", emailErr);
+    await logNotificationDelivery({
+      propertyId: reviewPropertyId,
+      channel: "email",
+      category: "new_review",
+      status: "failed",
+      provider: "resend",
+      errorMessage: emailErr instanceof Error ? emailErr.message : "Unknown email delivery error",
+    });
   }
 
   return NextResponse.json({
