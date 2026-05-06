@@ -29,8 +29,11 @@ export async function POST(request: NextRequest) {
 
   let approved = false;
   if (!twilio || !serviceSid) {
-    // Dev fallback — accept "000000"
-    approved = code === "000000";
+    if (process.env.NODE_ENV === "production") {
+      console.error("[verify/phone/check] CRITICAL: Twilio env vars missing in production — rejecting all codes");
+      return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });
+    }
+    approved = code === "000000"; // dev/test only
   } else {
     try {
       const cleaned = phone.replace(/[\s()-]/g, "");

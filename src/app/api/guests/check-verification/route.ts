@@ -21,12 +21,11 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("guests")
-    .select("phone_verified, phone")
+    .select("phone_verified")
     .eq("email", email)
     .maybeSingle();
 
   return NextResponse.json({
     phone_verified: !!data?.phone_verified,
-    known_phone: data?.phone || null,
   });
 }

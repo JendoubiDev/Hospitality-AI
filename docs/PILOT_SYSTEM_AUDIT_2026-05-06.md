@@ -36,6 +36,8 @@ Build logs show production compiled successfully, TypeScript completed, and page
 
 ## Production Environment Findings
 
+Note: this section reflects the production env snapshot taken during the initial May 6 incident audit. Giuseppe later reported production-scope cleanup for VAPID, coming-soon, and OTP env vars; see "Addendum: Giuseppe PR #162 / Follow-Up Review" below for the latest reported state and verification caveats.
+
 Confirmed production env names include:
 
 - Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -374,6 +376,246 @@ Risks:
 - Legacy onboarding emails a generated password.
 - Push notification private key env is misnamed in production.
 - Local verification is not reproducible, so security and business regressions can slip through unless Vercel/GitHub CI catches them.
+
+## Addendum: Deep Static/System Audit Pass
+
+Added after the deeper no-fix pass requested for pilot readiness. This pass did not deploy or change runtime code; it gathered evidence from TypeScript, dependency audit, route inventory, and focused reads of high-risk payment/public/admin paths.
+
+### Commands And Evidence
+
+Checks run:
+
+- `npx.cmd tsc --noEmit --pretty false` fails locally with `src/lib/push/server.ts(1,21): Cannot find module 'web-push'`. The dependency is declared in `package.json` and present in `pnpm-lock.yaml`, but `node_modules/web-push` is missing in the current workspace.
+- `npm.cmd audit --json` reports 2 moderate vulnerabilities and 0 high/critical vulnerabilities. The advisory chain is `next@16.2.3 -> postcss@8.4.31`, where `postcss <8.5.10` has an XSS advisory for CSS stringification.
+- `npm.cmd ls next postcss` exits with `ELSPROBLEMS`: local dependency state is mixed/invalid under npm, with `pnpm-lock.yaml` and `package-lock.json` both present, extraneous `postcss@8.5.10`, invalid peer ranges around `next`, `vite`, and `vitest`, and no usable npm package-lock entry for `web-push`.
+- Public API inventory found many intentionally public endpoints, but several use the Supabase service-role admin client and depend on tokens, booking refs, or rate limits as their protection boundary.
+
+Interpretation:
+
+- The codebase cannot be trusted as "locally green" until dependency installation is normalized. A successful Vercel build may still happen if Vercel uses pnpm correctly, but local TypeScript verification is currently blocked.
+- The PostCSS advisory is moderate, not critical, but because it is pulled through Next it should be handled by a controlled Next/PostCSS upgrade rather than blindly applying npm's suggested downgrade.
+
+### Newly Confirmed Security Risks
+
+1. Public booking-ref mutation endpoints are too weak for pilot trust.
+
+- `src/app/api/bookings/pending-method/route.ts` lets any caller with a booking ref set `pending_payment_method`, `payment_due_at`, and `status: "pending"`.
+- `src/app/api/bookings/receipt/route.ts` lets any caller with a booking ref upload or replace a bank-transfer receipt path.
+- Both have IP rate limits, but production is missing Upstash Redis, so rate limits fall back to per-instance memory.
+- Best approach: require the signed guide token or a short-lived payment action token for these guest actions, not just the booking ref.
+
+2. Guest cancellation refund path likely breaks for Stripe Connect Direct Charges.
+
+- `src/app/api/booking/cancel/route.ts` creates refunds with `stripe.refunds.create(...)` but does not pass `{ stripeAccount: booking.stripe_account_id }`.
+- `src/app/api/stripe/refund/route.ts` has the same issue for manager-initiated refunds.
+- This conflicts with `src/app/api/bookings/[ref]/reconcile-stripe/route.ts`, which correctly retrieves sessions, PaymentIntents, and refunds using `stripeAccount` when the booking was created on a connected account.
+- Expected pilot symptom: refunds work for platform/demo payments but fail or silently diverge for real host connected-account payments.
+
+3. Scheduled/manual balance charges are still likely wrong for Connect Direct Charges.
+
+- `src/app/api/cron/charge-balances/route.ts` and `src/app/api/bookings/charge-balance/route.ts` create a platform PaymentIntent with `on_behalf_of` when a connected account exists.
+- For Direct Charges checkout sessions, the saved Stripe customer/payment method generally belongs to the connected account context. The follow-up balance charge should likely be created with the same `stripeAccount` context, not only `on_behalf_of`.
+- Expected pilot symptom: deposit succeeds, later balance charge fails with missing customer/payment method or cross-account Stripe errors.
+
+4. iCal import deletion uses raw PostgREST filter construction from external UID values.
+
+- `src/app/api/ical/import/route.ts` builds `.not("external_uid", "in", '("uid1","uid2")')` manually from external iCal UIDs.
+- External UIDs come from third-party calendar feeds and are not escaped before being embedded in the filter string.
+- Risk: malformed or adversarial UID values can break sync deletion logic, and potentially cause broader deletion/filter behavior than intended.
+- Best approach: avoid raw filter-string construction for untrusted UID values; fetch existing block IDs and delete stale IDs using validated local IDs.
+
+5. Blog markdown rendering is not sanitized.
+
+- `src/app/blog/[slug]/article-content.tsx` converts markdown to HTML with regex replacement and renders it via `dangerouslySetInnerHTML`.
+- It does not HTML-escape markdown content or sanitize generated HTML. A future blog post containing raw HTML, scriptable attributes, or crafted link/image values could execute in visitors' browsers.
+- Current content is repo-local and trusted, so this is not a user-input exploit today, but it is a real content-pipeline footgun.
+- Best approach: use a real markdown/MDX pipeline with sanitization, or escape all text and strictly validate link/image URLs.
+
+6. `SECURITY DEFINER` booking RPC lacks explicit `search_path`.
+
+- `supabase/migrations/049_submit_booking_children_under_age.sql` defines `submit_booking(...) SECURITY DEFINER` without `SET search_path = public, pg_temp`.
+- `get_my_property_ids()` was already hardened this way in migration `051`, which confirms the project recognizes this class of issue.
+- Best approach: add a migration to alter/recreate `submit_booking` with an explicit search path.
+
+7. iCal export token exposes guest names and booking refs if leaked.
+
+- `src/app/api/ical/export/route.ts` includes guest name in the event summary and booking ref in the event description.
+- Tokens are generated with `randomBytes(24).toString("hex")`, which is strong, but there is no rate limit on export and calendar URLs are commonly copied into third-party systems.
+- Best approach: minimize export content by default, provide token rotation, and document that iCal URLs are secrets.
+
+8. Public demo creation remains a cost/spam risk.
+
+- `src/app/api/demo/create/route.ts` is public and creates demo auth/users/data behind a rate limit.
+- With missing Upstash, this is only per-instance memory-limited in production.
+- Best approach: protect demo creation behind a stronger server-side abuse control before a client-facing pilot, or disable it outside controlled demo domains.
+
+9. Phone verification can be bypassed if Twilio is missing in production.
+
+- `src/app/api/verify/phone/send/route.ts` returns `{ success: true, dev_mode: true }` when Twilio env vars are missing.
+- `src/app/api/verify/phone/check/route.ts` accepts code `000000` when Twilio env vars are missing.
+- `src/lib/twilio.ts` does not make production missing-Twilio fatal; it returns `null`.
+- This is useful in local development, but unsafe for production if phone verification is used as a trust or plan-gated feature.
+- Best approach: only allow the `000000` fallback outside production, and make production return `503 Phone verification not configured` if Twilio is absent.
+
+10. Returning-guest phone lookup leaks phone numbers by email.
+
+- `src/app/api/guests/check-verification/route.ts` is public, accepts an email, and returns `known_phone` when a guest row exists.
+- It is IP rate-limited, but missing Upstash makes that protection weak in production.
+- Expected abuse case: enumerate known guest emails and recover phone numbers.
+- Best approach: return only `phone_verified`, or return a masked phone value after a stronger proof such as a booking ref plus signed token.
+
+11. Demo account password is deterministic from the returned email.
+
+- `src/app/api/demo/create/route.ts` creates `email = demo-${demoId}@bedly.demo` and `password = Demo${demoId}!`.
+- The route does not return the password anymore, which is good, but it still returns the email on POST and the password can be derived from the visible ID.
+- Best approach: generate an unrelated random password with `crypto.randomBytes`, avoid returning predictable credentials, and rely only on the server-set session cookie.
+
+12. Secret scan did not find live keys in deployable source, but stale agent worktrees create noise.
+
+- Focused scans of `src`, `.github`, `docs`, and `supabase` found placeholders/test values only, not live Stripe/Supabase keys.
+- A broader workspace scan hits `.claude/worktrees/...` copies containing stale code patterns. These worktrees do not appear in `git ls-files`, but they should remain excluded from deployment packaging, secret scans, and code review scope.
+
+13. Anonymous message RLS is likely overexposed.
+
+- `supabase/migrations/050_messages_anon_all_statuses.sql` recreates `messages_select_anon` with a policy that allows anon select when `messages.property_id` belongs to the message's own booking.
+- That condition is true for normal booking-linked messages and does not prove the caller knows the booking ID, has a guide token, or came through the API route.
+- Because the Supabase anon key is public by design, a direct Supabase client may be able to read all booking-linked message rows unless another database-level control blocks table access.
+- `src/app/api/messages/route.ts` does filter by `bookingId`, but the RLS policy itself is the last line of defense for direct Supabase access.
+- Best approach: remove anon direct table policies for `messages` and route guest chat through an API/RPC that validates a signed booking/guide token, or design an RLS policy around a verifiable token claim.
+
+14. Public guest chat can amplify AI/provider cost.
+
+- `src/app/api/messages/route.ts` has no visible IP/user rate limit on public guest message GET/POST.
+- Guest POST calls `detectLanguage(...)`, which invokes `aiProviderManager.generateText`.
+- Guest GET can call `ensureTranslationsForLocale(...)`, which may translate many messages for the requested locale.
+- Expected abuse case: spam a known booking ref/UUID and trigger AI calls or translation writes.
+- Best approach: rate-limit public chat by booking + IP, cap translation work per request, and avoid AI calls before authorization is stronger.
+
+### Newly Confirmed Stability And Product Risks
+
+1. Dependency manager drift is a release risk.
+
+- Both `package-lock.json` and `pnpm-lock.yaml` exist.
+- `package.json` has pnpm overrides, while many local checks have been run through npm.
+- `web-push` exists in pnpm lock but not in current `node_modules`; `package-lock.json` does not show the expected `web-push` entries.
+- Best approach: choose the deployment package manager explicitly, regenerate the one true lockfile, delete or ignore the other, and make CI use the same manager.
+
+2. Local build/test verification is currently not reproducible.
+
+- TypeScript fails before reaching deeper type errors because `web-push` is missing locally.
+- Previous build checks were also blocked by font/network/sandbox issues.
+- Best approach: first fix dependency install state, then run `tsc`, `eslint`, targeted API tests, and a full booking/payment simulation in preview.
+
+3. Public health endpoint is insufficient for pilot readiness.
+
+- `src/app/api/health/route.ts` checks API, database, and Resend only.
+- It does not check Supabase Auth OTP health, Redis/rate-limit backing store, Stripe platform key, Stripe Connect webhook secret, guide token secret, cron secret, VAPID key pair alignment, storage buckets, or webhook freshness.
+- Best approach: add a non-public readiness endpoint or internal dashboard that verifies every pilot-critical integration without leaking secrets.
+
+4. Collaborator access remains inconsistent across aggregate APIs.
+
+- `getPropertyId()` checks team membership first, but `getOwnedPropertyIds(userId)` returns only properties where the user is owner.
+- APIs using `getOwnedPropertyIds` include bookings list, rooms all view, conversations, guests, stats, and tasks.
+- Expected symptom: invited staff can authenticate and pass some screens but see empty datasets in aggregate pages.
+
+5. Public availability/property endpoints expose normal widget data by property ID.
+
+- `src/app/api/availability/route.ts`, `src/app/api/property/public/route.ts`, `src/app/api/extras/route.ts`, and cancellation policy endpoints are intentionally public for the booking widget.
+- This is acceptable for public inventory, but it means property IDs are bearer identifiers for widget metadata. Do not put private operational details in those public responses.
+
+### Priority Order Before Tomorrow's Pilot
+
+1. Lock down anonymous `messages` RLS or disable direct anon table access for guest chat.
+2. Normalize dependencies and make one local verification path green.
+3. Configure production Upstash Redis so OTP, booking, demo, receipt, checkout, chat, and review rate limits are distributed.
+4. Make production missing Twilio fail closed; never accept `000000` outside local/dev.
+5. Verify Supabase OTP/email throttles and have a manual account-creation fallback ready for onboarding calls.
+6. Fix/validate Stripe Connect context for checkout confirmation, refunds, deposit balance charges, and webhook/reconcile flows in one end-to-end test property.
+7. Replace booking-ref-only guest mutation endpoints with signed action tokens.
+8. Stop public returning-guest lookup from exposing full phone numbers.
+9. Add a pilot readiness check that covers Auth, Stripe, Connect, Redis, Resend, Supabase Storage, guide token secret, cron secret, Twilio, and VAPID key names.
+10. Harden the iCal import stale-delete logic and reduce iCal export guest PII.
+11. Sanitize blog markdown rendering before treating blog content as a CMS/editorial workflow.
+
+## Addendum: Giuseppe PR #162 / Follow-Up Review
+
+Added after reviewing Giuseppe's shared audit/fix plan and verifying GitHub PR metadata on May 6, 2026.
+
+### Verified PR Status
+
+- PR #162: `fix(pilot): collaborator data access + health checks`
+- URL: `https://github.com/galatigiuseppe/Bedly/pull/162`
+- Branch: `fix/pilot-followup-fixes` -> `main`
+- State: open, ready for review, mergeable.
+- Verified checks: Vercel passed, Vercel Preview Comments passed, `build-and-test` passed in 3m08s.
+- Files changed: `src/lib/supabase/get-property-id.ts`, `src/app/api/health/route.ts`, `src/components/manager/Sidebar.tsx`, and new `docs/PILOT_AUDIT_FOLLOWUP_2026-05-06.md`.
+
+PR #162 is complementary to PR #161, not a replacement. It addresses low-blast-radius follow-up items and documents deferred P0/P1 work.
+
+### PR #162 Fixes To Account For
+
+Covered once PR #162 is merged and deployed:
+
+- `getOwnedPropertyIds(userId)` widens from owner-only properties to owned properties plus active `team_members` memberships. This should resolve empty aggregate views for collaborators in `/api/tasks`, `/api/bookings-list`, `/api/conversations`, `/api/rooms`, `/api/stats`, `/api/guests`, and `/api/agreements/download`.
+- `getPropertyId()` changes the team-member lookup from `.single()` to `.limit(1).maybeSingle()`, avoiding `PGRST116` when a collaborator belongs to multiple properties.
+- `/api/health` expands from a shallow DB/Resend check to fast env-presence checks for Stripe, Stripe Connect, Anthropic, Twilio, Slack, VAPID, Supabase, Upstash, cron, guide token, and deployed commit SHA.
+- Sidebar stale comment is updated to match the intended post-#161 "Properties" discoverability behavior.
+
+Integration caveat:
+
+- The PR #162 diff is against `main`, where the Sidebar menu item is still conditional unless PR #161 lands first. The updated Sidebar comment assumes the PR #161 behavior. Merge order should be PR #161 fix/re-spin first, then PR #162, or the Sidebar comment/code can temporarily drift.
+
+### PR #161 Current Blockers
+
+Verified GitHub state for PR #161:
+
+- PR #161: `https://github.com/galatigiuseppe/Bedly/pull/161`
+- State: open, draft, mergeable.
+- Checks: Vercel passed, but CI `build-and-test` failed.
+- Failure matches Giuseppe's note: the test `src/app/api/auth/send-otp/__tests__/route.test.ts` expects the 16th same-email OTP request to be rate-limited under the default `15/hour` code limit. PR #161 changed the code default to `50/hour`, so the test expectation no longer matches.
+
+Required PR #161 cleanup before merge:
+
+- Revert OTP code defaults in `src/app/api/auth/send-otp/route.ts` back to `OTP_IP_LIMIT_PER_HOUR default = 30` and `OTP_EMAIL_LIMIT_PER_HOUR default = 15`.
+- Keep pilot-specific OTP looseness in Vercel Production env vars instead: `OTP_IP_LIMIT_PER_HOUR=300`, `OTP_EMAIL_LIMIT_PER_HOUR=50`.
+- Resolve the dirty `src/middleware.ts` issue called out in review so all production-critical middleware changes are either committed intentionally or removed from the PR/worktree.
+
+### Latest Reported Vercel Env/Ops State
+
+Giuseppe reports these production-scope changes were made without deploying:
+
+- `VAPID_PRI_KEY` was replaced with `VAPID_PRIVATE_KEY`.
+- A fresh VAPID keypair/public key was prepared in the PR comment path.
+- `NEXT_PUBLIC_COMING_SOON=false` was removed because middleware treats only `"0"` as gate-off; missing env keeps the gate on.
+- `OTP_IP_LIMIT_PER_HOUR=300` and `OTP_EMAIL_LIMIT_PER_HOUR=50` were set in Production.
+
+Verification caveat:
+
+- The available Vercel project API view confirms project metadata but does not expose env var names/values. Treat the env cleanup as reported by Giuseppe until verified through Vercel dashboard/CLI or by the expanded `/api/health` after merge/redeploy.
+
+### Remaining P0/P1 From Giuseppe's Review
+
+P0 still open:
+
+- Direct-Charges Stripe checkout completion is missing in `src/app/api/stripe/connect/webhook/route.ts`. Checkout sessions created with `stripeAccount` fire `checkout.session.completed` on the connected account stream, but the Connect webhook currently handles only `account.updated`, `charge.refunded`, and `charge.refund.updated`. Result: real connected-account paid bookings can remain `pending` unless reconciled manually.
+- Upstash Redis is still not provisioned, unless separately completed outside this audit. Without it, rate limits remain per-instance memory on Vercel.
+- PR #161 cannot merge until OTP defaults move back to code-safe values and CI is green.
+
+P1 soon:
+
+- Connect webhook idempotency should be aligned with the main webhook's atomic insert-first pattern.
+- Legacy `/api/onboarding` remains routable and does not match the OTP-based auth/setup model.
+- Multi-room booking still has partial-state risk through parallel booking creation.
+- A deeper `/api/readiness` should perform actual timed downstream checks, while `/api/health` stays fast.
+
+### Updated Merge/Launch Sequence
+
+1. Fix PR #161: revert OTP defaults, resolve middleware dirtiness, rerun CI.
+2. Merge PR #161 and PR #162 together or in a controlled order that avoids Sidebar comment/code drift.
+3. Open a separate P0 PR for Connect `checkout.session.completed` plus Connect webhook idempotency.
+4. Verify Vercel env cleanup via dashboard/CLI and then via expanded `/api/health` after redeploy.
+5. Provision Upstash Redis and add `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`.
+6. Run a full pilot dry-run: fresh owner, OTP, Google fallback, setup, multi-property, collaborator login, booking widget, Stripe Connect payment, confirmation webhook, refund/reconcile, push notification, and guest chat.
 
 ## Code References
 
