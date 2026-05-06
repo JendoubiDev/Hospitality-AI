@@ -1290,6 +1290,9 @@ const translations = {
   "setup.shell.goLive": { en: "Go Live", it: "Vai online", de: "Live gehen", fr: "Mettre en ligne" },
   "setup.shell.progressSaved": { en: "Progress saved — pick up anytime from your dashboard", it: "Progresso salvato — riprendi quando vuoi dalla dashboard", de: "Fortschritt gespeichert — jederzeit vom Dashboard fortsetzen", fr: "Progression enregistrée — reprenez quand vous voulez depuis le tableau de bord" },
   "setup.shell.stepOf": { en: "Step {n} of 5", it: "Passo {n} di 5", de: "Schritt {n} von 5", fr: "Étape {n} sur 5" },
+  "setup.shell.chapter1": { en: "About your place", it: "La tua struttura", de: "Über deine Unterkunft", fr: "Votre établissement" },
+  "setup.shell.chapter2": { en: "Rooms & pricing", it: "Camere e prezzi", de: "Zimmer & Preise", fr: "Chambres et tarifs" },
+  "setup.shell.chapter3": { en: "Extras & launch", it: "Extra e lancio", de: "Extras & Start", fr: "Extras et lancement" },
 
   // Setup wizard — Property type picker (step 1)
   "setup.types.bnb.label": { en: "Bed & Breakfast", it: "Bed & Breakfast", de: "Bed & Breakfast", fr: "Bed & Breakfast" },

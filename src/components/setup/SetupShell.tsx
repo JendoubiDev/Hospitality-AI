@@ -77,11 +77,11 @@ export default function SetupShell({
   const router = useRouter();
   const { t } = useI18n();
 
-  // Built per-render so locale changes are picked up.
+  // Built per-render so locale changes are picked up by the aria-label.
   const chapterLabels = [
-    "About your place", // not user-visible (only used in aria-label below)
-    "Rooms & pricing",
-    "Extras & launch",
+    t("setup.shell.chapter1"),
+    t("setup.shell.chapter2"),
+    t("setup.shell.chapter3"),
   ];
 
   const handleSaveAndExit = () => {
