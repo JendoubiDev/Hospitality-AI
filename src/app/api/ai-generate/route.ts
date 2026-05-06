@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { aiGenerateSchema } from "@/lib/validations";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { rateLimitByUserId } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { requireFeature } from "@/lib/plans/server";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 
 export const maxDuration = 30;
 
@@ -67,6 +66,7 @@ export async function POST(request: NextRequest) {
     let propertyAddress = String(
       context.propertyAddress || context.address || ""
     ).trim();
+    let activePropertyId: string | null = null;
 
     // Only fetch property info for the prompts that actually reference it.
     // During initial /setup the host has no property yet so getProperty()
@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
     if (needsProperty) {
       try {
         const property = await getProperty();
+        activePropertyId = property.id;
         // Only use the DB values when context didn't supply them —
         // the setup wizard submits the just-typed values before they
         // hit the DB, so context should win there.
@@ -119,11 +120,14 @@ export async function POST(request: NextRequest) {
     const prompt = prompts[type];
     if (!prompt) return NextResponse.json({ error: "Unknown type" }, { status: 400 });
 
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const result = await aiProviderManager.generateText({
+      feature: `ai-generate:${type}`,
+      userId: user.id,
+      propertyId: activePropertyId,
+      context: { type },
       prompt,
     });
-    return NextResponse.json({ result: text.trim() });
+    return NextResponse.json({ result: result.text.trim() });
   } catch (err) {
     console.error("[api/ai-generate POST]", err);
     return NextResponse.json({ error: "AI generation failed" }, { status: 500 });

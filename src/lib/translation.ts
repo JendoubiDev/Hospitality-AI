@@ -1,8 +1,5 @@
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-const MODEL = anthropic("claude-haiku-4-5-20251001");
+import { aiProviderManager } from "./ai/provider-manager";
 
 export const SUPPORTED_LOCALES = ["en", "it", "de", "fr"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -33,33 +30,44 @@ export function nameToLocale(name: string): Locale | null {
   return NAME_TO_LOCALE[name.toLowerCase().trim()] ?? null;
 }
 
-export async function detectLanguage(text: string): Promise<Locale> {
+interface TranslationAIContext {
+  propertyId?: string | null;
+  userId?: string | null;
+  featurePrefix?: string;
+}
+
+export async function detectLanguage(text: string, context: TranslationAIContext = {}): Promise<Locale> {
   if (!text || text.trim().length < 2) return "en";
   try {
-    const { text: result } = await generateText({
-      model: MODEL,
+    const result = await aiProviderManager.generateText({
+      feature: `${context.featurePrefix ?? "translation"}:detect-language`,
+      propertyId: context.propertyId,
+      userId: context.userId,
       prompt: `What language is this text written in? Reply with ONLY one word: "English", "Italian", "German", or "French". If the text is too short or ambiguous, reply "English".
 
 Text: ${text}`,
     });
-    return nameToLocale(result) ?? "en";
+    return nameToLocale(result.text) ?? "en";
   } catch {
     return "en";
   }
 }
 
-export async function translateText(text: string, target: Locale): Promise<string | null> {
+export async function translateText(text: string, target: Locale, context: TranslationAIContext = {}): Promise<string | null> {
   if (!text || text.trim().length === 0) return null;
   try {
     const targetName = LOCALE_NAMES[target];
-    const { text: result } = await generateText({
-      model: MODEL,
+    const result = await aiProviderManager.generateText({
+      feature: `${context.featurePrefix ?? "translation"}:translate`,
+      propertyId: context.propertyId,
+      userId: context.userId,
+      context: { target },
       prompt: `Translate the following message to ${targetName}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes.
 
 Text:
 ${text}`,
     });
-    return result.trim();
+    return result.text.trim();
   } catch {
     return null;
   }
@@ -82,7 +90,8 @@ type MessageRow = {
 export async function ensureTranslationsForLocale(
   supabase: SupabaseClient,
   messages: MessageRow[],
-  viewerLocale: Locale
+  viewerLocale: Locale,
+  context: TranslationAIContext = {}
 ): Promise<void> {
   await Promise.all(
     messages.map(async (msg) => {
@@ -91,12 +100,12 @@ export async function ensureTranslationsForLocale(
       let dirty = false;
 
       if (!detected) {
-        detected = await detectLanguage(msg.content);
+        detected = await detectLanguage(msg.content, context);
         dirty = true;
       }
 
       if (detected !== viewerLocale && !translations[viewerLocale]) {
-        const translated = await translateText(msg.content, viewerLocale);
+        const translated = await translateText(msg.content, viewerLocale, context);
         if (translated) {
           translations[viewerLocale] = translated;
           dirty = true;

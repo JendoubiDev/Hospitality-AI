@@ -1,11 +1,12 @@
 import { createAgentUIStreamResponse, ToolLoopAgent, stepCountIs } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAssistantTools } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
 import { rateLimit } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { requireFeature } from "@/lib/plans/server";
+import { getPrimaryAIModel } from "@/lib/ai/provider-manager";
+import { AIUsageLogger, estimateTokens } from "@/lib/ai/usage-logger";
 
 export const maxDuration = 30;
 
@@ -39,12 +40,31 @@ export async function POST(request: Request) {
       (property.settings?.timezone as string | undefined) || "Europe/Rome";
 
     const tools = createAssistantTools(supabase, property.id, timeZone);
+    const selectedModel = getPrimaryAIModel();
+    const startedAt = new Date();
 
     const agent = new ToolLoopAgent({
-      model: anthropic("claude-sonnet-4-20250514"),
+      model: selectedModel.model,
       instructions: buildSystemPrompt(property.name, timeZone),
       tools,
       stopWhen: stepCountIs(5),
+      onFinish: async (event) => {
+        const usage = event.totalUsage;
+        await AIUsageLogger.log({
+          provider: selectedModel.providerId,
+          feature: "assistant",
+          model: selectedModel.modelName,
+          propertyId: property.id,
+          userId: user.id,
+          context: { timeZone, steps: event.steps.length },
+          inputTokens: usage.inputTokens ?? estimateTokens(messages),
+          outputTokens: usage.outputTokens ?? 0,
+          totalTokens: usage.totalTokens ?? 0,
+          status: "success",
+          latencyMs: Date.now() - startedAt.getTime(),
+          requestStartedAt: startedAt,
+        });
+      },
     });
 
     return createAgentUIStreamResponse({

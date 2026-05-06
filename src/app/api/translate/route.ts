@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { rateLimitByUserId } from "@/lib/rate-limit";
 import { requireFeature } from "@/lib/plans/server";
+import { tryGetPropertyId } from "@/lib/supabase/get-property-id";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 
 export const maxDuration = 15;
 const MAX_TEXT_LENGTH = 5000;
@@ -36,8 +36,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { text: translated } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const propertyId = await tryGetPropertyId();
+    const translated = await aiProviderManager.generateText({
+      feature: "translate",
+      userId,
+      propertyId,
+      context: { targetLanguage },
       prompt: `Translate the following message to ${targetLanguage}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes. If the text is already in ${targetLanguage}, return it unchanged.
 
 Text to translate:
@@ -45,16 +49,19 @@ ${text}`,
     });
 
     // Detect source language
-    const { text: detectedLang } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const detectedLang = await aiProviderManager.generateText({
+      feature: "translate:detect-language",
+      userId,
+      propertyId,
+      context: { targetLanguage },
       prompt: `What language is this text written in? Reply with ONLY the language name in English (e.g. "Croatian", "Italian", "German"). Nothing else.
 
 Text: ${text}`,
     });
 
     return NextResponse.json({
-      translated: translated.trim(),
-      detectedLanguage: detectedLang.trim(),
+      translated: translated.text.trim(),
+      detectedLanguage: detectedLang.text.trim(),
     });
   } catch (err) {
     console.error("[api/translate]", err);

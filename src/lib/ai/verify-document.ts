@@ -1,5 +1,4 @@
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
+import { aiProviderManager } from "./provider-manager";
 
 export interface DocumentVerificationResult {
   valid: boolean;
@@ -57,8 +56,9 @@ export async function verifyDocument(
   }
 
   try {
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const result = await aiProviderManager.generateText({
+      feature: "document-verification",
+      context: { imageCount: images.length },
       messages: [
         {
           role: "user",
@@ -91,7 +91,7 @@ Be strict: if the image is blurry, not a real document, or suspicious, set image
       ],
     });
 
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const jsonMatch = result.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in response");
 
     const parsed = JSON.parse(jsonMatch[0]);
@@ -134,13 +134,13 @@ Be strict: if the image is blurry, not a real document, or suspicious, set image
       issues,
       requiresManualReview,
     };
-  } catch (err) {
+  } catch {
     return {
       valid: false,
       confidence: "low",
       extractedData: { fullName: null, documentNumber: null, nationality: null, dateOfBirth: null, expiryDate: null, documentType: null },
       checks: { nameMatch: false, documentNotExpired: false, imageQuality: "unreadable", documentDetected: false },
-      issues: [`AI verification failed: ${err instanceof Error ? err.message : "Unknown error"}`],
+      issues: ["AI verification is temporarily unavailable"],
       requiresManualReview: true,
     };
   }

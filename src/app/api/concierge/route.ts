@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { conciergeSchema } from "@/lib/validations";
 import { validateGuideToken } from "@/lib/guide-token";
 import { requireFeatureForProperty } from "@/lib/plans/server";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || "unknown";
@@ -166,30 +167,16 @@ NEVER DO:
 - Never make up information about the property.`;
 
   try {
-    const anthropicKey = process.env.ANTHROPIC_API_KEY;
-    if (!anthropicKey) {
-      return NextResponse.json({ reply: "I'm sorry, the concierge is temporarily unavailable. Please contact your host directly." });
-    }
-
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": anthropicKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 800,
-        system: systemPrompt,
-        messages: [{ role: "user", content: message }],
-      }),
+    const result = await aiProviderManager.generateText({
+      feature: "concierge",
+      propertyId,
+      context: { bookingId, historyMessages: conversationHistory?.length ?? 0 },
+      system: systemPrompt,
+      messages: [{ role: "user", content: message }],
+      maxOutputTokens: 800,
     });
 
-    const data = await res.json();
-    const reply = data.content?.[0]?.text || "I'm sorry, I couldn't process your request. Please contact your host.";
-
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply: result.text.trim() || "I'm sorry, I couldn't process your request. Please contact your host." });
   } catch {
     return NextResponse.json({ reply: "I'm sorry, the concierge is temporarily unavailable. Please contact your host directly." });
   }

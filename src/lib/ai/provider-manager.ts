@@ -1,0 +1,170 @@
+import { anthropic } from "@ai-sdk/anthropic";
+import { generateText, type CallSettings, type LanguageModel, type Prompt } from "ai";
+import { AIUsageLogger, estimateTokens, type AIUsageStatus } from "./usage-logger";
+
+type AITextRequest = Prompt &
+  Pick<CallSettings, "temperature" | "maxOutputTokens" | "topP" | "stopSequences"> & {
+    feature: string;
+    propertyId?: string | null;
+    userId?: string | null;
+    context?: Record<string, unknown>;
+  };
+
+type AITextResult = Awaited<ReturnType<typeof generateText>> & {
+  providerId: string;
+  modelName: string;
+  fallbackUsed: boolean;
+};
+
+interface AIProvider {
+  id: string;
+  modelName: string;
+  getModel(): LanguageModel;
+}
+
+const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_GATEWAY_FALLBACK_MODEL = "openai/gpt-5.4-mini";
+
+class ClaudeProvider implements AIProvider {
+  readonly id = "claude";
+  readonly modelName = process.env.AI_CLAUDE_MODEL || DEFAULT_CLAUDE_MODEL;
+
+  getModel(): LanguageModel {
+    return anthropic(this.modelName);
+  }
+}
+
+class GatewayProvider implements AIProvider {
+  readonly id = "fallback";
+  readonly modelName = process.env.AI_FALLBACK_MODEL || DEFAULT_GATEWAY_FALLBACK_MODEL;
+
+  getModel(): LanguageModel {
+    return this.modelName;
+  }
+}
+
+function providerPriority(): string[] {
+  const configured = process.env.AI_PROVIDER_PRIORITY?.split(",").map((provider) => provider.trim()).filter(Boolean);
+  return configured?.length ? configured : ["claude", "fallback"];
+}
+
+function getProvider(id: string): AIProvider | null {
+  if (id === "claude" || id === "anthropic") return new ClaudeProvider();
+  if (id === "fallback" || id === "gateway" || id === "openai" || id === "gemini") return new GatewayProvider();
+  return null;
+}
+
+export function getPrimaryAIModel(): { providerId: string; modelName: string; model: LanguageModel } {
+  const provider = providerPriority().map(getProvider).find((candidate): candidate is AIProvider => Boolean(candidate));
+  if (!provider) {
+    const fallback = new GatewayProvider();
+    return { providerId: fallback.id, modelName: fallback.modelName, model: fallback.getModel() };
+  }
+  return { providerId: provider.id, modelName: provider.modelName, model: provider.getModel() };
+}
+
+function retryCount() {
+  const configured = Number(process.env.AI_RETRY_ATTEMPTS ?? 1);
+  return Number.isFinite(configured) ? Math.max(0, Math.min(configured, 3)) : 1;
+}
+
+function timeoutMs() {
+  const configured = Number(process.env.AI_TIMEOUT_MS ?? 15000);
+  return Number.isFinite(configured) ? Math.max(1000, Math.min(configured, 60000)) : 15000;
+}
+
+function isRetryableAIError(error: unknown) {
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    message.includes("rate") ||
+    message.includes("quota") ||
+    message.includes("timeout") ||
+    message.includes("temporarily") ||
+    message.includes("overloaded") ||
+    message.includes("503") ||
+    message.includes("429") ||
+    message.includes("500")
+  );
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "AI provider failed";
+}
+
+function promptForEstimation(request: AITextRequest) {
+  return "prompt" in request ? request.prompt : request.messages;
+}
+
+export class AIProviderManager {
+  async generateText(request: AITextRequest): Promise<AITextResult> {
+    const providers = providerPriority().map(getProvider).filter((provider): provider is AIProvider => Boolean(provider));
+    const startedAt = new Date();
+    const inputTokens = estimateTokens(request.system) + estimateTokens(promptForEstimation(request));
+    let lastError: unknown = null;
+
+    for (const [providerIndex, provider] of providers.entries()) {
+      const attempts = retryCount() + 1;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        const attemptStarted = Date.now();
+        try {
+          const result = await generateText({
+            model: provider.getModel(),
+            system: request.system,
+            ...(("prompt" in request && request.prompt !== undefined)
+              ? { prompt: request.prompt }
+              : { messages: request.messages }),
+            temperature: request.temperature,
+            maxOutputTokens: request.maxOutputTokens,
+            topP: request.topP,
+            stopSequences: request.stopSequences,
+            timeout: { totalMs: timeoutMs() },
+            maxRetries: 0,
+          });
+          const fallbackUsed = providerIndex > 0;
+          const usage = result.totalUsage ?? result.usage;
+          const outputTokens = usage?.outputTokens ?? estimateTokens(result.text);
+          await AIUsageLogger.log({
+            provider: provider.id,
+            feature: request.feature,
+            model: provider.modelName,
+            propertyId: request.propertyId,
+            userId: request.userId,
+            context: { ...request.context, attempt, fallbackUsed },
+            inputTokens: usage?.inputTokens ?? inputTokens,
+            outputTokens,
+            totalTokens: usage?.totalTokens ?? inputTokens + outputTokens,
+            status: fallbackUsed ? "fallback_used" : "success",
+            latencyMs: Date.now() - attemptStarted,
+            requestStartedAt: startedAt,
+          });
+
+          return { ...result, providerId: provider.id, modelName: provider.modelName, fallbackUsed };
+        } catch (err) {
+          lastError = err;
+          const status: AIUsageStatus = providerIndex > 0 ? "fallback_used" : "failed";
+          await AIUsageLogger.log({
+            provider: provider.id,
+            feature: request.feature,
+            model: provider.modelName,
+            propertyId: request.propertyId,
+            userId: request.userId,
+            context: { ...request.context, attempt },
+            inputTokens,
+            outputTokens: 0,
+            totalTokens: inputTokens,
+            status,
+            errorMessage: errorMessage(err),
+            latencyMs: Date.now() - attemptStarted,
+            requestStartedAt: startedAt,
+          });
+
+          if (!isRetryableAIError(err)) break;
+        }
+      }
+    }
+
+    throw new Error(lastError ? "AI providers are temporarily unavailable" : "No AI providers are configured");
+  }
+}
+
+export const aiProviderManager = new AIProviderManager();

@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { aiReplySchema } from "@/lib/validations";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { rateLimitByUserId } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import { requireFeature } from "@/lib/plans/server";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 
 export const maxDuration = 30;
 
@@ -54,8 +53,11 @@ export async function POST(request: NextRequest) {
     // Build property context server-side — never trust client-supplied property info
     const property = await getProperty();
 
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const result = await aiProviderManager.generateText({
+      feature: "ai-reply",
+      userId: user.id,
+      propertyId: property.id,
+      context: { historyMessages: conversationHistory?.length ?? 0 },
       system: `You are an AI assistant helping a small B&B manager reply to guest messages. Generate a suggested reply that the manager can approve, edit, or ignore.
 
 Property info:
@@ -72,7 +74,7 @@ Write a friendly, professional reply as the property manager. Keep it concise (2
       ],
     });
 
-    return NextResponse.json({ suggestion: text.trim() });
+    return NextResponse.json({ suggestion: result.text.trim() });
   } catch (err) {
     console.error("[api/ai-reply POST]", err);
     return NextResponse.json({ error: "Failed to generate reply" }, { status: 500 });

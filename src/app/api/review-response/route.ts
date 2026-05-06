@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { rateLimitByUserId } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 import { z } from "zod";
 
 export const maxDuration = 15;
@@ -48,8 +47,11 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    const result = await aiProviderManager.generateText({
+      feature: "review-response",
+      userId: auth.user.id,
+      propertyId: property.id,
+      context: { rating, tone },
       prompt: `You are the owner of ${property.name}, a hospitality property at ${property.address}.
 
 Write a response to the following guest review on Google Business.
@@ -76,7 +78,7 @@ RULES:
 Return ONLY the response text, nothing else.`,
     });
 
-    return NextResponse.json({ response: text.trim() });
+    return NextResponse.json({ response: result.text.trim() });
   } catch (err) {
     console.error("[api/review-response]", err);
     return NextResponse.json({ error: "Failed to generate response" }, { status: 500 });

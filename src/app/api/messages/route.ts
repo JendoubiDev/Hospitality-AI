@@ -106,7 +106,10 @@ export async function GET(request: NextRequest) {
         .limit(limit);
       if (error) return NextResponse.json([], { status: 500 });
       const rows = (data || []) as RawMessage[];
-      await ensureTranslationsForLocale(admin, rows as never, viewerLocale);
+      await ensureTranslationsForLocale(admin, rows as never, viewerLocale, {
+        propertyId: thread.data.propertyId,
+        featurePrefix: "messages",
+      });
       return NextResponse.json(enrichMessages(rows, viewerLocale));
     }
 
@@ -123,7 +126,11 @@ export async function GET(request: NextRequest) {
       .limit(limit);
     if (error) return NextResponse.json([], { status: 500 });
     const rows = (data || []) as RawMessage[];
-    await ensureTranslationsForLocale(auth.supabase, rows as never, viewerLocale);
+    await ensureTranslationsForLocale(auth.supabase, rows as never, viewerLocale, {
+      propertyId,
+      userId: auth.user.id,
+      featurePrefix: "messages",
+    });
     return NextResponse.json(enrichMessages(rows, viewerLocale));
   } catch (err) {
     console.error("[api/messages GET]", err);
@@ -184,7 +191,10 @@ export async function POST(request: NextRequest) {
     }
 
     const trimmedContent = parsed.data.content.trim();
-    const detected_lang = await detectLanguage(trimmedContent);
+    const detected_lang = await detectLanguage(trimmedContent, {
+      propertyId: verifiedPropertyId,
+      featurePrefix: "messages",
+    });
 
     const insertBookingId = sender === "guest"
       ? verifiedBookingId

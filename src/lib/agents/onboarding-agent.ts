@@ -1,8 +1,9 @@
 import { ToolLoopAgent, tool } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resend } from "@/lib/email/resend";
+import { getPrimaryAIModel } from "@/lib/ai/provider-manager";
+import { AIUsageLogger } from "@/lib/ai/usage-logger";
 
 function generatePassword(): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -14,7 +15,7 @@ function generatePassword(): string {
 }
 
 export const onboardingAgent = new ToolLoopAgent({
-  model: anthropic("claude-sonnet-4-20250514"),
+  model: getPrimaryAIModel().model,
   instructions: `You are Bedly's onboarding assistant. You help property managers set up their B&B on Bedly in a friendly, conversational way.
 
 Your goal: Guide the user through setting up their property so they can start receiving direct bookings. The setup should feel like chatting with a helpful friend, not filling out a form.
@@ -274,5 +275,18 @@ Your goal: Guide the user through setting up their property so they can start re
         };
       },
     }),
+  },
+  onFinish: async (event) => {
+    const selectedModel = getPrimaryAIModel();
+    await AIUsageLogger.log({
+      provider: selectedModel.providerId,
+      feature: "onboarding-agent",
+      model: selectedModel.modelName,
+      inputTokens: event.totalUsage.inputTokens ?? 0,
+      outputTokens: event.totalUsage.outputTokens ?? 0,
+      totalTokens: event.totalUsage.totalTokens ?? 0,
+      status: "success",
+      latencyMs: 0,
+    });
   },
 });
