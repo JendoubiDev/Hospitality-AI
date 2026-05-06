@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
@@ -18,11 +19,15 @@ type Property = {
 };
 
 export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: string }) {
-  const { has } = usePlan();
+  const { has, propertyName } = usePlan();
   const [open, setOpen] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>(currentPropertyId);
   const [switching, setSwitching] = useState<string | null>(null);
+  
+  const [giftCode, setGiftCode] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemError, setRedeemError] = useState("");
 
   // Sync the trigger label when the parent's currentPropertyId resolves
   // (PlanProvider hydrates async after mount).
@@ -44,7 +49,74 @@ export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: st
 
   useEffect(() => { load(); }, [load]);
 
-  if (!isMulti || properties.length <= 1) return null;
+  const handleRedeem = async () => {
+    if (!giftCode.trim()) return;
+    setRedeeming(true);
+    setRedeemError("");
+    try {
+      const res = await fetch("/api/billing/gift", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: giftCode })
+      });
+      if (res.ok) {
+        window.location.assign("/manager/home");
+      } else {
+        const data = await res.json();
+        setRedeemError(data.error || "Failed to redeem code");
+      }
+    } catch (err) {
+      setRedeemError("An error occurred");
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
+  if (!isMulti) {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-between h-9 px-3 gap-2 text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Building2 size={14} className="text-muted-foreground shrink-0" />
+              <span className="text-sm font-medium truncate">{propertyName || "Property"}</span>
+            </div>
+            <ChevronDown size={14} className="text-muted-foreground shrink-0" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-3" align="start">
+          <div className="space-y-3">
+             <div className="text-sm">
+               <span className="font-semibold block text-foreground mb-1">Multi-property Support</span>
+               <span className="text-muted-foreground">Manage multiple properties from a single account. Upgrade to the Business plan or enter a gift code to activate.</span>
+             </div>
+             <div className="space-y-2">
+               <div className="flex gap-2">
+                 <Input 
+                   type="text" 
+                   value={giftCode} 
+                   onChange={e => setGiftCode(e.target.value)}
+                   placeholder="Gift code"
+                   className="h-8 text-sm"
+                 />
+                 <Button size="sm" className="h-8 px-3" onClick={handleRedeem} disabled={redeeming || !giftCode.trim()}>
+                   {redeeming ? "..." : "Apply"}
+                 </Button>
+               </div>
+               {redeemError && <p className="text-xs text-destructive">{redeemError}</p>}
+             </div>
+             <Button className="w-full" size="sm" variant="outline" asChild>
+               <Link href="/manager/settings/billing">Upgrade to Business</Link>
+             </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    );
+  }
 
   const active = properties.find((p) => p.id === activeId) ?? properties[0];
 
@@ -58,11 +130,6 @@ export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: st
         body: JSON.stringify({ property_id: id }),
       });
       if (res.ok) {
-        // Hard reload so the PlanProvider re-fetches /api/property and every
-        // page-level useEffect that reads property-scoped data starts over
-        // against the new active property cookie. router.refresh() alone only
-        // re-runs server components, leaving client state on the previous
-        // property.
         window.location.assign("/manager/home");
       }
     } finally {
