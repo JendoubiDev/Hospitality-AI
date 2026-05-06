@@ -27,7 +27,8 @@ const CSRF_METHODS = ["POST", "PATCH", "DELETE", "PUT"];
 // - Public launch (1 June 2026): set NEXT_PUBLIC_COMING_SOON=0 in Production
 //   scope too. No code change needed — just flip the env var.
 const COMING_SOON =
-  process.env.NEXT_PUBLIC_COMING_SOON !== "0";
+  process.env.NEXT_PUBLIC_COMING_SOON !== "0" &&
+  process.env.NEXT_PUBLIC_COMING_SOON !== "false";
 
 const COMING_SOON_ALLOWLIST = [
   "/coming-soon",
@@ -259,5 +260,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon\\.ico|.*\\.svg$|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.webp$|.*\\.ico$|.*\\.woff2?$|.*\\.ttf$).*)"],
 };
