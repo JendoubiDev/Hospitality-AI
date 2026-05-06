@@ -31,6 +31,8 @@ import EntireUnitForm, {
 } from "@/components/setup/EntireUnitForm";
 import SetupShell from "@/components/setup/SetupShell";
 import { submitSetup } from "@/lib/api/setup";
+import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 
 const INTRO_SEEN_KEY = "bedly:setup:intro-seen";
 const DRAFT_KEY = "bedly:setup:draft";
@@ -79,61 +81,32 @@ async function aiGenerate(type: string, context: any): Promise<string> {
 // Per-step narrative for the left column of the Airbnb-style shell.
 // For step 2 the narrative branches on whether the user picked an entire
 // unit or individual rooms — same chapter, different framing.
-function narrativeFor(step: number, isEntireUnit: boolean): {
-  stepLabel: string;
-  title: string;
-  description: string;
+function narrativeKeysFor(step: number, isEntireUnit: boolean): {
+  stepLabelKey: TranslationKey | null;
+  titleKey: TranslationKey | null;
+  descriptionKey: TranslationKey | null;
 } {
   switch (step) {
     case 0:
-      return {
-        stepLabel: "Step 1 · About your place",
-        title: "Tell us about your place",
-        description:
-          "Pick the category that matches best. We’ll also ask whether you rent the place whole or room by room — your answer shapes the rest of the setup.",
-      };
+      return { stepLabelKey: "setup.step1.label", titleKey: "setup.step1.title", descriptionKey: "setup.step1.description" };
     case 1:
-      return {
-        stepLabel: "Step 2 · About your place",
-        title: "A few basics",
-        description:
-          "Name, address, and where you’d like booking notifications sent. You can change any of this later.",
-      };
+      return { stepLabelKey: "setup.step2.label", titleKey: "setup.step2.title", descriptionKey: "setup.step2.description" };
     case 2:
       return isEntireUnit
-        ? {
-            stepLabel: "Step 3 · Rooms & pricing",
-            title: "Describe the place",
-            description:
-              "Guests see this when they book the whole unit — capacity, layout, and what’s included.",
-          }
-        : {
-            stepLabel: "Step 3 · Rooms & pricing",
-            title: "Add your rooms",
-            description:
-              "Add at least one — you can add more later. Each room gets its own price, availability, and photos.",
-          };
+        ? { stepLabelKey: "setup.step3.label", titleKey: "setup.step3.titleEntire", descriptionKey: "setup.step3.descriptionEntire" }
+        : { stepLabelKey: "setup.step3.label", titleKey: "setup.step3.titleRooms", descriptionKey: "setup.step3.descriptionRooms" };
     case 3:
-      return {
-        stepLabel: "Step 4 · Extras & launch",
-        title: "Add extras",
-        description:
-          "Optional add-ons like breakfast or parking. Skip if you don’t offer any.",
-      };
+      return { stepLabelKey: "setup.step4.label", titleKey: "setup.step4.title", descriptionKey: "setup.step4.description" };
     case 4:
-      return {
-        stepLabel: "Step 5 · Review & launch",
-        title: "Ready to go live?",
-        description:
-          "Review everything and launch your booking page. You can edit any section later from the dashboard.",
-      };
+      return { stepLabelKey: "setup.step5.label", titleKey: "setup.step5.title", descriptionKey: "setup.step5.description" };
     default:
-      return { stepLabel: "", title: "", description: "" };
+      return { stepLabelKey: null, titleKey: null, descriptionKey: null };
   }
 }
 
 export default function SetupPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [step, setStep] = useState(0);
 
   // Redirect first-time users to the intro overview (skippable).
@@ -241,9 +214,9 @@ export default function SetupPage() {
 
   function defaultExtras(): ExtraData[] {
     return [
-      { name: "Breakfast", price: "12", unit: "person/night", icon: "🥐" },
-      { name: "Parking", price: "8", unit: "night", icon: "🅿️" },
-      { name: "Airport transfer", price: "35", unit: "one-way", icon: "🚕" },
+      { name: t("setup.extras.defaultBreakfast"), price: "12", unit: "person/night", icon: "🥐" },
+      { name: t("setup.extras.defaultParking"), price: "8", unit: "night", icon: "🅿️" },
+      { name: t("setup.extras.defaultTransfer"), price: "35", unit: "one-way", icon: "🚕" },
     ];
   }
 
@@ -328,7 +301,7 @@ export default function SetupPage() {
       } catch {}
       router.push(`/setup/success?propertyId=${encodeURIComponent(data.propertyId)}`);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Couldn't create your property. Please try again.");
+      setCreateError(err instanceof Error ? err.message : t("setup.createError"));
       setCreating(false);
     }
   };
@@ -340,10 +313,10 @@ export default function SetupPage() {
       <PropertyTypePicker
         selectedType={propertyType}
         selectedModel={bookingModel}
-        onChange={(t, m) => { setPropertyType(t); setBookingModel(m); }}
+        onChange={(typ, m) => { setPropertyType(typ); setBookingModel(m); }}
       />
       {showErrors && (!propertyType || !bookingModel) && (
-        <p className="text-sm text-destructive">Please pick a property type to continue.</p>
+        <p className="text-sm text-destructive">{t("setup.typeRequired")}</p>
       )}
     </div>
   );
@@ -352,24 +325,24 @@ export default function SetupPage() {
     <Card>
       <CardContent className="p-4 space-y-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="prop-name">Property Name <span className="text-destructive">*</span></Label>
-          <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder="e.g. Villa Rosa, Casa Toscana" className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
-          {showErrors && !propertyName.trim() && <p className="text-xs text-destructive">Required</p>}
+          <Label htmlFor="prop-name">{t("setup.basics.propertyName")} <span className="text-destructive">*</span></Label>
+          <Input id="prop-name" value={propertyName} onChange={e => setPropertyName(e.target.value)} placeholder={t("setup.basics.propertyNamePlaceholder")} className={cn(showErrors && !propertyName.trim() && "border-destructive")} />
+          {showErrors && !propertyName.trim() && <p className="text-xs text-destructive">{t("setup.required")}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="address">Address <span className="text-destructive">*</span></Label>
+          <Label htmlFor="address">{t("setup.basics.address")} <span className="text-destructive">*</span></Label>
           <AddressAutocomplete
             id="address"
             value={address}
             onChange={setAddress}
-            placeholder="e.g. Via delle Rose 15, Florence, Italy"
+            placeholder={t("setup.basics.addressPlaceholder")}
             invalid={showErrors && !address.trim()}
           />
-          {showErrors && !address.trim() && <p className="text-xs text-destructive">Required</p>}
+          {showErrors && !address.trim() && <p className="text-xs text-destructive">{t("setup.required")}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email" className="flex items-center gap-1.5">
-            Your Email
+            {t("setup.basics.email")}
             {emailLocked ? <Lock size={12} className="text-muted-foreground" /> : <span className="text-destructive">*</span>}
           </Label>
           <Input
@@ -377,7 +350,7 @@ export default function SetupPage() {
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("setup.basics.emailPlaceholder")}
             disabled={emailLocked}
             className={cn(
               showErrors && !email.includes("@") && "border-destructive",
@@ -386,19 +359,19 @@ export default function SetupPage() {
           />
           <p className="text-xs text-muted-foreground">
             {emailLocked
-              ? "Notifications will be sent here. Sign out to use a different address."
-              : "We’ll send your booking notifications here."}
+              ? t("setup.basics.emailLockedHint")
+              : t("setup.basics.emailHint")}
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <Label htmlFor="desc">Description <span className="text-muted-foreground font-normal">optional</span></Label>
+            <Label htmlFor="desc">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
             <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
               {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
-              Generate with AI
+              {t("setup.basics.generateAi")}
             </Button>
           </div>
-          <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your property…" rows={3} />
+          <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder={t("setup.basics.descriptionPlaceholder")} rows={3} />
         </div>
       </CardContent>
     </Card>
@@ -418,7 +391,7 @@ export default function SetupPage() {
         <Card key={i}>
           <CardContent className="p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-foreground">Room {i + 1}</h3>
+              <h3 className="font-semibold text-foreground">{t("setup.room.title").replace("{n}", String(i + 1))}</h3>
               {rooms.length > 1 && (
                 <Button variant="ghost" size="sm" className="text-destructive h-7" onClick={() => setRooms(rooms.filter((_, j) => j !== i))}>
                   <Trash2 size={14} />
@@ -428,20 +401,20 @@ export default function SetupPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label>Room Name <span className="text-destructive">*</span></Label>
-                <Input value={room.name} onChange={e => updateRoom(i, "name", e.target.value)} placeholder="e.g. Olive Suite" className={cn(showErrors && !room.name.trim() && "border-destructive")} />
-                {showErrors && !room.name.trim() && <p className="text-xs text-destructive">Required</p>}
+                <Label>{t("setup.room.name")} <span className="text-destructive">*</span></Label>
+                <Input value={room.name} onChange={e => updateRoom(i, "name", e.target.value)} placeholder={t("setup.room.namePlaceholder")} className={cn(showErrors && !room.name.trim() && "border-destructive")} />
+                {showErrors && !room.name.trim() && <p className="text-xs text-destructive">{t("setup.required")}</p>}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Type <span className="text-destructive">*</span></Label>
+                <Label>{t("setup.room.type")} <span className="text-destructive">*</span></Label>
                 <Select value={room.type} onValueChange={v => updateRoom(i, "type", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Double">Double</SelectItem>
-                    <SelectItem value="Twin">Twin</SelectItem>
-                    <SelectItem value="Single">Single</SelectItem>
-                    <SelectItem value="Family">Family</SelectItem>
-                    <SelectItem value="Suite">Suite</SelectItem>
+                    <SelectItem value="Double">{t("setup.room.typeDouble")}</SelectItem>
+                    <SelectItem value="Twin">{t("setup.room.typeTwin")}</SelectItem>
+                    <SelectItem value="Single">{t("setup.room.typeSingle")}</SelectItem>
+                    <SelectItem value="Family">{t("setup.room.typeFamily")}</SelectItem>
+                    <SelectItem value="Suite">{t("setup.room.typeSuite")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -449,21 +422,21 @@ export default function SetupPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label>Price/night (€) <span className="text-destructive">*</span></Label>
+                <Label>{t("setup.room.pricePerNight")} <span className="text-destructive">*</span></Label>
                 <Input type="number" value={room.price} onChange={e => updateRoom(i, "price", e.target.value)} placeholder="89" className={cn(showErrors && !room.price.trim() && "border-destructive")} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Max guests <span className="text-destructive">*</span></Label>
+                <Label>{t("setup.room.maxGuests")} <span className="text-destructive">*</span></Label>
                 <Input type="number" value={room.maxGuests} onChange={e => updateRoom(i, "maxGuests", e.target.value)} placeholder="2" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Size (m²) <span className="text-muted-foreground font-normal">opt.</span></Label>
+                <Label>{t("setup.room.size")} <span className="text-muted-foreground font-normal">{t("setup.opt")}</span></Label>
                 <Input type="number" value={room.sizeSqm} onChange={e => updateRoom(i, "sizeSqm", e.target.value)} placeholder="28" />
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label>Amenities <span className="text-muted-foreground font-normal">optional</span></Label>
+              <Label>{t("setup.room.amenities")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
               <div className="flex flex-wrap gap-2">
                 {AMENITIES.map((amenity) => {
                   const selected = room.amenities.split(",").map(a => a.trim()).filter(Boolean);
@@ -495,12 +468,12 @@ export default function SetupPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label>Description <span className="text-muted-foreground font-normal">optional</span></Label>
-              <Textarea value={room.description} onChange={e => updateRoom(i, "description", e.target.value)} placeholder="Describe this room…" rows={2} />
+              <Label>{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
+              <Textarea value={room.description} onChange={e => updateRoom(i, "description", e.target.value)} placeholder={t("setup.room.descriptionPlaceholder")} rows={2} />
             </div>
 
             <div>
-              <Label className="mb-2 block">Photos <span className="text-muted-foreground font-normal">optional</span></Label>
+              <Label className="mb-2 block">{t("setup.room.photos")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
               <PhotoUpload
                 photos={room.photos}
                 onPhotosChange={(p) => updateRoom(i, "photos", p as any)}
@@ -511,7 +484,7 @@ export default function SetupPage() {
       ))}
 
       <Button variant="outline" className="w-full" onClick={() => setRooms([...rooms, emptyRoom()])}>
-        <Plus size={16} /> Add another room
+        <Plus size={16} /> {t("setup.room.addAnother")}
       </Button>
     </div>
   );
@@ -521,14 +494,14 @@ export default function SetupPage() {
       {extras.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center space-y-4">
-            <p className="text-muted-foreground">No extras yet. Add them manually or let AI suggest common ones.</p>
+            <p className="text-muted-foreground">{t("setup.extras.empty")}</p>
             <div className="flex gap-2 justify-center">
               <Button variant="outline" onClick={() => setExtras([emptyExtra()])}>
-                <Plus size={16} /> Add manually
+                <Plus size={16} /> {t("setup.extras.addManually")}
               </Button>
               <Button onClick={suggestExtras} disabled={aiLoading === "extras"}>
                 {aiLoading === "extras" ? <Spinner className="h-4 w-4" /> : <Sparkles size={16} />}
-                AI suggest
+                {t("setup.extras.aiSuggest")}
               </Button>
             </div>
           </CardContent>
@@ -542,22 +515,22 @@ export default function SetupPage() {
                   <span className="text-2xl mt-1">{extra.icon}</span>
                   <div className="flex-1 grid grid-cols-3 gap-3">
                     <div className="flex flex-col gap-1">
-                      <Label className="text-xs">Name</Label>
-                      <Input value={extra.name} onChange={e => updateExtra(i, "name", e.target.value)} placeholder="Breakfast" />
+                      <Label className="text-xs">{t("setup.extras.name")}</Label>
+                      <Input value={extra.name} onChange={e => updateExtra(i, "name", e.target.value)} placeholder={t("setup.extras.namePlaceholder")} />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <Label className="text-xs">Price (€)</Label>
+                      <Label className="text-xs">{t("setup.extras.price")}</Label>
                       <Input type="number" value={extra.price} onChange={e => updateExtra(i, "price", e.target.value)} placeholder="12" />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <Label className="text-xs">Unit</Label>
+                      <Label className="text-xs">{t("setup.extras.unit")}</Label>
                       <Select value={extra.unit} onValueChange={v => updateExtra(i, "unit", v)}>
                         <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="person/night">per person/night</SelectItem>
-                          <SelectItem value="night">per night</SelectItem>
-                          <SelectItem value="one-way">one-way</SelectItem>
-                          <SelectItem value="flat">flat fee</SelectItem>
+                          <SelectItem value="person/night">{t("setup.extras.unitPersonNight")}</SelectItem>
+                          <SelectItem value="night">{t("setup.extras.unitNight")}</SelectItem>
+                          <SelectItem value="one-way">{t("setup.extras.unitOneWay")}</SelectItem>
+                          <SelectItem value="flat">{t("setup.extras.unitFlat")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -570,7 +543,7 @@ export default function SetupPage() {
             </Card>
           ))}
           <Button variant="outline" className="w-full" onClick={() => setExtras([...extras, emptyExtra()])}>
-            <Plus size={16} /> Add another extra
+            <Plus size={16} /> {t("setup.extras.addAnother")}
           </Button>
         </>
       )}
@@ -600,8 +573,8 @@ export default function SetupPage() {
       <Card>
         <CardContent className="p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Property</h3>
-            <Button variant="ghost" size="sm" onClick={() => setStep(1)}>Edit</Button>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("setup.review.property")}</h3>
+            <Button variant="ghost" size="sm" onClick={() => setStep(1)}>{t("common.edit")}</Button>
           </div>
           <div>
             <div className="font-bold text-foreground text-lg">{propertyName}</div>
@@ -615,20 +588,24 @@ export default function SetupPage() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Whole unit</h3>
-              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>Edit</Button>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("setup.review.wholeUnit")}</h3>
+              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>{t("common.edit")}</Button>
             </div>
             <div className="flex items-center gap-3 py-2">
               <div className="flex-1">
                 <div className="font-semibold text-foreground">{propertyName}</div>
                 <div className="text-sm text-muted-foreground">
-                  {unit.bedrooms} bedroom{Number(unit.bedrooms) === 1 ? "" : "s"} · Max {unit.maxGuests} guests
+                  {(Number(unit.bedrooms) === 1
+                    ? t("setup.review.bedroomsOne")
+                    : t("setup.review.bedroomsMany")).replace("{n}", String(unit.bedrooms))}
+                  {" · "}
+                  {t("setup.review.maxGuests").replace("{n}", String(unit.maxGuests))}
                   {unit.sizeSqm ? ` · ${unit.sizeSqm}m²` : ""}
                 </div>
               </div>
               <div className="text-right">
                 <div className="font-bold text-foreground">€{unit.pricePerNight}</div>
-                <div className="text-sm text-muted-foreground">/night</div>
+                <div className="text-sm text-muted-foreground">{t("setup.review.perNight")}</div>
               </div>
             </div>
             {unit.photos.length > 0 && (
@@ -640,19 +617,23 @@ export default function SetupPage() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Rooms ({rooms.filter(r => r.name.trim()).length})</h3>
-              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>Edit</Button>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("setup.review.rooms").replace("{n}", String(rooms.filter(r => r.name.trim()).length))}
+              </h3>
+              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>{t("common.edit")}</Button>
             </div>
             {rooms.filter(r => r.name.trim()).map((room, i) => (
               <div key={i} className="space-y-2 py-2 border-b border-border last:border-0">
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
                     <div className="font-semibold text-foreground">{room.name}</div>
-                    <div className="text-sm text-muted-foreground">{room.type} · {room.sizeSqm}m² · Max {room.maxGuests}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {room.type} · {room.sizeSqm}m² · {t("setup.review.maxGuests").replace("{n}", String(room.maxGuests))}
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="font-bold text-foreground">€{room.price}</div>
-                    <div className="text-sm text-muted-foreground">/night</div>
+                    <div className="text-sm text-muted-foreground">{t("setup.review.perNight")}</div>
                   </div>
                 </div>
                 {room.photos.length > 0 && (
@@ -668,8 +649,10 @@ export default function SetupPage() {
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Extras ({extras.filter(e => e.name.trim()).length})</h3>
-              <Button variant="ghost" size="sm" onClick={() => setStep(3)}>Edit</Button>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("setup.review.extras").replace("{n}", String(extras.filter(e => e.name.trim()).length))}
+              </h3>
+              <Button variant="ghost" size="sm" onClick={() => setStep(3)}>{t("common.edit")}</Button>
             </div>
             {extras.filter(e => e.name.trim()).map((extra, i) => (
               <div key={i} className="flex items-center gap-3 py-2">
@@ -693,7 +676,10 @@ export default function SetupPage() {
     setStep(step + 1);
   };
 
-  const { stepLabel, title, description: narrativeDescription } = narrativeFor(step, isEntireUnit);
+  const { stepLabelKey, titleKey, descriptionKey } = narrativeKeysFor(step, isEntireUnit);
+  const stepLabel = stepLabelKey ? t(stepLabelKey) : "";
+  const title = titleKey ? t(titleKey) : "";
+  const narrativeDescription = descriptionKey ? t(descriptionKey) : "";
 
   return (
     <SetupShell

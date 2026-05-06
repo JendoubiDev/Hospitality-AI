@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
+import { useI18n } from "@/lib/i18n/context";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,10 +24,10 @@ import {
 
 // 5 concrete wizard steps grouped into 3 user-facing chapters for the
 // topbar progress bar. Keep this in sync with SetupPage's step indices.
-const CHAPTERS: readonly { label: string; steps: readonly number[] }[] = [
-  { label: "About your place", steps: [0, 1] },
-  { label: "Rooms & pricing", steps: [2] },
-  { label: "Extras & launch", steps: [3, 4] },
+const CHAPTERS: readonly { steps: readonly number[] }[] = [
+  { steps: [0, 1] },
+  { steps: [2] },
+  { steps: [3, 4] },
 ];
 
 // Fractional fill of chapter N when the user is on the given step.
@@ -74,10 +75,18 @@ export default function SetupShell({
   onSaveDraft,
 }: Props) {
   const router = useRouter();
+  const { t } = useI18n();
+
+  // Built per-render so locale changes are picked up by the aria-label.
+  const chapterLabels = [
+    t("setup.shell.chapter1"),
+    t("setup.shell.chapter2"),
+    t("setup.shell.chapter3"),
+  ];
 
   const handleSaveAndExit = () => {
     onSaveDraft();
-    toast.success("Progress saved — pick up anytime from your dashboard");
+    toast.success(t("setup.shell.progressSaved"));
     router.push("/");
   };
 
@@ -90,24 +99,23 @@ export default function SetupShell({
           </Link>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" asChild>
-              <Link href="/help">Questions?</Link>
+              <Link href="/help">{t("setup.shell.questions")}</Link>
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm">Save & exit</Button>
+                <Button variant="outline" size="sm">{t("setup.shell.saveExit")}</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Save and exit?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("setup.shell.saveExitTitle")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Your progress will be saved and you can pick up right
-                    where you left off the next time you sign in.
+                    {t("setup.shell.saveExitDescription")}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Keep going</AlertDialogCancel>
+                  <AlertDialogCancel>{t("setup.shell.keepGoing")}</AlertDialogCancel>
                   <AlertDialogAction onClick={handleSaveAndExit}>
-                    Save & exit
+                    {t("setup.shell.saveExit")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -120,15 +128,15 @@ export default function SetupShell({
           aria-valuenow={step + 1}
           aria-valuemin={1}
           aria-valuemax={5}
-          aria-label={`Step ${step + 1} of 5`}
+          aria-label={t("setup.shell.stepOf").replace("{n}", String(step + 1))}
         >
           {CHAPTERS.map((chapter, i) => {
             const fill = chapterProgressFor(step, i);
             return (
               <div
-                key={chapter.label}
+                key={chapterLabels[i]}
                 className="h-1 flex-1 bg-border overflow-hidden"
-                aria-label={`${chapter.label} — ${Math.round(fill * 100)}%`}
+                aria-label={`${chapterLabels[i]} — ${Math.round(fill * 100)}%`}
               >
                 <div
                   className="h-full bg-foreground transition-all duration-300"
@@ -165,7 +173,7 @@ export default function SetupShell({
       <footer className="sticky bottom-0 border-t border-border bg-background shrink-0">
         <div className="flex items-center justify-between px-6 lg:px-12 py-4">
           {onBack ? (
-            <Button variant="ghost" onClick={onBack}>← Back</Button>
+            <Button variant="ghost" onClick={onBack}>← {t("setup.shell.back")}</Button>
           ) : (
             <div />
           )}
@@ -173,17 +181,17 @@ export default function SetupShell({
             <Button size="lg" onClick={onSubmit} disabled={submitting}>
               {submitting ? (
                 <>
-                  <Spinner className="h-5 w-5" /> Creating…
+                  <Spinner className="h-5 w-5" /> {t("setup.shell.creating")}
                 </>
               ) : (
                 <>
-                  <Rocket size={16} /> Go Live
+                  <Rocket size={16} /> {t("setup.shell.goLive")}
                 </>
               )}
             </Button>
           ) : (
             <Button size="lg" disabled={!canContinue} onClick={onContinue}>
-              Continue
+              {t("setup.shell.continue")}
             </Button>
           )}
         </div>

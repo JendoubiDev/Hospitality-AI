@@ -1,24 +1,26 @@
 "use client";
 
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
+import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
 type Category = {
   type: PropertyType;
-  label: string;
+  labelKey: TranslationKey;
   icon: string;
-  description: string;
+  descriptionKey: TranslationKey;
   defaultModel: BookingModel;
   modelFlexible: boolean;
 };
 
 const CATEGORIES: Category[] = [
-  { type: "bnb",            label: "Bed & Breakfast",  icon: "🍃", description: "Rooms with breakfast service",  defaultModel: "room_by_room", modelFlexible: false },
-  { type: "boutique_hotel", label: "Boutique hotel",   icon: "🏨", description: "Small inn, multiple rooms",      defaultModel: "room_by_room", modelFlexible: false },
-  { type: "apartment",      label: "Apartment",         icon: "🏡", description: "Whole apartment or flat",        defaultModel: "entire_unit",  modelFlexible: false },
-  { type: "villa",          label: "Villa / Guesthouse",icon: "🏖", description: "Entire place or individual rooms", defaultModel: "entire_unit",  modelFlexible: true  },
-  { type: "farm_stay",      label: "Agriturismo",       icon: "🌾", description: "Farm stay with rooms",            defaultModel: "room_by_room", modelFlexible: false },
-  { type: "other",          label: "Other",             icon: "✨", description: "Cabin, boat, treehouse, etc.",    defaultModel: "entire_unit",  modelFlexible: true  },
+  { type: "bnb",            labelKey: "setup.types.bnb.label",            icon: "🍃", descriptionKey: "setup.types.bnb.description",            defaultModel: "room_by_room", modelFlexible: false },
+  { type: "boutique_hotel", labelKey: "setup.types.boutique_hotel.label", icon: "🏨", descriptionKey: "setup.types.boutique_hotel.description", defaultModel: "room_by_room", modelFlexible: false },
+  { type: "apartment",      labelKey: "setup.types.apartment.label",      icon: "🏡", descriptionKey: "setup.types.apartment.description",      defaultModel: "entire_unit",  modelFlexible: false },
+  { type: "villa",          labelKey: "setup.types.villa.label",          icon: "🏖", descriptionKey: "setup.types.villa.description",          defaultModel: "entire_unit",  modelFlexible: true  },
+  { type: "farm_stay",      labelKey: "setup.types.farm_stay.label",      icon: "🌾", descriptionKey: "setup.types.farm_stay.description",      defaultModel: "room_by_room", modelFlexible: false },
+  { type: "other",          labelKey: "setup.types.other.label",          icon: "✨", descriptionKey: "setup.types.other.description",          defaultModel: "entire_unit",  modelFlexible: true  },
 ];
 
 interface Props {
@@ -28,6 +30,7 @@ interface Props {
 }
 
 export default function PropertyTypePicker({ selectedType, selectedModel, onChange }: Props) {
+  const { t } = useI18n();
   const selectedCategory = CATEGORIES.find((c) => c.type === selectedType);
   const showModelSubquestion = selectedCategory?.modelFlexible ?? false;
 
@@ -50,8 +53,8 @@ export default function PropertyTypePicker({ selectedType, selectedModel, onChan
             >
               <span className="text-2xl" aria-hidden>{cat.icon}</span>
               <div className="space-y-0.5">
-                <div className="font-semibold text-sm text-foreground">{cat.label}</div>
-                <div className="text-xs text-muted-foreground leading-snug">{cat.description}</div>
+                <div className="font-semibold text-sm text-foreground">{t(cat.labelKey)}</div>
+                <div className="text-xs text-muted-foreground leading-snug">{t(cat.descriptionKey)}</div>
               </div>
             </button>
           );
@@ -61,7 +64,7 @@ export default function PropertyTypePicker({ selectedType, selectedModel, onChan
       {showModelSubquestion && selectedType && (
         <div className="rounded-xl border border-border p-4 space-y-3">
           <div className="text-sm font-medium text-foreground">
-            How do guests book it?
+            {t("setup.bookingModel.question")}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -74,8 +77,8 @@ export default function PropertyTypePicker({ selectedType, selectedModel, onChan
                   : "border-border hover:border-primary/30"
               )}
             >
-              <div className="font-medium text-foreground">Whole place</div>
-              <div className="text-xs text-muted-foreground mt-0.5">One booking for the entire property</div>
+              <div className="font-medium text-foreground">{t("setup.bookingModel.entire")}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{t("setup.bookingModel.entireHint")}</div>
             </button>
             <button
               type="button"
@@ -87,8 +90,8 @@ export default function PropertyTypePicker({ selectedType, selectedModel, onChan
                   : "border-border hover:border-primary/30"
               )}
             >
-              <div className="font-medium text-foreground">Individual rooms</div>
-              <div className="text-xs text-muted-foreground mt-0.5">One booking per room</div>
+              <div className="font-medium text-foreground">{t("setup.bookingModel.rooms")}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{t("setup.bookingModel.roomsHint")}</div>
             </button>
           </div>
         </div>
