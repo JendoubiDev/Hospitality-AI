@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
+import LanguageSwitcher from "@/components/manager/LanguageSwitcher";
 import { useI18n } from "@/lib/i18n/context";
 import {
   AlertDialog,
@@ -98,6 +99,7 @@ export default function SetupShell({
             <LogoFull />
           </Link>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <Button variant="ghost" size="sm" asChild>
               <Link href="/help">{t("setup.shell.questions")}</Link>
             </Button>
