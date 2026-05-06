@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 import { AMENITIES } from "@/lib/amenities";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 export type EntireUnitData = {
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
+  const { t } = useI18n();
   const update = <K extends keyof EntireUnitData>(key: K, v: EntireUnitData[K]) =>
     onChange({ ...value, [key]: v });
 
@@ -54,7 +56,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="max-guests">Max guests <span className="text-destructive">*</span></Label>
+          <Label htmlFor="max-guests">{t("setup.unit.maxGuests")} <span className="text-destructive">*</span></Label>
           <Input
             id="max-guests"
             type="number"
@@ -66,7 +68,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="bedrooms">Bedrooms <span className="text-destructive">*</span></Label>
+          <Label htmlFor="bedrooms">{t("setup.unit.bedrooms")} <span className="text-destructive">*</span></Label>
           <Input
             id="bedrooms"
             type="number"
@@ -78,7 +80,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="size-sqm">Size (m²) <span className="text-muted-foreground font-normal">opt.</span></Label>
+          <Label htmlFor="size-sqm">{t("setup.unit.size")} <span className="text-muted-foreground font-normal">{t("setup.opt")}</span></Label>
           <Input
             id="size-sqm"
             type="number"
@@ -91,7 +93,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="price-per-night">Price per night (€) <span className="text-destructive">*</span></Label>
+        <Label htmlFor="price-per-night">{t("setup.unit.pricePerNight")} <span className="text-destructive">*</span></Label>
         <Input
           id="price-per-night"
           type="number"
@@ -105,7 +107,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Amenities <span className="text-muted-foreground font-normal">optional</span></Label>
+        <Label>{t("setup.room.amenities")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
         <div className="flex flex-wrap gap-2">
           {AMENITIES.map((amenity) => {
             const selected = value.amenities.includes(amenity.name);
@@ -131,18 +133,18 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="unit-description">Description <span className="text-muted-foreground font-normal">optional</span></Label>
+        <Label htmlFor="unit-description">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
         <Textarea
           id="unit-description"
           value={value.description}
           onChange={(e) => update("description", e.target.value)}
-          placeholder="Describe your place…"
+          placeholder={t("setup.unit.descriptionPlaceholder")}
           rows={3}
         />
       </div>
 
       <div>
-        <Label className="mb-2 block">Photos <span className="text-muted-foreground font-normal">optional</span></Label>
+        <Label className="mb-2 block">{t("setup.room.photos")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
         <PhotoUpload
           photos={value.photos}
           onPhotosChange={(p) => update("photos", p)}

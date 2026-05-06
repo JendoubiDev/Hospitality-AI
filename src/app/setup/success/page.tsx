@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Check, Link as LinkIcon, Copy, Code, ExternalLink, LayoutDashboard } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 function SuccessContent() {
   const params = useSearchParams();
+  const { t } = useI18n();
   const propertyId = params.get("propertyId");
   const [propertyName, setPropertyName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -71,9 +73,11 @@ function SuccessContent() {
           <div className="success-check mx-auto mb-5 h-24 w-24 rounded-full bg-success flex items-center justify-center shadow-lg shadow-green-500/30">
             <Check size={48} className="text-white" strokeWidth={3} />
           </div>
-          <h1 className="success-title text-4xl font-bold text-foreground">You&apos;re live! 🎉</h1>
+          <h1 className="success-title text-4xl font-bold text-foreground">{t("setup.success.title")}</h1>
           <p className="success-subtitle text-muted-foreground mt-2 text-base">
-            {propertyName ? `${propertyName} is ` : "Your property is "}ready to accept bookings.
+            {propertyName
+              ? t("setup.success.subtitleNamed").replace("{name}", propertyName)
+              : t("setup.success.subtitleGeneric")}
           </p>
         </div>
 
@@ -81,10 +85,10 @@ function SuccessContent() {
         <Card className="success-card">
           <CardContent className="p-4 space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <LinkIcon size={14} className="text-primary" /> Your booking link
+              <LinkIcon size={14} className="text-primary" /> {t("setup.success.bookingLink")}
             </div>
             <p className="text-sm text-muted-foreground">
-              Share this link with your guests or add it to your Instagram bio, WhatsApp status, or a QR code.
+              {t("setup.success.bookingLinkHint")}
             </p>
             <div className="flex gap-2">
               <Input value={bookingLink} readOnly className="text-xs font-mono" />
@@ -92,7 +96,7 @@ function SuccessContent() {
                 size="icon"
                 variant="outline"
                 onClick={() => handleCopy(bookingLink, "link")}
-                aria-label="Copy link"
+                aria-label={t("setup.success.copyLink")}
               >
                 {copied === "link" ? <Check size={16} /> : <Copy size={16} />}
               </Button>
@@ -102,7 +106,7 @@ function SuccessContent() {
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Code size={14} className="text-primary" /> Embed on your website
+                <Code size={14} className="text-primary" /> {t("setup.success.embed")}
               </div>
               <Button
                 size="sm"
@@ -111,9 +115,9 @@ function SuccessContent() {
                 className="h-7 text-xs"
               >
                 {copied === "embed" ? (
-                  <><Check size={14} /> Copied</>
+                  <><Check size={14} /> {t("setup.success.copied")}</>
                 ) : (
-                  <><Copy size={14} /> Copy</>
+                  <><Copy size={14} /> {t("setup.success.copy")}</>
                 )}
               </Button>
             </div>
@@ -127,12 +131,12 @@ function SuccessContent() {
         <div className="success-ctas flex gap-3">
           <Button asChild className="flex-1">
             <Link href="/manager/home">
-              <LayoutDashboard size={16} /> Open dashboard
+              <LayoutDashboard size={16} /> {t("setup.success.openDashboard")}
             </Link>
           </Button>
           <Button variant="outline" asChild className="flex-1">
             <a href={bookingLink} target="_blank" rel="noreferrer noopener">
-              <ExternalLink size={16} /> Test widget
+              <ExternalLink size={16} /> {t("setup.success.testWidget")}
             </a>
           </Button>
         </div>
