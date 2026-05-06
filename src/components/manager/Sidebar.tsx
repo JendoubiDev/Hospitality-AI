@@ -110,7 +110,6 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
 function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; pathname: string }) {
   const router = useRouter();
   const { user } = useSession();
-  const { has } = usePlan();
   const userEmail = user?.email ?? "";
 
   // The /manager/settings/properties page (plural — manage and ADD multiple
@@ -121,9 +120,7 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
   // when the plan supports multi_property.
   const menuItems: Array<{ href: string; label: string; icon: typeof Settings }> = [
     { href: "/manager/settings/property", label: t("settings.property"), icon: Settings },
-    ...(has("multi_property")
-      ? [{ href: "/manager/settings/properties", label: t("settings.properties"), icon: Building2 }]
-      : []),
+    { href: "/manager/settings/properties", label: t("settings.properties"), icon: Building2 },
     { href: "/manager/settings/team", label: t("settings.team"), icon: Users },
     { href: "/manager/settings/payouts", label: t("settings.payouts"), icon: Banknote },
     { href: "/manager/settings/account", label: t("settings.account"), icon: UserCircle },

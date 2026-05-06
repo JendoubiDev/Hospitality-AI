@@ -94,6 +94,7 @@ export async function POST(request: NextRequest) {
       .insert({
         ...parsed.data,
         owner_user_id: user.id,
+        plan,
         settings: { owner_user_id: user.id, plan },
       })
       .select()
