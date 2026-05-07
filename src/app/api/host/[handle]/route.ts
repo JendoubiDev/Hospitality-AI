@@ -1,0 +1,115 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// Public hub endpoint. Resolves <handle> → owner user_id → owned active
+// properties, returning the minimal sanitized shape the hub page needs.
+//
+// No emails, no internal IDs beyond the property UUID (which is also in
+// /book/<id> URLs already public). Anyone can hit this — same exposure
+// surface as the booking widget itself.
+
+type PropertyCard = {
+  id: string;
+  name: string;
+  address: string | null;
+  heroPhoto: string | null;
+  minPricePerNight: number | null;
+  maxGuests: number;
+  bedrooms: number;
+  bookable: boolean; // false when stripe_charges_enabled = false → "Soon" UI
+};
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ handle: string }> }
+) {
+  const { handle } = await context.params;
+  if (!handle) return NextResponse.json({ error: "Missing handle" }, { status: 400 });
+
+  const admin = createAdminClient();
+
+  // 1) Resolve handle to owner via host_profiles
+  const { data: profile, error: profileErr } = await admin
+    .from("host_profiles")
+    .select("user_id, handle")
+    .eq("handle", handle.toLowerCase())
+    .maybeSingle();
+
+  if (profileErr) {
+    return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
+  }
+  if (!profile) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  // 2) Load owned properties + their rooms in two queries
+  const { data: properties, error: propsErr } = await admin
+    .from("properties")
+    .select("id, name, address, photos, booking_model, stripe_charges_enabled")
+    .eq("owner_user_id", profile.user_id)
+    .order("created_at", { ascending: true });
+  if (propsErr) {
+    return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
+  }
+
+  const propertyIds = (properties ?? []).map((p) => p.id);
+  if (propertyIds.length === 0) {
+    return NextResponse.json({
+      host: { handle: profile.handle },
+      properties: [],
+    });
+  }
+
+  const { data: rooms, error: roomsErr } = await admin
+    .from("rooms")
+    .select("property_id, price, max_guests, bedrooms, photos, active")
+    .in("property_id", propertyIds)
+    .eq("active", true);
+  if (roomsErr) {
+    return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
+  }
+
+  // 3) Aggregate per property. Hub shows a property only if it has at
+  // least one active room — newly-created skeletons don't pollute the grid.
+  const cards: PropertyCard[] = [];
+  for (const p of properties ?? []) {
+    const propertyRooms = (rooms ?? []).filter((r) => r.property_id === p.id);
+    if (propertyRooms.length === 0) continue;
+
+    const heroPhoto =
+      (p.photos as string[] | null)?.[0] ??
+      propertyRooms.find((r) => Array.isArray(r.photos) && r.photos.length > 0)?.photos[0] ??
+      null;
+
+    const minPricePerNight = propertyRooms.reduce<number | null>(
+      (min, r) => (typeof r.price === "number" && (min == null || r.price < min) ? r.price : min),
+      null,
+    );
+
+    const maxGuests =
+      p.booking_model === "room_by_room"
+        ? propertyRooms.reduce((sum, r) => sum + (r.max_guests ?? 0), 0)
+        : propertyRooms.reduce((m, r) => Math.max(m, r.max_guests ?? 0), 0);
+
+    const bedrooms =
+      p.booking_model === "room_by_room"
+        ? propertyRooms.length
+        : propertyRooms.reduce((sum, r) => sum + (r.bedrooms ?? 1), 0);
+
+    cards.push({
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      heroPhoto,
+      minPricePerNight,
+      maxGuests,
+      bedrooms,
+      bookable: Boolean(p.stripe_charges_enabled),
+    });
+  }
+
+  return NextResponse.json({
+    host: { handle: profile.handle },
+    properties: cards,
+  });
+}

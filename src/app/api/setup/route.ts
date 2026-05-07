@@ -7,6 +7,7 @@ import { dbErrorResponse } from "@/lib/api-error";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
+import { ensureHostHandle } from "@/lib/host-handle/generate";
 
 function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -122,6 +123,20 @@ export async function POST(request: NextRequest) {
 
     if (propError || !property) {
       return dbErrorResponse(propError, "POST /api/setup create property");
+    }
+
+    // 1.5. Auto-create the host_profiles row so the host gets bedly.io/h/<handle>
+    // immediately after submitting setup. Best-effort: a failure here doesn't
+    // block property creation — the row can be lazy-generated later via
+    // /api/host/me on first dashboard visit. mig 060's backfill covers
+    // existing accounts; this covers brand-new ones.
+    try {
+      await ensureHostHandle(user.id, {
+        email: user.email || "",
+        propertyName,
+      });
+    } catch (handleErr) {
+      console.error("[POST /api/setup] host handle creation failed (non-fatal)", handleErr);
     }
 
     // 2 + 3. Create rooms + extras in a cleanup block — if any insert fails or

@@ -1409,6 +1409,42 @@ const translations = {
   "setup.success.copied": { en: "Copied", it: "Copiato", de: "Kopiert", fr: "Copié" },
   "setup.success.openDashboard": { en: "Open dashboard", it: "Apri dashboard", de: "Dashboard öffnen", fr: "Ouvrir le tableau de bord" },
   "setup.success.testWidget": { en: "Test widget", it: "Prova il widget", de: "Widget testen", fr: "Tester le widget" },
+
+  // Host hub (/h/<handle>) and Settings → Booking link
+  "host.hub.title": { en: "Choose your stay", it: "Scegli il tuo soggiorno", de: "Wähle deinen Aufenthalt", fr: "Choisissez votre séjour" },
+  "host.hub.subtitle": { en: "Pick the property you'd like to book.", it: "Seleziona la struttura che vuoi prenotare.", de: "Wähle die Unterkunft, die du buchen möchtest.", fr: "Choisissez l'établissement que vous souhaitez réserver." },
+  "host.hub.poweredBy": { en: "Powered by Bedly", it: "Powered by Bedly", de: "Powered by Bedly", fr: "Powered by Bedly" },
+  "host.hub.empty.title": { en: "Coming back soon", it: "Torniamo presto", de: "Bald wieder verfügbar", fr: "À très bientôt" },
+  "host.hub.empty.subtitle": { en: "This host has no active properties at the moment. Check back later.", it: "Questo host non ha strutture attive in questo momento. Riprova più tardi.", de: "Dieser Gastgeber hat momentan keine aktiven Unterkünfte. Schau später vorbei.", fr: "Cet hôte n'a pas d'établissement actif pour le moment. Revenez plus tard." },
+
+  "host.card.from": { en: "From", it: "Da", de: "Ab", fr: "À partir de" },
+  "host.card.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
+  "host.card.maxGuests": { en: "Max {n} guests", it: "Max {n} ospiti", de: "Max. {n} Gäste", fr: "Max {n} invités" },
+  "host.card.bedroomsOne": { en: "{n} bedroom", it: "{n} camera", de: "{n} Schlafzimmer", fr: "{n} chambre" },
+  "host.card.bedroomsMany": { en: "{n} bedrooms", it: "{n} camere", de: "{n} Schlafzimmer", fr: "{n} chambres" },
+  "host.card.book": { en: "Book", it: "Prenota", de: "Buchen", fr: "Réserver" },
+  "host.card.soon": { en: "Soon", it: "Prossimamente", de: "Bald", fr: "Bientôt" },
+  "host.card.notAvailable": { en: "Not available", it: "Non disponibile", de: "Nicht verfügbar", fr: "Non disponible" },
+
+  "host.settings.title": { en: "Booking link", it: "Link di prenotazione", de: "Buchungslink", fr: "Lien de réservation" },
+  "host.settings.hostLink": { en: "Host link (canonical)", it: "Link host (canonico)", de: "Gastgeber-Link (kanonisch)", fr: "Lien hôte (canonique)" },
+  "host.settings.hostLinkHint": { en: "Share this on Instagram bio, business cards, posters — works whether you have one or many properties.", it: "Condividilo su Instagram, biglietti, locandine — funziona con una o più strutture.", de: "Teile diesen Link auf Instagram, Visitenkarten, Plakaten — funktioniert mit einer oder mehreren Unterkünften.", fr: "Partagez ce lien sur Instagram, cartes de visite, affiches — fonctionne avec un ou plusieurs établissements." },
+  "host.settings.perPropertyLinks": { en: "Per-property links (QR / embed)", it: "Link per-struttura (QR / embed)", de: "Pro-Unterkunft-Links (QR / Embed)", fr: "Liens par établissement (QR / embed)" },
+  "host.settings.copy": { en: "Copy link", it: "Copia link", de: "Link kopieren", fr: "Copier le lien" },
+  "host.settings.copied": { en: "Copied to clipboard", it: "Copiato negli appunti", de: "In die Zwischenablage kopiert", fr: "Copié dans le presse-papiers" },
+  "host.settings.open": { en: "Open in new tab", it: "Apri in nuova scheda", de: "In neuem Tab öffnen", fr: "Ouvrir dans un nouvel onglet" },
+  "host.settings.editHandle": { en: "Edit handle", it: "Modifica handle", de: "Handle bearbeiten", fr: "Modifier le handle" },
+
+  "host.editDialog.title": { en: "Change your handle", it: "Cambia il tuo handle", de: "Handle ändern", fr: "Changer votre handle" },
+  "host.editDialog.description": { en: "This is the slug at the end of bedly.io/h/<handle>. Lowercase letters, numbers, and hyphens only.", it: "Questo è lo slug alla fine di bedly.io/h/<handle>. Solo lettere minuscole, numeri e trattini.", de: "Das ist der Slug am Ende von bedly.io/h/<handle>. Nur Kleinbuchstaben, Zahlen und Bindestriche.", fr: "C'est le slug à la fin de bedly.io/h/<handle>. Lettres minuscules, chiffres et tirets uniquement." },
+  "host.editDialog.warning": { en: "Changing the handle breaks any QR codes or printed materials that point to your old URL.", it: "Cambiare l'handle invalida i QR codes e i materiali stampati che puntano al vecchio URL.", de: "Bei Handle-Änderung funktionieren alte QR-Codes und gedruckte Materialien nicht mehr.", fr: "Changer le handle invalide les QR codes et supports imprimés qui pointent vers l'ancien URL." },
+  "host.editDialog.available": { en: "Available", it: "Disponibile", de: "Verfügbar", fr: "Disponible" },
+  "host.editDialog.unavailable": { en: "Already taken", it: "Già occupato", de: "Bereits vergeben", fr: "Déjà pris" },
+  "host.editDialog.invalid": { en: "Invalid format. Use 4-32 lowercase letters, numbers, hyphens.", it: "Formato non valido. Usa 4-32 lettere minuscole, numeri, trattini.", de: "Ungültiges Format. Verwende 4-32 Kleinbuchstaben, Zahlen, Bindestriche.", fr: "Format invalide. Utilisez 4-32 lettres minuscules, chiffres, tirets." },
+  "host.editDialog.reserved": { en: "Reserved word", it: "Parola riservata", de: "Reserviertes Wort", fr: "Mot réservé" },
+  "host.editDialog.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
+  "host.editDialog.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
+  "host.editDialog.saved": { en: "Handle updated", it: "Handle aggiornato", de: "Handle aktualisiert", fr: "Handle mis à jour" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;
