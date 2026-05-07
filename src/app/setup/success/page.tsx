@@ -70,7 +70,8 @@ function SuccessContent() {
       <div className="relative z-10 w-full max-w-[560px] space-y-6">
         {/* Celebration header */}
         <div className="text-center">
-          <div className="success-check mx-auto mb-5 h-24 w-24 rounded-full bg-success flex items-center justify-center shadow-lg shadow-green-500/30">
+          {/* DS note: bg-success in our tokens is a pastel mint (95% lightness) — pairing with text-white made the check almost invisible. Inverting to bg-success-foreground gives the saturated celebration green this celebration moment wants. */}
+          <div className="success-check mx-auto mb-5 h-24 w-24 rounded-full bg-success-foreground flex items-center justify-center shadow-lg shadow-green-500/30">
             <Check size={48} className="text-white" strokeWidth={3} />
           </div>
           <h1 className="success-title text-4xl font-bold text-foreground">{t("setup.success.title")}</h1>
