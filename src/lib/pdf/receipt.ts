@@ -60,7 +60,7 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
     ["Booking Reference", `#${data.bookingRef}`],
     ["Guest", data.guestName],
     ["Payment ID", data.stripeId],
-    ["Payment Method", data.paymentMethod.charAt(0).toUpperCase() + data.paymentMethod.slice(1)],
+    ["Payment Method", formatPaymentMethod(data.paymentMethod)],
   ];
 
   for (const [label, value] of details) {
@@ -133,4 +133,13 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
 
   const pdfBytes = await doc.save();
   return Buffer.from(pdfBytes);
+}
+
+function formatPaymentMethod(method: string): string {
+  const labels: Record<string, string> = {
+    bank_transfer: "Bank transfer",
+    card: "Card",
+    cash: "Cash",
+  };
+  return labels[method] || method.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

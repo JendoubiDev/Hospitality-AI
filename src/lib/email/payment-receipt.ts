@@ -27,6 +27,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
   const roomTotal = data.total - data.extras.reduce((s, e) => s + e.price, 0);
   const vatAmount = data.vatRate > 0 ? (data.total - data.total / (1 + data.vatRate / 100)) : 0;
   const subtotal = data.total - vatAmount;
+  const paymentMethodLabel = formatPaymentMethod(data.paymentMethod);
 
   const extrasHtml = data.extras.length > 0
     ? data.extras.map((e) => `<tr><td style="padding:6px 0;color:#666;font-size:13px">${e.name}</td><td style="padding:6px 0;text-align:right;font-size:13px">&euro;${e.price.toFixed(2)}</td></tr>`).join("")
@@ -69,7 +70,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
           </tr>
           <tr>
             <td style="padding:6px 0;color:#888;font-size:12px">Payment Method</td>
-            <td style="padding:6px 0;text-align:right;text-transform:capitalize">${data.paymentMethod}</td>
+            <td style="padding:6px 0;text-align:right">${paymentMethodLabel}</td>
           </tr>
           <tr>
             <td style="padding:6px 0;color:#888;font-size:12px">Date</td>
@@ -132,6 +133,15 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
     html,
     attachments,
   });
+}
+
+function formatPaymentMethod(method: string): string {
+  const labels: Record<string, string> = {
+    bank_transfer: "Bank transfer",
+    card: "Card",
+    cash: "Cash",
+  };
+  return labels[method] || method.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatDateEmail(dateStr: string): string {
