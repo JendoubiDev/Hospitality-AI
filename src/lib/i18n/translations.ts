@@ -1447,6 +1447,25 @@ const translations = {
   "host.editDialog.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
   "host.editDialog.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "host.editDialog.saved": { en: "Handle updated", it: "Handle aggiornato", de: "Handle aktualisiert", fr: "Handle mis à jour" },
+
+  // Guest chat (/chat/[bookingId]). The page already has a per-booking locale
+  // selector that persists in localStorage and defaults to navigator.language;
+  // before this batch the strings rendered in English regardless. Keys cover
+  // header, empty state with quick replies, error/retry states, and input.
+  "guestChat.host": { en: "Your Host", it: "Il tuo host", de: "Ihr Gastgeber", fr: "Votre hôte" },
+  "guestChat.replyTime": { en: "Usually replies in ~1h", it: "Risponde in genere in ~1h", de: "Antwortet in der Regel in ~1h", fr: "Répond généralement en ~1h" },
+  "guestChat.language": { en: "Language", it: "Lingua", de: "Sprache", fr: "Langue" },
+  "guestChat.autoTranslate": { en: "Auto-translate", it: "Traduci automaticamente", de: "Automatisch übersetzen", fr: "Traduction automatique" },
+  "guestChat.autoTranslateHint": { en: "Show host messages in your language", it: "Mostra i messaggi dell'host nella tua lingua", de: "Nachrichten des Gastgebers in Ihrer Sprache anzeigen", fr: "Afficher les messages de l'hôte dans votre langue" },
+  "guestChat.fetchError": { en: "Failed to load messages", it: "Impossibile caricare i messaggi", de: "Nachrichten konnten nicht geladen werden", fr: "Impossible de charger les messages" },
+  "guestChat.retry": { en: "Retry", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },
+  "guestChat.empty": { en: "No messages yet. Say hello to your host!", it: "Nessun messaggio. Saluta il tuo host!", de: "Noch keine Nachrichten. Begrüßen Sie Ihren Gastgeber!", fr: "Aucun message pour l'instant. Saluez votre hôte !" },
+  "guestChat.quick.checkin": { en: "What time is check-in?", it: "A che ora è il check-in?", de: "Wann ist Check-in?", fr: "Quelle est l'heure du check-in ?" },
+  "guestChat.quick.directions": { en: "How do I get there?", it: "Come ci arrivo?", de: "Wie komme ich dorthin?", fr: "Comment s'y rendre ?" },
+  "guestChat.quick.breakfast": { en: "Is breakfast included?", it: "La colazione è inclusa?", de: "Ist Frühstück inbegriffen?", fr: "Le petit-déjeuner est-il inclus ?" },
+  "guestChat.quick.early": { en: "Can I check in early?", it: "Posso fare check-in in anticipo?", de: "Kann ich früher einchecken?", fr: "Puis-je m'enregistrer plus tôt ?" },
+  "guestChat.failed": { en: "Failed", it: "Fallito", de: "Fehlgeschlagen", fr: "Échoué" },
+  "guestChat.placeholder": { en: "Type a message...", it: "Scrivi un messaggio...", de: "Nachricht eingeben...", fr: "Tapez un message..." },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

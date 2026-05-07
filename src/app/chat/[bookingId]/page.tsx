@@ -20,6 +20,7 @@ import { LogoFull } from "@/components/Logo";
 import { Send, User, Building2, MessageCircle, RotateCcw, AlertCircle, Globe, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
+import { t as translate } from "@/lib/i18n/translations";
 
 type Message = {
   id: string;
@@ -84,6 +85,8 @@ export default function ChatPage() {
       window.localStorage.setItem(`chat-locale-${bookingId}`, next);
     }
   };
+
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Fetch messages
   const fetchMessages = useCallback(() => {
@@ -207,8 +210,8 @@ export default function ChatPage() {
         <div className="mx-auto max-w-xl flex items-center gap-3 px-4 py-3">
           <LogoFull />
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-base text-foreground truncate">Your Host</div>
-            <div className="text-sm text-muted-foreground truncate">Usually replies in ~1h</div>
+            <div className="font-semibold text-base text-foreground truncate">{tt("guestChat.host")}</div>
+            <div className="text-sm text-muted-foreground truncate">{tt("guestChat.replyTime")}</div>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -219,7 +222,7 @@ export default function ChatPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel>Language</DropdownMenuLabel>
+              <DropdownMenuLabel>{tt("guestChat.language")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={locale} onValueChange={(v) => persistLocale(v as Locale)}>
                 {SUPPORTED_LOCALES.map((l) => (
                   <DropdownMenuRadioItem key={l} value={l}>
@@ -230,8 +233,8 @@ export default function ChatPage() {
               <DropdownMenuSeparator />
               <div className="px-2 py-1.5 flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">Auto-translate</span>
-                  <span className="text-xs text-muted-foreground">Show host messages in your language</span>
+                  <span className="text-sm font-medium">{tt("guestChat.autoTranslate")}</span>
+                  <span className="text-xs text-muted-foreground">{tt("guestChat.autoTranslateHint")}</span>
                 </div>
                 <Switch checked={autoTranslate} onCheckedChange={setAutoTranslate} />
               </div>
@@ -252,10 +255,10 @@ export default function ChatPage() {
           {fetchError && !loading && (
             <div className="text-center py-12 space-y-3">
               <AlertCircle size={32} className="mx-auto text-destructive" />
-              <p className="text-base text-muted-foreground">Failed to load messages</p>
+              <p className="text-base text-muted-foreground">{tt("guestChat.fetchError")}</p>
               <Button variant="outline" size="sm" onClick={fetchMessages}>
                 <RotateCcw size={14} className="mr-1.5" />
-                Retry
+                {tt("guestChat.retry")}
               </Button>
             </div>
           )}
@@ -263,18 +266,21 @@ export default function ChatPage() {
           {!loading && !fetchError && messages.length === 0 && (
             <div className="text-center py-12 space-y-3">
               <MessageCircle size={32} className="mx-auto text-muted-foreground" />
-              <p className="text-base text-muted-foreground">No messages yet. Say hello to your host!</p>
+              <p className="text-base text-muted-foreground">{tt("guestChat.empty")}</p>
               <div className="flex flex-wrap gap-2 justify-center pt-2">
-                {[
-                  "What time is check-in?",
-                  "How do I get there?",
-                  "Is breakfast included?",
-                  "Can I check in early?",
-                ].map((q) => (
-                  <Button key={q} variant="outline" size="sm" className="text-sm" onClick={() => setInput(q)}>
-                    {q}
-                  </Button>
-                ))}
+                {([
+                  "guestChat.quick.checkin",
+                  "guestChat.quick.directions",
+                  "guestChat.quick.breakfast",
+                  "guestChat.quick.early",
+                ] as const).map((key) => {
+                  const q = tt(key);
+                  return (
+                    <Button key={key} variant="outline" size="sm" className="text-sm" onClick={() => setInput(q)}>
+                      {q}
+                    </Button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -323,10 +329,10 @@ export default function ChatPage() {
                 <div className={cn("text-xs mt-1 px-1 text-muted-foreground flex items-center gap-1", msg.sender === "guest" ? "justify-end" : "")}>
                   {msg._failed ? (
                     <>
-                      <Badge variant="destructive" className="text-sm px-1.5 py-0 h-4">Failed</Badge>
+                      <Badge variant="destructive" className="text-sm px-1.5 py-0 h-4">{tt("guestChat.failed")}</Badge>
                       <button onClick={() => handleRetry(msg)} className="text-destructive hover:text-destructive/80 flex items-center gap-0.5">
                         <RotateCcw size={10} />
-                        <span className="text-xs">Retry</span>
+                        <span className="text-xs">{tt("guestChat.retry")}</span>
                       </button>
                     </>
                   ) : (
@@ -352,7 +358,7 @@ export default function ChatPage() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={tt("guestChat.placeholder")}
             className="flex-1"
           />
           <Button type="submit" size="icon" disabled={!input.trim() || sending}>
