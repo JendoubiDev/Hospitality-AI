@@ -61,8 +61,25 @@ const COMING_SOON_ALLOWLIST = [
   "/cookies",
 ];
 
+// Top-level public assets that are NOT under /_next/static — manifest.json
+// and the service worker live at the root for PWA install. The middleware
+// matcher already excludes /_next/static and image extensions, but these
+// two have a .json / .js extension that the matcher doesn't filter, so
+// without an explicit allowance the coming-soon redirect rewrites them to
+// the HTML waitlist page. The PWA then has no valid manifest and the SW
+// fails to parse — surfacing as 'SecurityError' when pushManager.subscribe
+// runs on iOS, where the spec requires a valid registered SW. Discovered
+// during the 2026-05-07 live E2E test.
+const COMING_SOON_FILE_ALLOWLIST = new Set<string>([
+  "/manifest.json",
+  "/sw.js",
+  "/robots.txt",
+  "/sitemap.xml",
+]);
+
 function isComingSoonAllowed(pathname: string): boolean {
   if (pathname === "/coming-soon") return true;
+  if (COMING_SOON_FILE_ALLOWLIST.has(pathname)) return true;
   return COMING_SOON_ALLOWLIST.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
