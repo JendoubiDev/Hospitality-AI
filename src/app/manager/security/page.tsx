@@ -1,10 +1,15 @@
+import "server-only";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { ShieldCheck, ShieldAlert, ShieldX, CheckCircle2, XCircle, AlertCircle, MinusCircle } from "lucide-react";
 import { PageHeader } from "@/components/manager/PageHeader";
-import { FINDINGS, CHECKLIST, AUDIT_DATE, AUDIT_VERSION, computeScore, countBySeverity, countByStatus, type Severity, type FindingStatus, type CheckStatus } from "./security-data";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isInternalEmail } from "@/lib/security/internal-access";
+import type { Severity, FindingStatus, CheckStatus } from "./security-data";
 
 function severityVariant(s: Severity): "destructive" | "default" | "secondary" | "outline" {
   if (s === "critical" || s === "high") return "destructive";
@@ -26,7 +31,24 @@ function checkIcon(s: CheckStatus) {
   return <MinusCircle size={15} className="text-muted-foreground shrink-0" />;
 }
 
-export default function SecurityPage() {
+export default async function SecurityPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!isInternalEmail(user?.email)) {
+    redirect("/manager/home");
+  }
+
+  const {
+    FINDINGS,
+    CHECKLIST,
+    AUDIT_DATE,
+    AUDIT_VERSION,
+    computeScore,
+    countBySeverity,
+    countByStatus,
+  } = await import("./security-data");
+
   const score = computeScore();
   const bySeverity = countBySeverity();
   const byStatus = countByStatus();
