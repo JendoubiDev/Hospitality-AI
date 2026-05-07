@@ -54,10 +54,7 @@ export async function GET(
 
   const propertyIds = (properties ?? []).map((p) => p.id);
   if (propertyIds.length === 0) {
-    return NextResponse.json({
-      host: { handle: profile.handle },
-      properties: [],
-    });
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const { data: rooms, error: roomsErr } = await admin

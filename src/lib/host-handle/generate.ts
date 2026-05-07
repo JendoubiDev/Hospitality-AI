@@ -42,35 +42,15 @@ export function deriveBaseHandle(opts: { email: string; propertyName?: string })
   return (candidate + "host").slice(0, 30);
 }
 
-// Walk numeric suffixes (-2, -3, …) until we find a free slot. After 50
-// collisions fall back to a 6-char random suffix — virtually unbounded
-// uniqueness even in pathological cases.
-async function findAvailable(base: string): Promise<string> {
-  const admin = createAdminClient();
+function candidateWithSuffix(base: string, suffix: number | string | null): string {
   const baseSafe = base.length >= 4 ? base : (base + "host").slice(0, 30);
+  if (suffix == null) return baseSafe;
+  const suffixText = String(suffix);
+  return baseSafe.slice(0, 30 - suffixText.length - 1) + "-" + suffixText;
+}
 
-  // First try the base unmodified
-  const { data: hit } = await admin
-    .from("host_profiles")
-    .select("user_id")
-    .eq("handle", baseSafe)
-    .maybeSingle();
-  if (!hit && !isReserved(baseSafe) && HANDLE_REGEX.test(baseSafe)) return baseSafe;
-
-  for (let suffix = 2; suffix <= 50; suffix++) {
-    const candidate = baseSafe.slice(0, 30 - String(suffix).length - 1) + "-" + suffix;
-    if (isReserved(candidate) || !HANDLE_REGEX.test(candidate)) continue;
-    const { data: hit2 } = await admin
-      .from("host_profiles")
-      .select("user_id")
-      .eq("handle", candidate)
-      .maybeSingle();
-    if (!hit2) return candidate;
-  }
-
-  // Fallback: random 6-char suffix
-  const rand = Math.random().toString(36).slice(2, 8);
-  return baseSafe.slice(0, 30 - rand.length - 1) + "-" + rand;
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "23505";
 }
 
 // Public entry: generate-and-insert in one call. Returns the assigned
@@ -90,20 +70,33 @@ export async function ensureHostHandle(
   if (existing?.handle) return existing.handle as string;
 
   const base = deriveBaseHandle(opts);
-  const free = await findAvailable(base);
+  const suffixes: Array<number | string | null> = [
+    null,
+    ...Array.from({ length: 49 }, (_, i) => i + 2),
+    Math.random().toString(36).slice(2, 8),
+  ];
 
-  const { error } = await admin
-    .from("host_profiles")
-    .insert({ user_id: userId, handle: free });
-  if (error) {
-    // Race: another concurrent caller inserted first. Re-read the row.
+  for (const suffix of suffixes) {
+    const candidate = candidateWithSuffix(base, suffix);
+    if (isReserved(candidate) || !HANDLE_REGEX.test(candidate)) continue;
+
+    const { error } = await admin
+      .from("host_profiles")
+      .insert({ user_id: userId, handle: candidate });
+
+    if (!error) return candidate;
+    if (!isUniqueViolation(error)) throw error;
+
+    // A concurrent request for this same user may have inserted first. If so,
+    // preserve idempotency and return that row. If the collision was another
+    // host taking the same handle, advance to the next suffix and retry.
     const { data: reread } = await admin
       .from("host_profiles")
       .select("handle")
       .eq("user_id", userId)
       .maybeSingle();
     if (reread?.handle) return reread.handle as string;
-    throw error;
   }
-  return free;
+
+  throw new Error("Unable to generate an available host handle");
 }

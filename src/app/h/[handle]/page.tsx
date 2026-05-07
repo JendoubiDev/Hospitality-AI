@@ -6,9 +6,10 @@ import type { Metadata } from "next";
 
 // Server component for the host hub. Behavior:
 // - Unknown handle              → 404
-// - Handle exists, 0 properties → empty-state page (not 404; better UX)
+// - Handle exists, 0 properties → 404
 // - Handle exists, 1 property   → redirect to /book/<id>
 // - Handle exists, 2+ properties → render the grid
+// - Handle owns properties but none are listable yet → empty-state page
 //
 // Aggregation logic is duplicated from /api/host/[handle] for SSR speed —
 // we pass the same shape the client component expects, no extra fetch.
@@ -45,7 +46,7 @@ async function loadHubData(handle: string): Promise<{
 
   const propertyIds = (properties ?? []).map((p) => p.id);
   if (propertyIds.length === 0) {
-    return { handle: profile.handle, properties: [] };
+    return null;
   }
 
   const { data: rooms } = await admin

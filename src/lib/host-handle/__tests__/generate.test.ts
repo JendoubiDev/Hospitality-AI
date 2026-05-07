@@ -1,6 +1,60 @@
-import { describe, it, expect } from "vitest";
-import { slugify, deriveBaseHandle, validateHandle, HANDLE_REGEX } from "../generate";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+
+type HostProfile = { user_id: string; handle: string };
+
+const db = vi.hoisted(() => ({
+  rows: [] as HostProfile[],
+  insertErrors: [] as Array<{ code?: string; message?: string }>,
+  inserts: [] as HostProfile[],
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      if (table !== "host_profiles") throw new Error(`Unexpected table: ${table}`);
+      let filter: { column: string; value: string } | null = null;
+      const builder = {
+        select: () => builder,
+        eq: (column: string, value: string) => {
+          filter = { column, value };
+          return builder;
+        },
+        maybeSingle: async () => ({
+          data: filter
+            ? db.rows.find((row) => row[filter!.column as keyof HostProfile] === filter!.value) ?? null
+            : null,
+          error: null,
+        }),
+        insert: async (payload: HostProfile) => {
+          db.inserts.push(payload);
+          const queuedError = db.insertErrors.shift();
+          if (queuedError) return { error: queuedError };
+          if (db.rows.some((row) => row.user_id === payload.user_id || row.handle === payload.handle)) {
+            return { error: { code: "23505", message: "duplicate key value violates unique constraint" } };
+          }
+          db.rows.push(payload);
+          return { error: null };
+        },
+      };
+      return builder;
+    },
+  }),
+}));
+
+import {
+  slugify,
+  deriveBaseHandle,
+  validateHandle,
+  HANDLE_REGEX,
+  ensureHostHandle,
+} from "../generate";
 import { isReserved } from "../reserved";
+
+beforeEach(() => {
+  db.rows.length = 0;
+  db.insertErrors.length = 0;
+  db.inserts.length = 0;
+});
 
 describe("slugify", () => {
   it("converts spaces to hyphens and lowercases", () => {
@@ -102,5 +156,83 @@ describe("isReserved", () => {
   it("allows unrelated handles", () => {
     expect(isReserved("casa-galati")).toBe(false);
     expect(isReserved("nadia")).toBe(false);
+  });
+});
+
+describe("ensureHostHandle", () => {
+  it("returns an existing handle without inserting", async () => {
+    db.rows.push({ user_id: "u1", handle: "casa-galati" });
+
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).resolves.toBe("casa-galati");
+
+    expect(db.inserts).toHaveLength(0);
+  });
+
+  it("inserts the base handle when it is free", async () => {
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).resolves.toBe("casa-galati");
+
+    expect(db.rows).toContainEqual({ user_id: "u1", handle: "casa-galati" });
+  });
+
+  it("retries with a suffix when the base handle is taken by another user", async () => {
+    db.rows.push({ user_id: "other", handle: "casa-galati" });
+
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).resolves.toBe("casa-galati-2");
+
+    expect(db.inserts.map((row) => row.handle)).toEqual(["casa-galati", "casa-galati-2"]);
+  });
+
+  it("keeps advancing suffixes through repeated handle conflicts", async () => {
+    db.rows.push(
+      { user_id: "other-1", handle: "casa-galati" },
+      { user_id: "other-2", handle: "casa-galati-2" },
+    );
+
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).resolves.toBe("casa-galati-3");
+  });
+
+  it("preserves same-user idempotency when a concurrent insert wins first", async () => {
+    db.insertErrors.push({ code: "23505", message: "duplicate user_id" });
+    const insertSpy = vi.spyOn(db.inserts, "push").mockImplementationOnce((payload) => {
+      Array.prototype.push.call(db.inserts, payload);
+      db.rows.push(payload);
+      return db.inserts.length;
+    });
+
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).resolves.toBe("casa-galati");
+
+    insertSpy.mockRestore();
+    expect(db.inserts.map((row) => row.handle)).toEqual(["casa-galati"]);
+  });
+
+  it("throws non-unique insert errors", async () => {
+    db.insertErrors.push({ code: "42501", message: "permission denied" });
+
+    await expect(
+      ensureHostHandle("u1", { email: "nadia@example.com", propertyName: "Casa Galati" }),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("keeps suffixed handles within the 32-character limit", async () => {
+    const base = "a".repeat(30);
+    db.rows.push({ user_id: "other", handle: base });
+
+    const handle = await ensureHostHandle("u1", {
+      email: "nadia@example.com",
+      propertyName: base,
+    });
+
+    expect(handle).toBe(`${"a".repeat(28)}-2`);
+    expect(handle.length).toBeLessThanOrEqual(32);
   });
 });
