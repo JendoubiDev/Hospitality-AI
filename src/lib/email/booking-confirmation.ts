@@ -146,8 +146,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <div style="font-weight:700;font-size:14px;color:#1a1a1a;margin-bottom:12px">What happens next?</div>
         <div style="font-size:13px;color:#666;line-height:2">
           → <a href="${guideUrl}" style="color:#FF385C">Digital guide</a> 3 days before arrival<br>
-          → Smart access code 1 day before<br>
-          → Self check-in on arrival day
+          → Check-in details from your host before arrival
         </div>
       </div>
 
