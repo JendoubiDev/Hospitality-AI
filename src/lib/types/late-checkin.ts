@@ -29,6 +29,9 @@ export function validateTiers(tiers: LateCheckinTier[]): string | null {
     const t = tiers[i];
     if (!/^\d{2}:\d{2}$/.test(t.from) || !/^\d{2}:\d{2}$/.test(t.to))
       return "Times must be in HH:MM format";
+    const fromHour = parseInt(t.from.split(":")[0], 10);
+    const toHour = parseInt(t.to.split(":")[0], 10);
+    if (fromHour > 23 || toHour > 23) return "Hours must be between 00 and 23";
     if (t.from >= t.to) return "from must be before to";
     if (t.fee < 0) return "Fee must be non-negative";
     if (i > 0 && t.from < tiers[i - 1].to)

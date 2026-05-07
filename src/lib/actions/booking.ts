@@ -195,14 +195,16 @@ export async function submitBooking(data: {
 
   // Persist late check-in fields when present.
   if (data.expected_arrival_time || lateCheckinFeeAmount > 0) {
-    await supabaseAdmin
+    const { error: arrivalUpdateError } = await supabaseAdmin
       .from("bookings")
       .update({
         expected_arrival_time: data.expected_arrival_time ?? null,
         late_checkin_fee: lateCheckinFeeAmount > 0 ? lateCheckinFeeAmount : null,
       })
-      .eq("id", bookingId)
-      .then(() => {/* fire-and-forget; never blocks confirmation */});
+      .eq("id", bookingId);
+    if (arrivalUpdateError) {
+      console.error("[submitBooking] Failed to persist arrival time for booking", bookingRef, arrivalUpdateError);
+    }
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)

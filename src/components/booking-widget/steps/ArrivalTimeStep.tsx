@@ -53,12 +53,9 @@ export default function ArrivalTimeStep() {
     return null;
   }
 
-  // Determine the earliest slot: use the first tier's "from" as the start of the late window.
-  // We show all slots from property check-in time; slots before the first tier have no fee.
-  // For simplicity, start from midnight if no info available, or from the first tier start.
   const earliestTierStart = lateCheckinTiers[0].from;
   const lastTierEnd = lateCheckinTiers[lateCheckinTiers.length - 1].to;
-  const slots = generateSlots("00:00");
+  const slots = generateSlots(earliestTierStart);
 
   const handleSelect = (time: string) => {
     setExpectedArrivalTime(time);

@@ -43,4 +43,7 @@ describe("validateTiers", () => {
       { from: "20:00", to: "22:00", fee: 20 },
     ])).toBeNull();
   });
+  it("rejects hour > 23", () => {
+    expect(validateTiers([{ from: "24:00", to: "25:00", fee: 10 }])).not.toBeNull();
+  });
 });
