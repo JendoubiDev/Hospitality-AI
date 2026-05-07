@@ -60,6 +60,11 @@ export async function createRoom(formData: FormData) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
   };
+  const weekendEnabled = formData.get("weekend_enabled") === "1";
+  const weekendDays = ((formData.get("weekend_days") as string | null) || "5,6")
+    .split(",")
+    .map((d) => Number(d))
+    .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 
   const { error } = await supabase.from("rooms").insert({
     property_id: propertyId,
@@ -78,6 +83,8 @@ export async function createRoom(formData: FormData) {
     extra_adult_fee: numOrNull("extra_adult_fee"),
     child_fee: numOrNull("child_fee"),
     child_free_under_age: numOrNull("child_free_under_age"),
+    weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
+    weekend_days: weekendDays,
   });
 
   if (error) return { error: error.message };
@@ -117,6 +124,11 @@ export async function updateRoom(id: string, formData: FormData) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
   };
+  const weekendEnabled = formData.get("weekend_enabled") === "1";
+  const weekendDays = ((formData.get("weekend_days") as string | null) || "5,6")
+    .split(",")
+    .map((d) => Number(d))
+    .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 
   const { error } = await admin
     .from("rooms")
@@ -136,6 +148,8 @@ export async function updateRoom(id: string, formData: FormData) {
       extra_adult_fee: numOrNull("extra_adult_fee"),
       child_fee: numOrNull("child_fee"),
       child_free_under_age: numOrNull("child_free_under_age"),
+      weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
+      weekend_days: weekendDays,
     })
     .eq("id", id)
     .eq("property_id", propertyId);
