@@ -175,6 +175,36 @@ describe("POST /api/stripe/connect/create-account", () => {
     );
   });
 
+  it("returns an actionable error when the Stripe platform profile is incomplete", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
+    propertyFetchMock.mockResolvedValue({
+      data: {
+        id: PROPERTY_ID,
+        owner_user_id: "owner",
+        address: "Zurich, CH",
+        stripe_account_id: null,
+        stripe_onboarding_status: "not_started",
+      },
+      error: null,
+    });
+    accountsCreateMock.mockRejectedValue({
+      message:
+        "You must complete your platform profile to use Connect and create live connected accounts.",
+      requestId: "req_platform_profile",
+    });
+
+    const res = await POST(req({ propertyId: PROPERTY_ID }));
+
+    expect(res.status).toBe(424);
+    expect(await res.json()).toEqual({
+      error:
+        "Bedly's Stripe Connect platform profile is incomplete. Complete the Stripe Connect platform questionnaire before live owner onboarding can start.",
+      code: "stripe_platform_profile_incomplete",
+      requestId: "req_platform_profile",
+    });
+    expect(propertyUpdateMock).not.toHaveBeenCalled();
+  });
+
   it("surfaces a 500 when Stripe's create call throws", async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
     propertyFetchMock.mockResolvedValue({

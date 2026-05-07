@@ -1,9 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
+import type Stripe from "stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { createConnectAccountSchema } from "@/lib/validations";
 import { deriveAccountCountry, deriveOnboardingStatus, accountToStatusInput } from "@/lib/stripe/connect";
+
+function isStripePlatformProfileError(err: unknown) {
+  const stripeErr = err as {
+    message?: string;
+    requestId?: string;
+    raw?: { message?: string; requestId?: string };
+  };
+  const message = stripeErr.raw?.message ?? stripeErr.message ?? "";
+  return message.includes("complete your platform profile to use Connect");
+}
+
+function stripeRequestId(err: unknown) {
+  const stripeErr = err as {
+    requestId?: string;
+    raw?: { requestId?: string };
+  };
+  return stripeErr.raw?.requestId ?? stripeErr.requestId;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -63,19 +82,40 @@ export async function POST(request: NextRequest) {
     // Stripe's per-transaction fee. `capabilities` must be declared up front
     // — card_payments + transfers are the minimum for a marketplace that
     // settles directly to the Host.
-    const account = await stripe.accounts.create({
-      type: "express",
-      country,
-      capabilities: {
-        card_payments: { requested: true },
-        transfers: { requested: true },
-      },
-      business_type: "individual",
-      metadata: {
-        property_id: propertyId,
-        owner_user_id: user.id,
-      },
-    });
+    let account: Stripe.Account;
+    try {
+      account = await stripe.accounts.create({
+        type: "express",
+        country,
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true },
+        },
+        business_type: "individual",
+        metadata: {
+          property_id: propertyId,
+          owner_user_id: user.id,
+        },
+      });
+    } catch (err) {
+      if (isStripePlatformProfileError(err)) {
+        const requestId = stripeRequestId(err);
+        console.error(
+          "[stripe-connect create-account] Bedly Stripe platform profile incomplete",
+          { requestId }
+        );
+        return NextResponse.json(
+          {
+            error:
+              "Bedly's Stripe Connect platform profile is incomplete. Complete the Stripe Connect platform questionnaire before live owner onboarding can start.",
+            code: "stripe_platform_profile_incomplete",
+            requestId,
+          },
+          { status: 424 }
+        );
+      }
+      throw err;
+    }
 
     const onboardingStatus = deriveOnboardingStatus(accountToStatusInput(account));
 
