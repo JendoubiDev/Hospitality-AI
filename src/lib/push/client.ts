@@ -31,43 +31,55 @@ async function ensureRegistration(): Promise<ServiceWorkerRegistration> {
 }
 
 export async function subscribeToPush(): Promise<{ ok: true } | { ok: false; reason: string }> {
-  if (!isPushSupported()) return { ok: false, reason: "unsupported" };
+  // Wrap the entire flow in try/catch — Safari throws DOMException
+  // (AbortError when the user dismisses the permission prompt,
+  // InvalidStateError if a stale subscription exists, NotAllowedError if
+  // the page lost user-gesture context). Without a catch the rejection
+  // propagated to the caller, leaving the page's `pushBusy` state stuck
+  // at true and the Enable button permanently disabled.
+  try {
+    if (!isPushSupported()) return { ok: false, reason: "unsupported" };
 
-  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  if (!vapidPublicKey) return { ok: false, reason: "no_vapid_key" };
+    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!vapidPublicKey) return { ok: false, reason: "no_vapid_key" };
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return { ok: false, reason: "permission_denied" };
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return { ok: false, reason: "permission_denied" };
 
-  const reg = await ensureRegistration();
+    const reg = await ensureRegistration();
 
-  // If we already have a subscription on this device, reuse it. The browser
-  // de-dupes by endpoint, but POSTing again is a cheap no-op on the server
-  // (UPSERT) and refreshes the user_agent string.
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      // Cast: Uint8Array's TS type tracks ArrayBufferLike (incl. SharedArrayBuffer)
-      // but PushSubscriptionOptionsInit requires the narrower BufferSource.
-      // The runtime value is an ArrayBuffer-backed Uint8Array — safe.
-      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as unknown as BufferSource,
+    // If we already have a subscription on this device, reuse it. The browser
+    // de-dupes by endpoint, but POSTing again is a cheap no-op on the server
+    // (UPSERT) and refreshes the user_agent string.
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        // Cast: Uint8Array's TS type tracks ArrayBufferLike (incl. SharedArrayBuffer)
+        // but PushSubscriptionOptionsInit requires the narrower BufferSource.
+        // The runtime value is an ArrayBuffer-backed Uint8Array — safe.
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as unknown as BufferSource,
+      });
+    }
+
+    const json = sub.toJSON();
+    const res = await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        endpoint: json.endpoint,
+        keys: json.keys,
+        userAgent: navigator.userAgent,
+      }),
     });
+
+    if (!res.ok) return { ok: false, reason: "server_error" };
+    return { ok: true };
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "UnknownError";
+    console.error("[subscribeToPush]", name, err);
+    return { ok: false, reason: name.toLowerCase() };
   }
-
-  const json = sub.toJSON();
-  const res = await fetch("/api/push/subscribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      endpoint: json.endpoint,
-      keys: json.keys,
-      userAgent: navigator.userAgent,
-    }),
-  });
-
-  if (!res.ok) return { ok: false, reason: "server_error" };
-  return { ok: true };
 }
 
 export async function unsubscribeFromPush(): Promise<{ ok: true } | { ok: false; reason: string }> {

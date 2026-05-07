@@ -69,23 +69,35 @@ export default function NotificationsSettingsPage() {
 
   const handleEnablePush = async () => {
     setPushBusy(true);
-    const result = await subscribeToPush();
-    setPushBusy(false);
-    if (result.ok) {
-      toast.success(t("notifications.push.enabled"));
-      refreshPushStatus();
-    } else {
+    try {
+      const result = await subscribeToPush();
+      if (result.ok) {
+        toast.success(t("notifications.push.enabled"));
+      } else {
+        toast.error(t("notifications.push.enableFailed"));
+      }
+    } catch (err) {
+      // subscribeToPush already catches internally, but defense-in-depth
+      // keeps the button from sticking if a future refactor regresses.
+      console.error("[handleEnablePush]", err);
       toast.error(t("notifications.push.enableFailed"));
+    } finally {
+      setPushBusy(false);
       refreshPushStatus();
     }
   };
 
   const handleDisablePush = async () => {
     setPushBusy(true);
-    await unsubscribeFromPush();
-    setPushBusy(false);
-    toast.success(t("notifications.push.disabled"));
-    refreshPushStatus();
+    try {
+      await unsubscribeFromPush();
+      toast.success(t("notifications.push.disabled"));
+    } catch (err) {
+      console.error("[handleDisablePush]", err);
+    } finally {
+      setPushBusy(false);
+      refreshPushStatus();
+    }
   };
 
   const handleTestPush = async () => {
