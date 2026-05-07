@@ -74,7 +74,21 @@ export default function NotificationsSettingsPage() {
       if (result.ok) {
         toast.success(t("notifications.push.enabled"));
       } else {
-        toast.error(t("notifications.push.enableFailed"));
+        // Surface the specific reason so the host (or support) can act on
+        // it instead of staring at a generic "Could not enable push".
+        // Common reasons returned by subscribeToPush:
+        // - unsupported (iOS Safari before PWA install, browsers without push)
+        // - no_vapid_key (env var missing — should never hit on prod)
+        // - permission_denied (user clicked Block on the prompt)
+        // - server_error (POST /api/push/subscribe non-2xx)
+        // - aborterror / invalidstateerror / notallowederror (Safari throws)
+        const friendly =
+          result.reason === "unsupported" ? "Push notifications aren't supported here. On iOS, install Bedly to your Home Screen first."
+          : result.reason === "permission_denied" ? "Permission denied. Enable notifications for Bedly in your device settings."
+          : result.reason === "no_vapid_key" ? "Server is missing the push signing key. Contact support."
+          : result.reason === "server_error" ? "Couldn't save the subscription on our server. Try again."
+          : `Couldn't enable push (${result.reason}).`;
+        toast.error(friendly);
       }
     } catch (err) {
       // subscribeToPush already catches internally, but defense-in-depth
