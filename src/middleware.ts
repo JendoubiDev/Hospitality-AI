@@ -36,8 +36,23 @@ const COMING_SOON_ALLOWLIST = [
   "/login",
   "/setup",
   "/book",
+  // Stripe Checkout's success_url and cancel_url land guests on
+  // bedly.io/booking/success and /booking/cancelled. Pre-fix the
+  // coming-soon gate was bouncing those redirects to /coming-soon, so
+  // every paying guest landed on the waitlist page instead of their
+  // confirmation. Surfaced during live E2E test on 2026-05-07.
+  "/booking",
   "/chat",
   "/verify",
+  // /verify-email?token=... is the URL the booking-confirmation email
+  // sends guests to. The allowlist's prefix match (`/verify` + startsWith
+  // `/verify/`) doesn't catch `/verify-email`, so the link was bouncing
+  // every guest to /coming-soon — same coming-soon-leak class as /booking.
+  "/verify-email",
+  // Post-stay review request email links here — same allowlist gap as
+  // /booking and /verify-email. Audited all baseUrl/* references in
+  // src/lib/email/ on 2026-05-07; this closes the set.
+  "/review",
   "/guide",
   "/h",
   "/api",
