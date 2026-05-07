@@ -71,11 +71,19 @@ export const createTeamMemberSchema = z.object({
 });
 
 // ── Property ──
+const lateCheckinTierSchema = z.object({
+  from: z.string().regex(/^\d{2}:\d{2}$/),
+  to: z.string().regex(/^\d{2}:\d{2}$/),
+  fee: z.number().min(0),
+});
+
 export const updatePropertySchema = z.object({
   name: z.string().min(1).max(200),
   address: z.string().max(500).nullable().optional(),
   description: z.string().max(2000).nullable().optional(),
   settings: z.record(z.string(), z.unknown()),
+  // #171 Late check-in tiers (top-level column, not inside settings)
+  late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
 });
 
 // ── Messages ──
@@ -123,6 +131,9 @@ export const guestBookingSchema = z.object({
   // #85 Phase 1
   adults: z.number().int().min(1).max(20).default(2),
   children: z.number().int().min(0).max(20).default(0),
+  // #171 late check-in tiers
+  expected_arrival_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  late_checkin_fee: z.number().min(0).optional(),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }

@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("properties")
-    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status")
+    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers")
     .eq("id", propertyId)
     .maybeSingle();
 
@@ -55,5 +55,7 @@ export async function GET(request: NextRequest) {
     // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
     phone_verification_required: hasFeature(plan, "phone_verification"),
     id_pre_booking_available: hasFeature(plan, "id_pre_booking"),
+    // Late check-in tiers — NULL means the host hasn't enabled the feature.
+    late_checkin_tiers: data.late_checkin_tiers ?? null,
   });
 }

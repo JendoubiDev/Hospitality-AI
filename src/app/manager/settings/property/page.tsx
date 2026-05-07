@@ -38,6 +38,7 @@ import {
   type PolicyPreset,
   type PolicyTier,
 } from "@/lib/cancellation-policy";
+import { validateTiers, type LateCheckinTier } from "@/lib/types/late-checkin";
 import {
   PRESETS as PAYMENT_PRESETS,
   DEFAULT_POLICY as DEFAULT_PAYMENT_POLICY,
@@ -113,6 +114,8 @@ export default function PropertySettingsPage() {
   const [vatNumber, setVatNumber] = useState("");
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
+  const [lateCheckinEnabled, setLateCheckinEnabled] = useState(false);
+  const [lateCheckinTiers, setLateCheckinTiers] = useState<LateCheckinTier[]>([]);
   const [paymentPolicy, setPaymentPolicy] = useState<PaymentPolicy>(DEFAULT_PAYMENT_POLICY);
   const [paymentPreset, setPaymentPreset] = useState<string>("full");
   const [allowPayAtProperty, setAllowPayAtProperty] = useState(false);
@@ -211,6 +214,11 @@ export default function PropertySettingsPage() {
           setVatNumber(data.settings?.vatNumber || "");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(readPolicy(data.settings || {}));
+          const storedTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
+            ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
+            : [];
+          setLateCheckinEnabled(storedTiers.length > 0);
+          setLateCheckinTiers(storedTiers);
           const pp = readPaymentPolicy(data.settings || {});
           setPaymentPolicy(pp);
           setPaymentPreset(detectPaymentPreset(pp));
@@ -218,6 +226,9 @@ export default function PropertySettingsPage() {
           setBankTransfer(readBankTransfer(data.settings || {}));
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
+          const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
+            ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
+            : [];
           setSavedSnapshot(JSON.stringify({
             name: data.name || "", address: data.address || "", description: data.description || "",
             checkInTime: data.settings?.checkInTime || "15:00", checkOutTime: data.settings?.checkOutTime || "11:00",
@@ -233,6 +244,8 @@ export default function PropertySettingsPage() {
             bankTransfer: JSON.stringify(readBankTransfer(data.settings || {})),
             conciergeFaq: JSON.stringify(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []),
             googleReviewLink: data.settings?.google_review_link || "",
+            lateCheckinEnabled: initTiers.length > 0,
+            lateCheckinTiers: JSON.stringify(initTiers),
           }));
         }
       })
@@ -249,10 +262,13 @@ export default function PropertySettingsPage() {
     allowPayAtProperty,
     bankTransfer: JSON.stringify(bankTransfer),
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
+    lateCheckinEnabled,
+    lateCheckinTiers: JSON.stringify(lateCheckinTiers),
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
-    cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink]);
+    cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
+    lateCheckinEnabled, lateCheckinTiers]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
@@ -299,6 +315,13 @@ export default function PropertySettingsPage() {
       toast.error(bankError);
       return;
     }
+    if (lateCheckinEnabled && lateCheckinTiers.length > 0) {
+      const tierError = validateTiers(lateCheckinTiers);
+      if (tierError) {
+        toast.error(`${t("settings.lateCheckin.title")}: ${tierError}`);
+        return;
+      }
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/property", {
@@ -307,6 +330,7 @@ export default function PropertySettingsPage() {
         body: JSON.stringify({
           name, address, description,
           settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
         }),
       });
       if (!res.ok) {
@@ -603,6 +627,102 @@ export default function PropertySettingsPage() {
                 <Label htmlFor="house-rules">{t("property.rulesLabel")}</Label>
                 <Textarea id="house-rules" rows={5} value={houseRules} onChange={(e) => setHouseRules(e.target.value)} />
               </div>
+            </div>
+
+            <Separator />
+
+            {/* Late check-in tiers */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="text-sm font-medium text-foreground">{t("settings.lateCheckin.title")}</h4>
+                  <p className="text-xs text-muted-foreground mt-1">{t("settings.lateCheckin.desc")}</p>
+                </div>
+                <Switch
+                  checked={lateCheckinEnabled}
+                  onCheckedChange={(v) => {
+                    setLateCheckinEnabled(v);
+                    if (!v) setLateCheckinTiers([]);
+                  }}
+                />
+              </div>
+
+              {lateCheckinEnabled && (
+                <div className="rounded-xl border border-border p-4 bg-muted/30 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">{t("settings.lateCheckin.title")}</Label>
+                    <Badge variant="secondary" className="text-xs">{lateCheckinTiers.length}</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    {lateCheckinTiers.length === 0 && (
+                      <p className="text-xs text-muted-foreground">{t("settings.lateCheckin.noTiers")}</p>
+                    )}
+                    {lateCheckinTiers.map((tier, i) => (
+                      <div key={i} className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.from")}</Label>
+                          <Input
+                            type="time"
+                            value={tier.from}
+                            onChange={(e) => {
+                              const updated = [...lateCheckinTiers];
+                              updated[i] = { ...updated[i], from: e.target.value };
+                              setLateCheckinTiers(updated);
+                            }}
+                            className="w-28"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.to")}</Label>
+                          <Input
+                            type="time"
+                            value={tier.to}
+                            onChange={(e) => {
+                              const updated = [...lateCheckinTiers];
+                              updated[i] = { ...updated[i], to: e.target.value };
+                              setLateCheckinTiers(updated);
+                            }}
+                            className="w-28"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.fee")}</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={tier.fee}
+                            onChange={(e) => {
+                              const updated = [...lateCheckinTiers];
+                              updated[i] = { ...updated[i], fee: Number(e.target.value) };
+                              setLateCheckinTiers(updated);
+                            }}
+                            className="w-20"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
+                          onClick={() => setLateCheckinTiers(lateCheckinTiers.filter((_, j) => j !== i))}
+                          aria-label={t("common.delete")}
+                        >
+                          <X size={12} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLateCheckinTiers([...lateCheckinTiers, { from: "20:00", to: "22:00", fee: 0 }])}
+                  >
+                    <Plus size={12} className="mr-1.5" /> {t("settings.lateCheckin.addTier")}
+                  </Button>
+                </div>
+              )}
             </div>
 
             <Separator />

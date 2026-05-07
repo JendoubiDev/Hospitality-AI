@@ -8,14 +8,18 @@ export type Step =
   | "dates"
   | "rooms"
   | "extras"
+  | "arrival-time"
   | "guest-info"
   | "review"
   | "confirmation";
 
+// Full ordered list. The arrival-time step is conditionally skipped when
+// the property has no late_checkin_tiers — see next() / back() overrides.
 const STEPS: Step[] = [
   "dates",
   "rooms",
   "extras",
+  "arrival-time",
   "guest-info",
   "review",
   "confirmation",
@@ -84,6 +88,14 @@ export interface BookingState {
   setGuestInfo: (info: Partial<GuestInfo>) => void;
   marketingConsent: boolean;
   setMarketingConsent: (v: boolean) => void;
+
+  /* late check-in */
+  hasLateCheckinTiers: boolean;
+  setHasLateCheckinTiers: (v: boolean) => void;
+  expectedArrivalTime: string | null; // HH:MM
+  lateCheckinFee: number; // 0 if no fee
+  setExpectedArrivalTime: (t: string | null) => void;
+  setLateCheckinFee: (fee: number) => void;
 
   /* payment */
   paymentMethod: "apple-pay" | "google-pay" | "card" | null;
@@ -161,16 +173,27 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ step, direction: target > current ? "forward" : "back", lastActivity: Date.now() });
   },
   next: () => {
-    const idx = STEPS.indexOf(get().step);
-    if (idx < STEPS.length - 1) {
-      set({ step: STEPS[idx + 1], direction: "forward", lastActivity: Date.now() });
+    const state = get();
+    let idx = STEPS.indexOf(state.step);
+    while (idx < STEPS.length - 1) {
+      idx++;
+      const nextStep = STEPS[idx];
+      // Skip arrival-time when the property hasn't configured late check-in tiers
+      if (nextStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
+      set({ step: nextStep, direction: "forward", lastActivity: Date.now() });
+      return;
     }
   },
   back: () => {
-    const idx = STEPS.indexOf(get().step);
-    if (idx > 0) {
-      const prevStep = STEPS[idx - 1];
+    const state = get();
+    let idx = STEPS.indexOf(state.step);
+    while (idx > 0) {
+      idx--;
+      const prevStep = STEPS[idx];
+      // Skip arrival-time when the property hasn't configured late check-in tiers
+      if (prevStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
       set({ step: prevStep, direction: "back", lastActivity: Date.now() });
+      return;
     }
   },
 
@@ -238,6 +261,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   marketingConsent: false,
   setMarketingConsent: (v) => set({ marketingConsent: v }),
 
+  hasLateCheckinTiers: false,
+  setHasLateCheckinTiers: (v) => set({ hasLateCheckinTiers: v }),
+  expectedArrivalTime: null,
+  lateCheckinFee: 0,
+  setExpectedArrivalTime: (t) => set({ expectedArrivalTime: t }),
+  setLateCheckinFee: (fee) => set({ lateCheckinFee: fee }),
+
   paymentMethod: null,
   setPaymentMethod: (m) => set({ paymentMethod: m }),
 
@@ -271,6 +301,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       adults: s.adults,
       children: s.children,
       children_under_age_count: s.childrenUnderAgeCount,
+      expected_arrival_time: s.expectedArrivalTime ?? undefined,
+      late_checkin_fee: s.lateCheckinFee > 0 ? s.lateCheckinFee : undefined,
     }));
 
     try {
@@ -332,6 +364,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       paymentMethod: null,
       bookingId: null,
       savedAt: null,
+      expectedArrivalTime: null,
+      lateCheckinFee: 0,
     });
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_KEY);

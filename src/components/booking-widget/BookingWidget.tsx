@@ -8,6 +8,7 @@ import NotAcceptingOverlay from "./components/NotAcceptingOverlay";
 import DateStep from "./steps/DateStep";
 import RoomStep from "./steps/RoomStep";
 import ExtrasStep from "./steps/ExtrasStep";
+import ArrivalTimeStep from "./steps/ArrivalTimeStep";
 import GuestInfoStep from "./steps/GuestInfoStep";
 import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
@@ -103,6 +104,7 @@ function StepContent() {
       {step === "dates" && <DateStep />}
       {step === "rooms" && <RoomStep />}
       {step === "extras" && <ExtrasStep />}
+      {step === "arrival-time" && <ArrivalTimeStep />}
       {step === "guest-info" && <GuestInfoStep />}
       {step === "review" && <ReviewStep />}
       {step === "confirmation" && <ConfirmationStep />}
@@ -142,6 +144,7 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
             {step === "dates" && "Select dates"}
             {step === "rooms" && "Choose a room"}
             {step === "extras" && "Add extras"}
+            {step === "arrival-time" && "Arrival time"}
             {step === "guest-info" && "Your details"}
             {step === "review" && "Review & Pay"}
             {step === "confirmation" && "Confirmed!"}

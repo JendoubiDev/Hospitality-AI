@@ -6,10 +6,11 @@ import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck } from "lucide-react";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck, Clock } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { useI18n } from "@/lib/i18n/context";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -33,6 +34,7 @@ function calcExtraPrice(extra: WidgetExtra, nights: number): number {
 }
 
 export default function ReviewStep() {
+  const { t } = useI18n();
   const {
     checkIn,
     checkOut,
@@ -48,6 +50,7 @@ export default function ReviewStep() {
     children: childrenCount,
     childrenUnderAgeCount,
     setChildrenUnderAgeCount,
+    lateCheckinFee,
   } = useBookingStore();
 
   const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
@@ -91,7 +94,7 @@ export default function ReviewStep() {
     0
   );
 
-  const grandTotal = roomTotal + extrasTotal;
+  const grandTotal = roomTotal + extrasTotal + lateCheckinFee;
 
   // Compute deposit/balance split from the property's payment policy.
   // Default to full payment when policy is missing (legacy widget).
@@ -404,8 +407,21 @@ export default function ReviewStep() {
               </div>
             ))}
 
-            {selectedExtrasData.length === 0 && (
+            {selectedExtrasData.length === 0 && lateCheckinFee === 0 && (
               <div className="text-sm text-muted-foreground">No extras added</div>
+            )}
+
+            {/* Late check-in fee line item */}
+            {lateCheckinFee > 0 && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-1.5">
+                  <Clock size={13} className="shrink-0" />
+                  {t("review.lateCheckinFee")}
+                </span>
+                <span className="text-foreground font-medium">
+                  &euro;{lateCheckinFee}
+                </span>
+              </div>
             )}
 
             <Separator className="!mt-3 !mb-2" />

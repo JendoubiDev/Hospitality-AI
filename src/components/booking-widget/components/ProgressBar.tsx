@@ -4,7 +4,7 @@ import { useBookingStore, type Step } from "../store";
 import { useWidgetData } from "../WidgetDataProvider";
 import { cn } from "@/lib/utils";
 
-const ALL_STEPS: { key: Step; label: string }[] = [
+const BASE_STEPS: { key: Step; label: string }[] = [
   { key: "dates", label: "Dates" },
   { key: "rooms", label: "Room" },
   { key: "extras", label: "Extras" },
@@ -12,31 +12,38 @@ const ALL_STEPS: { key: Step; label: string }[] = [
   { key: "review", label: "Review" },
 ];
 
+const STEPS_WITH_ARRIVAL: { key: Step; label: string }[] = [
+  { key: "dates", label: "Dates" },
+  { key: "rooms", label: "Room" },
+  { key: "extras", label: "Extras" },
+  { key: "arrival-time", label: "Arrival" },
+  { key: "guest-info", label: "Details" },
+  { key: "review", label: "Review" },
+];
+
 export default function ProgressBar() {
   const step = useBookingStore((s) => s.step);
+  const hasLateCheckinTiers = useBookingStore((s) => s.hasLateCheckinTiers);
   const { rooms } = useWidgetData();
   if (step === "confirmation") return null;
 
-  // Single-room properties (entire_unit listings + single-room B&Bs) auto-skip
-  // the room picker — surface that in the progress bar so the count stays
-  // honest. Without this we render "Step 3 of 5" on Extras, leaving the user
-  // to wonder where Step 2 went.
-  const STEPS = rooms.length === 1
-    ? ALL_STEPS.filter((s) => s.key !== "rooms")
-    : ALL_STEPS;
+  // Pick the right step list based on late check-in tiers, then filter out
+  // the room picker for single-room properties that auto-skip it.
+  const allSteps = hasLateCheckinTiers ? STEPS_WITH_ARRIVAL : BASE_STEPS;
+  const STEPS = rooms.length === 1 ? allSteps.filter((s) => s.key !== "rooms") : allSteps;
 
   const currentIdx = STEPS.findIndex((s) => s.key === step);
-  const progress = ((currentIdx + 1) / STEPS.length) * 100;
+  const safeIdx = currentIdx < 0 ? 0 : currentIdx;
 
   return (
     <div className="px-6 pt-3 pb-2 shrink-0">
       {/* Step counter */}
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold text-primary">
-          Step {currentIdx + 1} of {STEPS.length}
+          Step {safeIdx + 1} of {STEPS.length}
         </span>
         <span className="text-xs font-medium text-muted-foreground">
-          {STEPS[currentIdx]?.label}
+          {STEPS[safeIdx]?.label}
         </span>
       </div>
 
@@ -47,11 +54,11 @@ export default function ProgressBar() {
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-500 ease-out",
-                i < currentIdx ? "bg-primary w-full" :
-                i === currentIdx ? "bg-primary animate-[progress-fill_0.4s_ease-out_forwards]" :
+                i < safeIdx ? "bg-primary w-full" :
+                i === safeIdx ? "bg-primary animate-[progress-fill_0.4s_ease-out_forwards]" :
                 "w-0"
               )}
-              style={i === currentIdx ? { width: "100%" } : undefined}
+              style={i === safeIdx ? { width: "100%" } : undefined}
             />
           </div>
         ))}

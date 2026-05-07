@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import type { LateCheckinTier } from "@/lib/types/late-checkin";
 
 export interface WidgetRoom {
   id: string;
@@ -66,6 +67,7 @@ interface WidgetDataContextType {
   unavailableDates: Set<string>;
   marketingConsentEnabled: boolean;
   demoMode: boolean;
+  lateCheckinTiers: LateCheckinTier[] | null;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
@@ -87,6 +89,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   unavailableDates: new Set(),
   marketingConsentEnabled: false,
   demoMode: false,
+  lateCheckinTiers: null,
 });
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
@@ -105,6 +108,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [idPreBookingAvailable, setIdPreBookingAvailable] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
+  const [lateCheckinTiers, setLateCheckinTiers] = useState<LateCheckinTier[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -153,7 +157,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -166,6 +170,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setHasAnyPaymentChannel(prop?.has_any_payment_channel === true);
       setPhoneVerificationRequired(prop?.phone_verification_required === true);
       setIdPreBookingAvailable(prop?.id_pre_booking_available === true);
+      setLateCheckinTiers(Array.isArray(prop?.late_checkin_tiers) && prop.late_checkin_tiers.length > 0 ? prop.late_checkin_tiers : null);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch((err) => {
@@ -176,7 +181,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode, lateCheckinTiers }}>
       {children}
     </WidgetDataContext.Provider>
   );

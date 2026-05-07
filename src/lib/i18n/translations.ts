@@ -1448,10 +1448,7 @@ const translations = {
   "host.editDialog.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "host.editDialog.saved": { en: "Handle updated", it: "Handle aggiornato", de: "Handle aktualisiert", fr: "Handle mis à jour" },
 
-  // Guest chat (/chat/[bookingId]). The page already has a per-booking locale
-  // selector that persists in localStorage and defaults to navigator.language;
-  // before this batch the strings rendered in English regardless. Keys cover
-  // header, empty state with quick replies, error/retry states, and input.
+  // Guest chat (/chat/[bookingId]).
   "guestChat.host": { en: "Your Host", it: "Il tuo host", de: "Ihr Gastgeber", fr: "Votre hôte" },
   "guestChat.replyTime": { en: "Usually replies in ~1h", it: "Risponde in genere in ~1h", de: "Antwortet in der Regel in ~1h", fr: "Répond généralement en ~1h" },
   "guestChat.language": { en: "Language", it: "Lingua", de: "Sprache", fr: "Langue" },
@@ -1466,6 +1463,25 @@ const translations = {
   "guestChat.quick.early": { en: "Can I check in early?", it: "Posso fare check-in in anticipo?", de: "Kann ich früher einchecken?", fr: "Puis-je m'enregistrer plus tôt ?" },
   "guestChat.failed": { en: "Failed", it: "Fallito", de: "Fehlgeschlagen", fr: "Échoué" },
   "guestChat.placeholder": { en: "Type a message...", it: "Scrivi un messaggio...", de: "Nachricht eingeben...", fr: "Tapez un message..." },
+
+  // Late check-in tiers (issue #171)
+  "settings.lateCheckin.title": { en: "Late check-in", it: "Check-in tardivo", de: "Später Check-in", fr: "Arrivée tardive" },
+  "settings.lateCheckin.enable": { en: "Enable smart late check-in fees", it: "Attiva tariffe check-in tardivo", de: "Automatische Spät-Check-in-Gebühren aktivieren", fr: "Activer les frais d'arrivée tardive" },
+  "settings.lateCheckin.desc": { en: "When enabled, guests choosing a late arrival time at booking are charged automatically.", it: "Se attivo, gli ospiti che scelgono un orario di arrivo tardivo vengono addebitati automaticamente.", de: "Wenn aktiviert, werden Gäste, die bei der Buchung eine späte Ankunftszeit wählen, automatisch belastet.", fr: "Lorsqu'activé, les clients choisissant une heure d'arrivée tardive sont facturés automatiquement." },
+  "settings.lateCheckin.addTier": { en: "Add tier", it: "Aggiungi fascia", de: "Stufe hinzufügen", fr: "Ajouter un palier" },
+  "settings.lateCheckin.from": { en: "From", it: "Dalle", de: "Von", fr: "De" },
+  "settings.lateCheckin.to": { en: "To", it: "Alle", de: "Bis", fr: "À" },
+  "settings.lateCheckin.fee": { en: "Fee (€)", it: "Tariffa (€)", de: "Gebühr (€)", fr: "Frais (€)" },
+  "settings.lateCheckin.saved": { en: "Late check-in settings saved", it: "Impostazioni check-in tardivo salvate", de: "Spät-Check-in-Einstellungen gespeichert", fr: "Paramètres d'arrivée tardive enregistrés" },
+  "settings.lateCheckin.noTiers": { en: "No tiers configured yet.", it: "Nessuna fascia configurata.", de: "Noch keine Stufen konfiguriert.", fr: "Aucun palier configuré." },
+
+  "widget.arrivalTime.title": { en: "What time will you arrive?", it: "A che ora arriverete?", de: "Wann werden Sie ankommen?", fr: "À quelle heure arriverez-vous ?" },
+  "widget.arrivalTime.noFee": { en: "No late check-in fee", it: "Nessun supplemento check-in tardivo", de: "Keine Spät-Check-in-Gebühr", fr: "Aucun frais d'arrivée tardive" },
+  "widget.arrivalTime.fee": { en: "Late check-in fee: €{fee}", it: "Supplemento check-in tardivo: €{fee}", de: "Spät-Check-in-Gebühr: EUR{fee}", fr: "Frais d'arrivée tardive : €{fee}" },
+  "widget.arrivalTime.contactHost": { en: "Please contact the host directly for very late arrivals", it: "Per arrivi molto tardi contatta direttamente l'host", de: "Bitte kontaktieren Sie den Gastgeber direkt für sehr späte Ankünfte", fr: "Veuillez contacter l'hôte directement pour les arrivées très tardives" },
+  "widget.arrivalTime.selectPlaceholder": { en: "Select arrival time", it: "Seleziona orario di arrivo", de: "Ankunftszeit auswählen", fr: "Sélectionner l'heure d'arrivée" },
+
+  "review.lateCheckinFee": { en: "Late check-in fee", it: "Supplemento check-in tardivo", de: "Spät-Check-in-Gebühr", fr: "Frais d'arrivée tardive" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;
