@@ -60,6 +60,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     console.error("[api/bookings POST]", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    // submitBooking throws structured user-facing Errors (payment-channel
+    // gate, capacity overflow, dates-just-booked, etc.). Returning a generic
+    // "Internal server error" hid those during the live E2E test on
+    // 2026-05-07 — the host saw a 500 with no actionable detail. Pass the
+    // message through so the widget can show what actually went wrong.
+    const message = err instanceof Error && err.message ? err.message : "Internal server error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
