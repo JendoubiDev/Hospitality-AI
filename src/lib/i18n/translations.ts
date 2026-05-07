@@ -1409,6 +1409,8 @@ const translations = {
   "setup.success.copied": { en: "Copied", it: "Copiato", de: "Kopiert", fr: "Copié" },
   "setup.success.openDashboard": { en: "Open dashboard", it: "Apri dashboard", de: "Dashboard öffnen", fr: "Ouvrir le tableau de bord" },
   "setup.success.testWidget": { en: "Test widget", it: "Prova il widget", de: "Widget testen", fr: "Tester le widget" },
+  "setup.success.thisPropertyLink": { en: "Direct link to this property", it: "Link diretto a questa struttura", de: "Direktlink zu dieser Unterkunft", fr: "Lien direct vers cet établissement" },
+  "setup.success.thisPropertyLinkHint": { en: "Use for QR codes on the door, iframe embed on the property's page, or direct WhatsApp shares.", it: "Per QR sulla porta, embed iframe sulla pagina della struttura, o link diretti su WhatsApp.", de: "Für QR-Codes an der Tür, iframe-Einbettung auf der Property-Seite oder direkte WhatsApp-Links.", fr: "Pour QR codes sur la porte, intégration iframe sur la page de l'établissement, ou partages WhatsApp directs." },
 
   // Host hub (/h/<handle>) and Settings → Booking link
   "host.hub.title": { en: "Choose your stay", it: "Scegli il tuo soggiorno", de: "Wähle deinen Aufenthalt", fr: "Choisissez votre séjour" },

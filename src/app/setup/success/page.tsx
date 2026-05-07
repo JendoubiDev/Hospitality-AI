@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Check, Link as LinkIcon, Copy, Code, ExternalLink, LayoutDashboard } from "lucide-react";
+import { Check, Link as LinkIcon, Copy, Code, ExternalLink, LayoutDashboard, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 function SuccessContent() {
@@ -16,7 +16,13 @@ function SuccessContent() {
   const propertyId = params.get("propertyId");
   const [propertyName, setPropertyName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
-  const [copied, setCopied] = useState<"link" | "embed" | null>(null);
+  const [copied, setCopied] = useState<"hostLink" | "link" | "embed" | null>(null);
+  // Multi-property: when the host already owns 2+ properties at submit
+  // time, the canonical link is bedly.io/h/<handle> (host hub) — surface
+  // it as the primary CTA and demote the per-property link to a secondary
+  // section. Single-property hosts see the existing per-property layout.
+  const [hostHandle, setHostHandle] = useState<string | null>(null);
+  const [propertyCount, setPropertyCount] = useState<number>(1);
 
   useEffect(() => {
     const origin = window.location.origin;
@@ -28,14 +34,37 @@ function SuccessContent() {
       setBaseUrl(origin);
       if (stored) setPropertyName(stored);
     });
+    // Parallel fetch of host handle + property list. Both endpoints are
+    // best-effort: a network failure here just falls back to the legacy
+    // single-property UX, which still works.
+    (async () => {
+      try {
+        const [hostRes, propsRes] = await Promise.all([
+          fetch("/api/host/me"),
+          fetch("/api/properties"),
+        ]);
+        if (hostRes.ok) {
+          const me = await hostRes.json();
+          if (me?.handle) setHostHandle(me.handle);
+        }
+        if (propsRes.ok) {
+          const props = await propsRes.json();
+          if (Array.isArray(props)) setPropertyCount(props.length);
+        }
+      } catch {
+        // silent — single-property layout is the safe fallback
+      }
+    })();
   }, []);
 
   const bookingLink = propertyId ? `${baseUrl}/book/${propertyId}` : "";
+  const hostLink = hostHandle ? `${baseUrl}/h/${hostHandle}` : "";
   const embedSnippet = propertyId
     ? `<iframe src="${baseUrl}/book/${propertyId}" width="100%" height="700" frameborder="0" style="border-radius:16px;max-width:420px;"></iframe>`
     : "";
+  const isMultiProperty = propertyCount >= 2 && Boolean(hostLink);
 
-  const handleCopy = (text: string, type: "link" | "embed") => {
+  const handleCopy = (text: string, type: "hostLink" | "link" | "embed") => {
     navigator.clipboard.writeText(text).then(() => {
       setCopied(type);
       setTimeout(() => setCopied(null), 2000);
@@ -82,14 +111,44 @@ function SuccessContent() {
           </p>
         </div>
 
-        {/* Widget link card */}
+        {/* Host link card — primary CTA when the user owns 2+ properties */}
+        {isMultiProperty && (
+          <Card className="success-card border-primary/30">
+            <CardContent className="p-4 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Sparkles size={14} className="text-primary" /> {t("host.settings.hostLink")}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t("host.settings.hostLinkHint")}
+              </p>
+              <div className="flex gap-2">
+                <Input value={hostLink} readOnly className="text-xs font-mono" />
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => handleCopy(hostLink, "hostLink")}
+                  aria-label={t("host.settings.copy")}
+                >
+                  {copied === "hostLink" ? <Check size={16} /> : <Copy size={16} />}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Per-property link card (booking widget for the just-created property) */}
         <Card className="success-card">
           <CardContent className="p-4 space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <LinkIcon size={14} className="text-primary" /> {t("setup.success.bookingLink")}
+              <LinkIcon size={14} className="text-primary" />
+              {isMultiProperty
+                ? t("setup.success.thisPropertyLink")
+                : t("setup.success.bookingLink")}
             </div>
             <p className="text-sm text-muted-foreground">
-              {t("setup.success.bookingLinkHint")}
+              {isMultiProperty
+                ? t("setup.success.thisPropertyLinkHint")
+                : t("setup.success.bookingLinkHint")}
             </p>
             <div className="flex gap-2">
               <Input value={bookingLink} readOnly className="text-xs font-mono" />
