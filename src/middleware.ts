@@ -39,6 +39,7 @@ const COMING_SOON_ALLOWLIST = [
   "/chat",
   "/verify",
   "/guide",
+  "/h",
   "/api",
   "/privacy",
   "/terms",

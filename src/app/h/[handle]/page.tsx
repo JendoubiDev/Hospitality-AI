@@ -1,0 +1,138 @@
+import { notFound, redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { HostHub } from "./HostHub";
+import { HostNoListings } from "./HostNoListings";
+import type { Metadata } from "next";
+
+// Server component for the host hub. Behavior:
+// - Unknown handle              → 404
+// - Handle exists, 0 properties → empty-state page (not 404; better UX)
+// - Handle exists, 1 property   → redirect to /book/<id>
+// - Handle exists, 2+ properties → render the grid
+//
+// Aggregation logic is duplicated from /api/host/[handle] for SSR speed —
+// we pass the same shape the client component expects, no extra fetch.
+
+type PropertyCardData = {
+  id: string;
+  name: string;
+  address: string | null;
+  heroPhoto: string | null;
+  minPricePerNight: number | null;
+  maxGuests: number;
+  bedrooms: number;
+  bookable: boolean;
+};
+
+async function loadHubData(handle: string): Promise<{
+  handle: string;
+  properties: PropertyCardData[];
+} | null> {
+  const admin = createAdminClient();
+
+  const { data: profile } = await admin
+    .from("host_profiles")
+    .select("user_id, handle")
+    .eq("handle", handle.toLowerCase())
+    .maybeSingle();
+  if (!profile) return null;
+
+  const { data: properties } = await admin
+    .from("properties")
+    .select("id, name, address, photos, booking_model, stripe_charges_enabled")
+    .eq("owner_user_id", profile.user_id)
+    .order("created_at", { ascending: true });
+
+  const propertyIds = (properties ?? []).map((p) => p.id);
+  if (propertyIds.length === 0) {
+    return { handle: profile.handle, properties: [] };
+  }
+
+  const { data: rooms } = await admin
+    .from("rooms")
+    .select("property_id, price, max_guests, bedrooms, photos, active")
+    .in("property_id", propertyIds)
+    .eq("active", true);
+
+  const cards: PropertyCardData[] = [];
+  for (const p of properties ?? []) {
+    const propertyRooms = (rooms ?? []).filter((r) => r.property_id === p.id);
+    if (propertyRooms.length === 0) continue;
+
+    const heroPhoto =
+      (p.photos as string[] | null)?.[0] ??
+      propertyRooms.find((r) => Array.isArray(r.photos) && r.photos.length > 0)?.photos[0] ??
+      null;
+
+    const minPricePerNight = propertyRooms.reduce<number | null>(
+      (min, r) => (typeof r.price === "number" && (min == null || r.price < min) ? r.price : min),
+      null,
+    );
+
+    const maxGuests =
+      p.booking_model === "room_by_room"
+        ? propertyRooms.reduce((sum, r) => sum + (r.max_guests ?? 0), 0)
+        : propertyRooms.reduce((m, r) => Math.max(m, r.max_guests ?? 0), 0);
+
+    const bedrooms =
+      p.booking_model === "room_by_room"
+        ? propertyRooms.length
+        : propertyRooms.reduce((sum, r) => sum + (r.bedrooms ?? 1), 0);
+
+    cards.push({
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      heroPhoto,
+      minPricePerNight,
+      maxGuests,
+      bedrooms,
+      bookable: Boolean(p.stripe_charges_enabled),
+    });
+  }
+
+  return { handle: profile.handle, properties: cards };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle } = await params;
+  const data = await loadHubData(handle);
+  if (!data) return { title: "Bedly" };
+  const ogPhoto = data.properties.find((p) => p.heroPhoto)?.heroPhoto;
+  return {
+    title: `@${data.handle} · Bedly`,
+    description: data.properties.length > 0
+      ? `${data.properties.length} properties available to book`
+      : "Coming soon on Bedly",
+    alternates: { canonical: `https://bedly.io/h/${data.handle}` },
+    openGraph: {
+      title: `@${data.handle} · Bedly`,
+      url: `https://bedly.io/h/${data.handle}`,
+      images: ogPhoto ? [{ url: ogPhoto }] : undefined,
+    },
+  };
+}
+
+export default async function HostHubPage({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}) {
+  const { handle } = await params;
+  const data = await loadHubData(handle);
+  if (!data) notFound();
+
+  if (data.properties.length === 0) {
+    return <HostNoListings handle={data.handle} />;
+  }
+
+  if (data.properties.length === 1) {
+    redirect(`/book/${data.properties[0].id}`);
+  }
+
+  return <HostHub handle={data.handle} properties={data.properties} />;
+}

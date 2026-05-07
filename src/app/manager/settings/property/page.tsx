@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
+import { BookingLinkSection } from "@/components/manager/BookingLinkSection";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import { Button } from "@/components/ui/button";
@@ -1078,6 +1079,9 @@ export default function PropertySettingsPage() {
           </CardContent>
           </details>
         </Card>
+
+        {/* ── Booking link (host hub + per-property links) ── */}
+        <BookingLinkSection />
       </div>
 
       {/* ── Sticky Save ── */}
