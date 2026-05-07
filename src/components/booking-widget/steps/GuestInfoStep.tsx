@@ -227,7 +227,7 @@ export default function GuestInfoStep() {
                     })()}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent className="max-h-[70vh]">
+                <SelectContent position="popper" sideOffset={4}>
                   {PHONE_COUNTRIES.map((c) => (
                     <SelectItem key={c.code} value={c.prefix} className="text-base py-3">
                       <span className="flex items-center gap-2">

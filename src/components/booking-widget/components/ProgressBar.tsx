@@ -1,9 +1,10 @@
 "use client";
 
 import { useBookingStore, type Step } from "../store";
+import { useWidgetData } from "../WidgetDataProvider";
 import { cn } from "@/lib/utils";
 
-const STEPS: { key: Step; label: string }[] = [
+const ALL_STEPS: { key: Step; label: string }[] = [
   { key: "dates", label: "Dates" },
   { key: "rooms", label: "Room" },
   { key: "extras", label: "Extras" },
@@ -13,7 +14,16 @@ const STEPS: { key: Step; label: string }[] = [
 
 export default function ProgressBar() {
   const step = useBookingStore((s) => s.step);
+  const { rooms } = useWidgetData();
   if (step === "confirmation") return null;
+
+  // Single-room properties (entire_unit listings + single-room B&Bs) auto-skip
+  // the room picker — surface that in the progress bar so the count stays
+  // honest. Without this we render "Step 3 of 5" on Extras, leaving the user
+  // to wonder where Step 2 went.
+  const STEPS = rooms.length === 1
+    ? ALL_STEPS.filter((s) => s.key !== "rooms")
+    : ALL_STEPS;
 
   const currentIdx = STEPS.findIndex((s) => s.key === step);
   const progress = ((currentIdx + 1) / STEPS.length) * 100;

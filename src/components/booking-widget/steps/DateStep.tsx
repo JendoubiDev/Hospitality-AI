@@ -192,11 +192,23 @@ export default function DateStep() {
             )}
           </div>
           <div className="text-sm text-muted-foreground">
-            From{" "}
-            <span className="font-semibold text-foreground">
-              &euro;{lowestNightlyForParty}
-            </span>
-            /night
+            {nights > 0 ? (
+              <>
+                From{" "}
+                <span className="font-semibold text-foreground">
+                  &euro;{lowestNightlyForParty * nights}
+                </span>
+                {" "}for {nights} night{nights !== 1 ? "s" : ""}
+              </>
+            ) : (
+              <>
+                From{" "}
+                <span className="font-semibold text-foreground">
+                  &euro;{lowestNightlyForParty}
+                </span>
+                /night
+              </>
+            )}
           </div>
         </div>
         <Button
@@ -204,7 +216,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue ? `Continue · From €${lowestNightlyForParty}/night` : "Continue"}
+          {canContinue ? `Continue · From €${lowestNightlyForParty * nights}` : "Continue"}
         </Button>
       </div>
     </div>
