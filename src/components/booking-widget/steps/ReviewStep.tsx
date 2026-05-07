@@ -198,8 +198,13 @@ export default function ReviewStep() {
       // walked the guest to the confirmation screen, producing phantom bookings
       // when Stripe wasn't configured (see QA P0-6). Now we surface it instead.
       setError(stripeData.error || "We couldn't start the payment. Please try again or contact the host.");
-    } catch {
-      setError("Payment failed. Please try again.");
+    } catch (err) {
+      // Surface the actual error so guests (and host support) can act on it —
+      // generic "Payment failed" was hiding rate-limit, duplicate-detection,
+      // and validation failures during live E2E tests.
+      const msg = err instanceof Error ? err.message : "Payment failed. Please try again.";
+      setError(msg);
+      console.error("[ReviewStep] payment error:", err);
     } finally {
       setIsProcessing(false);
     }
