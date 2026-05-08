@@ -60,15 +60,42 @@ function CopyButton({ text }: { text: string }) {
     <Button
       variant="ghost"
       size="icon"
-      className="h-7 w-7 shrink-0"
+      className="shrink-0"
       onClick={() => {
         navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
     >
-      {copied ? <Check size={14} className="text-success-foreground" /> : <Copy size={14} />}
+      {copied ? <Check className="text-success-foreground" /> : <Copy />}
     </Button>
+  );
+}
+
+// Local helper for the recurring "card section header" pattern: a tinted
+// square with a lucide icon next to a title. Centralizes the size,
+// rounding, and tinted background so we don't copy-paste the exact same
+// classes 5+ times — and so a future tweak (e.g. switching to circular
+// containers) is a one-line change here, not a hunt across this file.
+function SectionHeader({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: typeof Wifi;
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 mb-3">
+      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+        <Icon className="text-primary" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold text-foreground">{title}</h3>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -132,7 +159,11 @@ export default function GuestGuidePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero */}
+      {/* Hero. Photo-backed properties get a dark-to-transparent gradient
+           overlay for legibility; photoless properties get a solid primary
+           band — the previous gradient-to-accent (light-pink-to-light-pink)
+           rendered the white title near-invisible on staging during the
+           2026-05-08 review. */}
       <div className="relative">
         {guide.propertyPhoto ? (
           <div className="h-48 sm:h-64 overflow-hidden">
@@ -140,21 +171,27 @@ export default function GuestGuidePage() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </div>
         ) : (
-          <div className="h-48 sm:h-64 bg-gradient-to-br from-primary/20 to-accent/20" />
+          <div className="h-48 sm:h-64 bg-primary" />
         )}
         <div className="absolute bottom-0 left-0 right-0 px-6 pb-6">
-          <h1 className="text-2xl font-bold text-white">{guide.propertyName}</h1>
+          <h1 className="text-2xl font-bold text-primary-foreground">{guide.propertyName}</h1>
           {guide.propertyAddress && (
-            <p className="text-sm text-white/80 flex items-center gap-1 mt-1">
+            <p className="text-sm text-primary-foreground/80 flex items-center gap-1.5 mt-1">
               <MapPin size={14} /> {guide.propertyAddress}
             </p>
           )}
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 py-6">
+      {/* Single-column layout. The previous lg:grid-cols-[1fr_340px] split
+           produced a visually unbalanced page when only one card existed
+           on the left (e.g. no Wi-Fi / house rules / local tips configured),
+           leaving a tall "concierge + contact" column hanging next to a
+           short summary. ConciergeChat already floats fixed-bottom-right —
+           the dedicated CTA card is informational, not navigational. */}
+      <div className="mx-auto max-w-2xl px-4 py-6 space-y-5">
         {/* Welcome */}
-        <div className="mb-5">
+        <div>
           <h2 className="text-xl font-bold text-foreground">
             Welcome, {guide.guestName.split(" ")[0]}!
           </h2>
@@ -165,15 +202,15 @@ export default function GuestGuidePage() {
 
         {/* Booking summary */}
         <Card>
-          <CardContent className="p-4 space-y-3">
+          <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
-              <CalendarCheck size={18} className="text-primary shrink-0" />
+              <CalendarCheck className="text-primary shrink-0" />
               <div className="flex-1">
                 <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your stay</div>
                 <div className="font-medium text-foreground mt-0.5">{guide.roomName}</div>
                 <div className="text-sm text-muted-foreground">{guide.roomType} · {nights} night{nights !== 1 ? "s" : ""}</div>
               </div>
-              <Badge variant="secondary" className="text-xs">{guide.bookingRef}</Badge>
+              <Badge variant="secondary">{guide.bookingRef}</Badge>
             </div>
             <Separator />
             <div className="grid grid-cols-2 gap-3">
@@ -191,53 +228,39 @@ export default function GuestGuidePage() {
           </CardContent>
         </Card>
 
-        {/* Two-column layout on desktop */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 mt-5">
-
-        {/* Left column: main content */}
-        <div className="space-y-5">
-
         {/* Wi-Fi */}
         {guide.wifiName && (
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <Wifi size={18} className="text-primary" />
-                </div>
-                <h3 className="font-semibold text-foreground">Wi-Fi</h3>
-              </div>
-              <div className="space-y-2 bg-muted rounded-lg p-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs text-muted-foreground">Network</div>
-                    <div className="text-sm font-medium text-foreground">{guide.wifiName}</div>
-                  </div>
-                  <CopyButton text={guide.wifiName} />
-                </div>
-                {guide.wifiPassword && (
+            <CardContent>
+              <SectionHeader icon={Wifi} title="Wi-Fi" />
+              <Card className="bg-muted/30 shadow-none">
+                <CardContent className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs text-muted-foreground">Password</div>
-                      <div className="text-sm font-mono font-medium text-foreground">{guide.wifiPassword}</div>
+                      <div className="text-xs text-muted-foreground">Network</div>
+                      <div className="text-sm font-medium text-foreground">{guide.wifiName}</div>
                     </div>
-                    <CopyButton text={guide.wifiPassword} />
+                    <CopyButton text={guide.wifiName} />
                   </div>
-                )}
-              </div>
+                  {guide.wifiPassword && (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-xs text-muted-foreground">Password</div>
+                        <div className="text-sm font-mono font-medium text-foreground">{guide.wifiPassword}</div>
+                      </div>
+                      <CopyButton text={guide.wifiPassword} />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </CardContent>
           </Card>
         )}
 
         {/* Check-in instructions */}
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <Clock size={18} className="text-primary" />
-              </div>
-              <h3 className="font-semibold text-foreground">Check-in</h3>
-            </div>
+          <CardContent>
+            <SectionHeader icon={Clock} title="Check-in" />
             <div className="space-y-2 text-sm text-foreground">
               <p>Check-in is available from <strong>{guide.checkInTime}</strong>.</p>
               <p>Check-out by <strong>{guide.checkOutTime}</strong>.</p>
@@ -248,13 +271,8 @@ export default function GuestGuidePage() {
         {/* House Rules */}
         {guide.houseRules && (
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <ScrollText size={18} className="text-primary" />
-                </div>
-                <h3 className="font-semibold text-foreground">House Rules</h3>
-              </div>
+            <CardContent>
+              <SectionHeader icon={ScrollText} title="House Rules" />
               <div className="space-y-1.5">
                 {guide.houseRules.split("\n").filter(Boolean).map((rule, i) => (
                   <div key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -270,13 +288,8 @@ export default function GuestGuidePage() {
         {/* Local Tips */}
         {guide.localTips && (
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <MapPin size={18} className="text-primary" />
-                </div>
-                <h3 className="font-semibold text-foreground">Local Recommendations</h3>
-              </div>
+            <CardContent>
+              <SectionHeader icon={MapPin} title="Local Recommendations" />
               <div className="space-y-3">
                 {guide.localTips.split("\n").filter(Boolean).map((line, i) => {
                   const trimmed = line.trim();
@@ -301,55 +314,45 @@ export default function GuestGuidePage() {
           </Card>
         )}
 
-        </div> {/* End left column */}
-
-        {/* Right column: quick access (sticky on desktop) */}
-        <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
-
-        {/* AI Concierge CTA */}
+        {/* AI Concierge CTA — informational; the actual chat widget floats
+             fixed-bottom-right via <ConciergeChat>. */}
         <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shrink-0">
-                <MessageCircle size={20} className="text-primary-foreground" />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-foreground text-sm">Have a question?</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Our AI concierge knows everything about {guide.propertyName}. Available 24/7 in any language.
-                </p>
-              </div>
-            </div>
+          <CardContent>
+            <SectionHeader icon={MessageCircle} title="Have a question?">
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Our AI concierge knows everything about {guide.propertyName}. Available 24/7 in any language.
+              </p>
+            </SectionHeader>
           </CardContent>
         </Card>
 
         {/* Contact */}
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <Phone size={18} className="text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">Contact your host</h3>
-                {guide.hostPhone && (
-                  <p className="text-sm text-muted-foreground">{guide.hostPhone}</p>
-                )}
-              </div>
-            </div>
+          <CardContent>
+            <SectionHeader icon={Phone} title="Contact your host">
+              {guide.hostPhone && (
+                <p className="text-sm text-muted-foreground mt-0.5">{guide.hostPhone}</p>
+              )}
+            </SectionHeader>
             <div className="space-y-2">
               <div className="flex gap-2">
                 {guide.hostPhone && (
                   <Button variant="outline" className="flex-1" asChild>
                     <a href={`tel:${guide.hostPhone}`}>
-                      <Phone size={14} /> Call
+                      <Phone /> Call
                     </a>
                   </Button>
                 )}
                 {whatsappUrl && (
-                  <Button className="flex-1" asChild style={{ backgroundColor: "#25D366" }}>
+                  // Was: hardcoded `style={{ backgroundColor: "#25D366" }}` for
+                  // WhatsApp brand green. The DS Button doesn't have a brand-
+                  // green variant and adding one violates the new-component
+                  // approval process. Using `variant="default"` (Bedly primary)
+                  // for the preferred channel and `variant="outline"` for
+                  // Call below — keeps the visual hierarchy via DS tokens.
+                  <Button className="flex-1" asChild>
                     <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle size={14} /> WhatsApp
+                      <MessageCircle /> WhatsApp
                     </a>
                   </Button>
                 )}
@@ -362,9 +365,6 @@ export default function GuestGuidePage() {
             </div>
           </CardContent>
         </Card>
-
-        </div> {/* End right column */}
-        </div> {/* End grid */}
 
         {/* Footer */}
         <div className="text-center py-6 mt-4">
