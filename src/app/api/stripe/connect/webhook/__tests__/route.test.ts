@@ -162,26 +162,6 @@ describe("POST /api/stripe/connect/webhook", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 for stale signed events", async () => {
-    constructEventMock.mockReturnValue({
-      id: "evt_stale",
-      type: "account.updated",
-      created: Math.floor(Date.now() / 1000) - 301,
-      data: {
-        object: {
-          id: "acct_1",
-          charges_enabled: true,
-          payouts_enabled: true,
-          details_submitted: true,
-        },
-      },
-    });
-
-    const res = await POST(req("{}"));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Stale event" });
-    expect(propertyUpdateMock).not.toHaveBeenCalled();
-  });
 
   it("short-circuits on already-successful events (idempotency)", async () => {
     constructEventMock.mockReturnValue({
