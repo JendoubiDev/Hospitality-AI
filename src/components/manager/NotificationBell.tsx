@@ -101,6 +101,9 @@ export default function NotificationBell() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  // Room IDs scoped to this property — used to filter Realtime bookings events
+  // so each host only receives broadcasts for their own rooms (C5 audit fix).
+  const [roomIds, setRoomIds] = useState<string[]>([]);
 
   useEffect(() => {
     // Initial fetch — mark items as read if they're already in the seen set
@@ -111,6 +114,17 @@ export default function NotificationBell() {
         if (!Array.isArray(data)) return setNotifications([]);
         const seen = loadSeenIds();
         setNotifications(data.map((n) => ({ ...n, read: n.read || seen.has(n.id) })));
+      })
+      .catch(() => {});
+
+    // Fetch property rooms once so Realtime subscriptions can be scoped to
+    // this property's room IDs. Without this filter, every host receives
+    // broadcast events for all tenants (Supabase redacts row data via RLS,
+    // but the event itself is still fanned out, wasting Realtime quota).
+    fetch("/api/rooms")
+      .then((r) => r.json())
+      .then((data: { id: string }[]) => {
+        if (Array.isArray(data)) setRoomIds(data.map((r) => r.id).filter(Boolean));
       })
       .catch(() => {});
   }, []);
@@ -140,10 +154,15 @@ export default function NotificationBell() {
   // Realtime: a new INSERT on bookings = a fresh booking just hit the
   // dashboard. We add it to the bell live; the next /api/notifications
   // refetch fills in the canonical fields.
+  // filter: scopes the subscription to this property's rooms (C5 audit fix).
+  // When roomIds is empty (still loading) we skip subscription to avoid an
+  // unfiltered broadcast that would fan out to all tenants.
   useRealtimeChannel("notification-bell-bookings", (channel) => {
+    if (roomIds.length === 0) return;
+    const roomFilter = `room_id=in.(${roomIds.join(",")})`;
     channel.on(
       "postgres_changes",
-      { event: "INSERT", schema: "public", table: "bookings" },
+      { event: "INSERT", schema: "public", table: "bookings", filter: roomFilter },
       (payload) => {
         const row = payload.new as { id?: string; booking_ref?: string } | null;
         const newNotification: Notification = {
@@ -162,13 +181,10 @@ export default function NotificationBell() {
       }
     );
 
-    // UPDATE events catch status changes — most importantly cancellations,
-    // which the previous INSERT-only listener silently dropped (#bell-bug).
-    // We compare new vs old status so we only fire when something actually
-    // changed, not on every arbitrary booking update.
+    // UPDATE events catch status changes — most importantly cancellations.
     channel.on(
       "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "bookings" },
+      { event: "UPDATE", schema: "public", table: "bookings", filter: roomFilter },
       (payload) => {
         const next = payload.new as { id?: string; booking_ref?: string; status?: string } | null;
         const prevRow = payload.old as { status?: string } | null;
@@ -194,8 +210,8 @@ export default function NotificationBell() {
     );
 
     // Money-in / money-out: live notifications when a payment row lands.
-    // We split refunds into their own type so the host can tell at a
-    // glance whether the bell is good news or a rollback.
+    // TODO(post-pilot): add property_id column to payments table so this
+    // subscription can be filtered the same way as bookings above.
     channel.on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "payments" },
@@ -229,10 +245,9 @@ export default function NotificationBell() {
       }
     );
 
-    // Verification submitted: triggers when the guest completes the
-    // /verify flow and the AI didn't auto-verify with high confidence.
-    // We compare the front_photo column flipping from null to set so we
-    // don't fire on unrelated updates (e.g. expires_at refresh).
+    // Verification submitted: triggers when the guest completes the /verify flow.
+    // TODO(post-pilot): add property_id column to guest_documents table for
+    // row-level Realtime filtering (currently scoped only via RLS).
     channel.on(
       "postgres_changes",
       { event: "UPDATE", schema: "public", table: "guest_documents" },
@@ -256,7 +271,7 @@ export default function NotificationBell() {
         );
       }
     );
-  });
+  }, [roomIds]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

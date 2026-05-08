@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
     // Supabase's internal per-email / per-project OTP rate limits surface as
     // 429s we can't distinguish by code — treat any error as rate-limited
     // rather than leaking whether the email is valid/deliverable.
+    // Sentry captures the real error so ops can diagnose SMTP / rate-limit issues.
+    Sentry.captureException(error, { extra: { context: "send-otp", email } });
     console.error("[send-otp] signInWithOtp error:", error);
     const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
     return NextResponse.json(res);
