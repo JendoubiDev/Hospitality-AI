@@ -648,19 +648,19 @@ export default function PropertySettingsPage() {
               </div>
 
               {lateCheckinEnabled && (
-                <div className="rounded-xl border border-border p-4 bg-muted/30 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">{t("settings.lateCheckin.title")}</Label>
-                    <Badge variant="secondary" className="text-xs">{lateCheckinTiers.length}</Badge>
-                  </div>
-                  <div className="space-y-2">
+                // Nested-panel pattern (Card with subtle muted background +
+                // no shadow). Uses DS Card so rounded radius, border, and
+                // padding all come from --radius-card / --card-padding
+                // tokens — no hardcoded `rounded-xl` / `p-4` here.
+                <Card className="bg-muted/30 shadow-none">
+                  <CardContent className="space-y-3">
                     {lateCheckinTiers.length === 0 && (
-                      <p className="text-xs text-muted-foreground">{t("settings.lateCheckin.noTiers")}</p>
+                      <p className="text-sm text-muted-foreground">{t("settings.lateCheckin.noTiers")}</p>
                     )}
                     {lateCheckinTiers.map((tier, i) => (
-                      <div key={i} className="flex items-center gap-2 flex-wrap">
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.from")}</Label>
+                      <div key={i} className="flex items-center gap-3 flex-wrap">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.from")}</Label>
                           <Input
                             type="time"
                             value={tier.from}
@@ -669,11 +669,10 @@ export default function PropertySettingsPage() {
                               updated[i] = { ...updated[i], from: e.target.value };
                               setLateCheckinTiers(updated);
                             }}
-                            className="w-28"
                           />
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.to")}</Label>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.to")}</Label>
                           <Input
                             type="time"
                             value={tier.to}
@@ -682,11 +681,10 @@ export default function PropertySettingsPage() {
                               updated[i] = { ...updated[i], to: e.target.value };
                               setLateCheckinTiers(updated);
                             }}
-                            className="w-28"
                           />
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.fee")}</Label>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.fee")}</Label>
                           <Input
                             type="number"
                             min="0"
@@ -697,31 +695,34 @@ export default function PropertySettingsPage() {
                               updated[i] = { ...updated[i], fee: Number(e.target.value) };
                               setLateCheckinTiers(updated);
                             }}
-                            className="w-20"
                           />
                         </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => setLateCheckinTiers(lateCheckinTiers.filter((_, j) => j !== i))}
                           aria-label={t("common.delete")}
                         >
-                          <X size={12} />
+                          <X />
                         </Button>
                       </div>
                     ))}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setLateCheckinTiers([...lateCheckinTiers, { from: "20:00", to: "22:00", fee: 0 }])}
-                  >
-                    <Plus size={12} className="mr-1.5" /> {t("settings.lateCheckin.addTier")}
-                  </Button>
-                </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLateCheckinTiers([...lateCheckinTiers, { from: "20:00", to: "22:00", fee: 0 }])}
+                      >
+                        <Plus /> {t("settings.lateCheckin.addTier")}
+                      </Button>
+                      {lateCheckinTiers.length > 0 && (
+                        <Badge variant="secondary">{lateCheckinTiers.length}</Badge>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
               )}
             </div>
 
