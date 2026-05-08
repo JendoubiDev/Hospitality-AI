@@ -785,18 +785,18 @@ export default function PropertySettingsPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive"
                           onClick={() => removeTier(i)}
                           aria-label={t("common.delete")}
                           disabled={cancellationPolicy.tiers.length === 1}
                         >
-                          <X size={12} />
+                          <X />
                         </Button>
                       </div>
                     ))}
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={addTier}>
-                    <Plus size={12} className="mr-1.5" /> {t("property.addTier")}
+                    <Plus /> {t("property.addTier")}
                   </Button>
                   <div className="space-y-1.5 pt-2 border-t border-border">
                     <Label htmlFor="cancel-custom-text" className="text-xs">{t("property.customPolicyText")}</Label>
@@ -992,6 +992,7 @@ export default function PropertySettingsPage() {
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-6">
+            <PreviewGuideButton />
             <div className="space-y-4">
               <h4 className="text-sm font-medium text-foreground">{t("property.guestGuide")}</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1051,8 +1052,8 @@ export default function PropertySettingsPage() {
                       {/* Header with number + delete */}
                       <div className="flex items-center justify-between px-4 py-2 bg-muted/40 border-b border-border">
                         <span className="text-xs font-semibold text-muted-foreground">FAQ #{i + 1}</span>
-                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
-                          <X size={12} />
+                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => setConciergeFaq(conciergeFaq.filter((_, j) => j !== i))} aria-label={t("common.delete")}>
+                          <X />
                         </Button>
                       </div>
                       {/* Q&A fields */}
@@ -1115,9 +1116,9 @@ export default function PropertySettingsPage() {
               <div className="space-y-2">
                 <Label>{t("property.bookingLink")}</Label>
                 <div className="flex gap-2">
-                  <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono text-xs" />
+                  <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono" />
                   <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>
-                    {linkCopied ? <CheckIcon size={14} className="text-success-foreground" /> : <Copy size={14} />}
+                    {linkCopied ? <CheckIcon className="text-success-foreground" /> : <Copy />}
                   </Button>
                 </div>
               </div>
@@ -1172,7 +1173,10 @@ export default function PropertySettingsPage() {
       </div>
 
       {/* ══════ TAX ══════ */}
-      <div ref={(el) => { sectionRefs.current.tax = el; }} className="scroll-mt-24">
+      {/* `space-y-4` keeps the Tax card and the BookingLinkSection card
+           visually separated. Without it the two flush together — the
+           parent `space-y-3` only spaces sibling section refs. */}
+      <div ref={(el) => { sectionRefs.current.tax = el; }} className="scroll-mt-24 space-y-4">
         <Card>
           <details className="group">
           <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
@@ -1205,6 +1209,8 @@ export default function PropertySettingsPage() {
         <BookingLinkSection />
       </div>
 
+      {/* (PreviewGuideButton component — defined below) */}
+
       {/* ── Sticky Save ── */}
       {isDirty && (
         <div className="sticky bottom-4 z-10">
@@ -1219,5 +1225,64 @@ export default function PropertySettingsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// Preview-the-guide CTA, slot into the Guest Guide section. Calls the
+// host-only API which mints a guide token for the most recent booking
+// and opens the same /guide/<id>?token=... URL guests use, in a new
+// tab. If the host has no bookings yet, the button is disabled with
+// a hint pointing at the booking widget.
+function PreviewGuideButton() {
+  const { t } = useI18n();
+  const [loading, setLoading] = useState(false);
+  const [hasBooking, setHasBooking] = useState<boolean | null>(null);
+
+  // Probe once on mount — quick HEAD-style check so the button reflects
+  // reality without forcing a click. The endpoint returns 404 when no
+  // bookings exist; we treat that as "feature unavailable yet".
+  useEffect(() => {
+    fetch("/api/host/guide-preview")
+      .then((r) => setHasBooking(r.ok))
+      .catch(() => setHasBooking(false));
+  }, []);
+
+  const open = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/host/guide-preview");
+      if (!res.ok) {
+        toast.error(t("property.previewGuide.noBookings"));
+        return;
+      }
+      const data = (await res.json()) as { url?: string };
+      if (data.url) window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch {
+      toast.error(t("common.error"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card className="bg-primary/5 border-primary/20 shadow-none">
+      <CardContent className="flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <h4 className="text-sm font-medium text-foreground">{t("property.previewGuide.title")}</h4>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {hasBooking === false
+              ? t("property.previewGuide.noBookings")
+              : t("property.previewGuide.description")}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={open}
+          disabled={loading || hasBooking === false}
+        >
+          <ExternalLink /> {t("property.previewGuide.button")}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

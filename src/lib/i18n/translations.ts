@@ -1498,6 +1498,12 @@ const translations = {
   "widget.arrivalTime.selectPlaceholder": { en: "Select arrival time", it: "Seleziona orario di arrivo", de: "Ankunftszeit auswählen", fr: "Sélectionner l'heure d'arrivée" },
 
   "review.lateCheckinFee": { en: "Late check-in fee", it: "Supplemento check-in tardivo", de: "Spät-Check-in-Gebühr", fr: "Frais d'arrivée tardive" },
+
+  // Digital guest guide preview CTA in /manager/settings/property
+  "property.previewGuide.title": { en: "Preview your digital guide", it: "Anteprima della guida digitale", de: "Digitalen Gästeführer ansehen", fr: "Aperçu de votre guide digital" },
+  "property.previewGuide.description": { en: "See exactly what your guests see — check-in details, Wi-Fi, house rules, and your contact info.", it: "Vedi esattamente quello che vedono i tuoi ospiti — check-in, Wi-Fi, regole, contatti.", de: "Sehen Sie genau, was Ihre Gäste sehen — Check-in, WLAN, Hausregeln, Kontakt.", fr: "Voyez exactement ce que voient vos clients — check-in, Wi-Fi, règles, contact." },
+  "property.previewGuide.button": { en: "Open preview", it: "Apri anteprima", de: "Vorschau öffnen", fr: "Ouvrir l'aperçu" },
+  "property.previewGuide.noBookings": { en: "Create your first booking to preview the guide.", it: "Crea la prima prenotazione per vedere l'anteprima della guida.", de: "Erstellen Sie Ihre erste Buchung, um den Gästeführer in der Vorschau zu sehen.", fr: "Créez votre première réservation pour prévisualiser le guide." },
 } as const;
 
 export type TranslationKey = keyof typeof translations;
