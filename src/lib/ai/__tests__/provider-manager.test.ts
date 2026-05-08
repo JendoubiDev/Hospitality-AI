@@ -21,7 +21,7 @@ const { AIProviderManager } = await import("../provider-manager");
 beforeEach(() => {
   generateTextMock.mockReset();
   usageLogMock.mockReset();
-  process.env.AI_PROVIDER_PRIORITY = "claude,fallback";
+  delete process.env.AI_PROVIDER_PRIORITY;
   process.env.AI_RETRY_ATTEMPTS = "0";
   process.env.AI_TIMEOUT_MS = "5000";
   delete process.env.AI_CLAUDE_MODEL;
@@ -29,14 +29,12 @@ beforeEach(() => {
 });
 
 describe("AIProviderManager", () => {
-  it("falls back to the secondary provider after a rate limit", async () => {
-    generateTextMock
-      .mockRejectedValueOnce(new Error("429 rate limit"))
-      .mockResolvedValueOnce({
-        text: "fallback response",
-        usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 },
-        totalUsage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 },
-      });
+  it("succeeds on the first attempt with the default (Claude-only) configuration", async () => {
+    generateTextMock.mockResolvedValueOnce({
+      text: "hello from claude",
+      usage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+      totalUsage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+    });
 
     const manager = new AIProviderManager();
     const result = await manager.generateText({
@@ -46,16 +44,16 @@ describe("AIProviderManager", () => {
       prompt: "hello",
     });
 
-    expect(result.text).toBe("fallback response");
-    expect(result.fallbackUsed).toBe(true);
-    expect(generateTextMock).toHaveBeenCalledTimes(2);
-    expect(generateTextMock.mock.calls[1]?.[0]).toMatchObject({ model: "openai/gpt-5.4-mini" });
-    expect(usageLogMock.mock.calls.map((call) => call[0].status)).toEqual(["failed", "fallback_used"]);
+    expect(result.text).toBe("hello from claude");
+    expect(result.fallbackUsed).toBe(false);
+    expect(result.providerId).toBe("claude");
+    expect(generateTextMock).toHaveBeenCalledTimes(1);
+    expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({ model: { provider: "anthropic" } });
+    expect(usageLogMock.mock.calls[0]?.[0].status).toBe("success");
   });
 
-  it("uses configured provider order and model names", async () => {
-    process.env.AI_PROVIDER_PRIORITY = "fallback";
-    process.env.AI_FALLBACK_MODEL = "google/gemini-3.1-flash";
+  it("uses the configured Claude model name", async () => {
+    process.env.AI_CLAUDE_MODEL = "claude-haiku-4-5-20251001";
     generateTextMock.mockResolvedValueOnce({
       text: "ok",
       usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 },
@@ -68,7 +66,26 @@ describe("AIProviderManager", () => {
       prompt: "hello",
     });
 
-    expect(result.modelName).toBe("google/gemini-3.1-flash");
-    expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({ model: "google/gemini-3.1-flash" });
+    expect(result.modelName).toBe("claude-haiku-4-5-20251001");
+    expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({
+      model: { provider: "anthropic", model: "claude-haiku-4-5-20251001" },
+    });
+  });
+
+  it("throws clearly when the gateway fallback is explicitly configured but not wired up", async () => {
+    process.env.AI_PROVIDER_PRIORITY = "fallback";
+    process.env.AI_FALLBACK_MODEL = "openai/gpt-5.4-mini";
+
+    const manager = new AIProviderManager();
+    await expect(
+      manager.generateText({ feature: "test-feature", prompt: "hello" })
+    ).rejects.toThrow("AI providers are temporarily unavailable");
+
+    // The underlying cause should be a descriptive GatewayProvider error, not a silent failure
+    expect(usageLogMock.mock.calls[0]?.[0]).toMatchObject({
+      status: "failed",
+      errorMessage: expect.stringContaining("GatewayProvider is not wired up"),
+    });
+    expect(generateTextMock).not.toHaveBeenCalled();
   });
 });

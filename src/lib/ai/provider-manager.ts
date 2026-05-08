@@ -39,13 +39,19 @@ class GatewayProvider implements AIProvider {
   readonly modelName = process.env.AI_FALLBACK_MODEL || DEFAULT_GATEWAY_FALLBACK_MODEL;
 
   getModel(): LanguageModel {
-    return this.modelName;
+    // Gateway/OpenAI fallback requires an SDK import (e.g. @ai-sdk/openai).
+    // Returning a bare string here would pass TypeScript but crash at runtime.
+    // Throw clearly so the error surfaces in logs instead of a cryptic TypeError.
+    throw new Error(
+      `GatewayProvider is not wired up. Set AI_PROVIDER_PRIORITY=claude to disable the fallback, or add an SDK import and implement getModel() for model "${this.modelName}".`
+    );
   }
 }
 
 function providerPriority(): string[] {
   const configured = process.env.AI_PROVIDER_PRIORITY?.split(",").map((provider) => provider.trim()).filter(Boolean);
-  return configured?.length ? configured : ["claude", "fallback"];
+  // Default to Claude only — the gateway fallback has no SDK wired up yet.
+  return configured?.length ? configured : ["claude"];
 }
 
 function getProvider(id: string): AIProvider | null {
@@ -56,10 +62,7 @@ function getProvider(id: string): AIProvider | null {
 
 export function getPrimaryAIModel(): { providerId: string; modelName: string; model: LanguageModel } {
   const provider = providerPriority().map(getProvider).find((candidate): candidate is AIProvider => Boolean(candidate));
-  if (!provider) {
-    const fallback = new GatewayProvider();
-    return { providerId: fallback.id, modelName: fallback.modelName, model: fallback.getModel() };
-  }
+  if (!provider) throw new Error("No AI providers are configured");
   return { providerId: provider.id, modelName: provider.modelName, model: provider.getModel() };
 }
 
