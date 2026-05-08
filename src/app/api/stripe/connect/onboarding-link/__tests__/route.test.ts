@@ -7,7 +7,14 @@ const accountLinksCreateMock = vi.fn();
 
 vi.mock("@/lib/supabase/api-client", () => ({
   createApiClient: async () => ({
-    auth: { getUser: getUserMock },
+    auth: {
+      getUser: getUserMock,
+      mfa: {
+        getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+          data: { currentLevel: "aal1", nextLevel: "aal1" },
+        }),
+      },
+    },
   }),
 }));
 

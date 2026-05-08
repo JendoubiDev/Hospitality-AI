@@ -27,7 +27,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
     const { supabase } = auth;
     const body = await request.json();

@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
     }
 
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
     const { user } = auth;
 

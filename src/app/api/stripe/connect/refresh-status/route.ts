@@ -20,7 +20,7 @@ import { rateLimit } from "@/lib/rate-limit";
  * Tracks #110.
  */
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ requireMfa: true });
   if (auth.error) return auth.error;
 
   // 6/min/user is generous for human use, restrictive enough to block any

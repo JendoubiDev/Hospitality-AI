@@ -31,7 +31,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
 
     // Plan gate: team_management requires Pro+
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
 
     // Plan gate: team_management requires Pro+
@@ -144,7 +144,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
 
     // Plan gate: team_management requires Pro+
