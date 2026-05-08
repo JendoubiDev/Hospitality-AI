@@ -21,6 +21,7 @@ import {
   CalendarCheck,
 } from "lucide-react";
 import ConciergeChat from "@/components/concierge/ConciergeChat";
+import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
 type GuideData = {
   propertyName: string;
@@ -43,6 +44,8 @@ type GuideData = {
   localTips: string;
   emergencyContact: string;
   hostPhone: string;
+  brandColor: string | null;
+  logoUrl: string | null;
 };
 
 function formatDate(dateStr: string): string {
@@ -158,7 +161,10 @@ export default function GuestGuidePage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" data-bedly-brand="1">
+      {/* Host-configured brand color overrides --primary inside this
+          subtree. Renders nothing when the host hasn't set one. */}
+      <BrandStyleOverride color={guide.brandColor} />
       {/* Hero. Photo-backed properties get a dark-to-transparent gradient
            overlay for legibility; photoless properties get a solid primary
            band — the previous gradient-to-accent (light-pink-to-light-pink)

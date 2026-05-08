@@ -57,5 +57,10 @@ export async function GET(request: NextRequest) {
     id_pre_booking_available: hasFeature(plan, "id_pre_booking"),
     // Late check-in tiers — NULL means the host hasn't enabled the feature.
     late_checkin_tiers: data.late_checkin_tiers ?? null,
+    // Branding — surfaced so guest-facing pages can override the DS
+    // primary color (BrandStyleOverride). Logo URL ditto. Both null when
+    // the host hasn't customized branding.
+    brand_color: typeof settings.brandColor === "string" ? settings.brandColor : null,
+    logo_url: typeof settings.logoUrl === "string" ? settings.logoUrl : null,
   });
 }

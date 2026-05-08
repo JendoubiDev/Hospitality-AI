@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
+import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
 export interface WidgetRoom {
   id: string;
@@ -111,6 +112,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [lateCheckinTiers, setLateCheckinTiers] = useState<LateCheckinTier[] | null>(null);
+  const [brandColor, setBrandColor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -161,7 +163,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; brand_color?: string | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -175,6 +177,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setPhoneVerificationRequired(prop?.phone_verification_required === true);
       setIdPreBookingAvailable(prop?.id_pre_booking_available === true);
       setLateCheckinTiers(Array.isArray(prop?.late_checkin_tiers) && prop.late_checkin_tiers.length > 0 ? prop.late_checkin_tiers : null);
+      setBrandColor(typeof prop?.brand_color === "string" ? prop.brand_color : null);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
     }).catch((err) => {
@@ -186,7 +189,11 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
 
   return (
     <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode, lateCheckinTiers }}>
-      {children}
+      {/* Host's configured brand color overrides --primary inside any
+          element marked data-bedly-brand. Renders nothing when the host
+          hasn't customized branding (falls back to platform default). */}
+      <BrandStyleOverride color={brandColor} />
+      <div data-bedly-brand="1">{children}</div>
     </WidgetDataContext.Provider>
   );
 }

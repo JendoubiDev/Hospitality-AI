@@ -71,6 +71,10 @@ export async function GET(
       localTips: (settings.localTips as string) || "",
       emergencyContact: (settings.emergencyContact as string) || "",
       hostPhone: (settings.hostPhone as string) || "",
+      // Branding — surfaced so the guide page can apply the host's
+      // primary color via BrandStyleOverride. Both null when not set.
+      brandColor: typeof settings.brandColor === "string" ? settings.brandColor : null,
+      logoUrl: typeof settings.logoUrl === "string" ? settings.logoUrl : null,
     });
   } catch (err) {
     console.error("[api/guide GET]", err);
