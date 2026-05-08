@@ -13,9 +13,16 @@ const roomsCaptured: unknown[] = [];
 const extrasCaptured: unknown[] = [];
 const propertyInsertPayloadMock = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({
-    auth: { getUser: getUserMock },
+vi.mock("@/lib/supabase/api-client", () => ({
+  createApiClient: async () => ({
+    auth: {
+      getUser: getUserMock,
+      mfa: {
+        getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+          data: { currentLevel: "aal1", nextLevel: "aal1" },
+        }),
+      },
+    },
   }),
 }));
 
