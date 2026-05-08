@@ -14,6 +14,8 @@ import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { createEmailVerification } from "@/lib/email-verification";
 import { notifyHostNewBooking } from "@/lib/push/notify-host";
+import { computeLateCheckinFee } from "@/lib/types/late-checkin";
+import type { LateCheckinTier } from "@/lib/types/late-checkin";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -27,6 +29,8 @@ export async function submitBooking(data: {
   adults?: number;
   children?: number;
   children_under_age_count?: number;
+  expected_arrival_time?: string; // HH:MM
+  late_checkin_fee?: number;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -91,6 +95,22 @@ export async function submitBooking(data: {
     .eq("id", data.room_id)
     .single();
 
+  // #171 — Server-side late check-in fee validation.
+  // Re-derive the fee from the property's tiers and reject if the client
+  // submitted a mismatched value (same defence-in-depth pattern as price).
+  const propertyTiers = (property as { late_checkin_tiers?: LateCheckinTier[] | null }).late_checkin_tiers ?? null;
+  let verifiedLateCheckinFee: number | null = null;
+  if (propertyTiers && propertyTiers.length > 0 && data.expected_arrival_time) {
+    verifiedLateCheckinFee = computeLateCheckinFee(propertyTiers, data.expected_arrival_time);
+    const clientFee = data.late_checkin_fee ?? 0;
+    const serverFee = verifiedLateCheckinFee ?? 0;
+    if (clientFee !== serverFee) {
+      throw new Error(
+        `Late check-in fee mismatch (client: €${clientFee}, server: €${serverFee}). Please refresh and try again.`
+      );
+    }
+  }
+
   // #85 — server enforces party size against the room's max_guests so a
   // tampered widget client can't book past capacity. Zod caps each counter
   // at 20 individually, but the SUM is the actual constraint.
@@ -128,7 +148,8 @@ export async function submitBooking(data: {
     );
   }
 
-  const serverTotal = roomTotal + extrasTotal;
+  const lateCheckinFeeAmount = verifiedLateCheckinFee ?? 0;
+  const serverTotal = roomTotal + extrasTotal + lateCheckinFeeAmount;
 
   // Compute deposit/balance split based on the property's payment policy.
   const split = calculateSplit(paymentPolicy, serverTotal, data.check_in);
@@ -170,6 +191,20 @@ export async function submitBooking(data: {
   } catch (err) {
     if (err instanceof Error) throw err;
     throw new Error("Unable to create booking. Please try again.");
+  }
+
+  // Persist late check-in fields when present.
+  if (data.expected_arrival_time || lateCheckinFeeAmount > 0) {
+    const { error: arrivalUpdateError } = await supabaseAdmin
+      .from("bookings")
+      .update({
+        expected_arrival_time: data.expected_arrival_time ?? null,
+        late_checkin_fee: lateCheckinFeeAmount > 0 ? lateCheckinFeeAmount : null,
+      })
+      .eq("id", bookingId);
+    if (arrivalUpdateError) {
+      console.error("[submitBooking] Failed to persist arrival time for booking", bookingRef, arrivalUpdateError);
+    }
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)

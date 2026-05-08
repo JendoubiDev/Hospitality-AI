@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { updatePropertySchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
+import { validateTiers } from "@/lib/types/late-checkin";
 
 export async function GET() {
   try {
@@ -37,14 +38,28 @@ export async function PUT(request: NextRequest) {
 
     const propertyId = await getPropertyId();
 
+    // #171 — Validate late check-in tiers if provided
+    if (parsed.data.late_checkin_tiers && parsed.data.late_checkin_tiers.length > 0) {
+      const tierError = validateTiers(parsed.data.late_checkin_tiers);
+      if (tierError) {
+        return NextResponse.json({ error: `Late check-in tiers: ${tierError}` }, { status: 400 });
+      }
+    }
+
+    const updatePayload: Record<string, unknown> = {
+      name: parsed.data.name,
+      address: parsed.data.address,
+      description: parsed.data.description,
+      settings: parsed.data.settings,
+    };
+    // Only update the column when the key is present; undefined means "not sent"
+    if ("late_checkin_tiers" in parsed.data) {
+      updatePayload.late_checkin_tiers = parsed.data.late_checkin_tiers ?? null;
+    }
+
     const { data, error } = await supabase
       .from("properties")
-      .update({
-        name: parsed.data.name,
-        address: parsed.data.address,
-        description: parsed.data.description,
-        settings: parsed.data.settings,
-      })
+      .update(updatePayload)
       .eq("id", propertyId)
       .select()
       .single();
