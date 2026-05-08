@@ -46,13 +46,19 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // Only update each column when the key is present; undefined means
+    // "not sent". Without the `settings` guard, a partial PUT (e.g.
+    // just `name`) would write `settings: undefined` and wipe the
+    // existing column — surfaced during the #200 review when
+    // propertySettingsSchema went from `z.record()` to `.optional()`.
     const updatePayload: Record<string, unknown> = {
       name: parsed.data.name,
       address: parsed.data.address,
       description: parsed.data.description,
-      settings: parsed.data.settings,
     };
-    // Only update the column when the key is present; undefined means "not sent"
+    if ("settings" in parsed.data) {
+      updatePayload.settings = parsed.data.settings;
+    }
     if ("late_checkin_tiers" in parsed.data) {
       updatePayload.late_checkin_tiers = parsed.data.late_checkin_tiers ?? null;
     }

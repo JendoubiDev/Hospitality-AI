@@ -76,13 +76,66 @@ const lateCheckinTierSchema = z.object({
   to: z.string().regex(/^\d{2}:\d{2}$/),
   fee: z.number().min(0),
 });
+const cancellationTierSchema = z.object({
+  days_before: z.number().int().min(0).max(365),
+  refund_pct: z.number().min(0).max(100),
+});
+const cancellationPolicySchema = z.object({
+  type: z.enum(["flexible", "moderate", "strict", "non_refundable", "custom"]).optional(),
+  tiers: z.array(cancellationTierSchema).max(10).optional(),
+  description: z.string().max(2000).optional(),
+}).optional();
+const paymentPolicySchema = z.object({
+  type: z.enum(["full", "deposit_pct", "deposit_fixed"]).optional(),
+  deposit_amount: z.number().min(0).max(100).optional(),
+  balance_due_days_before_checkin: z.number().int().min(0).max(365).optional(),
+}).optional();
+const bankTransferSchema = z.object({
+  enabled: z.boolean().optional(),
+  iban: z.string().max(34).optional(),
+  bic: z.string().max(11).optional(),
+  account_holder: z.string().max(200).optional(),
+  instructions: z.string().max(1000).optional(),
+}).optional();
+const conciergeFaqSchema = z.array(z.object({
+  question: z.string().max(500),
+  answer: z.string().max(2000),
+})).max(50).optional();
+
+export const propertySettingsSchema = z.object({
+  checkInTime: z.string().max(10).optional(),
+  checkOutTime: z.string().max(10).optional(),
+  houseRules: z.string().max(5000).optional(),
+  logoUrl: z.string().url().max(500).optional().or(z.literal("")),
+  brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  tagline: z.string().max(200).optional(),
+  wifiName: z.string().max(100).optional(),
+  wifiPassword: z.string().max(100).optional(),
+  localTips: z.string().max(2000).optional(),
+  hostPhone: z.string().max(30).optional(),
+  emergencyContact: z.string().max(200).optional(),
+  vatRate: z.number().min(0).max(100).optional(),
+  vatNumber: z.string().max(50).optional(),
+  marketing_consent_enabled: z.boolean().optional(),
+  cancellation_policy: cancellationPolicySchema,
+  payment_policy: paymentPolicySchema,
+  allow_pay_at_property: z.boolean().optional(),
+  bank_transfer: bankTransferSchema,
+  concierge_faq: conciergeFaqSchema,
+  google_review_link: z.string().url().max(500).optional().or(z.literal("")),
+  // Written by Stripe portal route only — preserved across partial saves
+  owner_user_id: z.string().uuid().optional(),
+  // #171 Late check-in pricing tiers (stored inside settings JSONB for reads,
+  // but also exposed as top-level column via late_checkin_tiers below)
+  late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
+}).optional();
 
 export const updatePropertySchema = z.object({
   name: z.string().min(1).max(200),
   address: z.string().max(500).nullable().optional(),
   description: z.string().max(2000).nullable().optional(),
-  settings: z.record(z.string(), z.unknown()),
-  // #171 Late check-in tiers (top-level column, not inside settings)
+  settings: propertySettingsSchema,
+  // #171 Late check-in tiers — top-level column, not inside settings JSONB
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
 });
 

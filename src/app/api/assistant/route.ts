@@ -1,4 +1,5 @@
 import { createAgentUIStreamResponse, ToolLoopAgent, stepCountIs } from "ai";
+import { z } from "zod";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAssistantTools } from "@/lib/assistant/tools";
 import { buildSystemPrompt } from "@/lib/assistant/system-prompt";
@@ -7,6 +8,13 @@ import { getProperty } from "@/lib/supabase/get-property-id";
 import { requireFeature } from "@/lib/plans/server";
 import { getPrimaryAIModel } from "@/lib/ai/provider-manager";
 import { AIUsageLogger, estimateTokens } from "@/lib/ai/usage-logger";
+
+const assistantRequestSchema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().max(4096),
+  })).max(50),
+});
 
 export const maxDuration = 30;
 
@@ -28,7 +36,14 @@ export async function POST(request: Request) {
     const gate = await requireFeature("ai_replies");
     if (gate) return gate;
 
-    const { messages } = await request.json();
+    const parsed = assistantRequestSchema.safeParse(await request.json().catch(() => ({})));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Invalid request" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const { messages } = parsed.data;
 
     // Get property scoped to authenticated user — never use unscoped .limit(1).single()
     const property = await getProperty();
