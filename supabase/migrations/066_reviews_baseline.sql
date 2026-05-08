@@ -1,7 +1,7 @@
--- Migration 063: reviews table baseline with RLS
+-- Migration 066: reviews table baseline with RLS
 -- The reviews table was referenced by /api/reviews, /api/reviews-list, and
 -- /api/notifications but had no CREATE TABLE migration in the repo (C2 audit
--- finding). Apply to staging first, verify, then apply to production.
+-- finding). Applied to production via Supabase MCP at merge time.
 
 CREATE TABLE IF NOT EXISTS reviews (
   id           uuid            DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -23,7 +23,10 @@ CREATE POLICY "reviews_select_own" ON reviews
       SELECT 1 FROM bookings b
       JOIN rooms r ON r.id = b.room_id
       WHERE b.id = reviews.booking_id
-        AND r.property_id = ANY(get_my_property_ids())
+        -- get_my_property_ids() returns SETOF uuid (not uuid[]); ANY()
+        -- with a set-returning fn is rejected by Postgres in WHERE.
+        -- The IN-subquery form is the right lateral-equivalent.
+        AND r.property_id IN (SELECT get_my_property_ids())
     )
   );
 
