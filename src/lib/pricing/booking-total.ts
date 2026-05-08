@@ -19,6 +19,10 @@
 export interface RoomPricing {
   /** Flat per-night base price. ALWAYS the starting point. */
   price: number;
+  /** Optional per-night price for weekend_days. NULL = use price. */
+  weekend_price?: number | null;
+  /** 0=Sunday ... 6=Saturday. Default Fri+Sat. */
+  weekend_days?: number[] | null;
   /** Adults included in the base price (default 2 when null). */
   base_guests?: number | null;
   /** Surcharge per adult above base_guests, per night. NULL = no surcharge. */
@@ -39,6 +43,10 @@ export interface BookingPartySize {
 export interface BookingPriceBreakdown {
   /** rooms.price × nights */
   base: number;
+  weekday_nights: number;
+  weekend_nights: number;
+  weekday_total: number;
+  weekend_total: number;
   /** Number of adults charged the extra-adult fee. */
   extra_adults: number;
   /** Total extra-adult surcharge over the whole stay. */
@@ -63,9 +71,11 @@ export interface BookingPriceBreakdown {
 export function calculateRoomTotal(
   room: RoomPricing,
   party: BookingPartySize,
-  nights: number
+  nights: number,
+  opts: { checkIn?: string; checkOut?: string; timezone?: string } = {}
 ): BookingPriceBreakdown {
-  const base = room.price * nights;
+  const nightly = computeNightlyBase(room, nights, opts);
+  const base = nightly.total;
 
   // base_guests defaults to "include everyone" when null — i.e. no
   // surcharge can ever fire — preserving the legacy flat-rate behaviour
@@ -100,6 +110,10 @@ export function calculateRoomTotal(
 
   return {
     base,
+    weekday_nights: nightly.weekdayNights,
+    weekend_nights: nightly.weekendNights,
+    weekday_total: nightly.weekdayTotal,
+    weekend_total: nightly.weekendTotal,
     extra_adults: extraAdults,
     extra_adults_total,
     paying_children: payingChildren,
@@ -117,7 +131,72 @@ export function calculateRoomTotal(
 export function calculateRoomTotalAmount(
   room: RoomPricing,
   party: BookingPartySize,
-  nights: number
+  nights: number,
+  opts: { checkIn?: string; checkOut?: string; timezone?: string } = {}
 ): number {
-  return calculateRoomTotal(room, party, nights).total;
+  return calculateRoomTotal(room, party, nights, opts).total;
+}
+
+function computeNightlyBase(
+  room: RoomPricing,
+  nights: number,
+  opts: { checkIn?: string; checkOut?: string; timezone?: string }
+) {
+  const weekendDays = room.weekend_days ?? [5, 6];
+  const hasWeekendRate = room.weekend_price != null && weekendDays.length > 0;
+  if (!hasWeekendRate || !opts.checkIn || !opts.checkOut) {
+    return {
+      total: room.price * nights,
+      weekdayNights: nights,
+      weekendNights: 0,
+      weekdayTotal: room.price * nights,
+      weekendTotal: 0,
+    };
+  }
+
+  let weekdayNights = 0;
+  let weekendNights = 0;
+  let weekdayTotal = 0;
+  let weekendTotal = 0;
+  const timezone = opts.timezone || "Europe/Rome";
+
+  for (const date of eachDate(opts.checkIn, opts.checkOut)) {
+    const dow = dayOfWeek(date, timezone);
+    if (weekendDays.includes(dow)) {
+      weekendNights++;
+      weekendTotal += room.weekend_price ?? room.price;
+    } else {
+      weekdayNights++;
+      weekdayTotal += room.price;
+    }
+  }
+
+  return {
+    total: roundMoney(weekdayTotal + weekendTotal),
+    weekdayNights,
+    weekendNights,
+    weekdayTotal: roundMoney(weekdayTotal),
+    weekendTotal: roundMoney(weekendTotal),
+  };
+}
+
+function* eachDate(checkIn: string, checkOut: string) {
+  const [startY, startM, startD] = checkIn.split("-").map(Number);
+  const [endY, endM, endD] = checkOut.split("-").map(Number);
+  const end = Date.UTC(endY, endM - 1, endD);
+  for (let cur = Date.UTC(startY, startM - 1, startD); cur < end; cur += 86_400_000) {
+    yield new Date(cur);
+  }
+}
+
+function dayOfWeek(date: Date, timezone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    weekday: "short",
+  }).format(date);
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts);
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
 }

@@ -20,6 +20,8 @@ export interface WidgetRoom {
   extra_adult_fee: number | null;
   child_fee: number | null;
   child_free_under_age: number | null;
+  weekend_price: number | null;
+  weekend_days: number[] | null;
 }
 
 export interface WidgetExtra {
@@ -154,6 +156,8 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
             extra_adult_fee: num(r.extra_adult_fee),
             child_fee: num(r.child_fee),
             child_free_under_age: num(r.child_free_under_age),
+            weekend_price: num(r.weekend_price),
+            weekend_days: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
           }))
         );
       }

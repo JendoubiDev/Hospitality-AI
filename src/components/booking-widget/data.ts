@@ -17,6 +17,8 @@ export interface Room {
   extraAdultFee?: number | null;
   childFee?: number | null;
   childFreeUnderAge?: number | null;
+  weekendPrice?: number | null;
+  weekendDays?: number[] | null;
 }
 
 export interface Extra {

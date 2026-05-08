@@ -42,6 +42,8 @@ type RoomData = {
   extra_adult_fee?: number | null;
   child_fee?: number | null;
   child_free_under_age?: number | null;
+  weekend_price?: number | null;
+  weekend_days?: number[] | null;
 };
 
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
@@ -56,6 +58,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const [roomType, setRoomType] = useState(room?.type || "Double");
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
+  const [weekendEnabled, setWeekendEnabled] = useState(room?.weekend_price != null);
+  const [weekendDays, setWeekendDays] = useState<number[]>(room?.weekend_days || [5, 6]);
   const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
   // For new rooms in multi-property the host needs an explicit picker.
   // Stored as a user-override only — the rendered value falls back to the
@@ -87,6 +91,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
     const formData = new FormData(e.currentTarget);
     formData.set("type", roomType);
+    formData.set("weekend_enabled", weekendEnabled ? "1" : "0");
+    formData.set("weekend_days", weekendDays.join(","));
     if (!isEdit && effectiveTargetId) {
       formData.set("property_id", effectiveTargetId);
     }
@@ -342,6 +348,83 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="border-t border-border pt-4 space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                {t("rooms.weekend.title")}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t("rooms.weekend.subtitle")}
+              </p>
+            </div>
+
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={weekendEnabled}
+                onChange={(e) => setWeekendEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-border"
+              />
+              {t("rooms.weekend.enable")}
+            </label>
+
+            {weekendEnabled && (
+              <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="weekend_price">{t("rooms.weekend.price")}</Label>
+                  <Input
+                    id="weekend_price"
+                    name="weekend_price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    defaultValue={room?.weekend_price ?? ""}
+                    placeholder="120"
+                    required={weekendEnabled}
+                  />
+                </div>
+                <input type="hidden" name="weekend_days" value={weekendDays.join(",")} />
+                <div className="space-y-1.5">
+                  <Label>{t("rooms.weekend.days")}</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+                      const active = weekendDays.includes(day);
+                      const labels = [
+                        t("rooms.weekend.day.sun"),
+                        t("rooms.weekend.day.mon"),
+                        t("rooms.weekend.day.tue"),
+                        t("rooms.weekend.day.wed"),
+                        t("rooms.weekend.day.thu"),
+                        t("rooms.weekend.day.fri"),
+                        t("rooms.weekend.day.sat"),
+                      ];
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => {
+                            setWeekendDays(active
+                              ? weekendDays.filter((d) => d !== day)
+                              : [...weekendDays, day].sort((a, b) => a - b)
+                            );
+                          }}
+                          className={cn(
+                            "rounded-full border px-3 py-1.5 text-xs font-medium",
+                            active
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border text-muted-foreground"
+                          )}
+                        >
+                          {labels[day]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {error && (

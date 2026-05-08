@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { Room, Extra } from "./data";
 import { localISODate } from "@/lib/utils/local-date";
+import { calculateRoomTotalAmount } from "@/lib/pricing/booking-total";
 
 export type Step =
   | "dates"
@@ -291,7 +292,20 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       check_out: checkOut,
       guest: s.guestInfo,
       extras,
-      total: room.pricePerNight * s.nights,
+      total: calculateRoomTotalAmount(
+        {
+          price: room.pricePerNight,
+          base_guests: room.baseGuests,
+          extra_adult_fee: room.extraAdultFee,
+          child_fee: room.childFee,
+          child_free_under_age: room.childFreeUnderAge,
+          weekend_price: room.weekendPrice,
+          weekend_days: room.weekendDays,
+        },
+        { adults: s.adults, children: s.children, children_under_age_count: s.childrenUnderAgeCount },
+        s.nights,
+        { checkIn, checkOut }
+      ),
       // The widget has no payment-method picker step; Stripe Checkout
       // collects the actual method downstream. Fall back to "card" when the
       // store still has its initial null so the server schema (which expects
