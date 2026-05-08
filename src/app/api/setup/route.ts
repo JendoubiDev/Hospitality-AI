@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuth } from "@/lib/supabase/auth-guard";
 import { resend } from "@/lib/email/resend";
 import { setupSchemaV2 } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
@@ -35,13 +35,9 @@ type RoomInsert = {
 
 export async function POST(request: NextRequest) {
   try {
-    // The user is already authenticated via /api/auth/signup before hitting setup.
-    // Use the session user directly — never create a new auth user here.
-    const session = await createClient();
-    const { data: { user } } = await session.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
+    const auth = await requireAuth({ requireMfa: true });
+    if (auth.error) return auth.error;
+    const { user } = auth;
 
     // Rate-limit by user.id (not IP) — NAT offices share an IP, and by the time
     // we're here the session is already verified so per-user is the right key.

@@ -15,7 +15,7 @@ const refundSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
 
     const stripe = getStripe();
