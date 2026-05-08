@@ -73,8 +73,11 @@ export async function POST(request: NextRequest) {
 
   const nowIso = new Date().toISOString();
 
-  // Resolve connected account for Direct Charges routing
+  // Resolve connected account and property currency for Direct Charges routing.
+  // Currency must come from the property (not hardcoded) — CHF guests deposit
+  // in CHF and the balance must fire in the same currency.
   let stripeAccountId: string | undefined;
+  let chargeCurrency = "eur";
   if (booking.room_id) {
     const { data: room } = await supabase
       .from("rooms")
@@ -84,11 +87,15 @@ export async function POST(request: NextRequest) {
     if (room?.property_id) {
       const { data: prop } = await supabase
         .from("properties")
-        .select("stripe_account_id, stripe_charges_enabled")
+        .select("stripe_account_id, stripe_charges_enabled, settings")
         .eq("id", room.property_id)
         .single();
       if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
         stripeAccountId = prop.stripe_account_id;
+      }
+      const propSettings = (prop?.settings || {}) as Record<string, unknown>;
+      if (typeof propSettings.currency === "string" && propSettings.currency) {
+        chargeCurrency = propSettings.currency.toLowerCase();
       }
     }
   }
@@ -101,7 +108,7 @@ export async function POST(request: NextRequest) {
     const intent = await stripe.paymentIntents.create(
       {
         amount: Math.round(balanceRow.amount * 100),
-        currency: "eur",
+        currency: chargeCurrency,
         customer: booking.stripe_customer_id,
         payment_method: booking.stripe_payment_method,
         off_session: true,
