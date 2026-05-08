@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import {
   Wifi,
   Clock,
@@ -17,11 +24,33 @@ import {
   Copy,
   Check,
   BedDouble,
-  Utensils,
+  Globe,
+  ChevronDown,
   CalendarCheck,
 } from "lucide-react";
 import ConciergeChat from "@/components/concierge/ConciergeChat";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
+import { t as translate, type Locale, LOCALE_LABELS } from "@/lib/i18n/translations";
+
+const SUPPORTED_LOCALES: Locale[] = ["en", "it", "de", "fr"];
+
+function isLocale(v: unknown): v is Locale {
+  return typeof v === "string" && (SUPPORTED_LOCALES as string[]).includes(v);
+}
+
+// Locale resolution for the guide. Order: ?lang query param (host can
+// preset via the booking-confirmation email link) → localStorage cache
+// from a previous visit → navigator.language → "en". Persisted to
+// localStorage on every change so the picker survives a refresh.
+function resolveInitialLocale(bookingId: string): Locale {
+  if (typeof window === "undefined") return "en";
+  const param = new URLSearchParams(window.location.search).get("lang");
+  if (isLocale(param)) return param;
+  const stored = window.localStorage.getItem(`guide-locale-${bookingId}`);
+  if (isLocale(stored)) return stored;
+  const browser = (navigator.language || "en").toLowerCase().split("-")[0];
+  return isLocale(browser) ? browser : "en";
+}
 
 type GuideData = {
   propertyName: string;
@@ -48,8 +77,19 @@ type GuideData = {
   logoUrl: string | null;
 };
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-GB", {
+// BCP-47 mapping for date formatting — guide locales use a slightly
+// different convention (UK English vs en-US default, Italian/German/
+// French as-is). Keeps formats culturally consistent with the picked
+// locale (e.g. lunedì 25 maggio 2026 in IT vs Mon 25 May 2026 in EN).
+const DATE_LOCALE: Record<Locale, string> = {
+  en: "en-GB",
+  it: "it-IT",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+function formatDate(dateStr: string, locale: Locale): string {
+  return new Date(dateStr).toLocaleDateString(DATE_LOCALE[locale], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -104,10 +144,28 @@ function SectionHeader({
 
 export default function GuestGuidePage() {
   const params = useParams();
+  const bookingId = params.bookingId as string;
   const [guide, setGuide] = useState<GuideData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [token, setToken] = useState("");
+  const [locale, setLocale] = useState<Locale>("en");
+
+  useEffect(() => {
+    setLocale(resolveInitialLocale(bookingId));
+  }, [bookingId]);
+
+  const tt = useMemo(
+    () => (key: Parameters<typeof translate>[0]) => translate(key, locale),
+    [locale],
+  );
+
+  const persistLocale = (next: Locale) => {
+    setLocale(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`guide-locale-${bookingId}`, next);
+    }
+  };
 
   useEffect(() => {
     // C-03: Forward the signed token from the URL to the API
@@ -144,8 +202,8 @@ export default function GuestGuidePage() {
         <Card className="max-w-sm w-full">
           <CardContent className="py-12 text-center space-y-3">
             <BedDouble size={40} className="mx-auto text-muted-foreground" />
-            <h2 className="font-semibold text-foreground text-lg">Guide not found</h2>
-            <p className="text-sm text-muted-foreground">This link may be expired or invalid.</p>
+            <h2 className="font-semibold text-foreground text-lg">{tt("guide.notFound.title")}</h2>
+            <p className="text-sm text-muted-foreground">{tt("guide.notFound.body")}</p>
           </CardContent>
         </Card>
       </div>
@@ -179,6 +237,28 @@ export default function GuestGuidePage() {
         ) : (
           <div className="h-48 sm:h-64 bg-primary" />
         )}
+        {/* Locale picker — overlay on hero, top-right. Mirrors the chat
+             page UX: globe icon + current language label + chevron. */}
+        <div className="absolute top-4 right-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5 bg-background/90 backdrop-blur-sm">
+                <Globe size={14} />
+                <span>{LOCALE_LABELS[locale]}</span>
+                <ChevronDown size={14} className="text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={locale} onValueChange={(v) => persistLocale(v as Locale)}>
+                {SUPPORTED_LOCALES.map((l) => (
+                  <DropdownMenuRadioItem key={l} value={l}>
+                    {LOCALE_LABELS[l]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <div className="absolute bottom-0 left-0 right-0 px-6 pb-6">
           <h1 className="text-2xl font-bold text-primary-foreground">{guide.propertyName}</h1>
           {guide.propertyAddress && (
@@ -199,10 +279,10 @@ export default function GuestGuidePage() {
         {/* Welcome */}
         <div>
           <h2 className="text-xl font-bold text-foreground">
-            Welcome, {guide.guestName.split(" ")[0]}!
+            {tt("guide.welcome").replace("{name}", guide.guestName.split(" ")[0] || "")}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Here&apos;s everything you need for your stay.
+            {tt("guide.welcome.subtitle")}
           </p>
         </div>
 
@@ -212,23 +292,25 @@ export default function GuestGuidePage() {
             <div className="flex items-center gap-3">
               <CalendarCheck className="text-primary shrink-0" />
               <div className="flex-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your stay</div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{tt("guide.yourStay")}</div>
                 <div className="font-medium text-foreground mt-0.5">{guide.roomName}</div>
-                <div className="text-sm text-muted-foreground">{guide.roomType} · {nights} night{nights !== 1 ? "s" : ""}</div>
+                <div className="text-sm text-muted-foreground">
+                  {guide.roomType} · {nights === 1 ? tt("guide.nights.one") : tt("guide.nights.many").replace("{n}", String(nights))}
+                </div>
               </div>
               <Badge variant="secondary">{guide.bookingRef}</Badge>
             </div>
             <Separator />
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <div className="text-xs text-muted-foreground">Check-in</div>
-                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkIn)}</div>
-                <div className="text-xs text-muted-foreground">After {guide.checkInTime}</div>
+                <div className="text-xs text-muted-foreground">{tt("guide.checkInLabel")}</div>
+                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkIn, locale)}</div>
+                <div className="text-xs text-muted-foreground">{tt("guide.afterTime").replace("{time}", guide.checkInTime)}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Check-out</div>
-                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkOut)}</div>
-                <div className="text-xs text-muted-foreground">Before {guide.checkOutTime}</div>
+                <div className="text-xs text-muted-foreground">{tt("guide.checkOutLabel")}</div>
+                <div className="text-sm font-medium text-foreground">{formatDate(guide.checkOut, locale)}</div>
+                <div className="text-xs text-muted-foreground">{tt("guide.beforeTime").replace("{time}", guide.checkOutTime)}</div>
               </div>
             </div>
           </CardContent>
@@ -238,12 +320,12 @@ export default function GuestGuidePage() {
         {guide.wifiName && (
           <Card>
             <CardContent>
-              <SectionHeader icon={Wifi} title="Wi-Fi" />
+              <SectionHeader icon={Wifi} title={tt("guide.wifi.title")} />
               <Card className="bg-muted/30 shadow-none">
                 <CardContent className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs text-muted-foreground">Network</div>
+                      <div className="text-xs text-muted-foreground">{tt("guide.wifi.network")}</div>
                       <div className="text-sm font-medium text-foreground">{guide.wifiName}</div>
                     </div>
                     <CopyButton text={guide.wifiName} />
@@ -251,7 +333,7 @@ export default function GuestGuidePage() {
                   {guide.wifiPassword && (
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-xs text-muted-foreground">Password</div>
+                        <div className="text-xs text-muted-foreground">{tt("guide.wifi.password")}</div>
                         <div className="text-sm font-mono font-medium text-foreground">{guide.wifiPassword}</div>
                       </div>
                       <CopyButton text={guide.wifiPassword} />
@@ -266,11 +348,12 @@ export default function GuestGuidePage() {
         {/* Check-in instructions */}
         <Card>
           <CardContent>
-            <SectionHeader icon={Clock} title="Check-in" />
-            <div className="space-y-2 text-sm text-foreground">
-              <p>Check-in is available from <strong>{guide.checkInTime}</strong>.</p>
-              <p>Check-out by <strong>{guide.checkOutTime}</strong>.</p>
-            </div>
+            <SectionHeader icon={Clock} title={tt("guide.checkIn.title")} />
+            <p className="text-sm text-foreground">
+              {tt("guide.checkIn.body")
+                .replace("{time}", guide.checkInTime)
+                .replace("{checkOut}", guide.checkOutTime)}
+            </p>
           </CardContent>
         </Card>
 
@@ -278,7 +361,7 @@ export default function GuestGuidePage() {
         {guide.houseRules && (
           <Card>
             <CardContent>
-              <SectionHeader icon={ScrollText} title="House Rules" />
+              <SectionHeader icon={ScrollText} title={tt("guide.houseRules.title")} />
               <div className="space-y-1.5">
                 {guide.houseRules.split("\n").filter(Boolean).map((rule, i) => (
                   <div key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -295,7 +378,7 @@ export default function GuestGuidePage() {
         {guide.localTips && (
           <Card>
             <CardContent>
-              <SectionHeader icon={MapPin} title="Local Recommendations" />
+              <SectionHeader icon={MapPin} title={tt("guide.localTips.title")} />
               <div className="space-y-3">
                 {guide.localTips.split("\n").filter(Boolean).map((line, i) => {
                   const trimmed = line.trim();
@@ -324,9 +407,9 @@ export default function GuestGuidePage() {
              fixed-bottom-right via <ConciergeChat>. */}
         <Card className="border-primary/20 bg-primary/5">
           <CardContent>
-            <SectionHeader icon={MessageCircle} title="Have a question?">
+            <SectionHeader icon={MessageCircle} title={tt("guide.concierge.title")}>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Our AI concierge knows everything about {guide.propertyName}. Available 24/7 in any language.
+                {tt("guide.concierge.body").replace("{property}", guide.propertyName)}
               </p>
             </SectionHeader>
           </CardContent>
@@ -335,7 +418,7 @@ export default function GuestGuidePage() {
         {/* Contact */}
         <Card>
           <CardContent>
-            <SectionHeader icon={Phone} title="Contact your host">
+            <SectionHeader icon={Phone} title={tt("guide.contact.title")}>
               {guide.hostPhone && (
                 <p className="text-sm text-muted-foreground mt-0.5">{guide.hostPhone}</p>
               )}
@@ -345,7 +428,7 @@ export default function GuestGuidePage() {
                 {guide.hostPhone && (
                   <Button variant="outline" className="flex-1" asChild>
                     <a href={`tel:${guide.hostPhone}`}>
-                      <Phone /> Call
+                      <Phone /> {tt("guide.contact.call")}
                     </a>
                   </Button>
                 )}
@@ -358,14 +441,14 @@ export default function GuestGuidePage() {
                   // Call below — keeps the visual hierarchy via DS tokens.
                   <Button className="flex-1" asChild>
                     <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle /> WhatsApp
+                      <MessageCircle /> {tt("guide.contact.whatsapp")}
                     </a>
                   </Button>
                 )}
               </div>
               {guide.emergencyContact && (
                 <div className="text-xs text-muted-foreground text-center pt-1">
-                  Emergency: {guide.emergencyContact}
+                  {tt("guide.contact.emergency").replace("{contact}", guide.emergencyContact)}
                 </div>
               )}
             </div>
@@ -375,7 +458,7 @@ export default function GuestGuidePage() {
         {/* Footer */}
         <div className="text-center py-6 mt-4">
           <p className="text-xs text-muted-foreground">
-            {guide.propertyName} · Powered by Bedly
+            {tt("guide.poweredBy").replace("{property}", guide.propertyName)}
           </p>
         </div>
       </div>

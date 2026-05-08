@@ -1499,6 +1499,36 @@ const translations = {
 
   "review.lateCheckinFee": { en: "Late check-in fee", it: "Supplemento check-in tardivo", de: "Spät-Check-in-Gebühr", fr: "Frais d'arrivée tardive" },
 
+  // ── Digital guest guide (/guide/[bookingId]) ──
+  // Page is read by guests landing from the booking-confirmation email,
+  // not by hosts — so locale resolution differs: ?lang query param first,
+  // then localStorage, then navigator.language, then "en".
+  "guide.notFound.title": { en: "Guide not found", it: "Guida non trovata", de: "Gästeführer nicht gefunden", fr: "Guide introuvable" },
+  "guide.notFound.body": { en: "This link may be expired or invalid.", it: "Il link potrebbe essere scaduto o non valido.", de: "Der Link ist möglicherweise abgelaufen oder ungültig.", fr: "Ce lien est peut-être expiré ou invalide." },
+  "guide.welcome": { en: "Welcome, {name}!", it: "Benvenuto, {name}!", de: "Willkommen, {name}!", fr: "Bienvenue, {name} !" },
+  "guide.welcome.subtitle": { en: "Here's everything you need for your stay.", it: "Ecco tutto quello che ti serve per il soggiorno.", de: "Hier ist alles, was Sie für Ihren Aufenthalt brauchen.", fr: "Voici tout ce qu'il vous faut pour votre séjour." },
+  "guide.yourStay": { en: "Your stay", it: "Il tuo soggiorno", de: "Ihr Aufenthalt", fr: "Votre séjour" },
+  "guide.nights.one": { en: "1 night", it: "1 notte", de: "1 Nacht", fr: "1 nuit" },
+  "guide.nights.many": { en: "{n} nights", it: "{n} notti", de: "{n} Nächte", fr: "{n} nuits" },
+  "guide.checkInLabel": { en: "Check-in", it: "Check-in", de: "Check-in", fr: "Arrivée" },
+  "guide.checkOutLabel": { en: "Check-out", it: "Check-out", de: "Check-out", fr: "Départ" },
+  "guide.afterTime": { en: "After {time}", it: "Dalle {time}", de: "Ab {time}", fr: "À partir de {time}" },
+  "guide.beforeTime": { en: "Before {time}", it: "Entro le {time}", de: "Bis {time}", fr: "Avant {time}" },
+  "guide.wifi.title": { en: "Wi-Fi", it: "Wi-Fi", de: "WLAN", fr: "Wi-Fi" },
+  "guide.wifi.network": { en: "Network", it: "Rete", de: "Netzwerk", fr: "Réseau" },
+  "guide.wifi.password": { en: "Password", it: "Password", de: "Passwort", fr: "Mot de passe" },
+  "guide.checkIn.title": { en: "Check-in", it: "Check-in", de: "Check-in", fr: "Arrivée" },
+  "guide.checkIn.body": { en: "Check-in is available from {time}. Check-out by {checkOut}.", it: "Il check-in è disponibile dalle {time}. Check-out entro le {checkOut}.", de: "Check-in ab {time} möglich. Check-out bis {checkOut}.", fr: "Arrivée possible à partir de {time}. Départ avant {checkOut}." },
+  "guide.houseRules.title": { en: "House Rules", it: "Regole della casa", de: "Hausregeln", fr: "Règles de la maison" },
+  "guide.localTips.title": { en: "Local Recommendations", it: "Consigli locali", de: "Empfehlungen vor Ort", fr: "Recommandations locales" },
+  "guide.concierge.title": { en: "Have a question?", it: "Hai una domanda?", de: "Haben Sie eine Frage?", fr: "Une question ?" },
+  "guide.concierge.body": { en: "Our AI concierge knows everything about {property}. Available 24/7 in any language.", it: "Il nostro concierge AI sa tutto su {property}. Disponibile 24/7 in qualsiasi lingua.", de: "Unser KI-Concierge weiß alles über {property}. 24/7 in jeder Sprache verfügbar.", fr: "Notre concierge IA sait tout sur {property}. Disponible 24/7 dans toutes les langues." },
+  "guide.contact.title": { en: "Contact your host", it: "Contatta l'host", de: "Gastgeber kontaktieren", fr: "Contacter votre hôte" },
+  "guide.contact.call": { en: "Call", it: "Chiama", de: "Anrufen", fr: "Appeler" },
+  "guide.contact.whatsapp": { en: "WhatsApp", it: "WhatsApp", de: "WhatsApp", fr: "WhatsApp" },
+  "guide.contact.emergency": { en: "Emergency: {contact}", it: "Emergenza: {contact}", de: "Notfall: {contact}", fr: "Urgence : {contact}" },
+  "guide.poweredBy": { en: "{property} · Powered by Bedly", it: "{property} · Powered by Bedly", de: "{property} · Powered by Bedly", fr: "{property} · Powered by Bedly" },
+
   // Digital guest guide preview CTA in /manager/settings/property
   "property.previewGuide.title": { en: "Preview your digital guide", it: "Anteprima della guida digitale", de: "Digitalen Gästeführer ansehen", fr: "Aperçu de votre guide digital" },
   "property.previewGuide.description": { en: "See exactly what your guests see — check-in details, Wi-Fi, house rules, and your contact info.", it: "Vedi esattamente quello che vedono i tuoi ospiti — check-in, Wi-Fi, regole, contatti.", de: "Sehen Sie genau, was Ihre Gäste sehen — Check-in, WLAN, Hausregeln, Kontakt.", fr: "Voyez exactement ce que voient vos clients — check-in, Wi-Fi, règles, contact." },
