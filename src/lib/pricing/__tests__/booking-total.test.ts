@@ -22,6 +22,86 @@ describe("calculateRoomTotal — backward compat (legacy rooms)", () => {
   });
 });
 
+describe("calculateRoomTotal — weekend pricing", () => {
+  it("uses legacy flat price when weekend_price is null", () => {
+    const r = calculateRoomTotal(
+      { price: 100, weekend_price: null, weekend_days: [5, 6] },
+      { adults: 2, children: 0 },
+      2,
+      { checkIn: "2026-05-08", checkOut: "2026-05-10" }
+    );
+    expect(r.total).toBe(200);
+    expect(r.weekend_nights).toBe(0);
+  });
+
+  it("applies Fri+Sat weekend rates by default", () => {
+    const r = calculateRoomTotal(
+      { price: 89, weekend_price: 120, weekend_days: [5, 6] },
+      { adults: 2, children: 0 },
+      3,
+      { checkIn: "2026-05-07", checkOut: "2026-05-10" }
+    );
+    expect(r.weekday_nights).toBe(1);
+    expect(r.weekend_nights).toBe(2);
+    expect(r.weekday_total).toBe(89);
+    expect(r.weekend_total).toBe(240);
+    expect(r.total).toBe(329);
+  });
+
+  it("supports custom weekend days", () => {
+    const r = calculateRoomTotal(
+      { price: 100, weekend_price: 150, weekend_days: [0] },
+      { adults: 2, children: 0 },
+      2,
+      { checkIn: "2026-05-10", checkOut: "2026-05-12" }
+    );
+    expect(r.weekend_nights).toBe(1);
+    expect(r.total).toBe(250);
+  });
+
+  it("supports all seven days as weekend pricing", () => {
+    const r = calculateRoomTotal(
+      { price: 100, weekend_price: 130, weekend_days: [0, 1, 2, 3, 4, 5, 6] },
+      { adults: 2, children: 0 },
+      3,
+      { checkIn: "2026-05-11", checkOut: "2026-05-14" }
+    );
+    expect(r.weekend_nights).toBe(3);
+    expect(r.total).toBe(390);
+  });
+
+  it("keeps surcharge layers on top of nightly weekend base", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 90,
+        weekend_price: 120,
+        weekend_days: [5, 6],
+        base_guests: 2,
+        extra_adult_fee: 25,
+        child_fee: 15,
+      },
+      { adults: 3, children: 1 },
+      2,
+      { checkIn: "2026-05-08", checkOut: "2026-05-10" }
+    );
+    expect(r.base).toBe(240);
+    expect(r.extra_adults_total).toBe(50);
+    expect(r.paying_children_total).toBe(30);
+    expect(r.total).toBe(320);
+  });
+
+  it("iterates date-only nights safely across DST boundaries", () => {
+    const r = calculateRoomTotal(
+      { price: 100, weekend_price: 150, weekend_days: [6] },
+      { adults: 2, children: 0 },
+      3,
+      { checkIn: "2026-03-28", checkOut: "2026-03-31", timezone: "Europe/Rome" }
+    );
+    expect(r.weekend_nights).toBe(1);
+    expect(r.total).toBe(350);
+  });
+});
+
 describe("calculateRoomTotal — Nadia case (Bergamo apartment)", () => {
   const nadiaRoom = {
     price: 90,

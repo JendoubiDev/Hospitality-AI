@@ -10,6 +10,7 @@ import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck } f
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -51,6 +52,18 @@ export default function ReviewStep() {
   } = useBookingStore();
 
   const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
+
+  // Widget uses the same locale resolution as DateStep (reads localStorage,
+  // falls back to browser lang, then "en"). No hook — avoids SSR mismatch.
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    if (saved && ["en", "it", "de", "fr"].includes(saved)) return saved;
+    const browser = navigator.language.slice(0, 2) as Locale;
+    return ["en", "it", "de", "fr"].includes(browser) ? browser : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -70,12 +83,18 @@ export default function ReviewStep() {
         extra_adult_fee: r.extraAdultFee,
         child_fee: r.childFee,
         child_free_under_age: r.childFreeUnderAge,
+        weekend_price: r.weekendPrice,
+        weekend_days: r.weekendDays,
       },
       // Apply party size only to the first room. Other rooms charge base only.
       idx === 0
         ? { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount }
         : { adults: 0, children: 0 },
-      nights
+      nights,
+      {
+        checkIn: checkIn ? localISODate(checkIn) : undefined,
+        checkOut: checkOut ? localISODate(checkOut) : undefined,
+      }
     ),
   }));
   const roomTotal = roomBreakdowns.reduce((sum, x) => sum + x.breakdown.total, 0);
@@ -317,6 +336,20 @@ export default function ReviewStep() {
                     &euro;{breakdown.base}
                   </span>
                 </div>
+                {breakdown.weekend_nights > 0 && (
+                  <div className="space-y-1 pl-3">
+                    {breakdown.weekday_nights > 0 && (
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{breakdown.weekday_nights} {breakdown.weekday_nights === 1 ? tt("widget.review.weekdayNight") : tt("widget.review.weekdayNights")}</span>
+                        <span>&euro;{breakdown.weekday_total}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{breakdown.weekend_nights} {breakdown.weekend_nights === 1 ? tt("widget.review.weekendNight") : tt("widget.review.weekendNights")}</span>
+                      <span>&euro;{breakdown.weekend_total}</span>
+                    </div>
+                  </div>
+                )}
                 {breakdown.extra_adults > 0 && breakdown.extra_adults_total > 0 && (
                   <div className="flex items-center justify-between text-xs text-muted-foreground pl-3">
                     <span>

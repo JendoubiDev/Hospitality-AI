@@ -43,6 +43,8 @@ function mapRoom(r: Record<string, unknown>): Room {
     extraAdultFee: num(r.extra_adult_fee),
     childFee: num(r.child_fee),
     childFreeUnderAge: num(r.child_free_under_age),
+    weekendPrice: num(r.weekend_price),
+    weekendDays: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
   };
 }
 
@@ -193,13 +195,19 @@ export default function RoomStep() {
         extra_adult_fee: room.extraAdultFee,
         child_fee: room.childFee,
         child_free_under_age: room.childFreeUnderAge,
+        weekend_price: room.weekendPrice,
+        weekend_days: room.weekendDays,
       },
       { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
-      1
+      nights || 1,
+      {
+        checkIn: checkIn ? localISODate(checkIn) : undefined,
+        checkOut: checkOut ? localISODate(checkOut) : undefined,
+      }
     );
-    const perNight = breakdown.total;
+    const perNight = Math.round((breakdown.total / (nights || 1)) * 100) / 100;
     const hasSurcharge = perNight > room.pricePerNight;
-    return { perNight, total: Math.round(perNight * (nights || 1) * 100) / 100, hasSurcharge };
+    return { perNight, total: breakdown.total, hasSurcharge };
   }
 
   const [rooms, setRooms] = useState<Room[]>([]);

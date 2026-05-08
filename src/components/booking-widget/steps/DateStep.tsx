@@ -90,12 +90,18 @@ export default function DateStep() {
             extra_adult_fee: r.extra_adult_fee,
             child_fee: r.child_fee,
             child_free_under_age: r.child_free_under_age,
+            weekend_price: r.weekend_price,
+            weekend_days: r.weekend_days,
           },
           { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
-          1
+          nights || 1,
+          {
+            checkIn: checkIn ? localISODate(checkIn) : undefined,
+            checkOut: checkOut ? localISODate(checkOut) : undefined,
+          }
         ).total
       );
-    return candidates.length > 0 ? Math.min(...candidates) : lowestPrice;
+    return candidates.length > 0 ? Math.round((Math.min(...candidates) / (nights || 1)) * 100) / 100 : lowestPrice;
   })();
 
   // Single-room shortcut for the "Of which under {age} years" sub-counter.
