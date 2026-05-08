@@ -76,9 +76,9 @@ export function BookingLinkSection() {
   if (loading) {
     return (
       <Card>
-        <CardContent className="p-5">
+        <CardContent>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className="h-4 w-4" /> {t("common.loading")}
+            <Spinner /> {t("common.loading")}
           </div>
         </CardContent>
       </Card>
@@ -89,7 +89,7 @@ export function BookingLinkSection() {
 
   return (
     <Card>
-      <CardContent className="p-5 space-y-6">
+      <CardContent className="space-y-6">
         <div className="flex items-center gap-2">
           <LinkIcon size={18} className="text-primary" />
           <h3 className="font-semibold text-foreground text-base">{t("host.settings.title")}</h3>
@@ -98,23 +98,23 @@ export function BookingLinkSection() {
         {/* Host link */}
         {hostUrl && (
           <div className="space-y-2">
-            <Label className="flex items-center gap-2 text-sm font-medium">
+            <Label className="flex items-center gap-2">
               <Sparkles size={14} className="text-primary" />
               {t("host.settings.hostLink")}
             </Label>
             <div className="flex gap-2">
-              <Input value={hostUrl} readOnly className="font-mono text-xs" />
+              <Input value={hostUrl} readOnly className="font-mono" />
               <Button
                 size="icon"
                 variant="outline"
                 onClick={() => copy(hostUrl, "host")}
                 aria-label={t("host.settings.copy")}
               >
-                {copied === "host" ? <CheckIcon size={16} /> : <Copy size={16} />}
+                {copied === "host" ? <CheckIcon /> : <Copy />}
               </Button>
               <Button size="icon" variant="outline" asChild>
                 <a href={hostUrl} target="_blank" rel="noreferrer" aria-label={t("host.settings.open")}>
-                  <ExternalLink size={16} />
+                  <ExternalLink />
                 </a>
               </Button>
               <EditHandleDialog
@@ -124,42 +124,46 @@ export function BookingLinkSection() {
                 onSaved={(newHandle) => setHandle(newHandle)}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t("host.settings.hostLinkHint")}
             </p>
           </div>
         )}
 
-        {/* Per-property links */}
+        {/* Per-property links — same row pattern as host link for visual
+             consistency: Label per property, Input with the URL, then the
+             same outline copy + open buttons. Earlier this was a custom
+             bordered <li> with text-only URL — different rendering for the
+             same shape of data, plus ghost-vs-outline button mismatch. */}
         {properties.length > 0 && (
           <div className="space-y-3">
-            <Label className="text-sm font-medium">{t("host.settings.perPropertyLinks")}</Label>
-            <ul className="space-y-2">
+            <Label>{t("host.settings.perPropertyLinks")}</Label>
+            <div className="space-y-3">
               {properties.map((p) => {
                 const url = `${origin}/book/${p.id}`;
                 return (
-                  <li key={p.id} className="flex items-center gap-2 rounded-lg border border-border p-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-foreground truncate">{p.name}</div>
-                      <div className="text-xs font-mono text-muted-foreground truncate">{url}</div>
+                  <div key={p.id} className="space-y-1.5">
+                    <div className="text-sm font-medium text-foreground">{p.name}</div>
+                    <div className="flex gap-2">
+                      <Input value={url} readOnly className="font-mono" />
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        onClick={() => copy(url, `prop-${p.id}`)}
+                        aria-label={t("host.settings.copy")}
+                      >
+                        {copied === `prop-${p.id}` ? <CheckIcon /> : <Copy />}
+                      </Button>
+                      <Button size="icon" variant="outline" asChild aria-label={t("host.settings.open")}>
+                        <a href={url} target="_blank" rel="noreferrer">
+                          <ExternalLink />
+                        </a>
+                      </Button>
                     </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => copy(url, `prop-${p.id}`)}
-                      aria-label={t("host.settings.copy")}
-                    >
-                      {copied === `prop-${p.id}` ? <CheckIcon size={16} /> : <Copy size={16} />}
-                    </Button>
-                    <Button size="icon" variant="ghost" asChild aria-label={t("host.settings.open")}>
-                      <a href={url} target="_blank" rel="noreferrer">
-                        <ExternalLink size={16} />
-                      </a>
-                    </Button>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           </div>
         )}
       </CardContent>
@@ -249,7 +253,7 @@ function EditHandleDialog({ open, onOpenChange, currentHandle, onSaved }: EditDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button size="icon" variant="outline" aria-label={t("host.settings.editHandle")}>
-          <Edit3 size={16} />
+          <Edit3 />
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -259,9 +263,9 @@ function EditHandleDialog({ open, onOpenChange, currentHandle, onSaved }: EditDi
         </DialogHeader>
 
         <div className="space-y-3">
-          <Alert variant="default" className="bg-amber-50 border-amber-200">
+          <Alert variant="warning">
             <AlertTriangle size={14} />
-            <AlertDescription className="text-xs">
+            <AlertDescription>
               {t("host.editDialog.warning")}
             </AlertDescription>
           </Alert>
@@ -293,7 +297,7 @@ function EditHandleDialog({ open, onOpenChange, currentHandle, onSaved }: EditDi
             onClick={handleSave}
             disabled={status !== "available" || saving || value === currentHandle}
           >
-            {saving ? <Spinner className="h-4 w-4" /> : t("host.editDialog.save")}
+            {saving ? <Spinner /> : t("host.editDialog.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
