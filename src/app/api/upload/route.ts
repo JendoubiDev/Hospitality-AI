@@ -30,9 +30,27 @@ export async function POST(request: NextRequest) {
 
     const admin = createAdminClient();
 
-    // C-01: Verify room ownership — room must belong to the authenticated user's property
-    if (roomId) {
-      const propertyId = await getPropertyId();
+    // The "branding" sentinel is the property-logo upload path from
+    // /manager/settings/property — there's no real room behind it. The
+    // earlier code treated branding like a room id and rejected with 403
+    // because no `rooms.id = "branding"` row exists. Special-case it: skip
+    // the room-ownership check and the rooms.photos update, and use a
+    // dedicated `branding/<propertyId>-...` filename for storage hygiene.
+    const isBranding = roomId === "branding";
+
+    let propertyId: string | null = null;
+    if (isBranding) {
+      // Auth already ran above; resolve the host's property to scope the
+      // file name. If the user has no property yet (mid-setup), fall back
+      // to a per-user prefix so uploads still land somewhere sane.
+      try {
+        propertyId = await getPropertyId();
+      } catch {
+        propertyId = null;
+      }
+    } else if (roomId) {
+      // C-01: Verify room ownership — room must belong to the authenticated user's property
+      propertyId = await getPropertyId();
       const { data: room } = await admin
         .from("rooms")
         .select("id")
@@ -46,7 +64,9 @@ export async function POST(request: NextRequest) {
     }
 
     const ext = file.type.split("/")[1] || "jpg";
-    const fileName = `${roomId || "temp"}-${Date.now()}.${ext}`;
+    const fileName = isBranding
+      ? `branding/${propertyId ?? auth.user.id}-${Date.now()}.${ext}`
+      : `${roomId || "temp"}-${Date.now()}.${ext}`;
 
     const { error: uploadError } = await admin.storage
       .from("room-photos")
@@ -58,8 +78,10 @@ export async function POST(request: NextRequest) {
       .from("room-photos")
       .getPublicUrl(fileName);
 
-    // Update the room's photos array
-    if (roomId) {
+    // Update the room's photos array — only when a real room id is in play.
+    // The branding path stores the logo URL on properties.settings.logoUrl
+    // through the regular Save flow on the settings page, not here.
+    if (roomId && !isBranding) {
       const { data: room } = await admin
         .from("rooms")
         .select("photos")
