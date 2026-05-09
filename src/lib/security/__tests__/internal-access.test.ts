@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isInternalEmail, parseInternalEmails } from "../internal-access";
+import { isInternalEmail, normalizeEmail, parseInternalEmails } from "../internal-access";
 
 describe("internal security route access", () => {
   it("parses comma-separated allowlist emails", () => {
@@ -17,5 +17,19 @@ describe("internal security route access", () => {
   it("rejects missing or non-allowlisted emails", () => {
     expect(isInternalEmail(null, ["giuseppe@bedly.io"])).toBe(false);
     expect(isInternalEmail("host@example.com", ["giuseppe@bedly.io"])).toBe(false);
+  });
+
+  it("normalizes gmail plus-tags so devs reuse one allowlist entry across test addresses", () => {
+    expect(normalizeEmail("giuseppe.galati84+test@gmail.com")).toBe("giuseppegalati84@gmail.com");
+    expect(normalizeEmail("Giuseppe.Galati84+nadia@Gmail.com")).toBe("giuseppegalati84@gmail.com");
+    expect(isInternalEmail("giuseppe.galati84+anything@gmail.com", ["giuseppegalati84@gmail.com"])).toBe(true);
+  });
+
+  it("strips gmail dots and treats googlemail.com identically", () => {
+    expect(normalizeEmail("j.s.mith@googlemail.com")).toBe("jsmith@googlemail.com");
+  });
+
+  it("leaves non-gmail addresses untouched apart from plus-tag stripping", () => {
+    expect(normalizeEmail("user.name+tag@bedly.io")).toBe("user.name@bedly.io");
   });
 });

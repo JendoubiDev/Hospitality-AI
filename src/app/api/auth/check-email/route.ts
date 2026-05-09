@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkEmailSchema } from "@/lib/validations";
 import type { CheckEmailResponse } from "@/lib/supabase/types";
+import { isInternalEmail } from "@/lib/security/internal-access";
 
 const HOUR = 60 * 60 * 1000;
 const UNIFORM_NOT_FOUND: CheckEmailResponse = { exists: false };
@@ -24,10 +25,13 @@ export async function POST(request: NextRequest) {
   const { email } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = await rateLimit(`check-email:ip:${ip}`, CHECK_EMAIL_IP_LIMIT, HOUR);
-  const emailRl = await rateLimit(`check-email:email:${email}`, CHECK_EMAIL_EMAIL_LIMIT, HOUR);
-  if (!ipRl.success || !emailRl.success) {
-    return NextResponse.json(UNIFORM_NOT_FOUND);
+  // Bypass for internal staff (see send-otp route for rationale).
+  if (!isInternalEmail(email)) {
+    const ipRl = await rateLimit(`check-email:ip:${ip}`, CHECK_EMAIL_IP_LIMIT, HOUR);
+    const emailRl = await rateLimit(`check-email:email:${email}`, CHECK_EMAIL_EMAIL_LIMIT, HOUR);
+    if (!ipRl.success || !emailRl.success) {
+      return NextResponse.json(UNIFORM_NOT_FOUND);
+    }
   }
 
   const admin = createAdminClient();

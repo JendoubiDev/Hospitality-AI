@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendOtpSchema } from "@/lib/validations";
 import type { SendOtpResponse, CheckEmailResponse } from "@/lib/supabase/types";
+import { isInternalEmail } from "@/lib/security/internal-access";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -22,14 +23,19 @@ export async function POST(request: NextRequest) {
   const { email, fullName, marketingConsent } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  // Per-IP is the abuse signal (spray attacks). Per-email is looser to avoid
-  // locking out real users who genuinely need to resend (wrong address, spam
-  // folder, slow delivery, etc.).
-  const ipRl = await rateLimit(`send-otp:ip:${ip}`, OTP_IP_LIMIT, HOUR);
-  const emailRl = await rateLimit(`send-otp:email:${email}`, OTP_EMAIL_LIMIT, HOUR);
-  if (!ipRl.success || !emailRl.success) {
-    const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
-    return NextResponse.json(res);
+  // Bypass rate-limits for internal staff emails — Bedly devs/QA hit these
+  // ceilings during normal test cycles. Spoofing risk is nil: signInWithOtp
+  // only mails the real address, so a forged staff email gets no benefit.
+  if (!isInternalEmail(email)) {
+    // Per-IP is the abuse signal (spray attacks). Per-email is looser to avoid
+    // locking out real users who genuinely need to resend (wrong address, spam
+    // folder, slow delivery, etc.).
+    const ipRl = await rateLimit(`send-otp:ip:${ip}`, OTP_IP_LIMIT, HOUR);
+    const emailRl = await rateLimit(`send-otp:email:${email}`, OTP_EMAIL_LIMIT, HOUR);
+    if (!ipRl.success || !emailRl.success) {
+      const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
+      return NextResponse.json(res);
+    }
   }
 
   // Block the email→OTP path when the account is Google-only so the user
