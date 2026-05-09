@@ -32,4 +32,15 @@ describe("internal security route access", () => {
   it("leaves non-gmail addresses untouched apart from plus-tag stripping", () => {
     expect(normalizeEmail("user.name+tag@bedly.io")).toBe("user.name@bedly.io");
   });
+
+  it("recovers from env-var encoding noise (literal \\n suffix and quote chars)", () => {
+    // Vercel UI occasionally encodes trailing newlines as the literal
+    // characters `\` and `n` rather than a real newline. Strip them so the
+    // allowlist still matches.
+    expect(normalizeEmail('giuseppe.galati84@gmail.com\\n')).toBe("giuseppegalati84@gmail.com");
+    expect(normalizeEmail('"giuseppe@bedly.io"')).toBe("giuseppe@bedly.io");
+    expect(parseInternalEmails('giuseppe.galati84@gmail.com\\n')).toEqual([
+      "giuseppegalati84@gmail.com",
+    ]);
+  });
 });
