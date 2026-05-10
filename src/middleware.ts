@@ -122,7 +122,8 @@ export async function middleware(request: NextRequest) {
     const isWebhook = pathname.startsWith("/api/webhook") ||
       pathname.startsWith("/api/stripe/webhook") ||
       pathname.startsWith("/api/stripe/connect/webhook") ||
-      pathname === "/api/auth/email-hook";
+      pathname === "/api/auth/email-hook" ||
+      pathname === "/api/sentry/webhook";
 
     if (!isWebhook) {
       if (origin !== null) {
