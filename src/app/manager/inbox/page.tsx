@@ -126,29 +126,39 @@ export default function InboxPage() {
     if (match) setSelectedId(match.id);
   }, [bookingParam, conversations]);
 
-  // Realtime: refetch conversations whenever a new message lands on this
-  // property. The filter narrows server-side broadcast to the manager's
-  // property; on insert we re-run the GET so the API can also resolve and
-  // cache any pending translation for the viewer's locale.
-  const propertyId = conversations[0]?.property_id ?? null;
+  // Realtime: refetch conversations whenever a new message lands on any
+  // property this manager owns. On insert we re-run the GET so the API can
+  // also resolve and cache any pending translation for the viewer's locale.
+  //
+  // Pre-fix the filter was `property_id=eq.${conversations[0]?.property_id}`,
+  // which only listened to the FIRST property's broadcasts. After PR #159
+  // turned the inbox into a multi-property aggregate (one host can have N
+  // properties), any message landing on the other properties never triggered
+  // the refetch — that's issue #193 (no realtime + auto-translate showing
+  // no translated content because the message itself never arrived).
+  // Same `in.(...)` pattern Ali used on NotificationBell in PR #202.
+  const propertyIds = Array.from(
+    new Set(conversations.map((c) => c.property_id).filter(Boolean) as string[])
+  ).sort();
+  const propertyIdsKey = propertyIds.join(",");
   useRealtimeChannel(
-    `inbox-${propertyId ?? "pending"}`,
+    "inbox-messages",
     (channel) => {
-      if (!propertyId) return;
+      if (propertyIds.length === 0) return;
       channel.on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
           table: "messages",
-          filter: `property_id=eq.${propertyId}`,
+          filter: `property_id=in.(${propertyIds.join(",")})`,
         },
         () => {
           fetchConversations();
         }
       );
     },
-    [propertyId, fetchConversations]
+    [propertyIdsKey, fetchConversations]
   );
 
   const selected = conversations.find((c) => c.id === selectedId);
