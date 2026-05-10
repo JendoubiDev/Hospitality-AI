@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { createHmac, randomBytes } from "crypto";
+import type { NextRequest } from "next/server";
 
 // Mock Resend before importing the route — the route reads the env var at
 // module load and we don't want a real network call from a unit test.
@@ -69,14 +70,14 @@ describe("POST /api/auth/email-hook", () => {
       method: "POST",
       body: JSON.stringify(VALID_PAYLOAD),
     });
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(401);
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it("rejects requests with a tampered signature", async () => {
     const req = signed(VALID_PAYLOAD, { badSig: true });
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(401);
     expect(sendMock).not.toHaveBeenCalled();
   });
@@ -84,20 +85,20 @@ describe("POST /api/auth/email-hook", () => {
   it("rejects stale timestamps (>5 min) to prevent replay", async () => {
     const tenMinAgo = Math.floor(Date.now() / 1000) - 600;
     const req = signed(VALID_PAYLOAD, { staleTs: tenMinAgo });
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(401);
   });
 
   it("rejects malformed payloads (missing email_data)", async () => {
     const req = signed({ user: VALID_PAYLOAD.user });
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(400);
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it("sends the email via Resend on a valid request", async () => {
     const req = signed(VALID_PAYLOAD);
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(200);
     expect(sendMock).toHaveBeenCalledTimes(1);
     const call = sendMock.mock.calls[0][0];
@@ -113,7 +114,7 @@ describe("POST /api/auth/email-hook", () => {
       user: { ...VALID_PAYLOAD.user, user_metadata: {} },
     };
     const req = signed(payload);
-    const res = await POST(req as any);
+    const res = await POST(req as unknown as NextRequest);
     expect(res.status).toBe(200);
     const call = sendMock.mock.calls[0][0];
     expect(call.subject).toContain("Your Bedly code");
@@ -125,7 +126,7 @@ describe("POST /api/auth/email-hook", () => {
       email_data: { ...VALID_PAYLOAD.email_data, email_action_type: "recovery" },
     };
     const req = signed(payload);
-    await POST(req as any);
+    await POST(req as unknown as NextRequest);
     const call = sendMock.mock.calls[0][0];
     expect(call.subject).toContain("Reimposta la password"); // IT recovery
   });
