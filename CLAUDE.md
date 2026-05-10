@@ -373,6 +373,32 @@ stripe_webhook_logs, website_orders, waitlist, partners, audit_logs
 
 ---
 
+## Supabase auth config (code-managed)
+
+Email templates, OTP behaviour, rate limits, and security flags live in `supabase/auth-config*.json` and are applied via `scripts/sync-supabase-auth.sh`. This is the source of truth — **do not edit auth config in the Supabase dashboard**; changes there will drift and get overwritten on next sync.
+
+### Files
+- `supabase/auth-config.json` — shared (templates, OTP, rate limits, security flags)
+- `supabase/auth-config.staging.json` — staging overrides (site_url, allowlist, sender email)
+- `supabase/auth-config.production.json` — production overrides (same shape)
+
+### Workflow
+1. Edit `supabase/auth-config.json` (or the env override for env-specific values)
+2. Open PR; `--dry-run` output in PR description is appreciated
+3. After merge, run sync against both envs:
+   ```
+   ./scripts/sync-supabase-auth.sh staging
+   ./scripts/sync-supabase-auth.sh production
+   ```
+
+`SUPABASE_ACCESS_TOKEN` (PAT from https://supabase.com/dashboard/account/tokens) must be exported in your shell. The script is idempotent — re-running is a no-op.
+
+### Project refs
+- Staging: `agtahelcbqaqhwaqqius`
+- Production: `ffprvxvsjvaswwmzeizx`
+
+---
+
 ## Development Guidelines
 - Mobile-first: design at 390px, then scale up
 - Performance budget: booking page < 100KB JS, LCP < 1.5s
