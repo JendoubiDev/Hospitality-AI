@@ -1,0 +1,5 @@
+{
+  "site_url": "https://bedly.io",
+  "uri_allow_list": "https://bedly.io/**",
+  "smtp_admin_email": "noreply@bedly.io"
+}
