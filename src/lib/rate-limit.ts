@@ -1,5 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import * as Sentry from "@sentry/nextjs";
 
 // ─── Upstash (production — shared across all Vercel instances) ───────────────
 
@@ -26,8 +27,21 @@ async function upstashLimit(
     limiter: Ratelimit.slidingWindow(maxRequests, `${Math.round(windowMs / 1000)} s`),
     prefix: "bedly_rl",
   });
-  const result = await limiter.limit(key);
-  return { success: result.success, remaining: result.remaining };
+  try {
+    const result = await limiter.limit(key);
+    return { success: result.success, remaining: result.remaining };
+  } catch (err) {
+    // Upstash unavailable — fail open so a Redis outage doesn't lock out
+    // all users. Supabase's own per-project OTP ceiling is the backstop.
+    // Capture to Sentry so ops gets alerted in real time instead of just
+    // a line in Vercel runtime logs.
+    Sentry.captureException(err, {
+      tags: { component: "rate-limit", path: "upstashLimit" },
+      extra: { key },
+    });
+    console.error("[rate-limit] Upstash error — falling back to in-memory:", err);
+    return inMemoryLimit(key, maxRequests, windowMs);
+  }
 }
 
 // ─── In-memory fallback (local dev / test — no Upstash env vars) ─────────────
@@ -94,7 +108,19 @@ export async function rateLimitByUserId(
 export async function isLockedOut(key: string): Promise<boolean> {
   const r = getRedis();
   if (r) {
-    return (await r.exists(`bedly_lock:${key}`)) === 1;
+    try {
+      return (await r.exists(`bedly_lock:${key}`)) === 1;
+    } catch (err) {
+      // Fail open — Supabase's per-project OTP ceiling is the abuse backstop
+      // when Upstash is unreachable, and locking everyone out on a Redis
+      // outage is strictly worse than briefly losing the verify-otp lockout.
+      Sentry.captureException(err, {
+        tags: { component: "rate-limit", path: "isLockedOut" },
+        extra: { key },
+      });
+      console.error("[rate-limit] Upstash error in isLockedOut — failing open:", err);
+      return false;
+    }
   }
   const resetAt = inMemoryLocks.get(key);
   if (!resetAt) return false;
@@ -113,18 +139,29 @@ export async function recordFailureAndMaybeLock(
 ): Promise<boolean> {
   const r = getRedis();
   if (r) {
-    const failureKey = `bedly_fail:${key}`;
-    const lockKey = `bedly_lock:${key}`;
-    const count = await r.incr(failureKey);
-    if (count === 1) {
-      await r.pexpire(failureKey, windowMs);
+    try {
+      const failureKey = `bedly_fail:${key}`;
+      const lockKey = `bedly_lock:${key}`;
+      const count = await r.incr(failureKey);
+      if (count === 1) {
+        await r.pexpire(failureKey, windowMs);
+      }
+      if (count >= maxFailures) {
+        await r.psetex(lockKey, lockMs, "1");
+        await r.del(failureKey);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      // Fail open — same rationale as isLockedOut: better to lose failure
+      // tracking briefly than to wedge the verify path on a Redis outage.
+      Sentry.captureException(err, {
+        tags: { component: "rate-limit", path: "recordFailureAndMaybeLock" },
+        extra: { key },
+      });
+      console.error("[rate-limit] Upstash error in recordFailureAndMaybeLock — failing open:", err);
+      return false;
     }
-    if (count >= maxFailures) {
-      await r.psetex(lockKey, lockMs, "1");
-      await r.del(failureKey);
-      return true;
-    }
-    return false;
   }
 
   const now = Date.now();
