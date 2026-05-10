@@ -466,6 +466,10 @@ export const sendOtpSchema = z.object({
   fullName: z.string().min(1).max(120).optional(),
   // Marketing opt-IN (unchecked by default in UI). GDPR compliant.
   marketingConsent: z.boolean().optional().default(false),
+  // Current i18n locale — persisted in user_metadata.locale so the
+  // send-email hook can render the right language for future auth emails
+  // (recovery, email change). Defaults to "en" server-side.
+  locale: z.enum(["en", "it", "de", "fr"]).optional(),
 });
 
 /** POST /api/auth/verify-otp — verifies the 6-digit code, creates session (+user if new) */

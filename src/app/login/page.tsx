@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
 import { checkEmail, sendOtp } from "@/lib/api/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 const HERO_IMAGE = "/images/login-bg.jpg";
 
@@ -25,6 +26,7 @@ function GoogleIcon({ size = 20 }: { size?: number }) {
 
 function LoginContent() {
   const router = useRouter();
+  const { locale } = useI18n();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ function LoginContent() {
       }
 
       // Returning OTP user → send code and go to verify.
-      const otp = await sendOtp({ email: trimmed });
+      const otp = await sendOtp({ email: trimmed, locale });
       if (!otp.success || !otp.otpSent) {
         setError(
           otp.reason === "rate_limited"

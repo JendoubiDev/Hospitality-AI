@@ -11,10 +11,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { LogoFull } from "@/components/Logo";
 import { AlertCircle } from "lucide-react";
 import { sendOtp } from "@/lib/api/auth";
+import { useI18n } from "@/lib/i18n/context";
 
 function NameContent() {
   const router = useRouter();
   const params = useSearchParams();
+  const { locale } = useI18n();
   const email = params.get("email")?.trim().toLowerCase() ?? "";
 
   const [fullName, setFullName] = useState("");
@@ -41,7 +43,7 @@ function NameContent() {
     setLoading(true);
 
     try {
-      const res = await sendOtp({ email, fullName: name, marketingConsent });
+      const res = await sendOtp({ email, fullName: name, marketingConsent, locale });
       if (!res.success || !res.otpSent) {
         setError(
           res.reason === "rate_limited"

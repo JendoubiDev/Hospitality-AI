@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { email, fullName, marketingConsent } = parsed.data;
+  const { email, fullName, marketingConsent, locale } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   // Bypass rate-limits for internal staff emails — Bedly devs/QA hit these
@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
         ...(fullName ? { full_name: fullName } : {}),
         marketing_consent: marketingConsent ?? false,
         marketing_consent_at: marketingConsent ? new Date().toISOString() : null,
+        locale: locale ?? "en",
       },
     },
   });

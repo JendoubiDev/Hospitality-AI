@@ -1,5 +1,6 @@
 {
   "site_url": "https://staging.bedly.io",
   "uri_allow_list": "https://staging.bedly.io/**,https://bedly.io/**,http://localhost:3000/**",
-  "smtp_admin_email": "auth@bedly.io"
+  "smtp_admin_email": "auth@bedly.io",
+  "hook_send_email_uri": "https://staging.bedly.io/api/auth/email-hook"
 }

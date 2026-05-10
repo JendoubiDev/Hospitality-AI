@@ -43,6 +43,7 @@ export async function sendOtp(params: {
   email: string;
   fullName?: string;
   marketingConsent?: boolean;
+  locale?: "en" | "it" | "de" | "fr";
 }): Promise<SendOtpResponse> {
   return postJson<SendOtpResponse>("/api/auth/send-otp", params);
 }

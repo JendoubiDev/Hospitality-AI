@@ -1,5 +1,6 @@
 {
   "site_url": "https://bedly.io",
   "uri_allow_list": "https://bedly.io/**",
-  "smtp_admin_email": "noreply@bedly.io"
+  "smtp_admin_email": "noreply@bedly.io",
+  "hook_send_email_uri": "https://bedly.io/api/auth/email-hook"
 }

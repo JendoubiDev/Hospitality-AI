@@ -5,6 +5,7 @@
   "mailer_otp_exp": 3600,
   "mailer_otp_length": 6,
   "mailer_secure_email_change_enabled": true,
+  "hook_send_email_enabled": true,
   "rate_limit_otp": 300,
   "rate_limit_verify": 300,
   "rate_limit_email_sent": 30,

@@ -41,6 +41,21 @@ MERGED=$(mktemp)
 trap 'rm -f "$MERGED"' EXIT
 jq -s '.[0] * .[1]' "$BASE" "$OVERRIDE" > "$MERGED"
 
+# Inject the send-email hook secret from env (kept out of repo). Supabase
+# stores secrets as a space-separated list in `hook_send_email_secrets` so
+# the same field can hold multiple secrets during a rotation window. Only
+# inject when the hook is enabled in the config; otherwise leave the field
+# untouched (in case someone re-runs the script after disabling).
+if [[ "$(jq -r '.hook_send_email_enabled // false' "$MERGED")" == "true" ]]; then
+  if [[ -z "${SEND_EMAIL_HOOK_SECRET:-}" ]]; then
+    echo "ERROR: hook_send_email_enabled=true requires SEND_EMAIL_HOOK_SECRET env var" >&2
+    exit 1
+  fi
+  TMP=$(mktemp)
+  jq --arg s "v1,$SEND_EMAIL_HOOK_SECRET" '.hook_send_email_secrets = $s' "$MERGED" > "$TMP"
+  mv "$TMP" "$MERGED"
+fi
+
 echo "→ Target: $ENV (project_ref=$PROJECT_REF)"
 echo "→ Keys:   $(jq 'keys | length' "$MERGED")"
 
