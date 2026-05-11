@@ -69,7 +69,7 @@ export default function DateStep() {
     [checkIn, checkOut, setCheckIn, setCheckOut]
   );
 
-  const { lowestPrice, unavailableDates, rooms } = useWidgetData();
+  const { lowestPrice, unavailableDates, dayPrices, rooms } = useWidgetData();
   const canContinue = checkIn && checkOut && nights > 0;
 
   // Party-aware "lowest per-night" — for each room compute the per-night
@@ -152,7 +152,8 @@ export default function DateStep() {
           checkIn={checkIn}
           checkOut={checkOut}
           onSelectDate={handleSelect}
-          disabledDates={unavailableDates}
+          bookedDates={unavailableDates}
+          dayPrices={dayPrices}
         />
 
         <div className="mt-5">

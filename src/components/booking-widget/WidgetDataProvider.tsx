@@ -68,6 +68,10 @@ interface WidgetDataContextType {
   phoneVerificationRequired: boolean;
   idPreBookingAvailable: boolean;
   unavailableDates: Set<string>;
+  /** Map of YYYY-MM-DD → lowest per-night quote. Powers the per-day price
+   *  badge on the booking calendar (Airbnb-style). Empty when availability
+   *  hasn't loaded or the property has no rooms. */
+  dayPrices: Map<string, number>;
   marketingConsentEnabled: boolean;
   demoMode: boolean;
   lateCheckinTiers: LateCheckinTier[] | null;
@@ -90,6 +94,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   phoneVerificationRequired: false,
   idPreBookingAvailable: false,
   unavailableDates: new Set(),
+  dayPrices: new Map(),
   marketingConsentEnabled: false,
   demoMode: false,
   lateCheckinTiers: null,
@@ -110,6 +115,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [phoneVerificationRequired, setPhoneVerificationRequired] = useState(false);
   const [idPreBookingAvailable, setIdPreBookingAvailable] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
+  const [dayPrices, setDayPrices] = useState<Map<string, number>>(new Map());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [lateCheckinTiers, setLateCheckinTiers] = useState<LateCheckinTier[] | null>(null);
   const [brandColor, setBrandColor] = useState<string | null>(null);
@@ -180,6 +186,13 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setBrandColor(typeof prop?.brand_color === "string" ? prop.brand_color : null);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
+      if (Array.isArray(availData?.days)) {
+        const m = new Map<string, number>();
+        for (const d of availData.days as Array<{ date: string; lowestPrice: number | null }>) {
+          if (d.lowestPrice != null) m.set(d.date, d.lowestPrice);
+        }
+        setDayPrices(m);
+      }
     }).catch((err) => {
       console.error("[WidgetDataProvider] Failed to load widget data:", err);
       setHasAnyPaymentChannel(false);
@@ -188,7 +201,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, marketingConsentEnabled, demoMode, lateCheckinTiers }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}

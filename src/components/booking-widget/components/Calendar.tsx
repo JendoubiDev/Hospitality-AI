@@ -4,40 +4,47 @@ import { useMemo } from "react";
 import { Calendar as DSCalendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
 import { localISODate } from "@/lib/utils/local-date";
+import { cn } from "@/lib/utils";
 
 interface CalendarProps {
   checkIn: Date | null;
   checkOut: Date | null;
   onSelectDate: (date: Date) => void;
-  disabledDates?: Set<string>;
+  /** Dates where every room is booked. Rendered with a strikethrough so
+   *  guests can tell "fully booked" from "in the past" at a glance, and
+   *  also passed to react-day-picker's `disabled` matcher to block
+   *  selection. */
+  bookedDates?: Set<string>;
+  /** Map of YYYY-MM-DD → lowest per-night quote. Shown under the day
+   *  number, Airbnb-style. Missing entries render no price. */
+  dayPrices?: Map<string, number>;
 }
 
-export default function Calendar({ checkIn, checkOut, onSelectDate, disabledDates }: CalendarProps) {
+export default function Calendar({
+  checkIn,
+  checkOut,
+  onSelectDate,
+  bookedDates,
+  dayPrices,
+}: CalendarProps) {
   const today = useMemo(() => new Date(), []);
 
-  const selected: DateRange | undefined =
-    checkIn
-      ? { from: checkIn, to: checkOut ?? undefined }
-      : undefined;
+  const selected: DateRange | undefined = checkIn
+    ? { from: checkIn, to: checkOut ?? undefined }
+    : undefined;
 
-  // Build disabled matcher: past dates + fully booked dates
+  // Disabled matcher: past dates + fully booked dates. Both block clicks;
+  // the visual difference between them is handled by the custom DayButton
+  // below (booked → strikethrough, past → faded).
   const disabledMatcher = useMemo(() => {
     const matchers: Array<{ before: Date } | ((date: Date) => boolean)> = [
       { before: today },
     ];
-
-    if (disabledDates && disabledDates.size > 0) {
-      matchers.push((date: Date) => {
-        // Local date string — must match the keys in disabledDates which
-        // come from server (already YYYY-MM-DD). UTC conversion would
-        // shift dates by one day for east-of-UTC users (#112).
-        const dateStr = localISODate(date);
-        return disabledDates.has(dateStr);
-      });
+    if (bookedDates && bookedDates.size > 0) {
+      matchers.push((date: Date) => bookedDates.has(localISODate(date)));
     }
-
     return matchers;
-  }, [today, disabledDates]);
+  }, [today, bookedDates]);
 
   return (
     <DSCalendar
@@ -57,6 +64,9 @@ export default function Calendar({ checkIn, checkOut, onSelectDate, disabledDate
         }
       }}
       disabled={disabledMatcher}
+      modifiers={{
+        booked: (date: Date) => bookedDates?.has(localISODate(date)) ?? false,
+      }}
       className="w-full"
       classNames={{
         month_grid: "w-full",
@@ -64,7 +74,50 @@ export default function Calendar({ checkIn, checkOut, onSelectDate, disabledDate
         weekdays: "flex w-full justify-between",
         weekday: "text-muted-foreground w-10 font-normal text-xs text-center",
         day: "relative p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-lg last:[&:has([aria-selected])]:rounded-r-lg",
-        day_button: "inline-flex items-center justify-center h-10 w-10 p-0 font-normal rounded-lg transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-selected:opacity-100",
+        // Bumped from h-10 to h-12 so day-number + price stack legibly.
+        day_button:
+          "inline-flex flex-col items-center justify-center h-12 w-10 p-0 font-normal rounded-lg transition-colors leading-tight hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-selected:opacity-100",
+      }}
+      components={{
+        DayButton: ({ day, modifiers, className, ...props }) => {
+          const dateStr = localISODate(day.date);
+          const price = dayPrices?.get(dateStr);
+          const isBooked = modifiers.booked === true;
+          const isPast = modifiers.disabled === true && !isBooked;
+          const isOutside = modifiers.outside === true;
+          // Hide price on selected/range cells — the bottom bar already
+          // shows the total, and the inverted color makes a tiny price
+          // hard to read. Same for outside-month and disabled.
+          const showPrice =
+            price != null &&
+            !isBooked &&
+            !isPast &&
+            !isOutside &&
+            !modifiers.selected &&
+            !modifiers.range_middle &&
+            !modifiers.range_start &&
+            !modifiers.range_end;
+          return (
+            <button
+              {...props}
+              className={cn(
+                className,
+                isBooked && "line-through text-muted-foreground",
+              )}
+              aria-label={
+                isBooked
+                  ? `${day.date.toDateString()} — fully booked`
+                  : props["aria-label"]
+              }
+              title={isBooked ? "Fully booked" : undefined}
+            >
+              <span className="text-sm">{day.date.getDate()}</span>
+              {showPrice && (
+                <span className="text-xs text-muted-foreground">€{price}</span>
+              )}
+            </button>
+          );
+        },
       }}
     />
   );

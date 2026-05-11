@@ -32,17 +32,25 @@ export async function GET(request: NextRequest) {
     endDate = future.toISOString().split("T")[0];
   }
 
-  // Get total active rooms for this property
+  // Get active rooms for this property — pull base `price` so we can
+  // surface the lowest per-night quote directly on the calendar
+  // (Airbnb/Booking-style). Weekend pricing is intentionally NOT applied
+  // here: the column was added in a later migration that hasn't reached
+  // staging yet, and the per-day badge is meant as a "from" indicator
+  // anyway. Final per-night totals (with weekend rates, party surcharges)
+  // are computed in DateStep / RoomStep via calculateRoomTotal.
   const { data: rooms } = await supabase
     .from("rooms")
-    .select("id")
+    .select("id, price")
     .eq("property_id", propertyId)
     .eq("active", true);
 
   const totalRooms = rooms?.length || 0;
   if (totalRooms === 0) {
-    return NextResponse.json({ unavailable: [] });
+    return NextResponse.json({ unavailable: [], days: [] });
   }
+
+  const roomIds = rooms!.map((r) => r.id);
 
   // Get all confirmed/checked-in bookings that overlap with our date range
   const { data: bookings } = await supabase
@@ -51,11 +59,7 @@ export async function GET(request: NextRequest) {
     .in("status", ["confirmed", "checked-in"])
     .lte("check_in", endDate)
     .gte("check_out", startDate)
-    .in("room_id", rooms!.map((r) => r.id));
-
-  if (!bookings || bookings.length === 0) {
-    return NextResponse.json({ unavailable: [] });
-  }
+    .in("room_id", roomIds);
 
   // Also get iCal blocks
   const { data: icalBlocks } = await supabase
@@ -63,26 +67,31 @@ export async function GET(request: NextRequest) {
     .select("check_in, check_out, room_id")
     .lte("check_in", endDate)
     .gte("check_out", startDate)
-    .in("room_id", rooms!.map((r) => r.id));
+    .in("room_id", roomIds);
 
-  // For each date, count how many rooms are occupied
   const unavailable: string[] = [];
-  const start = new Date(startDate);
-  const end = new Date(endDate);
+  const days: Array<{ date: string; available: boolean; lowestPrice: number | null }> = [];
 
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+  // Iterate by parsing the ISO components instead of using local Date math
+  // so the loop is unaffected by the server's timezone (Vercel runs UTC).
+  const [sY, sM, sD] = startDate.split("-").map(Number);
+  const [eY, eM, eD] = endDate.split("-").map(Number);
+  const startMs = Date.UTC(sY, sM - 1, sD);
+  const endMs = Date.UTC(eY, eM - 1, eD);
+
+  for (let ms = startMs; ms <= endMs; ms += 86_400_000) {
+    const d = new Date(ms);
     const dateStr = d.toISOString().split("T")[0];
 
     // Count rooms booked on this date
     const bookedRoomIds = new Set<string>();
-
-    for (const b of bookings) {
-      if (dateStr >= b.check_in && dateStr < b.check_out) {
-        bookedRoomIds.add(b.room_id);
+    if (bookings) {
+      for (const b of bookings) {
+        if (dateStr >= b.check_in && dateStr < b.check_out) {
+          bookedRoomIds.add(b.room_id);
+        }
       }
     }
-
-    // Count iCal blocks on this date
     if (icalBlocks) {
       for (const block of icalBlocks) {
         if (dateStr >= block.check_in && dateStr < block.check_out) {
@@ -91,14 +100,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // If all rooms are occupied, mark date as unavailable
-    if (bookedRoomIds.size >= totalRooms) {
-      unavailable.push(dateStr);
+    const allBooked = bookedRoomIds.size >= totalRooms;
+    if (allBooked) unavailable.push(dateStr);
+
+    // Lowest per-night base price across rooms still available that night.
+    let lowestPrice: number | null = null;
+    if (!allBooked) {
+      for (const room of rooms!) {
+        if (bookedRoomIds.has(room.id)) continue;
+        const nightly = Number(room.price);
+        if (lowestPrice == null || nightly < lowestPrice) lowestPrice = nightly;
+      }
     }
+
+    days.push({ date: dateStr, available: !allBooked, lowestPrice });
   }
 
   return NextResponse.json({
     unavailable,
+    days,
     totalRooms,
     startDate,
     endDate,
