@@ -34,6 +34,10 @@ const COMING_SOON_ALLOWLIST = [
   "/coming-soon",
   "/manager",
   "/login",
+  // Persistent sales-demo entry point — bypasses /login's email-OTP flow
+  // so prospects can return without us forwarding a fresh OTP each time.
+  // The route itself host-checks for staging only.
+  "/demo-login",
   "/setup",
   "/book",
   // Stripe Checkout's success_url and cancel_url land guests on
