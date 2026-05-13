@@ -109,6 +109,22 @@ const PUBLIC_API_PATHS = new Set([
   "/api/host",
 ]);
 
+function buildCsp(): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
+    "frame-src 'self' https://js.stripe.com https://vercel.live",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join("; ");
+}
+
 function isPublicApi(pathname: string): boolean {
   for (const p of PUBLIC_API_PATHS) {
     if (pathname === p || pathname.startsWith(`${p}/`)) return true;
@@ -123,59 +139,29 @@ function isPublicApi(pathname: string): boolean {
   );
 }
 
-// CSP builder. When a nonce is supplied (HTML page paths), script-src uses
-// 'nonce-{nonce}' + 'strict-dynamic' and omits 'unsafe-inline' — CSP Level 3
-// browsers honour the nonce; 'strict-dynamic' transitively trusts scripts
-// created by a nonce'd script (React lazy imports, @stripe/stripe-js dynamic
-// injection, PostHog snippet).
-//
-// When no nonce is supplied (/api/* JSON routes), the static policy with
-// 'unsafe-inline' is used. API responses carry no <script> tags so nonce
-// enforcement is meaningless, and a per-request nonce on a cached API response
-// would freeze a stale nonce value in the CDN cache for the s-maxage window.
-function buildCsp(nonce?: string): string {
-  const scriptSrc = nonce
-    ? `script-src 'nonce-${nonce}' 'strict-dynamic' https://js.stripe.com https://*.posthog.com https://vercel.live`
-    : "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live";
-  return [
-    "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https: data: blob:",
-    "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
-    "frame-src 'self' https://js.stripe.com https://vercel.live",
-    "form-action 'self'",
-    "frame-ancestors 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-  ].join("; ");
-}
-
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
   // Pilot-mode gate: anything that isn't an app surface or legal page
   // bounces to /coming-soon. Runs before everything else so we never
   // bother authenticating against marketing routes.
   if (
     COMING_SOON &&
     request.method === "GET" &&
-    !isComingSoonAllowed(pathname)
+    !isComingSoonAllowed(request.nextUrl.pathname)
   ) {
     return NextResponse.redirect(new URL("/coming-soon", request.url));
   }
 
-  // Public API paths: skip auth entirely. These return JSON — no nonce needed.
-  if (isPublicApi(pathname)) {
+  // Public API paths: skip auth entirely. CSP headers still applied below.
+  if (isPublicApi(request.nextUrl.pathname)) {
     const response = NextResponse.next();
-    response.headers.set("Content-Security-Policy", buildCsp());
+    const csp = buildCsp();
+    response.headers.set("Content-Security-Policy", csp);
     return response;
   }
 
   // Auth v2: /signup is absorbed into /login (single email entry branches
   // new vs returning users via /api/auth/check-email). Redirect stale links.
-  if (pathname === "/signup") {
+  if (request.nextUrl.pathname === "/signup") {
     const loginUrl = new URL("/login", request.url);
     request.nextUrl.searchParams.forEach((v, k) => loginUrl.searchParams.set(k, v));
     return NextResponse.redirect(loginUrl);
@@ -185,10 +171,16 @@ export async function middleware(request: NextRequest) {
   if (CSRF_METHODS.includes(request.method)) {
     const origin = request.headers.get("origin");
     const referer = request.headers.get("referer");
-    const isApi = pathname.startsWith("/api/");
+    const isApi = request.nextUrl.pathname.startsWith("/api/");
 
+    // Skip CSRF check for webhook endpoints (third parties can't send Origin)
     // Whitelist all server-to-server webhook receivers from CSRF checks —
     // third parties (Stripe, etc.) can't send a same-origin Origin header.
+    // The check matches /api/webhook*, /api/stripe/webhook*, and also
+    // /api/stripe/connect/webhook* which was previously falling through to
+    // the 403 branch because "connect/webhook" doesn't startsWith
+    // "stripe/webhook".
+    const pathname = request.nextUrl.pathname;
     const isWebhook = pathname.startsWith("/api/webhook") ||
       pathname.startsWith("/api/stripe/webhook") ||
       pathname.startsWith("/api/stripe/connect/webhook") ||
@@ -210,30 +202,25 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Per-request nonce for HTML routes (CSP Level 3). Web Crypto is available
-  // in Edge Runtime. /api/* paths that aren't in PUBLIC_API_PATHS (authed API
-  // mutations) also return JSON — skip nonce for them to avoid freezing a
-  // stale nonce in any CDN cache.
-  //
-  // Next.js 13+ reads x-nonce from the forwarded request headers and stamps
-  // it onto its own inline hydration scripts automatically, so no layout
-  // changes are required beyond forwarding the header.
-  const isApiPath = pathname.startsWith("/api/");
-  let nonce: string | undefined;
-  const requestHeaders = new Headers(request.headers);
+  // Auth-v2: /login and /signup no longer receive POSTs (FE calls
+  // /api/auth/check-email, /send-otp, /verify-otp instead, each of which has
+  // its own per-endpoint rate limit). The old page-level IP bucket here is
+  // obsolete — dropping it keeps middleware lean.
 
-  if (!isApiPath) {
-    const nonceBytes = new Uint8Array(16);
-    crypto.getRandomValues(nonceBytes);
-    nonce = btoa(String.fromCharCode(...nonceBytes));
-    requestHeaders.set("x-nonce", nonce);
-  }
+  // NOTE: no CSP nonce here. CSP Level 3 says a nonce in script-src makes
+  // 'unsafe-inline' be ignored by modern browsers, so Next.js runtime
+  // inline scripts (which don't receive the nonce) were all blocked and
+  // every page rendered blank. Proper nonce propagation into Next.js 16
+  // requires threading headers() through every layout/Script component —
+  // revisit as a dedicated security task. For now we ship with
+  // 'unsafe-inline' and still keep
+  // object-src, frame-ancestors, base-uri, etc. locked down.
+  const csp = buildCsp();
 
-  const response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  const response = NextResponse.next();
 
-  response.headers.set("Content-Security-Policy", buildCsp(nonce));
+  // Set CSP on the response for every route
+  response.headers.set("Content-Security-Policy", csp);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -255,21 +242,21 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   // Protect /manager/* routes — redirect to login if not authenticated
-  if (!user && pathname.startsWith("/manager")) {
+  if (!user && request.nextUrl.pathname.startsWith("/manager")) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
   }
 
   // MFA gate: if the user has a verified TOTP factor, `signInWithPassword`
   // only lands AAL1. Block /manager/* until they complete the TOTP challenge
   // (AAL2). Without this the password alone is enough to reach the dashboard.
-  if (user && pathname.startsWith("/manager")) {
+  if (user && request.nextUrl.pathname.startsWith("/manager")) {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("mfa", "1");
-      loginUrl.searchParams.set("redirect", pathname);
+      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
       return NextResponse.redirect(loginUrl);
     }
   }
@@ -279,7 +266,7 @@ export async function middleware(request: NextRequest) {
   // throw "Property not found" → 500 flood on /manager/home. Mirrors the
   // bedly_has_prop cookie cache used by the /login redirect below.
   // Covers both owners (owner_user_id) and collaborators (team_members).
-  if (user && pathname.startsWith("/manager")) {
+  if (user && request.nextUrl.pathname.startsWith("/manager")) {
     let hasProperty = request.cookies.get("bedly_has_prop")?.value === "1";
     if (!hasProperty) {
       const [{ count: ownedCount }, { count: memberCount }] = await Promise.all([
@@ -313,7 +300,7 @@ export async function middleware(request: NextRequest) {
   //
   // Exception: if the user is AAL1 but AAL2 is required, they still need to
   // finish the TOTP challenge on /login — don't redirect them away.
-  if (user && pathname === "/login") {
+  if (user && request.nextUrl.pathname === "/login") {
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     const mfaPending = aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2";
     if (mfaPending) {
