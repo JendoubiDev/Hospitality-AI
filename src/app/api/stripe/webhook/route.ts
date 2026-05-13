@@ -200,7 +200,15 @@ export async function POST(request: NextRequest) {
       /* ─── SUBSCRIPTION LIFECYCLE ─── */
       case "customer.subscription.updated": {
         const subscription = event.data.object;
-        const userId = subscription.metadata?.user_id;
+        // Resolve owner via stripe_customer_id (immutable DB FK) rather than
+        // metadata.user_id (mutable from Stripe Dashboard — security hardening).
+        const customerId = subscription.customer as string;
+        const { data: ownerRow } = await supabase
+          .from("properties")
+          .select("owner_user_id")
+          .eq("stripe_customer_id", customerId)
+          .maybeSingle();
+        const userId = (ownerRow?.owner_user_id as string | null) ?? subscription.metadata?.user_id;
         const plan = subscription.metadata?.plan;
         const effectivePlan = subscription.status === "active" ? plan : "free";
         // cancel_at_period_end=true means the user cancelled but keeps access until period end
@@ -227,7 +235,14 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
-        const userId = subscription.metadata?.user_id;
+        // Same customer_id-first resolution as subscription.updated.
+        const customerId = subscription.customer as string;
+        const { data: ownerRow } = await supabase
+          .from("properties")
+          .select("owner_user_id")
+          .eq("stripe_customer_id", customerId)
+          .maybeSingle();
+        const userId = (ownerRow?.owner_user_id as string | null) ?? subscription.metadata?.user_id;
 
         if (userId) {
           await withRetry(async () => {

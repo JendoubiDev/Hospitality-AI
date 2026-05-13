@@ -57,6 +57,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No completed payment found for this booking" }, { status: 404 });
     }
 
+    // Validate partial refund amount against remaining refundable balance.
+    if (parsed.data.amount !== undefined) {
+      const { data: priorRefunds } = await supabase
+        .from("payments")
+        .select("amount")
+        .eq("booking_id", parsed.data.bookingId)
+        .eq("status", "refunded");
+      const alreadyRefunded = (priorRefunds ?? []).reduce(
+        (s, r) => s + ((r.amount as number) ?? 0),
+        0,
+      );
+      if (parsed.data.amount > (payment.amount ?? 0) - alreadyRefunded) {
+        return NextResponse.json(
+          { error: "Refund exceeds remaining balance" },
+          { status: 422 },
+        );
+      }
+    }
+
     // Create refund in Stripe — partial if amount specified, full otherwise
     const refundAmountCents = parsed.data.amount
       ? Math.round(parsed.data.amount * 100)
@@ -85,6 +104,16 @@ export async function POST(request: NextRequest) {
       .from("payments")
       .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
       .eq("id", payment.id);
+
+    // Cancel any scheduled balance payment so charge-balances cron doesn't
+    // retry a now-refunded booking the following morning.
+    if (isFullRefund) {
+      await supabase
+        .from("payments")
+        .update({ status: "cancelled" })
+        .eq("booking_id", parsed.data.bookingId)
+        .eq("status", "scheduled");
+    }
 
     // Update booking: full refund → cancelled + paid=0; partial → reduce paid
     if (isFullRefund) {

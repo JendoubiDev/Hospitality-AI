@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useBookingStore, saveReturningGuest } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
@@ -254,11 +255,13 @@ export default function ReviewStep() {
               {selectedRooms.map((room) => (
                 <div key={room.id} className="flex items-center gap-3">
                   {room.image ? (
-                    <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0">
-                      <img
+                    <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 relative">
+                      <Image
                         src={room.image}
                         alt={room.name}
-                        className="w-full h-full object-cover"
+                        fill
+                        className="object-cover"
+                        sizes="56px"
                       />
                     </div>
                   ) : (

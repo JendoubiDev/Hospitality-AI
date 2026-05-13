@@ -46,14 +46,17 @@ export async function GET(request: NextRequest) {
   const fullRefundTier = sorted.find((t) => t.refund_percent === 100);
   const hours = fullRefundTier ? Math.round(fullRefundTier.days_before_checkin * 24) : 0;
 
-  return NextResponse.json({
-    type: policy.type,
-    preset: policy.preset,
-    tiers: policy.tiers,
-    custom_text: policy.custom_text || null,
-    label: meta.label,
-    description: policy.custom_text || meta.description,
-    hours,
-    refundable: hours > 0 || policy.tiers.some((t) => t.refund_percent > 0),
-  });
+  return NextResponse.json(
+    {
+      type: policy.type,
+      preset: policy.preset,
+      tiers: policy.tiers,
+      custom_text: policy.custom_text || null,
+      label: meta.label,
+      description: policy.custom_text || meta.description,
+      hours,
+      refundable: hours > 0 || policy.tiers.some((t) => t.refund_percent > 0),
+    },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
+  );
 }

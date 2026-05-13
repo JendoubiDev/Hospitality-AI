@@ -89,6 +89,53 @@ function isComingSoonAllowed(pathname: string): boolean {
   );
 }
 
+// Public API paths that never require authentication. Skipping getUser()
+// on these removes 60-150ms of Supabase round-trip per booking widget call
+// (5 widget calls × ~100ms = ~500ms unnecessary LCP on first load).
+const PUBLIC_API_PATHS = new Set([
+  "/api/availability",
+  "/api/property/public",
+  "/api/property/cancellation-policy",
+  "/api/extras",
+  "/api/health",
+  "/api/concierge",
+  "/api/booking",
+  "/api/translate",
+  "/api/reviews",
+  "/api/guest-doc",
+  "/api/host",
+]);
+
+function buildCsp(): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
+    "frame-src 'self' https://js.stripe.com https://vercel.live",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join("; ");
+}
+
+function isPublicApi(pathname: string): boolean {
+  for (const p of PUBLIC_API_PATHS) {
+    if (pathname === p || pathname.startsWith(`${p}/`)) return true;
+  }
+  return (
+    pathname.startsWith("/api/cron/") ||
+    pathname.startsWith("/api/webhook/") ||
+    pathname.startsWith("/api/stripe/webhook") ||
+    pathname.startsWith("/api/stripe/connect/webhook") ||
+    pathname === "/api/auth/email-hook" ||
+    pathname === "/api/sentry/webhook"
+  );
+}
+
 export async function middleware(request: NextRequest) {
   // Pilot-mode gate: anything that isn't an app surface or legal page
   // bounces to /coming-soon. Runs before everything else so we never
@@ -99,6 +146,14 @@ export async function middleware(request: NextRequest) {
     !isComingSoonAllowed(request.nextUrl.pathname)
   ) {
     return NextResponse.redirect(new URL("/coming-soon", request.url));
+  }
+
+  // Public API paths: skip auth entirely. CSP headers still applied below.
+  if (isPublicApi(request.nextUrl.pathname)) {
+    const response = NextResponse.next();
+    const csp = buildCsp();
+    response.headers.set("Content-Security-Policy", csp);
+    return response;
   }
 
   // Auth v2: /signup is absorbed into /login (single email entry branches
@@ -157,19 +212,7 @@ export async function middleware(request: NextRequest) {
   // revisit as a dedicated security task. For now we ship with
   // 'unsafe-inline' and still keep
   // object-src, frame-ancestors, base-uri, etc. locked down.
-  const csp = [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https: data: blob:",
-    "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
-    "frame-src 'self' https://js.stripe.com https://vercel.live",
-    "form-action 'self'",
-    "frame-ancestors 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-  ].join("; ");
+  const csp = buildCsp();
 
   const response = NextResponse.next();
 

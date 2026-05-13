@@ -116,11 +116,13 @@ export async function GET(request: NextRequest) {
     days.push({ date: dateStr, available: !allBooked, lowestPrice });
   }
 
-  return NextResponse.json({
-    unavailable,
-    days,
-    totalRooms,
-    startDate,
-    endDate,
-  });
+  // Short cache (10s + 30s SWR) — availability changes the moment a booking
+  // lands, so we keep this much tighter than the static-ish endpoints
+  // (extras / property/public / cancellation-policy at 60+300). Wider window
+  // here would let two guests see the same room as "free" for 30s after the
+  // first one books it, then fail at submit_booking with an overlap error.
+  return NextResponse.json(
+    { unavailable, days, totalRooms, startDate, endDate },
+    { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } },
+  );
 }

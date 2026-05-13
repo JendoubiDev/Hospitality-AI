@@ -62,5 +62,7 @@ export async function GET(request: NextRequest) {
     // the host hasn't customized branding.
     brand_color: typeof settings.brandColor === "string" ? settings.brandColor : null,
     logo_url: typeof settings.logoUrl === "string" ? settings.logoUrl : null,
-  });
+  },
+  { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
+  );
 }

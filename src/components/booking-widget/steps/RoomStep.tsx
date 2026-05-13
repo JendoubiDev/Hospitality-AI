@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useBookingStore } from "../store";
 import { type Room } from "../data";
 import { localISODate } from "@/lib/utils/local-date";
@@ -88,7 +89,7 @@ function RoomCard({
       {/* Room image */}
       {room.image ? (
         <div className="h-36 overflow-hidden rounded-t-xl -mx-px -mt-px relative">
-          <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
+          <Image src={room.image} alt={room.name} fill className="object-cover" sizes="(max-width: 640px) 100vw, 50vw" priority />
           {isBestValue && (
             <div className="absolute top-2 left-2">
               <Badge variant="success">Best value</Badge>
