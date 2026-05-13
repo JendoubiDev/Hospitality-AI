@@ -2,30 +2,70 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const requireAuthMock = vi.fn();
+const rateLimitMock = vi.fn();
+const giftCodeSelectMock = vi.fn();
+const redemptionSelectMock = vi.fn();
+const redemptionCountMock = vi.fn();
+const redemptionInsertMock = vi.fn();
 const propertySelectMock = vi.fn();
 const propertyUpdateMock = vi.fn();
 
 vi.mock("@/lib/supabase/auth-guard", () => ({
   requireAuth: () => requireAuthMock(),
 }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: (...args: unknown[]) => rateLimitMock(...args),
+}));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      if (table !== "properties") throw new Error(`Unexpected table: ${table}`);
-      return {
-        select: () => ({
-          eq: () => ({
-            returns: () => Promise.resolve(propertySelectMock()),
+      if (table === "gift_codes") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () => Promise.resolve(giftCodeSelectMock()),
+            }),
           }),
-        }),
-        update: (payload: Record<string, unknown>) => ({
-          eq: (_ownerColumn: string, propertyId: string) => ({
-            eq: (_idColumn: string, ownerId: string) =>
-              Promise.resolve(propertyUpdateMock(payload, propertyId, ownerId)),
+        };
+      }
+      if (table === "gift_code_redemptions") {
+        return {
+          select: (cols: string, opts?: { count?: string; head?: boolean }) => {
+            if (opts?.count) {
+              return {
+                eq: () => ({
+                  eq: () => Promise.resolve(redemptionCountMock()),
+                }),
+              };
+            }
+            return {
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: () => Promise.resolve(redemptionSelectMock()),
+                }),
+              }),
+            };
+          },
+          insert: (payload: unknown) => Promise.resolve(redemptionInsertMock(payload)),
+        };
+      }
+      if (table === "properties") {
+        return {
+          select: () => ({
+            eq: () => ({
+              returns: () => Promise.resolve(propertySelectMock()),
+            }),
           }),
-        }),
-      };
+          update: (payload: Record<string, unknown>) => ({
+            eq: (_ownerColumn: string, propertyId: string) => ({
+              eq: (_idColumn: string, ownerId: string) =>
+                Promise.resolve(propertyUpdateMock(payload, propertyId, ownerId)),
+            }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table: ${table}`);
     },
   }),
 }));
@@ -42,12 +82,23 @@ function req(body: unknown) {
 
 beforeEach(() => {
   requireAuthMock.mockReset();
+  rateLimitMock.mockReset();
+  giftCodeSelectMock.mockReset();
+  redemptionSelectMock.mockReset();
+  redemptionCountMock.mockReset();
+  redemptionInsertMock.mockReset();
   propertySelectMock.mockReset();
   propertyUpdateMock.mockReset();
-  requireAuthMock.mockResolvedValue({
+
+  requireAuthMock.mockResolvedValue({ error: null, user: { id: "owner_1" } });
+  rateLimitMock.mockResolvedValue({ success: true });
+  giftCodeSelectMock.mockResolvedValue({
+    data: { code: "PILOT2026", plan: "business", expires_at: null, max_uses: null },
     error: null,
-    user: { id: "owner_1" },
   });
+  redemptionSelectMock.mockResolvedValue({ data: null, error: null });
+  redemptionCountMock.mockResolvedValue({ count: 0, error: null });
+  redemptionInsertMock.mockResolvedValue({ error: null });
   propertyUpdateMock.mockResolvedValue({ error: null });
 });
 
@@ -61,15 +112,46 @@ describe("POST /api/billing/gift", () => {
     const res = await POST(req({ code: "PILOT2026" }));
 
     expect(res.status).toBe(401);
-    expect(propertySelectMock).not.toHaveBeenCalled();
+    expect(giftCodeSelectMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when rate limit exceeded", async () => {
+    rateLimitMock.mockResolvedValue({ success: false });
+
+    const res = await POST(req({ code: "PILOT2026" }));
+
+    expect(res.status).toBe(429);
   });
 
   it("rejects invalid gift codes", async () => {
+    giftCodeSelectMock.mockResolvedValue({ data: null, error: null });
+
     const res = await POST(req({ code: "NOPE" }));
 
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid or expired gift code" });
     expect(propertySelectMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 410 for expired codes", async () => {
+    giftCodeSelectMock.mockResolvedValue({
+      data: { code: "OLD", plan: "pro", expires_at: "2020-01-01T00:00:00Z", max_uses: null },
+      error: null,
+    });
+
+    const res = await POST(req({ code: "OLD" }));
+
+    expect(res.status).toBe(410);
+    expect(await res.json()).toEqual({ error: "Gift code has expired" });
+  });
+
+  it("returns 409 when code already redeemed by this user", async () => {
+    redemptionSelectMock.mockResolvedValue({ data: { id: "redemption_1" }, error: null });
+
+    const res = await POST(req({ code: "PILOT2026" }));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "Code already redeemed" });
   });
 
   it("returns 404 when the authenticated user owns no properties", async () => {
@@ -100,36 +182,15 @@ describe("POST /api/billing/gift", () => {
       upgradedProperties: 2,
     });
     expect(propertyUpdateMock).toHaveBeenCalledWith(
-      {
-        plan: "business",
-        settings: { locale: "it", plan: "business" },
-      },
+      { plan: "business", settings: { locale: "it", plan: "business" } },
       "prop_1",
-      "owner_1"
+      "owner_1",
     );
     expect(propertyUpdateMock).toHaveBeenCalledWith(
-      {
-        plan: "business",
-        settings: { booking_model: "request", plan: "business" },
-      },
+      { plan: "business", settings: { booking_model: "request", plan: "business" } },
       "prop_2",
-      "owner_1"
+      "owner_1",
     );
-  });
-
-  it("treats repeat redemption as idempotent", async () => {
-    propertySelectMock.mockResolvedValue({
-      data: [{ id: "prop_1", settings: { plan: "business" } }],
-      error: null,
-    });
-
-    const res = await POST(req({ code: "PILOT2026" }));
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({
-      success: true,
-      plan: "business",
-      upgradedProperties: 1,
-    });
+    expect(redemptionInsertMock).toHaveBeenCalledWith({ code: "PILOT2026", user_id: "owner_1" });
   });
 });

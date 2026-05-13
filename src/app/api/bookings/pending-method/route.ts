@@ -9,6 +9,12 @@ import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
  * Mark a newly-created booking as "pending non-Stripe payment" and compute the
  * payment deadline. Called by the widget when the guest picks "Pay at property"
  * or "Bank transfer" instead of going through Stripe Checkout.
+ *
+ * Auth: intentionally unauthenticated — called anonymously from the booking
+ * widget right after submitBooking. The .eq("status", "pending") guard below
+ * is the security invariant: only bookings already in pending state can have
+ * their payment method set. A confirmed/checked-in booking cannot be
+ * downgraded by any caller regardless of knowing the booking_ref.
  */
 
 export async function POST(request: NextRequest) {
@@ -25,10 +31,13 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient();
 
   // Look up the booking by booking_ref (client only has the ref, not the UUID).
+  // Guard: only pending bookings can have their payment method set — a confirmed
+  // or checked-in booking cannot be downgraded by any caller.
   const { data: booking } = await supabase
     .from("bookings")
-    .select("id, booking_ref, total, check_in, guests(name, email), rooms(property_id)")
+    .select("id, booking_ref, total, check_in, status, guests(name, email), rooms(property_id)")
     .eq("booking_ref", ref)
+    .eq("status", "pending")
     .single();
 
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });

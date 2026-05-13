@@ -67,6 +67,17 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.text();
+
+  // Reject replayed webhooks. Sentry sends sentry-hook-timestamp (Unix seconds).
+  // Mirror the 5-minute window from auth/email-hook/route.ts.
+  const sentryTimestamp = request.headers.get("sentry-hook-timestamp");
+  if (sentryTimestamp) {
+    const age = Date.now() - Number(sentryTimestamp) * 1000;
+    if (!Number.isFinite(age) || age > 5 * 60 * 1000 || age < -60_000) {
+      return NextResponse.json({ error: "Timestamp out of window" }, { status: 400 });
+    }
+  }
+
   const sig = request.headers.get("sentry-hook-signature");
   if (!verifySignature(body, sig)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
