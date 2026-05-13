@@ -192,16 +192,6 @@ export async function getPropertyId(): Promise<string> {
 
     if (ownedProp?.id) return ownedProp.id;
 
-    // Fallback: query by JSONB settings for properties not yet migrated
-    const { data: legacyProp } = await admin
-      .from("properties")
-      .select("id")
-      .contains("settings", { owner_user_id: user.id })
-      .limit(1)
-      .maybeSingle();
-
-    if (legacyProp?.id) return legacyProp.id;
-
     // C-09: No property found for this user — throw rather than silently accessing seed data
     throw new Error("Property not found for this user. Please complete account setup.");
   } catch (err) {

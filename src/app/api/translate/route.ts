@@ -4,6 +4,11 @@ import { rateLimitByUserId } from "@/lib/rate-limit";
 import { requireFeature } from "@/lib/plans/server";
 import { tryGetPropertyId } from "@/lib/supabase/get-property-id";
 import { aiProviderManager } from "@/lib/ai/provider-manager";
+import { anthropic } from "@ai-sdk/anthropic";
+
+// Translation is a deterministic, low-creativity task — Haiku is ~20x cheaper
+// than Sonnet and equivalent quality for this use case.
+const haikuModel = anthropic(process.env.AI_HAIKU_MODEL ?? "claude-haiku-4-5-20251001");
 
 export const maxDuration = 15;
 const MAX_TEXT_LENGTH = 5000;
@@ -41,6 +46,7 @@ export async function POST(request: NextRequest) {
       feature: "translate",
       userId,
       propertyId,
+      modelOverride: haikuModel,
       context: { targetLanguage },
       prompt: `Translate the following message to ${targetLanguage}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes. If the text is already in ${targetLanguage}, return it unchanged.
 
@@ -53,6 +59,7 @@ ${text}`,
       feature: "translate:detect-language",
       userId,
       propertyId,
+      modelOverride: haikuModel,
       context: { targetLanguage },
       prompt: `What language is this text written in? Reply with ONLY the language name in English (e.g. "Croatian", "Italian", "German"). Nothing else.
 

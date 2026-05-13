@@ -5,7 +5,7 @@ import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { requireCronAuth } from "@/lib/cron-auth";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function GET(request: NextRequest) {
   // Accept either the Vercel cron secret (automated) or an authenticated manager session (manual "Sync now")
@@ -45,11 +45,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ message: "No feeds to sync", synced: 0 });
   }
 
-  let totalSynced = 0;
-  let totalErrors = 0;
+  type Feed = NonNullable<typeof feeds>[number];
 
-  for (const feed of feeds) {
-    if (!feed.url) continue;
+  async function fetchAndUpsertFeed(feed: Feed): Promise<{ ok: boolean }> {
+    if (!feed.url) return { ok: true };
 
     try {
       // SSRF guard: block non-http(s), private IPs, metadata endpoints.
@@ -134,16 +133,22 @@ export async function GET(request: NextRequest) {
         .update({ last_synced_at: new Date().toISOString(), last_error: null, updated_at: new Date().toISOString() })
         .eq("id", feed.id);
 
-      totalSynced++;
+      return { ok: true };
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : "Unknown error";
       await supabase
         .from("ical_feeds")
         .update({ last_error: errorMsg, updated_at: new Date().toISOString() })
         .eq("id", feed.id);
-      totalErrors++;
+      return { ok: false };
     }
   }
+
+  // Fetch all feeds in parallel — network-bound, not CPU-bound.
+  // Even 50 feeds complete in ~15s this way vs ~750s sequential.
+  const results = await Promise.allSettled(feeds.map(fetchAndUpsertFeed));
+  const totalSynced = results.filter(r => r.status === "fulfilled" && r.value.ok).length;
+  const totalErrors = results.length - totalSynced;
 
   return NextResponse.json({
     message: `Synced ${totalSynced} feeds, ${totalErrors} errors`,

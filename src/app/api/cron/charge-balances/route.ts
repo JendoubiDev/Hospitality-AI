@@ -21,10 +21,11 @@ export async function GET(request: NextRequest) {
   const cronAuthError = requireCronAuth(request);
   if (cronAuthError) return cronAuthError;
 
-  const stripe = getStripe();
-  if (!stripe) {
+  const stripeRaw = getStripe();
+  if (!stripeRaw) {
     return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
   }
+  const stripe = stripeRaw;
 
   const supabase = createAdminClient();
 
@@ -62,10 +63,14 @@ export async function GET(request: NextRequest) {
     };
   }
 
-  for (const payment of due || []) {
+  // Process in parallel batches of 10 (Stripe rate limit: 100 req/s).
+  // Sequential processing hit Vercel's 300s limit at ~65 hosts.
+  const BATCH_SIZE = 10;
+  const allPayments = due ?? [];
+
+  async function processPayment(payment: typeof allPayments[number]): Promise<{ ok: boolean; error?: string }> {
     const booking = Array.isArray(payment.bookings) ? payment.bookings[0] : payment.bookings;
     if (!booking?.stripe_customer_id || !booking.stripe_payment_method) {
-      // No saved payment method — skip and mark failed so manager sees it.
       await supabase
         .from("payments")
         .update({
@@ -75,14 +80,12 @@ export async function GET(request: NextRequest) {
           attempt_count: (payment.attempt_count || 0) + 1,
         })
         .eq("id", payment.id);
-      failed++;
-      errors.push(`${booking?.booking_ref}: no saved payment method`);
-      continue;
+      return { ok: false, error: `${booking?.booking_ref}: no saved payment method` };
     }
 
     if ((payment.attempt_count || 0) >= MAX_ATTEMPTS) {
-      // Already retried the max number of times — leave it for manager.
-      continue;
+      // Already exhausted retries — skip without bumping either counter.
+      return { ok: false };
     }
 
     try {
@@ -143,7 +146,6 @@ export async function GET(request: NextRequest) {
           .eq("id", payment.booking_id);
 
         notifySlack(`Balance charged: €${payment.amount} for booking ${booking.booking_ref}`, "payment");
-        charged++;
 
         try {
           const ctx = await emailContext(booking);
@@ -153,6 +155,7 @@ export async function GET(request: NextRequest) {
         } catch (emailErr) {
           console.error("[charge-balances] email send failed:", emailErr);
         }
+        return { ok: true };
       } else {
         // requires_action / requires_confirmation — needs guest interaction (3DS)
         await supabase
@@ -164,8 +167,7 @@ export async function GET(request: NextRequest) {
             attempt_count: (payment.attempt_count || 0) + 1,
           })
           .eq("id", payment.id);
-        failed++;
-        errors.push(`${booking.booking_ref}: requires customer action (${intent.status})`);
+        return { ok: false, error: `${booking.booking_ref}: requires customer action (${intent.status})` };
       }
     } catch (err) {
       const stripeErr = err as { code?: string; message?: string };
@@ -178,8 +180,6 @@ export async function GET(request: NextRequest) {
           attempt_count: (payment.attempt_count || 0) + 1,
         })
         .eq("id", payment.id);
-      failed++;
-      errors.push(`${booking.booking_ref}: ${stripeErr.code || stripeErr.message}`);
       notifySlack(`Balance charge FAILED for ${booking.booking_ref}: ${stripeErr.code || "error"}`, "payment");
 
       try {
@@ -190,11 +190,30 @@ export async function GET(request: NextRequest) {
       } catch (emailErr) {
         console.error("[charge-balances] failure email send failed:", emailErr);
       }
+      return { ok: false, error: `${booking.booking_ref}: ${stripeErr.code || stripeErr.message}` };
+    }
+  }
+
+  for (let i = 0; i < allPayments.length; i += BATCH_SIZE) {
+    const batch = allPayments.slice(i, i + BATCH_SIZE);
+    const results = await Promise.allSettled(batch.map(processPayment));
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        if (result.value.ok) {
+          charged++;
+        } else if (result.value.error) {
+          failed++;
+          errors.push(result.value.error);
+        }
+      } else {
+        failed++;
+        errors.push(String(result.reason));
+      }
     }
   }
 
   return NextResponse.json({
-    processed: (due || []).length,
+    processed: allPayments.length,
     charged,
     failed,
     errors,

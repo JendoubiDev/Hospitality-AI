@@ -172,6 +172,7 @@ NEVER DO:
       propertyId,
       context: { bookingId, historyMessages: conversationHistory?.length ?? 0 },
       system: systemPrompt,
+      enableCaching: true,
       messages: [{ role: "user", content: message }],
       maxOutputTokens: 800,
     });

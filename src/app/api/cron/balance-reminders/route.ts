@@ -12,6 +12,8 @@ import { requireCronAuth } from "@/lib/cron-auth";
  * roughly 3 days from now (window 2.5d–3.5d to handle once-a-day cron drift).
  */
 
+const BATCH_SIZE = 10;
+
 export async function GET(request: NextRequest) {
   const cronAuthError = requireCronAuth(request);
   if (cronAuthError) return cronAuthError;
@@ -33,12 +35,14 @@ export async function GET(request: NextRequest) {
 
   if (error) return dbErrorResponse(error, "cron/balance-reminders");
 
+  const allPayments = due ?? [];
   let sent = 0;
-  for (const payment of due || []) {
+
+  async function sendReminder(payment: typeof allPayments[number]): Promise<boolean> {
     const booking = Array.isArray(payment.bookings) ? payment.bookings[0] : payment.bookings;
-    if (!booking) continue;
+    if (!booking) return false;
     const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
-    if (!guest?.email) continue;
+    if (!guest?.email) return false;
 
     let propertyName = "the property";
     const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
@@ -61,11 +65,20 @@ export async function GET(request: NextRequest) {
         checkIn: booking.check_in,
         dueDate: payment.due_at!,
       });
-      sent++;
+      return true;
     } catch (err) {
       console.error("[balance-reminders] failed for booking", booking.booking_ref, err);
+      return false;
     }
   }
 
-  return NextResponse.json({ checked: (due || []).length, sent });
+  for (let i = 0; i < allPayments.length; i += BATCH_SIZE) {
+    const batch = allPayments.slice(i, i + BATCH_SIZE);
+    const results = await Promise.allSettled(batch.map(sendReminder));
+    for (const result of results) {
+      if (result.status === "fulfilled" && result.value) sent++;
+    }
+  }
+
+  return NextResponse.json({ checked: allPayments.length, sent });
 }

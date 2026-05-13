@@ -8,6 +8,18 @@ type AITextRequest = Prompt &
     propertyId?: string | null;
     userId?: string | null;
     context?: Record<string, unknown>;
+    /**
+     * When true, the system prompt is sent with `cache_control: {type:"ephemeral"}`
+     * so Anthropic caches it across calls sharing the same system. Cache-reads
+     * cost ~10% of normal input tokens. Effective when the same system text fires
+     * repeatedly (assistant, ai-reply, listing-generator).
+     */
+    enableCaching?: boolean;
+    /**
+     * Override the language model for this request. Use when a cheaper model
+     * (e.g. Haiku for translation) is sufficient and COGS reduction matters.
+     */
+    modelOverride?: LanguageModel;
   };
 
 type AITextResult = Awaited<ReturnType<typeof generateText>> & {
@@ -105,7 +117,13 @@ export class AIProviderManager {
     const inputTokens = estimateTokens(request.system) + estimateTokens(promptForEstimation(request));
     let lastError: unknown = null;
 
-    for (const [providerIndex, provider] of providers.entries()) {
+    // When a model override is given, wrap it as a single-provider list so
+    // the retry/logging loop below works without branching.
+    const effectiveProviders = request.modelOverride
+      ? [{ id: "override", modelName: "override", getModel: () => request.modelOverride! } satisfies AIProvider]
+      : providers;
+
+    for (const [providerIndex, provider] of effectiveProviders.entries()) {
       const attempts = retryCount() + 1;
       for (let attempt = 1; attempt <= attempts; attempt++) {
         const attemptStarted = Date.now();
@@ -122,6 +140,16 @@ export class AIProviderManager {
             stopSequences: request.stopSequences,
             timeout: { totalMs: timeoutMs() },
             maxRetries: 0,
+            // Anthropic prompt caching: ~10% of normal input cost on cache-reads.
+            // Applied to the system prompt when the caller opts in. Provider
+            // passes the metadata through to Anthropic's cache_control field.
+            ...(request.enableCaching && request.system
+              ? {
+                  experimental_providerMetadata: {
+                    anthropic: { cacheControl: { type: "ephemeral" } },
+                  },
+                }
+              : {}),
           });
           const fallbackUsed = providerIndex > 0;
           const usage = result.totalUsage ?? result.usage;

@@ -32,6 +32,15 @@
   "functions": {
     "src/app/api/stripe/webhook/route.ts": {
       "maxDuration": 120
+    },
+    "src/app/api/cron/charge-balances/route.ts": {
+      "maxDuration": 300
+    },
+    "src/app/api/cron/balance-reminders/route.ts": {
+      "maxDuration": 300
+    },
+    "src/app/api/ical/import/route.ts": {
+      "maxDuration": 120
     }
   }
 }

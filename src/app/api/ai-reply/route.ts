@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
       feature: "ai-reply",
       userId: user.id,
       propertyId: property.id,
+      enableCaching: true,
       context: { historyMessages: conversationHistory?.length ?? 0 },
       system: `You are an AI assistant helping a small B&B manager reply to guest messages. Generate a suggested reply that the manager can approve, edit, or ignore.
 
