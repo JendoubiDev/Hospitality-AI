@@ -107,21 +107,38 @@ const PUBLIC_API_PATHS = new Set([
   "/api/reviews",
   "/api/guest-doc",
   "/api/host",
+  "/api/csp-report",
 ]);
 
+const CSP_DIRECTIVES_BASE = [
+  "default-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: data: blob:",
+  "font-src 'self' https://fonts.gstatic.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
+  "frame-src 'self' https://js.stripe.com https://vercel.live",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+];
+
+// Enforced CSP (current safe state — keeps unsafe-inline while nonce rollout is validated).
 function buildCsp(): string {
   return [
-    "default-src 'self'",
     "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https: data: blob:",
-    "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
-    "frame-src 'self' https://js.stripe.com https://vercel.live",
-    "form-action 'self'",
-    "frame-ancestors 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
+    ...CSP_DIRECTIVES_BASE,
+  ].join("; ");
+}
+
+// Report-Only CSP with nonce for HTML paths. Browsers report violations to
+// /api/csp-report (→ Sentry) without blocking anything. Once all violations
+// are resolved this becomes the enforced CSP.
+function buildCspReportOnly(nonce: string): string {
+  return [
+    `script-src 'nonce-${nonce}' 'strict-dynamic' https://js.stripe.com https://*.posthog.com https://vercel.live`,
+    ...CSP_DIRECTIVES_BASE,
+    "report-uri /api/csp-report",
   ].join("; ");
 }
 
@@ -207,20 +224,33 @@ export async function middleware(request: NextRequest) {
   // its own per-endpoint rate limit). The old page-level IP bucket here is
   // obsolete — dropping it keeps middleware lean.
 
-  // NOTE: no CSP nonce here. CSP Level 3 says a nonce in script-src makes
-  // 'unsafe-inline' be ignored by modern browsers, so Next.js runtime
-  // inline scripts (which don't receive the nonce) were all blocked and
-  // every page rendered blank. Proper nonce propagation into Next.js 16
-  // requires threading headers() through every layout/Script component —
-  // revisit as a dedicated security task. For now we ship with
-  // 'unsafe-inline' and still keep
-  // object-src, frame-ancestors, base-uri, etc. locked down.
-  const csp = buildCsp();
+  // Enforced CSP keeps unsafe-inline so existing inline scripts aren't
+  // blocked while we diagnose. Report-Only CSP uses a per-request nonce
+  // + strict-dynamic and reports violations to /api/csp-report (→ Sentry)
+  // without blocking anything. Once all Report-Only violations are resolved
+  // the nonce policy will graduate to enforced and unsafe-inline will drop.
+  //
+  // Skip nonce for /api/* paths: those responses may be cached with
+  // s-maxage; a frozen nonce in the CDN would mismatch per-request HTML
+  // nonces and trigger false positives in the report stream.
+  const pathname = request.nextUrl.pathname;
+  const isApiPath = pathname.startsWith("/api/");
 
-  const response = NextResponse.next();
+  let nonce: string | undefined;
+  const requestHeaders = new Headers(request.headers);
+  if (!isApiPath) {
+    const nonceBytes = new Uint8Array(16);
+    crypto.getRandomValues(nonceBytes);
+    nonce = btoa(String.fromCharCode(...nonceBytes));
+    requestHeaders.set("x-nonce", nonce);
+  }
 
-  // Set CSP on the response for every route
-  response.headers.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+
+  response.headers.set("Content-Security-Policy", buildCsp());
+  if (nonce) {
+    response.headers.set("Content-Security-Policy-Report-Only", buildCspReportOnly(nonce));
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
