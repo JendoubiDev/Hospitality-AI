@@ -1,0 +1,61 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+
+/**
+ * GET /api/manager/bookings/[id]/guests
+ * Manager view of the booking manifest. Returns one row per booking_guest
+ * with status, doc info, and reminder timestamps. RLS-equivalent guard
+ * here in the API layer (instead of relying solely on the policy)
+ * because the admin client we use bypasses RLS — the policy still
+ * applies to authenticated callers, but service-role queries need an
+ * explicit ownership check.
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+  const { id: bookingId } = await params;
+
+  const admin = createAdminClient();
+
+  // Confirm the booking belongs to a property the host owns or
+  // collaborates on. Reusing getOwnedPropertyIds keeps the rule in one
+  // place — same source of truth as the manager dashboard's data fetch.
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, rooms(property_id)")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+  const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  const propertyId = (room as { property_id?: string } | null)?.property_id;
+  if (!propertyId) {
+    return NextResponse.json({ error: "Booking has no property" }, { status: 404 });
+  }
+  const allowed = await getOwnedPropertyIds(auth.user.id);
+  if (!allowed.includes(propertyId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { data: guests, error } = await admin
+    .from("booking_guests")
+    .select(
+      "id, full_name, birth_date, nationality, is_minor, parent_guest_id, email, document_id, ai_verification_status, consent_given_at, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, created_at",
+    )
+    .eq("booking_id", bookingId)
+    .order("is_minor", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("[manager guests GET]", error);
+    return NextResponse.json({ error: "Failed to load manifest" }, { status: 500 });
+  }
+
+  return NextResponse.json({ guests: guests ?? [] });
+}

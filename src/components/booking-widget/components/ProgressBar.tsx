@@ -24,13 +24,28 @@ const STEPS_WITH_ARRIVAL: { key: Step; label: string }[] = [
 export default function ProgressBar() {
   const step = useBookingStore((s) => s.step);
   const hasLateCheckinTiers = useBookingStore((s) => s.hasLateCheckinTiers);
+  const adults = useBookingStore((s) => s.adults);
+  const children = useBookingStore((s) => s.children);
   const { rooms } = useWidgetData();
   if (step === "confirmation") return null;
 
   // Pick the right step list based on late check-in tiers, then filter out
-  // the room picker for single-room properties that auto-skip it.
+  // the room picker for single-room properties that auto-skip it, and
+  // the guest-list step for single-person stays (booker only — captured
+  // in guest-info already).
   const allSteps = hasLateCheckinTiers ? STEPS_WITH_ARRIVAL : BASE_STEPS;
-  const STEPS = rooms.length === 1 ? allSteps.filter((s) => s.key !== "rooms") : allSteps;
+  const partySize = adults + children;
+  const withGuestList: typeof allSteps =
+    partySize > 1
+      ? [
+          ...allSteps.slice(0, -1),
+          { key: "guest-list" as Step, label: "Guests" },
+          allSteps[allSteps.length - 1],
+        ]
+      : allSteps;
+  const STEPS = rooms.length === 1
+    ? withGuestList.filter((s) => s.key !== "rooms")
+    : withGuestList;
 
   const currentIdx = STEPS.findIndex((s) => s.key === step);
   const safeIdx = currentIdx < 0 ? 0 : currentIdx;

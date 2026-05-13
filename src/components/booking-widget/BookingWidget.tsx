@@ -10,6 +10,7 @@ import RoomStep from "./steps/RoomStep";
 import ExtrasStep from "./steps/ExtrasStep";
 import ArrivalTimeStep from "./steps/ArrivalTimeStep";
 import GuestInfoStep from "./steps/GuestInfoStep";
+import GuestListStep from "./steps/GuestListStep";
 import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
 import { analytics } from "@/lib/analytics/events";
@@ -106,6 +107,7 @@ function StepContent() {
       {step === "extras" && <ExtrasStep />}
       {step === "arrival-time" && <ArrivalTimeStep />}
       {step === "guest-info" && <GuestInfoStep />}
+      {step === "guest-list" && <GuestListStep />}
       {step === "review" && <ReviewStep />}
       {step === "confirmation" && <ConfirmationStep />}
     </div>
@@ -146,6 +148,7 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
             {step === "extras" && "Add extras"}
             {step === "arrival-time" && "Arrival time"}
             {step === "guest-info" && "Your details"}
+            {step === "guest-list" && "Guest manifest"}
             {step === "review" && "Review & Pay"}
             {step === "confirmation" && "Confirmed!"}
           </SheetTitle>

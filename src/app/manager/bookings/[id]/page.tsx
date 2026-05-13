@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { PaymentSchedule } from "@/components/manager/PaymentSchedule";
 import { BankTransferPending } from "@/components/manager/BankTransferPending";
+import { BookingGuestsSection } from "@/components/manager/BookingGuestsSection";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -607,6 +608,12 @@ export default function BookingDetailPage() {
               </div>
             )}
           </div>
+
+          {/* #195 — Per-guest manifest panel. Renders nothing for legacy
+               bookings without booking_guests rows or single-person stays
+               where the booker covers the manifest alone. */}
+          <Separator />
+          <BookingGuestsSection bookingId={booking.id} />
 
           {/* Document preview dialog */}
           <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>

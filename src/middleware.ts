@@ -58,6 +58,9 @@ const COMING_SOON_ALLOWLIST = [
   // src/lib/email/ on 2026-05-07; this closes the set.
   "/review",
   "/guide",
+  // Per-guest document upload page from #195 — guests land here from
+  // the booking-confirmation email. Same shape as /verify and /guide.
+  "/guest-doc",
   "/h",
   "/api",
   "/privacy",

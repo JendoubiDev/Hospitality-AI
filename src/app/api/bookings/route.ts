@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       group_ref: parsed.data.group_ref,
       expected_arrival_time: parsed.data.expected_arrival_time,
       late_checkin_fee: parsed.data.late_checkin_fee,
+      additional_guests: parsed.data.additional_guests,
     });
 
     auditLog({

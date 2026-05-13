@@ -16,12 +16,24 @@ import { createEmailVerification } from "@/lib/email-verification";
 import { notifyHostNewBooking } from "@/lib/push/notify-host";
 import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
+import { createBookingGuests } from "@/lib/booking-guests/db";
+import type { BookingGuestInput } from "@/lib/booking-guests/types";
 
 export async function submitBooking(data: {
   room_id: string;
   check_in: string;
   check_out: string;
-  guest: { name: string; email: string; phone: string; marketingConsent?: boolean };
+  guest: {
+    name: string;
+    email: string;
+    phone: string;
+    marketingConsent?: boolean;
+    // #195 — booker's identity for TULPS Art. 109 manifest. Optional
+    // here because mid-rollout clients may not send them yet; we
+    // inline-skip manifest creation when the booker hasn't filled them.
+    birthDate?: string;
+    nationality?: string;
+  };
   extras: Array<{ id: string; name: string; price: number }>;
   total: number;
   payMethod: string;
@@ -31,6 +43,15 @@ export async function submitBooking(data: {
   children_under_age_count?: number;
   expected_arrival_time?: string; // HH:MM
   late_checkin_fee?: number;
+  // #195 — additional party members beyond the booker
+  additional_guests?: Array<{
+    fullName: string;
+    birthDate: string;
+    nationality: string;
+    email?: string;
+    isMinor: boolean;
+    parentRef?: string;
+  }>;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -204,6 +225,94 @@ export async function submitBooking(data: {
       .eq("id", bookingId);
     if (arrivalUpdateError) {
       console.error("[submitBooking] Failed to persist arrival time for booking", bookingRef, arrivalUpdateError);
+    }
+  }
+
+  // #195 — Persist the per-booking guest manifest. Booker first, then
+  // any additional guests sent by the widget. Strict validation here:
+  // the manifest count MUST match adults + children declared on the
+  // booking. Soft-fail (log + continue) preserves booking creation —
+  // the host can re-issue the manifest from the dashboard if anything
+  // goes sideways.
+  if (data.guest.birthDate && data.guest.nationality) {
+    const declaredHeadcount = adults + children;
+    const additionalCount = data.additional_guests?.length ?? 0;
+    const manifestCount = 1 + additionalCount; // booker + others
+    if (manifestCount !== declaredHeadcount) {
+      console.error(
+        "[submitBooking] Manifest count mismatch — booker+additional=%d, adults+children=%d",
+        manifestCount,
+        declaredHeadcount,
+      );
+      // Don't throw: we still create the booking. The host sees the
+      // mismatch in the dashboard and can backfill / fix.
+    }
+
+    const manifest: BookingGuestInput[] = [
+      {
+        fullName: data.guest.name,
+        birthDate: data.guest.birthDate,
+        nationality: data.guest.nationality,
+        email: data.guest.email,
+      },
+      ...(data.additional_guests ?? []).map((g, i) => ({
+        fullName: g.fullName,
+        birthDate: g.birthDate,
+        nationality: g.nationality,
+        email: g.isMinor ? undefined : g.email,
+        // parentRef "self" → index 0 (the booker), "{n}" → index n+1
+        // (1-based offset because booker is at index 0)
+        parentGuestId:
+          g.parentRef === "self"
+            ? "0"
+            : g.parentRef
+              ? String(parseInt(g.parentRef, 10) + 1)
+              : undefined,
+      })),
+    ];
+
+    const { error: manifestErr } = await createBookingGuests({
+      bookingId,
+      guests: manifest,
+      checkInDate: data.check_in,
+    });
+    if (manifestErr) {
+      console.error("[submitBooking] manifest creation failed:", manifestErr);
+    } else {
+      // Email each adult on the manifest with their personal upload
+      // link. We re-fetch booking_guests to pick up the signed tokens
+      // (createBookingGuests writes them after the row id is known).
+      // Fire-and-forget per email — a transient mail failure must not
+      // block the booking confirmation flow.
+      try {
+        const { data: adults } = await supabaseAdmin
+          .from("booking_guests")
+          .select("full_name, email, doc_upload_token")
+          .eq("booking_id", bookingId)
+          .eq("is_minor", false)
+          .not("email", "is", null)
+          .not("doc_upload_token", "is", null);
+        const { sendGuestDocLink } = await import("@/lib/email/guest-doc-link");
+        for (const a of adults ?? []) {
+          if (!a.email || !a.doc_upload_token) continue;
+          sendGuestDocLink({
+            guestName: a.full_name as string,
+            guestEmail: a.email as string,
+            token: a.doc_upload_token as string,
+            propertyName: property.name,
+            checkIn: data.check_in,
+            isBooker: a.email === data.guest.email,
+          }).catch((err) => {
+            console.error(
+              "[submitBooking] guest-doc email failed for",
+              a.email,
+              err,
+            );
+          });
+        }
+      } catch (err) {
+        console.error("[submitBooking] guest-doc email dispatch failed:", err);
+      }
     }
   }
 

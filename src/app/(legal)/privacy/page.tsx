@@ -43,9 +43,22 @@ export default function PrivacyPage() {
         <h3 className="text-base font-semibold text-foreground">2.2 Guest Data (Processed on Behalf of Property Managers)</h3>
         <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
           <li><strong className="text-foreground">Booking information:</strong> Name, email, phone, check-in/check-out dates, booking reference</li>
-          <li><strong className="text-foreground">Identity documents:</strong> Passport/ID photos uploaded for verification (stored encrypted, auto-deleted after checkout + 30 days)</li>
+          <li><strong className="text-foreground">Guest manifest (Italian properties):</strong> For stays in Italy, every overnight guest is registered as required by TULPS Art. 109 / Alloggiati Web. We collect full name, date of birth, place of birth, nationality, and (for adults) email. Minors do not require a document; their data is recorded for the manifest only.</li>
+          <li><strong className="text-foreground">Identity documents:</strong> Passport/ID photos uploaded by adult guests via a personal signed link. Stored encrypted in a private bucket; access is granted to the host (data controller) only. Retained for 6 months from check-out as required by Italian law, then automatically deleted.</li>
           <li><strong className="text-foreground">Communication:</strong> Messages exchanged through the platform</li>
         </ul>
+
+        <h3 className="text-base font-semibold text-foreground">2.2bis Roles for Guest Manifest Data</h3>
+        <p className="text-sm text-muted-foreground">
+          For the per-guest manifest collected to comply with Italian law (TULPS
+          Art. 109), the property manager (host) is the <strong className="text-foreground">data controller</strong> —
+          they decide the purpose (compliance with municipal registration
+          requirements) and remain responsible for transmission to the
+          competent authorities. Bedly acts solely as a <strong className="text-foreground">data processor</strong>
+          (Art. 28 GDPR), providing the collection, storage, and export tools
+          under documented instructions in the host&apos;s Data Processing
+          Agreement.
+        </p>
 
         <h3 className="text-base font-semibold text-foreground">2.3 Automatically Collected Data</h3>
         <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">

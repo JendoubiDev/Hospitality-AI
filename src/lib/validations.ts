@@ -169,6 +169,11 @@ export const guestBookingSchema = z.object({
     name: z.string().min(1).max(200),
     email: z.string().email(),
     phone: z.string().max(30).optional().default(""),
+    // #195 — TULPS Art. 109 fields. Optional so existing clients (mid-
+    // rollout) don't fail validation; submitBooking treats them as
+    // required when the property is in Italy + manifest enabled.
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    nationality: z.string().regex(/^[A-Z]{2}$/).optional(),
   }),
   extras: z.array(z.object({
     id: z.string().max(S),
@@ -187,6 +192,17 @@ export const guestBookingSchema = z.object({
   // #171 late check-in tiers
   expected_arrival_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   late_checkin_fee: z.number().min(0).optional(),
+  // #195 — Per-guest manifest beyond the booker (TULPS Art. 109).
+  // Adults get a signed upload token + email link; minors are
+  // anagraphic-only.
+  additional_guests: z.array(z.object({
+    fullName: z.string().min(2).max(200),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    nationality: z.string().regex(/^[A-Z]{2}$/),
+    email: z.string().email().optional(),
+    isMinor: z.boolean(),
+    parentRef: z.string().max(50).optional(),
+  })).max(20).optional(),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }

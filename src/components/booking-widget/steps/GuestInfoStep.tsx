@@ -207,6 +207,48 @@ export default function GuestInfoStep() {
             />
           </div>
 
+          {/* Birth date — required for TULPS Art. 109 / Alloggiati Web. */}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="guest-birth" className="text-xs uppercase tracking-wider">
+              Date of birth
+            </Label>
+            <Input
+              id="guest-birth"
+              type="date"
+              value={guestInfo.birthDate ?? ""}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setGuestInfo({ birthDate: e.target.value })}
+              className="h-11 rounded-xl"
+            />
+          </div>
+
+          {/* Nationality — ISO 3166-1 alpha-2. Reuse the phone-prefix
+               country list (already 18 popular countries) since the
+               same set covers ~95% of guests. */}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="guest-nationality" className="text-xs uppercase tracking-wider">
+              Nationality
+            </Label>
+            <Select
+              value={guestInfo.nationality ?? ""}
+              onValueChange={(v) => setGuestInfo({ nationality: v })}
+            >
+              <SelectTrigger id="guest-nationality" className="h-11 rounded-xl">
+                <SelectValue placeholder="Select…" />
+              </SelectTrigger>
+              <SelectContent position="popper" sideOffset={4}>
+                {PHONE_COUNTRIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true">{c.flag}</span>
+                      <span>{c.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Phone */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-phone" className="text-xs uppercase tracking-wider">

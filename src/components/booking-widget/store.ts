@@ -11,17 +11,21 @@ export type Step =
   | "extras"
   | "arrival-time"
   | "guest-info"
+  | "guest-list"
   | "review"
   | "confirmation";
 
 // Full ordered list. The arrival-time step is conditionally skipped when
 // the property has no late_checkin_tiers — see next() / back() overrides.
+// The guest-list step is conditionally skipped when the booking is a
+// single-person stay (booker is the only guest, captured in guest-info).
 const STEPS: Step[] = [
   "dates",
   "rooms",
   "extras",
   "arrival-time",
   "guest-info",
+  "guest-list",
   "review",
   "confirmation",
 ];
@@ -30,6 +34,26 @@ export interface GuestInfo {
   name: string;
   email: string;
   phone: string;
+  /** TULPS Art. 109 — required for Italian Alloggiati Web registration. */
+  birthDate?: string; // YYYY-MM-DD
+  /** ISO 3166-1 alpha-2 (e.g. "IT", "DE", "FR"). */
+  nationality?: string;
+}
+
+/**
+ * Additional party member beyond the booker. The booker's identity
+ * lives on `guestInfo`; this list covers anyone else staying — adults
+ * (with email for the post-booking upload link) and minors (parent
+ * linkage + anagraphic only, no email).
+ */
+export interface AdditionalGuest {
+  fullName: string;
+  birthDate: string; // YYYY-MM-DD
+  nationality: string; // ISO 3166-1 alpha-2
+  email?: string;
+  isMinor: boolean;
+  /** "self" → booker; "{n}" → index of another additional guest */
+  parentRef?: string;
 }
 
 export interface PendingBooking {
@@ -89,6 +113,10 @@ export interface BookingState {
   setGuestInfo: (info: Partial<GuestInfo>) => void;
   marketingConsent: boolean;
   setMarketingConsent: (v: boolean) => void;
+
+  /* guest manifest (additional party members beyond the booker) */
+  additionalGuests: AdditionalGuest[];
+  setAdditionalGuests: (g: AdditionalGuest[]) => void;
 
   /* late check-in */
   hasLateCheckinTiers: boolean;
@@ -181,6 +209,9 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const nextStep = STEPS[idx];
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (nextStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
+      // Skip guest-list when only one person is staying — booker info
+      // captured in guest-info already covers the manifest requirement.
+      if (nextStep === "guest-list" && state.adults + state.children <= 1) continue;
       set({ step: nextStep, direction: "forward", lastActivity: Date.now() });
       return;
     }
@@ -193,6 +224,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const prevStep = STEPS[idx];
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (prevStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
+      // Skip guest-list for single-person stays — same logic as forward.
+      if (prevStep === "guest-list" && state.adults + state.children <= 1) continue;
       set({ step: prevStep, direction: "back", lastActivity: Date.now() });
       return;
     }
@@ -262,6 +295,9 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   marketingConsent: false,
   setMarketingConsent: (v) => set({ marketingConsent: v }),
 
+  additionalGuests: [],
+  setAdditionalGuests: (g) => set({ additionalGuests: g }),
+
   hasLateCheckinTiers: false,
   setHasLateCheckinTiers: (v) => set({ hasLateCheckinTiers: v }),
   expectedArrivalTime: null,
@@ -317,6 +353,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       children_under_age_count: s.childrenUnderAgeCount,
       expected_arrival_time: s.expectedArrivalTime ?? undefined,
       late_checkin_fee: s.lateCheckinFee > 0 ? s.lateCheckinFee : undefined,
+      // #195 — Per-guest manifest for TULPS Art. 109. Server expands
+      // booker `guestInfo` + `additionalGuests` into rows in the
+      // booking_guests table after the booking row is created.
+      additional_guests: s.additionalGuests.length > 0 ? s.additionalGuests : undefined,
     }));
 
     try {

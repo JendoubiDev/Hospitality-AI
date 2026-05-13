@@ -53,6 +53,7 @@ jobs:
           # Runtime secrets needed only so the build's page-data phase
           # can evaluate route handlers without tripping env checks.
           GUIDE_TOKEN_SECRET: ci-build-placeholder-not-a-real-secret
+          BOOKING_GUEST_TOKEN_SECRET: ci-build-placeholder-not-a-real-secret
           CRON_SECRET: ci-build-placeholder
           STRIPE_SECRET_KEY: sk_test_placeholder
           STRIPE_WEBHOOK_SECRET: whsec_placeholder
