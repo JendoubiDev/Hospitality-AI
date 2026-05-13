@@ -166,14 +166,14 @@ export const guestBookingSchema = z.object({
   check_in: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   check_out: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   guest: z.object({
-    name: z.string().min(1).max(200),
-    email: z.string().email(),
+    name: z.string().min(1, "Please enter your full name").max(200),
+    email: z.string().email("Please enter a valid email address"),
     phone: z.string().max(30).optional().default(""),
     // #195 — TULPS Art. 109 fields. Optional so existing clients (mid-
     // rollout) don't fail validation; submitBooking treats them as
     // required when the property is in Italy + manifest enabled.
-    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    nationality: z.string().regex(/^[A-Z]{2}$/).optional(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format").optional(),
+    nationality: z.string().regex(/^[A-Z]{2}$/, "Nationality must be a 2-letter country code (e.g. IT)").optional(),
   }),
   extras: z.array(z.object({
     id: z.string().max(S),
@@ -194,12 +194,14 @@ export const guestBookingSchema = z.object({
   late_checkin_fee: z.number().min(0).optional(),
   // #195 — Per-guest manifest beyond the booker (TULPS Art. 109).
   // Adults get a signed upload token + email link; minors are
-  // anagraphic-only.
+  // anagraphic-only. Friendly error messages here so a Zod failure
+  // surfaces something user-actionable in the widget instead of the
+  // raw "Too small: expected string to have >=2 characters" default.
   additional_guests: z.array(z.object({
-    fullName: z.string().min(2).max(200),
-    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    nationality: z.string().regex(/^[A-Z]{2}$/),
-    email: z.string().email().optional(),
+    fullName: z.string().min(2, "Full name must be at least 2 characters").max(200),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
+    nationality: z.string().regex(/^[A-Z]{2}$/, "Nationality must be a 2-letter country code (e.g. IT)"),
+    email: z.string().email("Please enter a valid email").optional(),
     isMinor: z.boolean(),
     parentRef: z.string().max(50).optional(),
   })).max(20).optional(),

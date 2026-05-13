@@ -120,10 +120,15 @@ export default function GuestListStep() {
     setAdditionalGuests(updated);
   };
 
-  // All adult rows must have name + DOB + nationality + email. Minor
-  // rows skip email. The booker's own data is validated in GuestInfo.
+  // All adult rows must have name (≥2 chars after trim, mirrors the
+  // server's Zod constraint) + DOB + nationality + email. Minor rows
+  // skip email. The booker's own data is validated in GuestInfo.
+  // Without the trim+length check the Continue button would activate
+  // on a 1-char name, the user would proceed, and the API rejection
+  // would surface as the raw Zod "Too small" message in ReviewStep.
   const canContinue = additionalGuests.every((g) => {
-    if (!g.fullName || !g.birthDate || !g.nationality) return false;
+    if (!g.fullName || g.fullName.trim().length < 2) return false;
+    if (!g.birthDate || !g.nationality) return false;
     if (!g.isMinor && !g.email) return false;
     return true;
   });
