@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Users, CheckCircle2, Copy, Check, Share2 } from "lucide-react";
+import { Users, CheckCircle2, Copy, Check, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -451,23 +451,16 @@ function ShareLink() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success("Link copied — paste in WhatsApp or any chat");
+      toast.success("Link copied — paste it wherever you chat with the others");
       setTimeout(() => setCopied(false), 2500);
     } catch {
       toast.error("Couldn't copy. Long-press the URL bar and copy manually.");
     }
   };
 
-  // WhatsApp deep link — works on mobile + desktop web.wa.me. Web fallback
-  // is wa.me which Apple/Android route to the right app.
-  const waText = encodeURIComponent(
-    `Please complete the check-in details for our stay: ${url}`,
-  );
-  const waUrl = `https://wa.me/?text=${waText}`;
-
   return (
     <div className="flex items-center gap-2 flex-wrap rounded-xl bg-muted/40 px-3 py-2 border border-border/60">
-      <Share2 size={16} className="text-muted-foreground shrink-0" />
+      <Link2 size={16} className="text-muted-foreground shrink-0" />
       <span className="text-xs text-muted-foreground flex-1 min-w-0">
         Share this page with your travelling party so each person can fill
         their own row.
@@ -481,17 +474,6 @@ function ShareLink() {
       >
         {copied ? <Check size={12} /> : <Copy size={12} />}
         {copied ? "Copied" : "Copy link"}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        asChild
-        className="text-xs h-7"
-      >
-        <a href={waUrl} target="_blank" rel="noreferrer">
-          WhatsApp
-        </a>
       </Button>
     </div>
   );
