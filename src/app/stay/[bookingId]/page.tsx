@@ -36,6 +36,7 @@ import {
   Timer,
 } from "lucide-react";
 import ConciergeChat from "@/components/concierge/ConciergeChat";
+import ManifestForm, { type ManifestGuest } from "@/components/portal/ManifestForm";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 import { t as translate, type Locale, LOCALE_LABELS } from "@/lib/i18n/translations";
 import { posthog } from "@/lib/analytics/posthog";
@@ -76,6 +77,8 @@ interface StayPortalData {
   accessInstructions: string | null;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
+  manifestGuests: ManifestGuest[];
+  expectedHeadcount: number;
   wifiName: string | null;
   wifiPassword: string | null;
   houseRules: string | null;
@@ -401,6 +404,26 @@ export default function StayPortalPage() {
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
         />
+
+        {/* Check-in form — only when the manifest isn't complete yet */}
+        {data.manifestStatus !== "complete" &&
+          data.checkinStatus !== "done" &&
+          data.checkinStatus !== "cancelled" &&
+          data.checkinStatus !== "no_show" && (
+            <ManifestForm
+              bookingId={bookingId}
+              token={token}
+              initialGuests={data.manifestGuests}
+              expectedHeadcount={data.expectedHeadcount}
+              onSubmitted={() => {
+                fetch(`/api/stay/${bookingId}?token=${encodeURIComponent(token)}`)
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((d: StayPortalData | null) => {
+                    if (d) requestAnimationFrame(() => setData(d));
+                  });
+              }}
+            />
+          )}
 
         {/* Booking summary */}
         <Card>

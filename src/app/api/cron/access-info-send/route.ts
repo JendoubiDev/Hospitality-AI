@@ -35,11 +35,18 @@ export async function GET(request: NextRequest) {
       check_in,
       check_out,
       adults,
+      children,
       checkin_status,
       guests!inner(name, email, language),
       rooms!inner(
         name,
-        properties!inner(id, name, access_info, checkin_type, manifest_strict)
+        properties!inner(id, name, access_info, checkin_type)
+      ),
+      booking_guests(
+        id, first_name, last_name, sex, birth_date, nationality,
+        birth_place_country, residence_country,
+        doc_type, doc_number, doc_issuing_country,
+        is_minor
       )
     `)
     .in("checkin_status", ["pending", "ready"])
@@ -77,7 +84,6 @@ export async function GET(request: NextRequest) {
       name: string;
       access_info: { code?: string; instructions?: string } | null;
       checkin_type: string | null;
-      manifest_strict: boolean | null;
     } | null;
 
     // Double-check: skip non-self-checkin or missing property data
@@ -86,14 +92,56 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    // Pending bookings: auto-promote to ready only when manifest_strict=false.
-    // When manifest_strict=true, the host must manually approve after reviewing
-    // the full guest manifest before access info is released.
-    if (booking.checkin_status === "pending") {
-      if (property.manifest_strict) {
-        skipped++;
-        continue;
+    // Manifest completeness gate (replaces the old manifest_strict toggle).
+    // TULPS Art. 109 and similar regional regs require host-to-police
+    // registration BEFORE the guest gets keys. Until the manifest is
+    // complete we don't release the access code; we send a reminder
+    // pointing the guest to the portal so they can finish check-in.
+    const bookingGuests = (booking.booking_guests ?? []) as Array<{
+      id: string;
+      first_name: string | null;
+      last_name: string | null;
+      sex: string | null;
+      birth_date: string | null;
+      nationality: string | null;
+      birth_place_country: string | null;
+      residence_country: string | null;
+      doc_type: string | null;
+      doc_number: string | null;
+      doc_issuing_country: string | null;
+      is_minor: boolean | null;
+    }>;
+    const expectedHeadcount = (booking.adults as number) + (booking.children as number ?? 0);
+    const manifestComplete = isManifestComplete(bookingGuests, expectedHeadcount);
+
+    if (!manifestComplete) {
+      // Send a reminder email to the booker, then skip code release.
+      // Reminder is sent once per cron tick — we throttle by checking
+      // the most recent notification_delivery_logs entry below.
+      if (guest?.email) {
+        await maybeSendManifestReminder(admin, {
+          bookingId: booking.id as string,
+          bookingRef: booking.booking_ref as string,
+          to: guest.email,
+          lang: pickLang(guest.language),
+          vars: {
+            guestName: guest.name,
+            propertyName: property.name,
+            bookingRef: booking.booking_ref as string,
+            checkIn: formatDate(booking.check_in as string, pickLang(guest.language)),
+            checkOut: formatDate(booking.check_out as string, pickLang(guest.language)),
+            nights: daysBetween(booking.check_in as string, booking.check_out as string),
+            portalLink: buildPortalLink(booking.id as string),
+          },
+          propertyId: property.id,
+        });
       }
+      skipped++;
+      continue;
+    }
+
+    // Manifest is complete → promote pending → ready and proceed.
+    if (booking.checkin_status === "pending") {
       const { error: promoteError } = await admin
         .from("bookings")
         .update({ checkin_status: "ready" })
@@ -214,4 +262,94 @@ function daysBetween(from: string, to: string): number {
   return Math.round(
     (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000
   );
+}
+
+function pickLang(raw: string | null | undefined): NotificationLang {
+  const VALID = new Set<NotificationLang>(["en", "it", "de", "fr", "pt"]);
+  return raw && VALID.has(raw as NotificationLang) ? (raw as NotificationLang) : "en";
+}
+
+function buildPortalLink(bookingId: string): string {
+  const base = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/stay/${bookingId}`;
+  try {
+    return `${base}?token=${generateGuideToken(bookingId)}`;
+  } catch {
+    return base;
+  }
+}
+
+/**
+ * Manifest completeness gate. Adults need full ID + compliance fields;
+ * minors only need name + DOB + nationality (Alloggiati/SIBA spec).
+ * The headcount must match adults+children so we don't release the
+ * code before every guest is on the manifest.
+ */
+function isManifestComplete(
+  rows: Array<{
+    first_name: string | null;
+    last_name: string | null;
+    sex: string | null;
+    birth_date: string | null;
+    nationality: string | null;
+    birth_place_country: string | null;
+    residence_country: string | null;
+    doc_type: string | null;
+    doc_number: string | null;
+    doc_issuing_country: string | null;
+    is_minor: boolean | null;
+  }>,
+  expectedHeadcount: number,
+): boolean {
+  if (rows.length < expectedHeadcount) return false;
+  for (const r of rows) {
+    if (!r.first_name || !r.last_name || !r.birth_date || !r.nationality) return false;
+    if (r.is_minor) continue;
+    if (!r.sex || !r.birth_place_country || !r.residence_country) return false;
+    if (!r.doc_type || !r.doc_number || !r.doc_issuing_country) return false;
+  }
+  return true;
+}
+
+/**
+ * Send a manifest_reminder email but skip if we've already sent one to
+ * the same recipient in the last 22 hours — the cron runs daily, this
+ * dedupe prevents a host who tweaks their cron schedule from spamming
+ * the guest. Errors are swallowed: a missing reminder must not block
+ * the next booking.
+ */
+async function maybeSendManifestReminder(
+  admin: ReturnType<typeof createAdminClient>,
+  args: {
+    bookingId: string;
+    bookingRef: string;
+    to: string;
+    lang: NotificationLang;
+    vars: NotificationVariables;
+    propertyId: string;
+  },
+): Promise<void> {
+  try {
+    const since = new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString();
+    const { data: recent } = await admin
+      .from("notification_delivery_logs")
+      .select("id")
+      .eq("recipient", args.to)
+      .eq("category", "manifest_reminder")
+      .gte("created_at", since)
+      .limit(1)
+      .maybeSingle();
+    if (recent) return;
+    await sendNotification({
+      key: "manifest_reminder",
+      lang: args.lang,
+      vars: args.vars,
+      to: args.to,
+      propertyId: args.propertyId,
+    });
+  } catch (err) {
+    console.error(
+      `[access-info-send] manifest reminder failed for ${args.bookingRef}:`,
+      err,
+    );
+  }
 }

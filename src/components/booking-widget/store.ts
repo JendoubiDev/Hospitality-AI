@@ -19,13 +19,19 @@ export type Step =
 // the property has no late_checkin_tiers — see next() / back() overrides.
 // The guest-list step is conditionally skipped when the booking is a
 // single-person stay (booker is the only guest, captured in guest-info).
+// Note: `guest-list` (TULPS manifest collection) used to live here but was
+// moved to the guest stay portal (/stay/[bookingId]) — booking time is too
+// early for the guest to have docs handy. The portal collects + validates
+// the manifest at T-3 days, and the cron only releases the access code after
+// the manifest is complete. See epic #216 PR A.
+// `Step` enum still includes "guest-list" so old serialized state doesn't
+// crash — it just never appears in the active STEPS array.
 const STEPS: Step[] = [
   "dates",
   "rooms",
   "extras",
   "arrival-time",
   "guest-info",
-  "guest-list",
   "review",
   "confirmation",
 ];
@@ -245,9 +251,6 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const nextStep = STEPS[idx];
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (nextStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
-      // Skip guest-list when only one person is staying — booker info
-      // captured in guest-info already covers the manifest requirement.
-      if (nextStep === "guest-list" && state.adults + state.children <= 1) continue;
       set({ step: nextStep, direction: "forward", lastActivity: Date.now() });
       return;
     }
@@ -260,8 +263,6 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const prevStep = STEPS[idx];
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (prevStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
-      // Skip guest-list for single-person stays — same logic as forward.
-      if (prevStep === "guest-list" && state.adults + state.children <= 1) continue;
       set({ step: prevStep, direction: "back", lastActivity: Date.now() });
       return;
     }

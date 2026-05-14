@@ -74,49 +74,63 @@ export async function GET(
     // Manifest state — find the booker's booking_guests row (first adult,
     // preferring the row whose email matches the CRM guest).
     let manifestStatus: "not_started" | "partial" | "complete" = "not_started";
-    let manifestLink: string | null = null;
+    // Legacy field kept for back-compat with older clients reading the
+    // GET response. The portal page no longer renders this link — it
+    // uses the inline ManifestForm component instead.
+    const manifestLink: string | null = null;
 
     const bookerEmail = guest?.email ?? null;
 
-    // Fetch all adult guests for this booking ordered by creation date so the
-    // booker (first adult added) comes first when emails don't match.
-    const { data: bookingGuests } = await supabase
+    // Fetch ALL guests (adults + minors) for the portal manifest form.
+    const { data: allGuests } = await supabase
       .from("booking_guests")
       .select(
-        "id, is_minor, email, doc_upload_token, ai_verification_status, document_id",
+        "id, is_minor, email, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, parent_guest_id",
       )
       .eq("booking_id", bookingId)
-      .eq("is_minor", false)
       .order("created_at", { ascending: true });
 
-    if (bookingGuests && bookingGuests.length > 0) {
-      // Prefer exact email match, fall back to first adult row
-      const bookerRow =
-        bookingGuests.find(
-          (g) => bookerEmail && g.email?.toLowerCase() === bookerEmail.toLowerCase(),
-        ) ?? bookingGuests[0];
+    const manifestGuests = (allGuests ?? []).map((g) => ({
+      id: g.id as string,
+      isMinor: !!g.is_minor,
+      email: (g.email as string) ?? "",
+      fullName: (g.full_name as string) ?? "",
+      firstName: (g.first_name as string) ?? "",
+      lastName: (g.last_name as string) ?? "",
+      sex: (g.sex as string) ?? "",
+      birthDate: (g.birth_date as string) ?? "",
+      nationality: (g.nationality as string) ?? "",
+      birthPlaceCountry: (g.birth_place_country as string) ?? "",
+      residenceCountry: (g.residence_country as string) ?? "",
+      docType: (g.doc_type as string) ?? "",
+      docNumber: (g.doc_number as string) ?? "",
+      docIssuingCountry: (g.doc_issuing_country as string) ?? "",
+      parentGuestId: (g.parent_guest_id as string) ?? null,
+    }));
 
-      // Derive manifest status from all adult guests
-      const totalAdults = bookingGuests.length;
-      const completedAdults = bookingGuests.filter(
-        (g) => g.document_id !== null,
-      ).length;
-
-      if (completedAdults === 0) {
-        manifestStatus = "not_started";
-      } else if (completedAdults < totalAdults) {
-        manifestStatus = "partial";
-      } else {
-        manifestStatus = "complete";
-      }
-
-      // Build manifest link only if there is still action to take
-      if (manifestStatus !== "complete" && bookerRow.doc_upload_token) {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
-        manifestLink = `${baseUrl}/guest-doc/${bookerRow.doc_upload_token}`;
-      }
+    // Compute manifest completeness from text fields (NOT document upload).
+    // Adults need full compliance fields (sex + doc + countries); minors
+    // only need name + DOB + nationality. See cron access-info-send for
+    // the matching gate.
+    const expectedHeadcount =
+      (booking.adults as number) + ((booking.children as number) ?? 0);
+    const isRowComplete = (g: (typeof manifestGuests)[number]): boolean => {
+      if (!g.firstName || !g.lastName || !g.birthDate || !g.nationality) return false;
+      if (g.isMinor) return true;
+      if (!g.sex || !g.birthPlaceCountry || !g.residenceCountry) return false;
+      if (!g.docType || !g.docNumber || !g.docIssuingCountry) return false;
+      return true;
+    };
+    const completeRows = manifestGuests.filter(isRowComplete).length;
+    if (manifestGuests.length < expectedHeadcount || completeRows === 0) {
+      manifestStatus = "not_started";
+    } else if (completeRows < manifestGuests.length || completeRows < expectedHeadcount) {
+      manifestStatus = "partial";
+    } else {
+      manifestStatus = "complete";
     }
+
+    void bookerEmail; // Reserved for future "highlight my row" UX in the portal form.
 
     const checkIn: string = booking.check_in;
     const checkOut: string = booking.check_out;
@@ -155,6 +169,8 @@ export async function GET(
       // Manifest state
       manifestStatus,
       manifestLink,
+      manifestGuests,
+      expectedHeadcount,
 
       // Stay info
       wifiName: checkedIn ? ((settings.wifiName as string) ?? null) : null,
