@@ -36,6 +36,10 @@ type SentryHookPayload = {
       permalink?: string;
       project?: { slug?: string; name?: string };
       metadata?: { value?: string; type?: string };
+      // Custom Integration `issue.created` webhooks include the user-set
+      // tags directly on the issue object (NOT under data.event). Internal
+      // Integration payloads vary by event type, so we look in both places.
+      tags?: SentryTag[];
     };
     event?: {
       environment?: string;
@@ -127,7 +131,10 @@ export async function POST(request: NextRequest) {
   const headline = `[${env}/${project}] ${title}`;
   const message = link ? `${headline}\n${link}` : headline;
 
-  const tags = payload.data?.event?.tags;
+  // Custom Integration `issue.created` puts tags on data.issue.tags.
+  // Alert-rule webhooks use data.event.tags. Try issue first (more
+  // specific to our Internal Integration), fall back to event.
+  const tags = payload.data?.issue?.tags ?? payload.data?.event?.tags;
   const ownerId = tagValue(tags, "owner_id");
   const propertyId = tagValue(tags, "property_id");
 
