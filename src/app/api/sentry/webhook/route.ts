@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
-import { notifySlack } from "@/lib/slack";
+import { notifySlack, notifySlackForHost } from "@/lib/slack";
 
 /**
  * Sentry → Slack pipeline for the pilot. Sentry POSTs here when an alert
@@ -9,18 +9,21 @@ import { notifySlack } from "@/lib/slack";
  *
  *   1. Verify HMAC-SHA256 against SENTRY_WEBHOOK_SECRET (the Client Secret
  *      from the Custom Integration). Constant-time compare.
- *   2. Drop anything below `error` so warnings don't spam #pilot-nadia.
- *   3. Format a tight Slack line with project/env/title + permalink.
+ *   2. Drop anything below `error` so warnings don't spam pilot channels.
+ *   3. Read `owner_id` / `property_id` tags from the latest event and route
+ *      to that host's dedicated channel via `notifySlackForHost`. Falls back
+ *      to the default `SLACK_WEBHOOK_URL` when the issue isn't host-scoped
+ *      (e.g. cron failures, unauthenticated marketing-site errors).
+ *   4. Format a tight Slack line with project/env/title + permalink.
  *
- * Why we own the routing instead of using Sentry's native Slack OAuth:
- * during pilot we want one filter point (severity threshold, env scope,
- * future per-host routing if we onboard a second host before launch),
- * and the existing `notifySlack` helper already targets the right channel
- * via SLACK_WEBHOOK_URL. Trades richer Sentry-branded Slack blocks for
- * code-controlled routing — fair pre-launch.
+ * Routing requires the request handler to call `Sentry.setTag("owner_id", ...)`
+ * (and optionally "property_id") before the error is captured — see
+ * `src/lib/sentry-context.ts` for the helper.
  */
 
 const SECRET = process.env.SENTRY_WEBHOOK_SECRET || "";
+
+type SentryTag = [string, string];
 
 type SentryHookPayload = {
   action?: string;
@@ -37,9 +40,16 @@ type SentryHookPayload = {
     event?: {
       environment?: string;
       release?: string;
+      tags?: SentryTag[];
     };
   };
 };
+
+function tagValue(tags: SentryTag[] | undefined, key: string): string | null {
+  if (!tags) return null;
+  const found = tags.find(([k]) => k === key);
+  return found ? found[1] : null;
+}
 
 function verifySignature(body: string, header: string | null): boolean {
   if (!header || !SECRET) return false;
@@ -117,7 +127,19 @@ export async function POST(request: NextRequest) {
   const headline = `[${env}/${project}] ${title}`;
   const message = link ? `${headline}\n${link}` : headline;
 
-  notifySlack(message, "error");
+  const tags = payload.data?.event?.tags;
+  const ownerId = tagValue(tags, "owner_id");
+  const propertyId = tagValue(tags, "property_id");
+
+  if (ownerId || propertyId) {
+    const host = notifySlackForHost({ ownerId, propertyId }, message, "error");
+    // If we had host context but didn't match a registered pilot host,
+    // also send to the default channel so the alert isn't lost while we
+    // decide whether to add the host to the registry.
+    if (!host) notifySlack(message, "error");
+  } else {
+    notifySlack(message, "error");
+  }
 
   return NextResponse.json({ ok: true });
 }

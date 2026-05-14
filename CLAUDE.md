@@ -265,7 +265,7 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [ ] **DNS: rimuovere record AAAA** su Hostpoint (IPv6 vecchio blocca SSL)
 - [ ] **Rigenerare Slack webhook** — URL esposto in conversazione
 - [ ] **Smoke test E2E** su staging con Stripe sandbox (booking → Direct Charges → Connected Account; partial refund; dispute replay; idempotency replay)
-- [ ] **Sentry alerting → Slack #pilot-nadia** wired up
+- [x] **Sentry alerting → Slack per-host routing** — `/api/sentry/webhook` reads `owner_id`/`property_id` tags and routes to `#pilot-nadia`, `#pilot-andrea`, `#pilot-oscar` (registry: `src/lib/pilot-hosts.ts`). Needs `SLACK_WEBHOOK_PILOT_NADIA|ANDREA|OSCAR` on Vercel + `setHostContext()` calls in host-scoped routes (booking POST done; extend to other routes incrementally).
 - [ ] **Onboarding deck pronto** (Notion page already exists)
 - [ ] **1-pager cedolare secca** preparato per la onboarding call
 

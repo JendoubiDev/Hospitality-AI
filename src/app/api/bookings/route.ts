@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
-import { notifySlack } from "@/lib/slack";
+import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { requireLimitForProperty } from "@/lib/plans/server";
+import { setHostContext } from "@/lib/sentry-context";
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,6 +33,12 @@ export async function POST(request: NextRequest) {
     // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session)
     const bookingProperty = await getPropertyByRoomId(parsed.data.room_id);
     if (bookingProperty) {
+      // Tag the Sentry scope so any error captured below routes to the
+      // right pilot Slack channel via /api/sentry/webhook.
+      setHostContext({
+        ownerId: bookingProperty.owner_user_id,
+        propertyId: bookingProperty.id,
+      });
       const limitGate = await requireLimitForProperty(bookingProperty.id, "bookings_month");
       if (limitGate) return limitGate;
     }
@@ -58,7 +65,18 @@ export async function POST(request: NextRequest) {
       ip: request.headers.get("x-forwarded-for")?.split(",")[0],
     });
 
-    notifySlack(`New booking: ${parsed.data.guest?.name} — ${parsed.data.check_in} to ${parsed.data.check_out}`, "booking");
+    const bookingMsg = `New booking: ${parsed.data.guest?.name} — ${parsed.data.check_in} to ${parsed.data.check_out}`;
+    if (bookingProperty) {
+      // Per-host routing: pilot hosts get the booking ping in their own
+      // channel; non-pilot bookings fall back to the default channel.
+      notifySlackForHost(
+        { ownerId: bookingProperty.owner_user_id, propertyId: bookingProperty.id },
+        bookingMsg,
+        "booking",
+      );
+    } else {
+      notifySlack(bookingMsg, "booking");
+    }
 
     return NextResponse.json(result);
   } catch (err) {
