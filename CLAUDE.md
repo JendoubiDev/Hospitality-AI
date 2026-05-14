@@ -255,8 +255,16 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **GitHub ↔ Vercel integration** — Auto-deploy on push
 - [x] **Collaboration workflow** — Documented on Notion, branch naming conventions, PR-based workflow
 
-### Pilot Phase — May 2026 (1 → 31 May, with Nadia Sorella Amine)
+### Pilot Phase — May 2026 (3 hosts onboarded: Nadia, Andrea, Oscar)
 **Target launch:** 1 June 2026 (public). Pilot is private — bedly.io marketing site stays behind coming-soon until pilot validates.
+
+**Pilot infra status (as of 2026-05-14)**
+- ✅ Per-host Slack routing live in prod (`#pilot-nadia`, `#pilot-andrea`, `#pilot-oscar`); registry in `src/lib/pilot-hosts.ts`, env vars on Vercel
+- ✅ Sentry SDK serverside fixed via `src/instrumentation.ts` (was silently dead — discovered + fixed during smoke test)
+- ✅ PR #213 Phase 1 Automated Check-in shipped to prod (`7ace4d3`); migrations 073+074 applied to staging+production
+- ✅ E2E smoke test on prod cron→portal validated (DB+curl); UI save validated after 4 cascading bug fixes (`c469b09`, `0997bc8`, `ed90b0b`)
+- ⚠️ All 7 pilot properties set to `manifest_strict=true` as workaround until issue #216 ships (the auto-send flow at T-24h would otherwise release access codes before manifest is verified — wrong for IT TULPS)
+- 🟡 Open issues: #215 (per-room access_info for boutique hotels), #216 (epic — move manifest to portal + Alloggiati/ROS auto-submit, ~1.5-2 weeks)
 
 #### 🔴 Pre-pilot blockers (must close by Friday 2 May)
 - [ ] **PR #91 audit fixes merged** to `main` (approved 29/04, awaiting Ali)
