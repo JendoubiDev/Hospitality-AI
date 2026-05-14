@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon, KeyRound } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon, KeyRound, ShieldCheck, Loader2 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
@@ -131,6 +131,16 @@ export default function PropertySettingsPage() {
   const [accessInstructions, setAccessInstructions] = useState("");
   // Migration 075 — per-property booking window cap (30..540, default 540)
   const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
+  // Alloggiati Web API credentials (IT police registration)
+  const [alloggiatiUser, setAlloggiatiUser] = useState("");
+  const [alloggiatiPassword, setAlloggiatiPassword] = useState("");
+  const [alloggiatiSubmittedAt, setAlloggiatiSubmittedAt] = useState<string | null>(null);
+  const [alloggiatiRef, setAlloggiatiRef] = useState<string | null>(null);
+  const [alloggiatiTestStatus, setAlloggiatiTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
+  const [ros1000User, setRos1000User] = useState("");
+  const [ros1000Password, setRos1000Password] = useState("");
+  const [ros1000StructureCode, setRos1000StructureCode] = useState("");
+  const [ros1000TestStatus, setRos1000TestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -245,6 +255,12 @@ export default function PropertySettingsPage() {
           if (typeof mbwd === "number" && mbwd >= 30 && mbwd <= 540) {
             setMaxBookingWindowDays(mbwd);
           }
+          // Alloggiati Web credentials
+          setAlloggiatiUser((data as Record<string, unknown>).alloggiati_ws_user as string || "");
+          setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
+          setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
+          setRos1000User((data as Record<string, unknown>).ros1000_ws_user as string || "");
+          setRos1000StructureCode((data as Record<string, unknown>).ros1000_structure_code as string || "");
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
             ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
             : [];
@@ -364,6 +380,12 @@ export default function PropertySettingsPage() {
           manifest_strict: manifestStrict,
           access_info: (accessCode || accessInstructions) ? { code: accessCode, instructions: accessInstructions } : null,
           max_booking_window_days: maxBookingWindowDays,
+          // Alloggiati Web credentials (only save user; password only sent if changed)
+          alloggiati_ws_user: alloggiatiUser || null,
+          ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
+          ros1000_ws_user: ros1000User || null,
+          ...(ros1000Password ? { ros1000_ws_password: ros1000Password } : {}),
+          ros1000_structure_code: ros1000StructureCode || null,
         }),
       });
       if (!res.ok) {
@@ -1123,6 +1145,180 @@ export default function PropertySettingsPage() {
               </p>
             </div>
 
+
+          </CardContent>
+          </details>
+        </Card>
+      </div>
+
+      {/* ══════ ALLOGGIATI WEB (Italy) ══════ */}
+      <div className="scroll-mt-24">
+        <Card>
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+            <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+              <ShieldCheck size={18} className="text-blue-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-base">Police Registration (Alloggiati Web)</h3>
+              <p className="text-sm text-muted-foreground">Automatic guest reporting to the Italian State Police</p>
+            </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <CardContent className="px-5 pb-5 pt-2 space-y-5">
+            <p className="text-sm text-muted-foreground">
+              Enter the credentials issued by your local Questura. Once configured, Bedly automatically submits guest schedules to Alloggiati Web when all guests complete their ID upload — no manual export needed.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="alloggiati-user">Utente (wsUser)</Label>
+                <Input
+                  id="alloggiati-user"
+                  value={alloggiatiUser}
+                  onChange={(e) => setAlloggiatiUser(e.target.value)}
+                  placeholder="Your Questura-issued username"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="alloggiati-password">Password</Label>
+                <Input
+                  id="alloggiati-password"
+                  type="password"
+                  value={alloggiatiPassword}
+                  onChange={(e) => setAlloggiatiPassword(e.target.value)}
+                  placeholder={alloggiatiUser ? "Leave blank to keep existing" : "Your Questura-issued password"}
+                  autoComplete="new-password"
+                />
+              </div>
+            </div>
+
+            {alloggiatiUser && (
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={alloggiatiTestStatus === "testing" || !alloggiatiPassword}
+                  onClick={async () => {
+                    setAlloggiatiTestStatus("testing");
+                    try {
+                      const res = await fetch("/api/settings/alloggiati/test", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
+                      });
+                      setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
+                    } catch {
+                      setAlloggiatiTestStatus("fail");
+                    }
+                  }}
+                >
+                  {alloggiatiTestStatus === "testing" ? (
+                    <><Loader2 size={14} className="animate-spin mr-1.5" /> Testing…</>
+                  ) : "Test connection"}
+                </Button>
+                {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ Connected</span>}
+                {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ Invalid credentials</span>}
+              </div>
+            )}
+
+            {alloggiatiSubmittedAt && (
+              <div className="text-sm text-muted-foreground">
+                Last submission: <span className="font-medium text-foreground">{new Date(alloggiatiSubmittedAt).toLocaleString()}</span>
+                {alloggiatiRef && <> · Ref: <span className="font-mono text-xs">{alloggiatiRef}</span></>}
+              </div>
+            )}
+          </CardContent>
+          </details>
+        </Card>
+      </div>
+
+      {/* ══════ ROS 1000 (Tuscany) ══════ */}
+      <div className="scroll-mt-24">
+        <Card>
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+            <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
+              <ShieldCheck size={18} className="text-violet-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-base">Registro Ospiti — ROS 1000 (Toscana)</h3>
+              <p className="text-sm text-muted-foreground">Automatic guest reporting to Regione Toscana (required in addition to Alloggiati Web)</p>
+            </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <CardContent className="px-5 pb-5 pt-2 space-y-5">
+            <p className="text-sm text-muted-foreground">
+              Properties in Tuscany must report guests to both the national Alloggiati Web portal and the regional ROS 1000 system. Enter the credentials issued by Regione Toscana and your structure code.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ros1000-user">Username</Label>
+                <Input
+                  id="ros1000-user"
+                  value={ros1000User}
+                  onChange={(e) => setRos1000User(e.target.value)}
+                  placeholder="ROS 1000 username"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ros1000-password">Password</Label>
+                <Input
+                  id="ros1000-password"
+                  type="password"
+                  value={ros1000Password}
+                  onChange={(e) => setRos1000Password(e.target.value)}
+                  placeholder={ros1000User ? "Leave blank to keep existing" : "ROS 1000 password"}
+                  autoComplete="new-password"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="ros1000-structure">Codice Struttura</Label>
+              <Input
+                id="ros1000-structure"
+                value={ros1000StructureCode}
+                onChange={(e) => setRos1000StructureCode(e.target.value)}
+                placeholder="Structure code issued by Regione Toscana"
+                autoComplete="off"
+                className="max-w-xs"
+              />
+            </div>
+
+            {ros1000User && (
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={ros1000TestStatus === "testing" || !ros1000Password}
+                  onClick={async () => {
+                    setRos1000TestStatus("testing");
+                    try {
+                      const res = await fetch("/api/settings/ros1000/test", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
+                      });
+                      setRos1000TestStatus(res.ok ? "ok" : "fail");
+                    } catch {
+                      setRos1000TestStatus("fail");
+                    }
+                  }}
+                >
+                  {ros1000TestStatus === "testing" ? (
+                    <><Loader2 size={14} className="animate-spin mr-1.5" /> Testing…</>
+                  ) : "Test connection"}
+                </Button>
+                {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ Connected</span>}
+                {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ Invalid credentials</span>}
+              </div>
+            )}
           </CardContent>
           </details>
         </Card>

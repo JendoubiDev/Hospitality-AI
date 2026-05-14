@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { validateBookingGuestToken } from "@/lib/booking-guests/token";
 import { rateLimit } from "@/lib/rate-limit";
 import { verifyDocument } from "@/lib/ai/verify-document";
+import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
@@ -273,6 +274,26 @@ export async function POST(
       consent_given_at: new Date().toISOString(),
     })
     .eq("id", guest.id);
+
+  // When the last adult completes verification, immediately release the access
+  // code to the stay portal — no need to wait for the T-24h cron.
+  // manual_review means the host still needs to decide; don't release yet.
+  if (aiStatus === "verified") {
+    const { count: remaining } = await admin
+      .from("booking_guests")
+      .select("id", { count: "exact", head: true })
+      .eq("booking_id", guest.booking_id)
+      .eq("is_minor", false)
+      .is("document_id", null)
+      .neq("id", guest.id); // exclude current row — we just set its document_id
+
+    if (remaining === 0) {
+      // All adults verified — fire-and-forget; access code goes live in portal
+      releaseAccessCodeIfReady(guest.booking_id, admin).catch((err) =>
+        console.error("[guest-doc POST] releaseAccessCodeIfReady failed:", err)
+      );
+    }
+  }
 
   return NextResponse.json({ status: aiStatus });
 }

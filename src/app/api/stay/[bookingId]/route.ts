@@ -25,7 +25,7 @@ export async function GET(
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
       .select(
-        "*, rooms(id, name, type, property_id, photos), guests(id, name, email)",
+        "*, rooms(id, name, type, property_id, photos, access_info), guests(id, name, email)",
       )
       .eq("id", bookingId)
       .single();
@@ -40,6 +40,7 @@ export async function GET(
       type: string;
       property_id: string;
       photos: string[];
+      access_info: { code?: string; instructions?: string } | null;
     } | null;
 
     const propertyId = room?.property_id;
@@ -57,12 +58,12 @@ export async function GET(
     const settings = (property?.settings || {}) as Record<string, unknown>;
     const guest = booking.guests as { id: string; name: string; email: string } | null;
 
-    // Access code gate: only expose if access_info_sent_at IS NOT NULL
+    // Access code gate: only expose if access_info_sent_at IS NOT NULL.
+    // Per-room override (Issue #215): room.access_info takes priority.
     const accessInfoSentAt: string | null = booking.access_info_sent_at ?? null;
-    const rawAccessInfo = (property?.access_info ?? null) as {
-      code?: string;
-      instructions?: string;
-    } | null;
+    const rawAccessInfo = (
+      room?.access_info ?? property?.access_info ?? null
+    ) as { code?: string; instructions?: string } | null;
 
     const accessCode: string | null =
       accessInfoSentAt && rawAccessInfo?.code ? rawAccessInfo.code : null;
@@ -131,6 +132,7 @@ export async function GET(
     }
 
     void bookerEmail; // Reserved for future "highlight my row" UX in the portal form.
+
 
     const checkIn: string = booking.check_in;
     const checkOut: string = booking.check_out;

@@ -77,6 +77,7 @@ export async function PATCH(
       guests!inner(name, email, language),
       rooms!inner(
         name,
+        access_info,
         properties!inner(id, name, access_info, checkin_type)
       )
     `)
@@ -153,6 +154,7 @@ export async function PATCH(
     const roomRaw = booking.rooms as unknown;
     const room = (Array.isArray(roomRaw) ? roomRaw[0] : roomRaw) as {
       name: string;
+      access_info: { code?: string; instructions?: string } | null;
       properties: unknown;
     } | null;
 
@@ -171,9 +173,15 @@ export async function PATCH(
       );
     }
 
-    if (!property?.access_info) {
+    if (!property) {
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    }
+
+    // Per-room override (Issue #215): room code takes priority over property code
+    const effectiveAccessInfo = room?.access_info ?? property.access_info;
+    if (!effectiveAccessInfo) {
       return NextResponse.json(
-        { error: "No access info configured for this property" },
+        { error: "No access info configured for this room or property" },
         { status: 422 }
       );
     }
@@ -196,6 +204,8 @@ export async function PATCH(
       // GUIDE_TOKEN_SECRET not set — link will require token on arrival
     }
 
+
+
     const vars: NotificationVariables = {
       guestName: guest.name,
       propertyName: property.name,
@@ -203,8 +213,8 @@ export async function PATCH(
       checkIn: formatDate(checkIn, lang),
       checkOut: formatDate(checkOut, lang),
       nights: daysBetween(checkIn, checkOut),
-      accessCode: property.access_info.code ?? "",
-      accessInstructions: property.access_info.instructions ?? "",
+      accessCode: effectiveAccessInfo.code ?? "",
+      accessInstructions: effectiveAccessInfo.instructions ?? "",
       portalLink,
     };
 

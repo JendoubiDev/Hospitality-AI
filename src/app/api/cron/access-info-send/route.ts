@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
 import { sendNotification } from "@/lib/notifications/send";
-import { generateGuideToken } from "@/lib/guide-token";
 import type { NotificationLang, NotificationVariables } from "@/lib/notifications/types";
+import { generateGuideToken } from "@/lib/guide-token";
 
 /**
- * Daily cron — sends access info (door code + instructions) to guests whose
- * check-in is within the next 24 hours and whose booking is in "ready" status.
+ * Daily cron — releases access info to guests whose check-in is within the
+ * next 24 hours.
  *
- * Only runs for self-check-in properties that have access_info set.
- * Idempotent: skips any booking that already has access_info_sent_at set.
+ * Delegates all send logic (room/property fallback, HMAC token, notification,
+ * Alloggiati auto-submit) to the shared releaseAccessCodeIfReady helper so
+ * the same logic runs whether triggered by the cron or by guest doc upload.
+ *
+ * manifest_strict=true: cron skips pending bookings — host must manually
+ * approve via TodayArrivalsWidget after reviewing the guest manifest.
+ *
+ * Idempotent: releaseAccessCodeIfReady returns early if access_info_sent_at
+ * is already set.
  *
  * Schedule in vercel.json: `0 9 * * *` (09:00 UTC daily).
  */
@@ -23,10 +31,12 @@ export async function GET(request: NextRequest) {
   const today = new Date();
   // +25h buffer to absorb cron drift and timezone edge cases
   const tomorrow = new Date(today.getTime() + 25 * 60 * 60 * 1000);
-
   const todayStr = today.toISOString().split("T")[0];
   const tomorrowStr = tomorrow.toISOString().split("T")[0];
 
+  // Fetch bookings due for access-info release.
+  // Includes manifest_strict so we can skip strict-pending bookings here
+  // rather than inside the helper (which doesn't gate on manifest_strict).
   const { data: due, error: queryError } = await admin
     .from("bookings")
     .select(`
@@ -37,7 +47,6 @@ export async function GET(request: NextRequest) {
       adults,
       children,
       checkin_status,
-      guests!inner(name, email, language),
       rooms!inner(
         name,
         properties!inner(id, name, access_info, checkin_type)
@@ -65,7 +74,7 @@ export async function GET(request: NextRequest) {
 
   for (const booking of due ?? []) {
     // Unwrap Supabase join arrays
-    const guestRaw = booking.guests as unknown;
+    const guestRaw = booking.booking_guests as unknown;
     const guest = (Array.isArray(guestRaw) ? guestRaw[0] : guestRaw) as {
       name: string;
       email: string;
@@ -115,9 +124,6 @@ export async function GET(request: NextRequest) {
     const manifestComplete = isManifestComplete(bookingGuests, expectedHeadcount);
 
     if (!manifestComplete) {
-      // Send a reminder email to the booker, then skip code release.
-      // Reminder is sent once per cron tick — we throttle by checking
-      // the most recent notification_delivery_logs entry below.
       if (guest?.email) {
         await maybeSendManifestReminder(admin, {
           bookingId: booking.id as string,
@@ -140,97 +146,20 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    // Manifest is complete → promote pending → ready and proceed.
-    if (booking.checkin_status === "pending") {
-      const { error: promoteError } = await admin
-        .from("bookings")
-        .update({ checkin_status: "ready" })
-        .eq("id", booking.id);
-      if (promoteError) {
-        console.error(
-          `[access-info-send] failed to promote booking ${booking.booking_ref} to ready:`,
-          promoteError
-        );
-        failed++;
-        continue;
-      }
-    }
-
-    // Skip if access_info is not configured — nothing useful to send
-    if (!property.access_info) {
-      console.warn(
-        `[access-info-send] booking ${booking.booking_ref}: property ${property.id} has no access_info — skipping`
-      );
-      skipped++;
-      continue;
-    }
-
-    if (!guest?.email) {
-      console.warn(
-        `[access-info-send] booking ${booking.booking_ref}: guest has no email — skipping`
-      );
-      skipped++;
-      continue;
-    }
-
-    const VALID_LANGS = new Set<NotificationLang>(["en", "it", "de", "fr", "pt"]);
-    const lang: NotificationLang =
-      guest.language && VALID_LANGS.has(guest.language as NotificationLang)
-        ? (guest.language as NotificationLang)
-        : "en";
-
-    const checkIn = booking.check_in as string;
-    const checkOut = booking.check_out as string;
-
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-    let portalLink = `${baseUrl}/stay/${booking.id}`;
     try {
-      const token = generateGuideToken(booking.id);
-      portalLink = `${baseUrl}/stay/${booking.id}?token=${token}`;
-    } catch {
-      // GUIDE_TOKEN_SECRET not set — link will require token on arrival
-    }
-
-    const vars: NotificationVariables = {
-      guestName: guest.name,
-      propertyName: property.name,
-      bookingRef: booking.booking_ref as string,
-      checkIn: formatDate(checkIn, lang),
-      checkOut: formatDate(checkOut, lang),
-      nights: daysBetween(checkIn, checkOut),
-      accessCode: property.access_info.code ?? "",
-      accessInstructions: property.access_info.instructions ?? "",
-      portalLink,
-    };
-
-    try {
-      await sendNotification({
-        key: "access_info_release",
-        lang,
-        vars,
-        to: guest.email,
-        propertyId: property.id,
-      });
-
-      // Mark sent — soft-fail on update, email already went out
-      const { error: updateError } = await admin
-        .from("bookings")
-        .update({ access_info_sent_at: new Date().toISOString() })
-        .eq("id", booking.id);
-
-      if (updateError) {
-        console.error(
-          `[access-info-send] failed to set access_info_sent_at for booking ${booking.id}:`,
-          updateError
-        );
+      const result = await releaseAccessCodeIfReady(booking.id, admin);
+      if (result.released) {
+        sent++;
+      } else {
+        // Reasons like "no_access_info_configured" or "not_self_checkin" are
+        // expected for some bookings — count as skipped, not failed.
+        skipped++;
+        if (result.reason && !["already_sent", "not_self_checkin", "no_access_info_configured"].includes(result.reason)) {
+          console.warn(`[access-info-send] booking ${booking.booking_ref}: skipped (${result.reason})`);
+        }
       }
-
-      sent++;
     } catch (err) {
-      console.error(
-        `[access-info-send] send failed for booking ${booking.booking_ref}:`,
-        err
-      );
+      console.error(`[access-info-send] booking ${(booking as { booking_ref?: string }).booking_ref}: unexpected error:`, err);
       failed++;
     }
   }
@@ -278,12 +207,6 @@ function buildPortalLink(bookingId: string): string {
   }
 }
 
-/**
- * Manifest completeness gate. Adults need full ID + compliance fields;
- * minors only need name + DOB + nationality (Alloggiati/SIBA spec).
- * The headcount must match adults+children so we don't release the
- * code before every guest is on the manifest.
- */
 function isManifestComplete(
   rows: Array<{
     first_name: string | null;
@@ -310,13 +233,6 @@ function isManifestComplete(
   return true;
 }
 
-/**
- * Send a manifest_reminder email but skip if we've already sent one to
- * the same recipient in the last 22 hours — the cron runs daily, this
- * dedupe prevents a host who tweaks their cron schedule from spamming
- * the guest. Errors are swallowed: a missing reminder must not block
- * the next booking.
- */
 async function maybeSendManifestReminder(
   admin: ReturnType<typeof createAdminClient>,
   args: {

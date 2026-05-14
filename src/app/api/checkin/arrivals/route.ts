@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
   // Fetch booking_guests for these bookings in a single query
   const { data: bookingGuests, error: guestsError } = await admin
     .from("booking_guests")
-    .select("booking_id, guest_type, ai_verification_status")
+    .select("booking_id, is_minor, ai_verification_status")
     .in("booking_id", bookingIds);
 
   if (guestsError) {
@@ -95,11 +95,11 @@ export async function GET(request: NextRequest) {
   }
 
   // Index booking_guests by booking_id
-  const guestsByBooking = new Map<string, Array<{ guest_type: string; ai_verification_status: string | null }>>();
+  const guestsByBooking = new Map<string, Array<{ is_minor: boolean; ai_verification_status: string | null }>>();
   for (const g of bookingGuests ?? []) {
     if (!guestsByBooking.has(g.booking_id)) guestsByBooking.set(g.booking_id, []);
     guestsByBooking.get(g.booking_id)!.push({
-      guest_type: g.guest_type ?? "adult",
+      is_minor: g.is_minor ?? false,
       ai_verification_status: g.ai_verification_status,
     });
   }
@@ -109,8 +109,7 @@ export async function GET(request: NextRequest) {
   function deriveManifestStatus(bookingId: string, adultCount: number): ManifestStatus {
     const guests = guestsByBooking.get(bookingId);
     if (!guests || guests.length === 0) return "not_started";
-    const adults = guests.filter((g) => g.guest_type !== "child");
-    // If there are no adult rows but there are child rows only — treat as partial
+    const adults = guests.filter((g) => !g.is_minor);
     if (adults.length === 0) return "partial";
     const totalAdults = adultCount > 0 ? adultCount : adults.length;
     const verifiedAdults = adults.filter((g) => VERIFIED_STATUSES.has(g.ai_verification_status ?? "")).length;

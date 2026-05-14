@@ -270,6 +270,8 @@ export async function GET(request: NextRequest) {
         );
       }
 
+
+
       const { content, errors } = generateAlloggiatiTxt(compBooking);
       const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       const filename = `alloggiati-${today}.txt`;

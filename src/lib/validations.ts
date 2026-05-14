@@ -158,6 +158,14 @@ export const updatePropertySchema = z.object({
   // Migration 075 — per-property booking window cap. Range matches the
   // DB CHECK constraint exactly so a Zod 400 fires before the DB does.
   max_booking_window_days: z.number().int().min(30).max(540).optional(),
+  // Alloggiati Web credentials (migration 077)
+  alloggiati_ws_user: z.string().max(100).nullable().optional(),
+  alloggiati_ws_password: z.string().max(200).optional(),
+  // ROS 1000 credentials — Tuscany regional reporting (migration 079)
+  ros1000_ws_user: z.string().max(100).nullable().optional(),
+  ros1000_ws_password: z.string().max(200).optional(),
+  ros1000_structure_code: z.string().max(50).nullable().optional(),
+  region_code: z.string().max(10).nullable().optional(),
 });
 
 // ── Messages ──

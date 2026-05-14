@@ -425,6 +425,7 @@ export default function StayPortalPage() {
             />
           )}
 
+
         {/* Booking summary */}
         <Card>
           <CardContent className="space-y-3">

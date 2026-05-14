@@ -7,6 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog";
+import {
   CheckCircle2,
   Send,
   Clock,
@@ -14,6 +20,8 @@ import {
   UserCheck,
   Users,
   Download,
+  Eye,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -52,6 +60,12 @@ interface BookingGuestRow {
   created_at: string;
 }
 
+interface DocUrls {
+  frontUrl: string;
+  backUrl: string | null;
+  status: string;
+}
+
 /**
  * Per-booking guest manifest panel for the manager booking detail.
  * Renders one row per guest with text-completeness status pill and
@@ -65,6 +79,8 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
+  const [docDialog, setDocDialog] = useState<{ guestName: string; urls: DocUrls } | null>(null);
+  const [docLoading, setDocLoading] = useState<string | null>(null);
 
   const fetchManifest = useCallback(() => {
     setLoading(true);
@@ -117,6 +133,22 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
     }
   };
 
+  const handleViewDoc = async (guest: BookingGuestRow) => {
+    setDocLoading(guest.id);
+    try {
+      const res = await fetch(
+        `/api/manager/bookings/${encodeURIComponent(bookingId)}/guests/${encodeURIComponent(guest.id)}/doc`,
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to load document");
+      setDocDialog({ guestName: guest.full_name, urls: json as DocUrls });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load document");
+    } finally {
+      setDocLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -136,106 +168,162 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const total = guests.length;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Users size={16} className="text-muted-foreground" />
-          <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
-            Guest manifest
-          </span>
-          <Badge variant={completeCount === total ? "success" : "secondary"}>
-            {completeCount}/{total}
-          </Badge>
+    <>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Users size={16} className="text-muted-foreground" />
+            <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
+              Guest manifest
+            </span>
+            <Badge variant={completeCount === total ? "success" : "secondary"}>
+              {completeCount}/{total}
+            </Badge>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <a
+              href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/alloggiati-export`}
+              download
+            >
+              <Download size={12} />
+              Export Alloggiati Web
+            </a>
+          </Button>
         </div>
-        <Button variant="outline" size="sm" asChild>
-          <a
-            href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/alloggiati-export`}
-            download
-          >
-            <Download size={12} />
-            Export Alloggiati Web
-          </a>
-        </Button>
+
+        <div className="space-y-2">
+          {guests.map((g) => {
+            const displayName =
+              (g.first_name && g.last_name && `${g.first_name} ${g.last_name}`) ||
+              g.full_name ||
+              "Guest";
+            const textComplete = isManifestComplete(g);
+            return (
+              <Card key={g.id} className="bg-muted/30 shadow-none">
+                <CardContent className="space-y-3">
+                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-foreground">
+                        {displayName}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {new Date(g.birth_date).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                        {" · "}
+                        {g.nationality}
+                        {g.is_minor && " · minor"}
+                      </div>
+                    </div>
+                    <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
+                  </div>
+
+                  {/* Compliance fields (adults only, when populated) */}
+                  {!g.is_minor && textComplete && (
+                    <ComplianceFields guest={g} />
+                  )}
+
+                  {/* Doc-upload actions are now a secondary, optional anti-fraud
+                      layer (see epic #216 + issue #220). They live here for hosts
+                      who want the extra check, but the cron has already released
+                      the access code when textComplete=true. */}
+                  {!g.is_minor && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
+                      {/* View uploaded document — visible whenever a document_id is set */}
+                      {g.document_id && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={docLoading === g.id}
+                          onClick={() => handleViewDoc(g)}
+                        >
+                          {docLoading === g.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : (
+                            <Eye size={12} />
+                          )}
+                          View ID
+                        </Button>
+                      )}
+                      {(g.ai_verification_status === "pending" ||
+                        g.ai_verification_status === "rejected") &&
+                        !g.document_id && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={actionInFlight === `resend-${g.id}`}
+                            onClick={() => handleResend(g.id)}
+                          >
+                            <Send size={12} />
+                            {actionInFlight === `resend-${g.id}`
+                              ? "Sending…"
+                              : "Send doc upload link"}
+                          </Button>
+                        )}
+                      {g.ai_verification_status !== "verified" &&
+                        g.ai_verification_status !== "manual_uploaded" && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={actionInFlight === `manual-${g.id}`}
+                            onClick={() => handleMarkManual(g.id)}
+                          >
+                            <UserCheck size={12} />
+                            Mark doc captured at check-in
+                          </Button>
+                        )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        <Separator />
       </div>
 
-      <div className="space-y-2">
-        {guests.map((g) => {
-          const displayName =
-            (g.first_name && g.last_name && `${g.first_name} ${g.last_name}`) ||
-            g.full_name ||
-            "Guest";
-          const textComplete = isManifestComplete(g);
-          return (
-            <Card key={g.id} className="bg-muted/30 shadow-none">
-              <CardContent className="space-y-3">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-foreground">
-                      {displayName}
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {new Date(g.birth_date).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                      {" · "}
-                      {g.nationality}
-                      {g.is_minor && " · minor"}
-                    </div>
-                  </div>
-                  <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
+      {/* Document preview dialog */}
+      <ResponsiveDialog open={!!docDialog} onOpenChange={(open) => { if (!open) setDocDialog(null); }}>
+        <ResponsiveDialogContent className="max-w-lg">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
+              ID Document — {docDialog?.guestName}
+            </ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          {docDialog && (
+            <div className="space-y-4 pt-2">
+              <div>
+                <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">Front</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={docDialog.urls.frontUrl}
+                  alt="Document front"
+                  className="w-full rounded-lg border border-border object-contain max-h-80"
+                />
+              </div>
+              {docDialog.urls.backUrl && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">Back</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={docDialog.urls.backUrl}
+                    alt="Document back"
+                    className="w-full rounded-lg border border-border object-contain max-h-80"
+                  />
                 </div>
-
-                {/* Compliance fields (adults only, when populated) */}
-                {!g.is_minor && textComplete && (
-                  <ComplianceFields guest={g} />
-                )}
-
-                {/* Doc-upload actions are now a secondary, optional anti-fraud
-                    layer (see epic #216 + issue #220). They live here for hosts
-                    who want the extra check, but the cron has already released
-                    the access code when textComplete=true. */}
-                {!g.is_minor && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
-                    {(g.ai_verification_status === "pending" ||
-                      g.ai_verification_status === "rejected") &&
-                      !g.document_id && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={actionInFlight === `resend-${g.id}`}
-                          onClick={() => handleResend(g.id)}
-                        >
-                          <Send size={12} />
-                          {actionInFlight === `resend-${g.id}`
-                            ? "Sending…"
-                            : "Send doc upload link"}
-                        </Button>
-                      )}
-                    {g.ai_verification_status !== "verified" &&
-                      g.ai_verification_status !== "manual_uploaded" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={actionInFlight === `manual-${g.id}`}
-                          onClick={() => handleMarkManual(g.id)}
-                        >
-                          <UserCheck size={12} />
-                          Mark doc captured at check-in
-                        </Button>
-                      )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <Separator />
-    </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Links expire in 1 hour. Refresh the page to generate new links.
+              </p>
+            </div>
+          )}
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </>
   );
 }
 

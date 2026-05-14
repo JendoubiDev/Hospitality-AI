@@ -76,6 +76,25 @@ export async function PUT(request: NextRequest) {
     if ("max_booking_window_days" in parsed.data) {
       updatePayload.max_booking_window_days = parsed.data.max_booking_window_days;
     }
+    if ("alloggiati_ws_user" in parsed.data) {
+      updatePayload.alloggiati_ws_user = parsed.data.alloggiati_ws_user ?? null;
+    }
+    if ("alloggiati_ws_password" in parsed.data && parsed.data.alloggiati_ws_password) {
+      updatePayload.alloggiati_ws_password = parsed.data.alloggiati_ws_password;
+    }
+    // ROS 1000 credentials (migration 079)
+    if ("ros1000_ws_user" in parsed.data) {
+      updatePayload.ros1000_ws_user = parsed.data.ros1000_ws_user ?? null;
+    }
+    if ("ros1000_ws_password" in parsed.data && parsed.data.ros1000_ws_password) {
+      updatePayload.ros1000_ws_password = parsed.data.ros1000_ws_password;
+    }
+    if ("ros1000_structure_code" in parsed.data) {
+      updatePayload.ros1000_structure_code = parsed.data.ros1000_structure_code ?? null;
+    }
+    if ("region_code" in parsed.data) {
+      updatePayload.region_code = parsed.data.region_code ?? null;
+    }
 
     const { data, error } = await supabase
       .from("properties")
