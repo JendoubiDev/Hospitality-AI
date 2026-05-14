@@ -6,14 +6,35 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import { CheckCircle2, Send, Clock, AlertTriangle, UserCheck, Users, Download } from "lucide-react";
+import {
+  CheckCircle2,
+  Send,
+  Clock,
+  AlertTriangle,
+  UserCheck,
+  Users,
+  Download,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface BookingGuestRow {
   id: string;
   full_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  sex: "M" | "F" | null;
   birth_date: string;
   nationality: string;
+  birth_place_country: string | null;
+  residence_country: string | null;
+  doc_type:
+    | "passport"
+    | "identity_card"
+    | "drivers_license"
+    | "residence_permit"
+    | null;
+  doc_number: string | null;
+  doc_issuing_country: string | null;
   is_minor: boolean;
   parent_guest_id: string | null;
   email: string | null;
@@ -33,12 +54,12 @@ interface BookingGuestRow {
 
 /**
  * Per-booking guest manifest panel for the manager booking detail.
- * Renders one row per guest with status pill + resend / mark-manual
- * actions for adults. Minors show as anagraphic-only (no actions).
+ * Renders one row per guest with text-completeness status pill and
+ * (when applicable) doc-upload status as a secondary signal.
  *
- * Fetches lazily on mount via /api/manager/bookings/[id]/guests so we
- * don't bloat the initial booking detail render — the panel is a
- * compliance helper, not the primary dashboard surface.
+ * Manifest text is the legal gate (TULPS Art. 109 / Alloggiati Web —
+ * see epic #216). Document image upload is optional anti-fraud only;
+ * the cron releases the access code as soon as the text is complete.
  */
 export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
@@ -109,12 +130,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   // panel via the existing verificationStatus block.
   if (!guests || guests.length === 0) return null;
 
-  const verifiedCount = guests.filter(
-    (g) =>
-      g.is_minor ||
-      g.ai_verification_status === "verified" ||
-      g.ai_verification_status === "manual_uploaded",
-  ).length;
+  // Header counter: how many rows have the text manifest complete.
+  // Adults need full TULPS set; minors only need name+DOB+nationality.
+  const completeCount = guests.filter(isManifestComplete).length;
   const total = guests.length;
 
   return (
@@ -125,8 +143,8 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
           <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
             Guest manifest
           </span>
-          <Badge variant={verifiedCount === total ? "success" : "secondary"}>
-            {verifiedCount}/{total}
+          <Badge variant={completeCount === total ? "success" : "secondary"}>
+            {completeCount}/{total}
           </Badge>
         </div>
         <Button variant="outline" size="sm" asChild>
@@ -141,57 +159,79 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
       </div>
 
       <div className="space-y-2">
-        {guests.map((g) => (
-          <Card key={g.id} className="bg-muted/30 shadow-none">
-            <CardContent className="space-y-3">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-foreground">{g.full_name}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {new Date(g.birth_date).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                    {" · "}
-                    {g.nationality}
-                    {g.is_minor && " · minor"}
+        {guests.map((g) => {
+          const displayName =
+            (g.first_name && g.last_name && `${g.first_name} ${g.last_name}`) ||
+            g.full_name ||
+            "Guest";
+          const textComplete = isManifestComplete(g);
+          return (
+            <Card key={g.id} className="bg-muted/30 shadow-none">
+              <CardContent className="space-y-3">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-foreground">
+                      {displayName}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {new Date(g.birth_date).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      {" · "}
+                      {g.nationality}
+                      {g.is_minor && " · minor"}
+                    </div>
                   </div>
+                  <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
                 </div>
-                <StatusBadge status={g.ai_verification_status} isMinor={g.is_minor} />
-              </div>
 
-              {!g.is_minor && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  {(g.ai_verification_status === "pending" ||
-                    g.ai_verification_status === "rejected") && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={actionInFlight === `resend-${g.id}`}
-                      onClick={() => handleResend(g.id)}
-                    >
-                      <Send size={12} />
-                      {actionInFlight === `resend-${g.id}` ? "Sending…" : "Resend link"}
-                    </Button>
-                  )}
-                  {g.ai_verification_status !== "verified" &&
-                    g.ai_verification_status !== "manual_uploaded" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={actionInFlight === `manual-${g.id}`}
-                        onClick={() => handleMarkManual(g.id)}
-                      >
-                        <UserCheck size={12} />
-                        Captured at check-in
-                      </Button>
-                    )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+                {/* Compliance fields (adults only, when populated) */}
+                {!g.is_minor && textComplete && (
+                  <ComplianceFields guest={g} />
+                )}
+
+                {/* Doc-upload actions are now a secondary, optional anti-fraud
+                    layer (see epic #216 + issue #220). They live here for hosts
+                    who want the extra check, but the cron has already released
+                    the access code when textComplete=true. */}
+                {!g.is_minor && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
+                    {(g.ai_verification_status === "pending" ||
+                      g.ai_verification_status === "rejected") &&
+                      !g.document_id && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={actionInFlight === `resend-${g.id}`}
+                          onClick={() => handleResend(g.id)}
+                        >
+                          <Send size={12} />
+                          {actionInFlight === `resend-${g.id}`
+                            ? "Sending…"
+                            : "Send doc upload link"}
+                        </Button>
+                      )}
+                    {g.ai_verification_status !== "verified" &&
+                      g.ai_verification_status !== "manual_uploaded" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={actionInFlight === `manual-${g.id}`}
+                          onClick={() => handleMarkManual(g.id)}
+                        >
+                          <UserCheck size={12} />
+                          Mark doc captured at check-in
+                        </Button>
+                      )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <Separator />
@@ -199,59 +239,140 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   );
 }
 
-function StatusBadge({
-  status,
+/**
+ * Adults need the full TULPS / Alloggiati set: split name + sex + birth
+ * country + residence country + doc type/number/issuing. Minors only
+ * need name + DOB + nationality (anagraphic-only). Mirrors the gate in
+ * `/api/cron/access-info-send`.
+ */
+function isManifestComplete(g: BookingGuestRow): boolean {
+  if (!g.first_name || !g.last_name) {
+    // Allow legacy rows with only full_name to count if no compliance
+    // fields are expected from them (pre-PR #213 bookings).
+    if (!g.full_name) return false;
+  }
+  if (!g.birth_date || !g.nationality) return false;
+  if (g.is_minor) return true;
+  if (!g.sex || !g.birth_place_country || !g.residence_country) return false;
+  if (!g.doc_type || !g.doc_number || !g.doc_issuing_country) return false;
+  return true;
+}
+
+const COUNTRY_LABEL: Record<string, string> = {
+  IT: "🇮🇹 Italy",
+  CH: "🇨🇭 Switzerland",
+  DE: "🇩🇪 Germany",
+  FR: "🇫🇷 France",
+  AT: "🇦🇹 Austria",
+  ES: "🇪🇸 Spain",
+  GB: "🇬🇧 United Kingdom",
+  NL: "🇳🇱 Netherlands",
+  BE: "🇧🇪 Belgium",
+  PT: "🇵🇹 Portugal",
+  IE: "🇮🇪 Ireland",
+  DK: "🇩🇰 Denmark",
+  SE: "🇸🇪 Sweden",
+  NO: "🇳🇴 Norway",
+  FI: "🇫🇮 Finland",
+  PL: "🇵🇱 Poland",
+  US: "🇺🇸 USA",
+  CA: "🇨🇦 Canada",
+};
+const DOC_LABEL: Record<string, string> = {
+  passport: "Passport",
+  identity_card: "ID card",
+  drivers_license: "Driver's license",
+  residence_permit: "Residence permit",
+};
+const SEX_LABEL: Record<string, string> = { M: "Male", F: "Female" };
+
+function ComplianceFields({ guest }: { guest: BookingGuestRow }) {
+  const country = (code: string | null) =>
+    code ? (COUNTRY_LABEL[code.toUpperCase()] ?? code.toUpperCase()) : "—";
+  const doc = guest.doc_type ? (DOC_LABEL[guest.doc_type] ?? guest.doc_type) : "—";
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-muted-foreground border-t border-border pt-2">
+      <div>
+        <span className="font-medium">Sex:</span> {SEX_LABEL[guest.sex ?? ""] ?? "—"}
+      </div>
+      <div>
+        <span className="font-medium">Born in:</span> {country(guest.birth_place_country)}
+      </div>
+      <div>
+        <span className="font-medium">Residence:</span> {country(guest.residence_country)}
+      </div>
+      <div>
+        <span className="font-medium">{doc}:</span>{" "}
+        <span className="font-mono">{guest.doc_number ?? "—"}</span>
+        {guest.doc_issuing_country && (
+          <> · {country(guest.doc_issuing_country)}</>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ManifestBadge({
+  complete,
   isMinor,
 }: {
-  status: BookingGuestRow["ai_verification_status"];
+  complete: boolean;
   isMinor: boolean;
 }) {
-  // Minors don't have a document — they're complete by anagraphic-only
-  // registration. Render a neutral "manifest only" pill.
-  if (isMinor) {
+  if (complete) {
     return (
-      <Badge variant="secondary" className="text-xs">
-        Manifest only
+      <Badge variant="success" className="text-xs">
+        <CheckCircle2 size={10} className="mr-1" />
+        {isMinor ? "Anagraphic OK" : "Manifest complete"}
       </Badge>
     );
   }
+  return (
+    <Badge variant="secondary" className="text-xs">
+      <Clock size={10} className="mr-1" />
+      Awaiting guest
+    </Badge>
+  );
+}
 
+function DocStatusBadge({
+  status,
+  hasDocument,
+}: {
+  status: BookingGuestRow["ai_verification_status"];
+  hasDocument: boolean;
+}) {
+  if (!hasDocument && status === "pending") return null; // No optional doc, no badge clutter.
   switch (status) {
     case "verified":
       return (
         <Badge variant="success" className="text-xs">
           <CheckCircle2 size={10} className="mr-1" />
-          Verified
+          Doc verified
         </Badge>
       );
     case "manual_uploaded":
       return (
         <Badge variant="success" className="text-xs">
           <UserCheck size={10} className="mr-1" />
-          Captured
+          Doc captured
         </Badge>
       );
     case "manual_review":
       return (
         <Badge variant="warning" className="text-xs">
           <AlertTriangle size={10} className="mr-1" />
-          Review needed
+          Doc review needed
         </Badge>
       );
     case "rejected":
       return (
         <Badge variant="destructive" className="text-xs">
           <AlertTriangle size={10} className="mr-1" />
-          Rejected
+          Doc rejected
         </Badge>
       );
-    case "pending":
     default:
-      return (
-        <Badge variant="secondary" className="text-xs">
-          <Clock size={10} className="mr-1" />
-          Awaiting upload
-        </Badge>
-      );
+      return null;
   }
 }

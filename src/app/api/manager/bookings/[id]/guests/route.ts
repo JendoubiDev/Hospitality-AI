@@ -46,7 +46,7 @@ export async function GET(
   const { data: guests, error } = await admin
     .from("booking_guests")
     .select(
-      "id, full_name, birth_date, nationality, is_minor, parent_guest_id, email, document_id, ai_verification_status, consent_given_at, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, created_at",
+      "id, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, is_minor, parent_guest_id, email, document_id, ai_verification_status, consent_given_at, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, created_at",
     )
     .eq("booking_id", bookingId)
     .order("is_minor", { ascending: true })
