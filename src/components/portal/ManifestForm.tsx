@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,6 +115,12 @@ export default function ManifestForm({
     return padded;
   });
   const [submitting, setSubmitting] = useState(false);
+  const [autosaveStatus, setAutosaveStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const lastSavedAtRef = useRef<number>(Date.now());
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initialSnapshotRef = useRef<string>(JSON.stringify(initialGuests));
 
   useEffect(() => {
     setGuests((curr) => {
@@ -131,6 +137,41 @@ export default function ManifestForm({
     );
   };
 
+  // Autosave with 1.5s debounce. Fires whenever guests state changes,
+  // but skips the very first render (initial snapshot from server) so
+  // we don't ping the API just for opening the page. The PATCH endpoint
+  // accepts partial rows — see /api/stay/[id]/manifest/route.ts.
+  useEffect(() => {
+    const snapshot = JSON.stringify(guests);
+    if (snapshot === initialSnapshotRef.current) return;
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = setTimeout(async () => {
+      setAutosaveStatus("saving");
+      try {
+        const res = await fetch(
+          `/api/stay/${bookingId}/manifest?token=${encodeURIComponent(token)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ guests }),
+          },
+        );
+        if (!res.ok) {
+          setAutosaveStatus("error");
+          return;
+        }
+        initialSnapshotRef.current = snapshot;
+        lastSavedAtRef.current = Date.now();
+        setAutosaveStatus("saved");
+      } catch {
+        setAutosaveStatus("error");
+      }
+    }, 1500);
+    return () => {
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    };
+  }, [guests, bookingId, token]);
+
   const isRowValid = (g: ManifestGuest): boolean => {
     if (!g.firstName.trim() || !g.lastName.trim()) return false;
     if (!g.birthDate || !g.nationality) return false;
@@ -144,6 +185,8 @@ export default function ManifestForm({
 
   const submit = async () => {
     setSubmitting(true);
+    // Cancel any pending autosave so we don't double-fire.
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     try {
       const res = await fetch(
         `/api/stay/${bookingId}/manifest?token=${encodeURIComponent(token)}`,
@@ -158,7 +201,9 @@ export default function ManifestForm({
         toast.error(body.error ?? "Save failed. Please try again.");
         return;
       }
-      toast.success("Check-in info saved. Access code will be released shortly.");
+      initialSnapshotRef.current = JSON.stringify(guests);
+      setAutosaveStatus("saved");
+      toast.success("Check-in confirmed. Access code will be released shortly.");
       onSubmitted();
     } catch {
       toast.error("Network error. Please try again.");
@@ -410,6 +455,8 @@ export default function ManifestForm({
           </Card>
         ))}
 
+        <AutosaveIndicator status={autosaveStatus} />
+
         <Button
           onClick={submit}
           disabled={!allValid || submitting}
@@ -420,14 +467,16 @@ export default function ManifestForm({
           ) : (
             <>
               <CheckCircle2 size={16} className="mr-1" />
-              Submit check-in details
+              Confirm & finish check-in
             </>
           )}
         </Button>
 
         {!allValid && (
           <p className="text-xs text-muted-foreground text-center">
-            Fill every required field for each guest to enable submission.
+            Fill every required field for each guest to confirm. Your typing
+            is auto-saved as you go — anyone you share the link with will
+            see what&apos;s already filled.
           </p>
         )}
       </CardContent>
@@ -443,6 +492,17 @@ export default function ManifestForm({
  * any row (the HMAC token authorizes the whole booking, not a single
  * row), which matches the trust model: the booker chose to share.
  */
+function AutosaveIndicator({ status }: { status: "idle" | "saving" | "saved" | "error" }) {
+  if (status === "idle") return null;
+  const map = {
+    saving: { text: "Saving…", className: "text-muted-foreground" },
+    saved: { text: "✓ Saved automatically", className: "text-emerald-600" },
+    error: { text: "Save failed — your changes will retry on next edit.", className: "text-destructive" },
+  } as const;
+  const { text, className } = map[status];
+  return <p className={`text-xs text-center ${className}`}>{text}</p>;
+}
+
 function ShareLink() {
   const [copied, setCopied] = useState(false);
   const url = typeof window !== "undefined" ? window.location.href : "";

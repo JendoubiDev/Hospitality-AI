@@ -19,16 +19,23 @@ import { validateGuideToken } from "@/lib/guide-token";
  *   the booking widget) — see epic #216.
  */
 
+// All fields optional so the portal can autosave on every keystroke
+// without rejecting partial rows. Authoritative completeness check
+// lives in /api/cron/access-info-send (the gate that releases the
+// access code) — surfacing the gap on PATCH would block save and
+// kill the autosave UX.
 const guestRowSchema = z.object({
   id: z.string().uuid().optional(),
   isMinor: z.boolean(),
-  email: z.string().email().max(254).nullish(),
-  firstName: z.string().min(1).max(100),
-  lastName: z.string().min(1).max(100),
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD"),
-  nationality: z.string().length(2, "ISO-3166-1 alpha-2"),
-  // Adult-only fields. Schema accepts empty string for minor rows; the
-  // per-row completeness check below enforces presence for adults.
+  email: z.string().email().max(254).nullish().or(z.literal("")),
+  firstName: z.string().max(100).optional(),
+  lastName: z.string().max(100).optional(),
+  birthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD")
+    .or(z.literal(""))
+    .optional(),
+  nationality: z.string().max(2).optional(),
   sex: z.enum(["M", "F", ""]).optional(),
   birthPlaceCountry: z.string().max(2).optional(),
   residenceCountry: z.string().max(2).optional(),
@@ -67,24 +74,12 @@ export async function PATCH(
       );
     }
 
-    // Adult rows must include the full compliance set. Reject the whole
-    // submission if any adult is incomplete — the UI surfaces the missing
-    // fields, so a partial PATCH would mask the gap.
-    for (const g of parsed.data.guests) {
-      if (g.isMinor) continue;
-      if (!g.sex || !g.birthPlaceCountry || !g.residenceCountry) {
-        return NextResponse.json(
-          { error: "Adult guests need sex + birth/residence country" },
-          { status: 400 },
-        );
-      }
-      if (!g.docType || !g.docNumber || !g.docIssuingCountry) {
-        return NextResponse.json(
-          { error: "Adult guests need doc type, number, and issuing country" },
-          { status: 400 },
-        );
-      }
-    }
+    // No completeness enforcement here — the autosave path on the portal
+    // calls this endpoint on every keystroke, so blocking incomplete
+    // submissions would kill the autosave UX. The cron in
+    // /api/cron/access-info-send is the authoritative gate; this
+    // endpoint just persists whatever the guest has typed so far so
+    // the booker's friends opening the same link see the partial state.
 
     const admin = createAdminClient();
 
@@ -116,24 +111,15 @@ export async function PATCH(
       .eq("booking_id", bookingId);
     const validIds = new Set((existingRows ?? []).map((r) => r.id as string));
 
-    type UpsertRow = {
-      id?: string;
-      booking_id: string;
-      full_name: string;
-      first_name: string;
-      last_name: string;
-      birth_date: string;
-      nationality: string;
-      is_minor: boolean;
-      email: string | null;
-      sex: string | null;
-      birth_place_country: string | null;
-      residence_country: string | null;
-      doc_type: string | null;
-      doc_number: string | null;
-      doc_issuing_country: string | null;
-    };
-    const toUpsert: UpsertRow[] = [];
+    // Build a partial patch per row. The DB has NOT NULL on full_name,
+    // birth_date, nationality (and is_minor), so brand-new rows can only
+    // be inserted once those are populated. Existing rows accept partial
+    // updates (only the keys we send move). Totally-empty new rows
+    // (every editable field blank) are silently skipped.
+    type RowPatch = Record<string, unknown> & { booking_id: string };
+    const inserts: RowPatch[] = [];
+    const updates: { id: string; patch: Record<string, unknown> }[] = [];
+
     for (const g of parsed.data.guests) {
       if (g.id && !validIds.has(g.id)) {
         return NextResponse.json(
@@ -141,8 +127,34 @@ export async function PATCH(
           { status: 400 },
         );
       }
-      toUpsert.push({
-        ...(g.id ? { id: g.id } : {}),
+
+      const patch: Record<string, unknown> = {
+        is_minor: g.isMinor,
+      };
+      if (g.firstName !== undefined) patch.first_name = g.firstName || null;
+      if (g.lastName !== undefined) patch.last_name = g.lastName || null;
+      if (g.firstName !== undefined || g.lastName !== undefined) {
+        patch.full_name = `${g.firstName ?? ""} ${g.lastName ?? ""}`.trim() || null;
+      }
+      if (g.birthDate !== undefined) patch.birth_date = g.birthDate || null;
+      if (g.nationality !== undefined) patch.nationality = g.nationality ? g.nationality.toUpperCase() : null;
+      if (g.email !== undefined) patch.email = g.isMinor ? null : (g.email || null);
+      if (g.sex !== undefined) patch.sex = g.isMinor ? null : (g.sex || null);
+      if (g.birthPlaceCountry !== undefined) patch.birth_place_country = g.isMinor ? null : (g.birthPlaceCountry?.toUpperCase() || null);
+      if (g.residenceCountry !== undefined) patch.residence_country = g.isMinor ? null : (g.residenceCountry?.toUpperCase() || null);
+      if (g.docType !== undefined) patch.doc_type = g.isMinor ? null : (g.docType || null);
+      if (g.docNumber !== undefined) patch.doc_number = g.isMinor ? null : (g.docNumber || null);
+      if (g.docIssuingCountry !== undefined) patch.doc_issuing_country = g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null);
+
+      if (g.id) {
+        updates.push({ id: g.id, patch });
+        continue;
+      }
+
+      // New row: needs the NOT NULL trio populated to insert. Skip
+      // totally-empty rows so autosave doesn't litter the table.
+      if (!g.firstName || !g.lastName || !g.birthDate || !g.nationality) continue;
+      inserts.push({
         booking_id: bookingId,
         full_name: `${g.firstName} ${g.lastName}`.trim(),
         first_name: g.firstName,
@@ -150,7 +162,7 @@ export async function PATCH(
         birth_date: g.birthDate,
         nationality: g.nationality.toUpperCase(),
         is_minor: g.isMinor,
-        email: g.isMinor ? null : (g.email ?? null),
+        email: g.isMinor ? null : (g.email || null),
         sex: g.isMinor ? null : (g.sex || null),
         birth_place_country: g.isMinor ? null : (g.birthPlaceCountry?.toUpperCase() || null),
         residence_country: g.isMinor ? null : (g.residenceCountry?.toUpperCase() || null),
@@ -160,15 +172,32 @@ export async function PATCH(
       });
     }
 
-    const { error: upsertErr } = await admin
-      .from("booking_guests")
-      .upsert(toUpsert, { onConflict: "id" });
-    if (upsertErr) {
-      console.error("[stay/manifest PATCH] upsert failed:", upsertErr);
-      return NextResponse.json({ error: "Save failed" }, { status: 500 });
+    let updatedCount = 0;
+    let insertedCount = 0;
+    for (const { id, patch } of updates) {
+      const { error: updErr } = await admin
+        .from("booking_guests")
+        .update(patch)
+        .eq("id", id)
+        .eq("booking_id", bookingId);
+      if (updErr) {
+        console.error("[stay/manifest PATCH] update failed:", updErr);
+        return NextResponse.json({ error: "Save failed" }, { status: 500 });
+      }
+      updatedCount++;
+    }
+    if (inserts.length > 0) {
+      const { error: insErr } = await admin
+        .from("booking_guests")
+        .insert(inserts);
+      if (insErr) {
+        console.error("[stay/manifest PATCH] insert failed:", insErr);
+        return NextResponse.json({ error: "Save failed" }, { status: 500 });
+      }
+      insertedCount = inserts.length;
     }
 
-    return NextResponse.json({ ok: true, count: toUpsert.length });
+    return NextResponse.json({ ok: true, updated: updatedCount, inserted: insertedCount });
   } catch (err) {
     console.error("[stay/manifest PATCH]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
