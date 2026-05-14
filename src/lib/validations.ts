@@ -95,13 +95,15 @@ const paymentPolicySchema = z.object({
   deposit_amount: z.number().min(0).max(100).optional(),
   balance_due_days_before_checkin: z.number().int().min(0).max(365).optional(),
 }).optional();
+// Each text field is .nullish() (string | null | undefined) because the
+// onboarding wizard writes null for empty fields, not the empty string.
 const bankTransferSchema = z.object({
   enabled: z.boolean().optional(),
-  iban: z.string().max(34).optional(),
-  bic: z.string().max(11).optional(),
-  account_holder: z.string().max(200).optional(),
-  instructions: z.string().max(1000).optional(),
-}).optional();
+  iban: z.string().max(34).nullish(),
+  bic: z.string().max(11).nullish(),
+  account_holder: z.string().max(200).nullish(),
+  instructions: z.string().max(1000).nullish(),
+}).passthrough().optional();
 const conciergeFaqSchema = z.array(z.object({
   question: z.string().max(500),
   answer: z.string().max(2000),
