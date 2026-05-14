@@ -75,6 +75,9 @@ interface WidgetDataContextType {
   marketingConsentEnabled: boolean;
   demoMode: boolean;
   lateCheckinTiers: LateCheckinTier[] | null;
+  /** Per-property cap on how far ahead a guest can pick check_in. Always
+   *  ≤ the global ceiling (540). Calendar applies it as an `after` matcher. */
+  maxBookingWindowDays: number;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
@@ -98,6 +101,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   marketingConsentEnabled: false,
   demoMode: false,
   lateCheckinTiers: null,
+  maxBookingWindowDays: 540,
 });
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
@@ -118,6 +122,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [dayPrices, setDayPrices] = useState<Map<string, number>>(new Map());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [lateCheckinTiers, setLateCheckinTiers] = useState<LateCheckinTier[] | null>(null);
+  const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
   const [brandColor, setBrandColor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -169,7 +174,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; brand_color?: string | null } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -183,6 +188,9 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setPhoneVerificationRequired(prop?.phone_verification_required === true);
       setIdPreBookingAvailable(prop?.id_pre_booking_available === true);
       setLateCheckinTiers(Array.isArray(prop?.late_checkin_tiers) && prop.late_checkin_tiers.length > 0 ? prop.late_checkin_tiers : null);
+      if (typeof prop?.max_booking_window_days === "number" && prop.max_booking_window_days > 0) {
+        setMaxBookingWindowDays(prop.max_booking_window_days);
+      }
       setBrandColor(typeof prop?.brand_color === "string" ? prop.brand_color : null);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
@@ -201,7 +209,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}

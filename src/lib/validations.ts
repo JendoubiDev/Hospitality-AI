@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWithinBookingWindow, BOOKING_WINDOW_DAYS } from "./booking-window";
 
 // Input size limits — prevents DoS via oversized payloads.
 const S = 200;      // short: names, titles, short codes
@@ -22,6 +23,12 @@ export const manualBookingSchema = z.object({
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }
+).refine(
+  (data) => isWithinBookingWindow(data.check_in),
+  {
+    message: `Check-in cannot be more than ${BOOKING_WINDOW_DAYS} days in advance`,
+    path: ["check_in"],
+  }
 );
 
 export const bookingStatusSchema = z.object({
@@ -148,6 +155,9 @@ export const updatePropertySchema = z.object({
   checkin_type: z.enum(["self", "concierge"]).optional(),
   manifest_strict: z.boolean().optional(),
   access_info: z.object({ code: z.string().max(200), instructions: z.string().max(2000) }).nullable().optional(),
+  // Migration 075 — per-property booking window cap. Range matches the
+  // DB CHECK constraint exactly so a Zod 400 fires before the DB does.
+  max_booking_window_days: z.number().int().min(30).max(540).optional(),
 });
 
 // ── Messages ──
@@ -235,6 +245,12 @@ export const guestBookingSchema = z.object({
     return data.check_in >= today;
   },
   { message: "Check-in date cannot be in the past", path: ["check_in"] }
+).refine(
+  (data) => isWithinBookingWindow(data.check_in),
+  {
+    message: `Check-in cannot be more than ${BOOKING_WINDOW_DAYS} days in advance`,
+    path: ["check_in"],
+  }
 );
 
 // ── Extras manage ──

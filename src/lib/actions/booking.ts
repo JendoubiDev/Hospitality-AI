@@ -10,6 +10,7 @@ import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { isWithinBookingWindow } from "@/lib/booking-window";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { createEmailVerification } from "@/lib/email-verification";
@@ -71,6 +72,18 @@ export async function submitBooking(data: {
   const property = await getPropertyByRoomId(data.room_id);
   if (!property) {
     throw new Error("Unable to find the property for this booking. Please try again.");
+  }
+
+  // Per-property booking-window cap (migration 075). Zod already enforces
+  // the global 540-day ceiling; this catches the host-tightened override
+  // (e.g. property set to 180 days). Reject before booking creation so the
+  // guest sees a clear error instead of a confirmed reservation outside
+  // the host's commitment window.
+  if (!isWithinBookingWindow(data.check_in, property.max_booking_window_days)) {
+    const cap = property.max_booking_window_days ?? 540;
+    throw new Error(
+      `This property only accepts bookings up to ${cap} days in advance.`,
+    );
   }
 
   // Payment-channel gate (#48). The widget's Stripe checkout step silently

@@ -72,6 +72,10 @@ export async function PUT(request: NextRequest) {
     if ("access_info" in parsed.data) {
       updatePayload.access_info = parsed.data.access_info ?? null;
     }
+    // Migration 075 — per-property booking window cap.
+    if ("max_booking_window_days" in parsed.data) {
+      updatePayload.max_booking_window_days = parsed.data.max_booking_window_days;
+    }
 
     const { data, error } = await supabase
       .from("properties")

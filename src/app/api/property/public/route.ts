@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("properties")
-    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers")
+    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers, max_booking_window_days")
     .eq("id", propertyId)
     .maybeSingle();
 
@@ -57,6 +57,9 @@ export async function GET(request: NextRequest) {
     id_pre_booking_available: hasFeature(plan, "id_pre_booking"),
     // Late check-in tiers — NULL means the host hasn't enabled the feature.
     late_checkin_tiers: data.late_checkin_tiers ?? null,
+    // Migration 075 — host's per-property cap (defaults to global 540).
+    // Calendar widget caps the date picker at min(540, this).
+    max_booking_window_days: data.max_booking_window_days ?? 540,
     // Branding — surfaced so guest-facing pages can override the DS
     // primary color (BrandStyleOverride). Logo URL ditto. Both null when
     // the host hasn't customized branding.

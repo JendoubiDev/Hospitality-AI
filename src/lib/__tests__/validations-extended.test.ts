@@ -18,11 +18,19 @@ const UUID = "fd59305d-9856-4630-8fc8-d8e5c790f7e9";
 
 /* ── Guest Booking ── */
 describe("guestBookingSchema", () => {
-  // Use far-future dates so the check_in >= today refinement always passes
+  // Pick dates ~6 months ahead — comfortably future (passes the
+  // "not in past" refinement) and well within the 540-day booking
+  // window cap. Hard-coding 2030 used to work but the new cap rejects
+  // anything more than ~18 months ahead.
+  function isoFromNow(days: number): string {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().split("T")[0];
+  }
   const valid = {
     room_id: UUID,
-    check_in: "2030-04-15",
-    check_out: "2030-04-18",
+    check_in: isoFromNow(180),
+    check_out: isoFromNow(183),
     guest: { name: "Marco", email: "marco@test.com" },
     total: 267,
   };

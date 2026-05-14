@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Calendar as DSCalendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
 import { localISODate } from "@/lib/utils/local-date";
+import { maxCheckInDate } from "@/lib/booking-window";
 import { cn } from "@/lib/utils";
 
 interface CalendarProps {
@@ -18,6 +19,9 @@ interface CalendarProps {
   /** Map of YYYY-MM-DD → lowest per-night quote. Shown under the day
    *  number, Airbnb-style. Missing entries render no price. */
   dayPrices?: Map<string, number>;
+  /** Per-property cap on how far ahead `check_in` can be picked. Falls
+   *  back to the global ceiling (540 days) when omitted. */
+  maxBookingWindowDays?: number;
 }
 
 export default function Calendar({
@@ -26,25 +30,30 @@ export default function Calendar({
   onSelectDate,
   bookedDates,
   dayPrices,
+  maxBookingWindowDays,
 }: CalendarProps) {
   const today = useMemo(() => new Date(), []);
+  const maxDate = useMemo(
+    () => maxCheckInDate(today, maxBookingWindowDays),
+    [today, maxBookingWindowDays],
+  );
 
   const selected: DateRange | undefined = checkIn
     ? { from: checkIn, to: checkOut ?? undefined }
     : undefined;
 
-  // Disabled matcher: past dates + fully booked dates. Both block clicks;
-  // the visual difference between them is handled by the custom DayButton
-  // below (booked → strikethrough, past → faded).
+  // Disabled matcher: past dates, dates beyond the booking-window cap,
+  // and fully booked dates. All three block clicks; the visual difference
+  // between past/booked is handled by the custom DayButton below.
   const disabledMatcher = useMemo(() => {
-    const matchers: Array<{ before: Date } | ((date: Date) => boolean)> = [
-      { before: today },
-    ];
+    const matchers: Array<
+      { before: Date } | { after: Date } | ((date: Date) => boolean)
+    > = [{ before: today }, { after: maxDate }];
     if (bookedDates && bookedDates.size > 0) {
       matchers.push((date: Date) => bookedDates.has(localISODate(date)));
     }
     return matchers;
-  }, [today, bookedDates]);
+  }, [today, maxDate, bookedDates]);
 
   return (
     <DSCalendar

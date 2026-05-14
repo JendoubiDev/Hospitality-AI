@@ -129,6 +129,8 @@ export default function PropertySettingsPage() {
   const [manifestStrict, setManifestStrict] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [accessInstructions, setAccessInstructions] = useState("");
+  // Migration 075 — per-property booking window cap (30..540, default 540)
+  const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -239,6 +241,10 @@ export default function PropertySettingsPage() {
           const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string } | null;
           setAccessCode(ai?.code || "");
           setAccessInstructions(ai?.instructions || "");
+          const mbwd = (data as Record<string, unknown>).max_booking_window_days;
+          if (typeof mbwd === "number" && mbwd >= 30 && mbwd <= 540) {
+            setMaxBookingWindowDays(mbwd);
+          }
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
             ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
             : [];
@@ -263,6 +269,7 @@ export default function PropertySettingsPage() {
             manifestStrict: (data as Record<string, unknown>).manifest_strict === true,
             accessCode: ai?.code || "",
             accessInstructions: ai?.instructions || "",
+            maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
           }));
         }
       })
@@ -282,12 +289,14 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
     checkinType, manifestStrict, accessCode, accessInstructions,
+    maxBookingWindowDays,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
-    checkinType, manifestStrict, accessCode, accessInstructions]);
+    checkinType, manifestStrict, accessCode, accessInstructions,
+    maxBookingWindowDays]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
@@ -354,6 +363,7 @@ export default function PropertySettingsPage() {
           checkin_type: checkinType,
           manifest_strict: manifestStrict,
           access_info: (accessCode || accessInstructions) ? { code: accessCode, instructions: accessInstructions } : null,
+          max_booking_window_days: maxBookingWindowDays,
         }),
       });
       if (!res.ok) {
@@ -1082,6 +1092,35 @@ export default function PropertySettingsPage() {
                   disabled={checkinType === "concierge"}
                 />
               </div>
+            </div>
+
+            {/* D. Booking window cap — independent of self/concierge */}
+            <Separator />
+            <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
+              <Label htmlFor="booking-window-days">
+                Booking window (days in advance)
+              </Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="booking-window-days"
+                  type="number"
+                  min={30}
+                  max={540}
+                  step={1}
+                  value={maxBookingWindowDays}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    if (Number.isFinite(n)) setMaxBookingWindowDays(n);
+                  }}
+                  className="w-32"
+                />
+                <span className="text-xs text-muted-foreground">
+                  ≈ {Math.round(maxBookingWindowDays / 30)} months
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Max 540 (~18 months). Lower this if you don&apos;t want guests booking far ahead — e.g. 180 for 6 months.
+              </p>
             </div>
 
           </CardContent>

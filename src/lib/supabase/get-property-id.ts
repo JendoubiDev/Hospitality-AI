@@ -71,6 +71,7 @@ export async function tryGetPropertyId(): Promise<string | null> {
 export async function getPropertyByRoomId(roomId: string): Promise<
   (PropertyInfo & {
     owner_user_id: string | null;
+    max_booking_window_days: number | null;
     stripe_charges_enabled: boolean;
     stripe_payouts_enabled: boolean;
     stripe_onboarding_status: string;
@@ -88,7 +89,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   const { data: prop } = await admin
     .from("properties")
     .select(
-      "id, name, address, settings, owner_user_id, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id"
+      "id, name, address, settings, owner_user_id, max_booking_window_days, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id"
     )
     .eq("id", room.property_id)
     .maybeSingle();
@@ -106,6 +107,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     settings: propSettings,
     plan: (prop as Record<string, unknown>).plan as string || (propSettings.plan as string) || "free",
     owner_user_id: prop.owner_user_id ?? null,
+    max_booking_window_days: (prop as Record<string, unknown>).max_booking_window_days as number ?? null,
     stripe_charges_enabled: prop.stripe_charges_enabled ?? false,
     stripe_payouts_enabled: prop.stripe_payouts_enabled ?? false,
     stripe_onboarding_status: prop.stripe_onboarding_status ?? "not_started",
