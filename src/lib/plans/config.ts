@@ -27,7 +27,8 @@ export type Feature =
   | "sla_guarantee"
   | "multi_property"
   | "phone_verification"
-  | "id_pre_booking";
+  | "id_pre_booking"
+  | "automated_checkin";  // PR 073 — auto-send access info, compliance export, binary switcher
 
 export const PLAN_LIMITS: Record<Plan, { maxRooms: number; maxProperties: number; maxBookingsPerMonth: number; maxExtras: number }> = {
   free: { maxRooms: 3, maxProperties: 1, maxBookingsPerMonth: 10, maxExtras: 2 },
@@ -56,6 +57,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "custom_branding",
     "phone_verification",
     "id_pre_booking",
+    "automated_checkin",
   ],
   business: [
     "csv_export",
@@ -79,6 +81,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "multi_property",
     "phone_verification",
     "id_pre_booking",
+    "automated_checkin",
   ],
   enterprise: [
     "csv_export",
@@ -108,6 +111,7 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "multi_property",
     "phone_verification",
     "id_pre_booking",
+    "automated_checkin",
   ],
 };
 

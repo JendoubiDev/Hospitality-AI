@@ -31,6 +31,14 @@
     {
       "path": "/api/cron/guest-doc-reminders",
       "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/checkin-auto-advance",
+      "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/cron/access-info-send",
+      "schedule": "0 9 * * *"
     }
   ],
   "functions": {

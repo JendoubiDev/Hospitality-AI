@@ -22,7 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon } from "lucide-react";
+import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon, KeyRound } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { PropertyType, BookingModel } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
@@ -71,7 +72,7 @@ type PropertyData = {
   };
 };
 
-type SectionId = "general" | "branding" | "operations" | "guest" | "marketing" | "tax";
+type SectionId = "general" | "branding" | "operations" | "checkin" | "guest" | "marketing" | "tax";
 
 function detectPaymentPreset(p: PaymentPolicy): string {
   if (p.type === "full") return "full";
@@ -123,16 +124,22 @@ export default function PropertySettingsPage() {
   const [conciergeFaq, setConciergeFaq] = useState<Array<{ q: string; a: string }>>([]);
   const [googleReviewLink, setGoogleReviewLink] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  // #PR6 Automated check-in
+  const [checkinType, setCheckinType] = useState<"self" | "concierge">("self");
+  const [manifestStrict, setManifestStrict] = useState(false);
+  const [accessCode, setAccessCode] = useState("");
+  const [accessInstructions, setAccessInstructions] = useState("");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
-    general: null, branding: null, operations: null, guest: null, marketing: null, tax: null,
+    general: null, branding: null, operations: null, checkin: null, guest: null, marketing: null, tax: null,
   });
 
   const sections: { id: SectionId; labelKey: string }[] = [
     { id: "general", labelKey: "property.sectionGeneral" },
     { id: "branding", labelKey: "property.sectionBranding" },
     { id: "operations", labelKey: "property.sectionOperations" },
+    { id: "checkin", labelKey: "settings.checkinSection" },
     { id: "guest", labelKey: "property.sectionGuest" },
     { id: "marketing", labelKey: "property.sectionMarketing" },
     { id: "tax", labelKey: "property.sectionTax" },
@@ -226,6 +233,12 @@ export default function PropertySettingsPage() {
           setBankTransfer(readBankTransfer(data.settings || {}));
           setConciergeFaq(Array.isArray(data.settings?.concierge_faq) ? data.settings.concierge_faq : []);
           setGoogleReviewLink(data.settings?.google_review_link || "");
+          // #PR6 Automated check-in — top-level columns
+          setCheckinType((data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self");
+          setManifestStrict((data as Record<string, unknown>).manifest_strict === true);
+          const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string } | null;
+          setAccessCode(ai?.code || "");
+          setAccessInstructions(ai?.instructions || "");
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
             ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
             : [];
@@ -246,6 +259,10 @@ export default function PropertySettingsPage() {
             googleReviewLink: data.settings?.google_review_link || "",
             lateCheckinEnabled: initTiers.length > 0,
             lateCheckinTiers: JSON.stringify(initTiers),
+            checkinType: (data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self",
+            manifestStrict: (data as Record<string, unknown>).manifest_strict === true,
+            accessCode: ai?.code || "",
+            accessInstructions: ai?.instructions || "",
           }));
         }
       })
@@ -264,11 +281,13 @@ export default function PropertySettingsPage() {
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
+    checkinType, manifestStrict, accessCode, accessInstructions,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
-    lateCheckinEnabled, lateCheckinTiers]);
+    lateCheckinEnabled, lateCheckinTiers,
+    checkinType, manifestStrict, accessCode, accessInstructions]);
   const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
 
   const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
@@ -331,6 +350,10 @@ export default function PropertySettingsPage() {
           name, address, description,
           settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
+          // #PR6 Automated check-in top-level columns
+          checkin_type: checkinType,
+          manifest_strict: manifestStrict,
+          access_info: accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null,
         }),
       });
       if (!res.ok) {
@@ -971,6 +994,96 @@ export default function PropertySettingsPage() {
                 )}
               </div>
             </div>
+          </CardContent>
+          </details>
+        </Card>
+      </div>
+
+      {/* ══════ CHECK-IN ══════ */}
+      <div ref={(el) => { sectionRefs.current.checkin = el; }} className="scroll-mt-24">
+        <Card>
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+            <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
+              <KeyRound size={18} className="text-indigo-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-base">{t("settings.checkinSection")}</h3>
+              <p className="text-sm text-muted-foreground">{t("settings.checkinType")}</p>
+            </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <CardContent className="px-5 pb-5 pt-2 space-y-6">
+
+            {/* A. Check-in type */}
+            <div className="space-y-3">
+              <Label>{t("settings.checkinType")}</Label>
+              <RadioGroup
+                value={checkinType}
+                onValueChange={(v) => setCheckinType(v as "self" | "concierge")}
+                className="gap-3"
+              >
+                <label className="flex items-start gap-3 rounded-xl border border-border p-4 cursor-pointer has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 transition-colors">
+                  <RadioGroupItem value="self" className="mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t("settings.checkinSelf")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t("settings.checkinSelfDesc")}</p>
+                  </div>
+                </label>
+                <label className="flex items-start gap-3 rounded-xl border border-border p-4 cursor-pointer has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 transition-colors">
+                  <RadioGroupItem value="concierge" className="mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t("settings.checkinConcierge")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t("settings.checkinConciergeDesc")}</p>
+                  </div>
+                </label>
+              </RadioGroup>
+            </div>
+
+            <Separator />
+
+            {/* B. Access info defaults */}
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
+                <Input
+                  id="access-code"
+                  value={accessCode}
+                  onChange={(e) => setAccessCode(e.target.value)}
+                  placeholder="e.g. 1234"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
+                <Textarea
+                  id="access-instructions"
+                  rows={3}
+                  value={accessInstructions}
+                  onChange={(e) => setAccessInstructions(e.target.value)}
+                  placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
+            </div>
+
+            {/* C. manifest_strict — self check-in only */}
+            <div className={cn("space-y-4 transition-opacity", checkinType === "concierge" && "opacity-40 pointer-events-none")}>
+              <Separator />
+              <div className="flex items-center justify-between gap-4 pl-3 border-l-2 border-indigo-500/30">
+                <div>
+                  <Label className={cn(checkinType === "concierge" && "text-muted-foreground")}>
+                    {t("settings.manifestStrict")}
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">{t("settings.manifestStrictDesc")}</p>
+                </div>
+                <Switch
+                  checked={manifestStrict}
+                  onCheckedChange={setManifestStrict}
+                  disabled={checkinType === "concierge"}
+                />
+              </div>
+            </div>
+
           </CardContent>
           </details>
         </Card>

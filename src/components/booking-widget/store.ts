@@ -45,15 +45,33 @@ export interface GuestInfo {
  * lives on `guestInfo`; this list covers anyone else staying — adults
  * (with email for the post-booking upload link) and minors (parent
  * linkage + anagraphic only, no email).
+ *
+ * v2 adds compliance identity fields (migration 073). All new fields
+ * are optional — they are collected opportunistically and do not block
+ * booking submission when absent.
  */
 export interface AdditionalGuest {
+  /** Derived from firstName + lastName when both are set; kept for
+   *  backward compatibility with existing bookings and the server
+   *  `BookingGuestInput.fullName` contract. */
   fullName: string;
+  // Split name fields (v2 — TULPS Art. 109)
+  firstName?: string;
+  lastName?: string;
   birthDate: string; // YYYY-MM-DD
   nationality: string; // ISO 3166-1 alpha-2
   email?: string;
   isMinor: boolean;
   /** "self" → booker; "{n}" → index of another additional guest */
   parentRef?: string;
+
+  // --- Migration 073 compliance fields ---
+  sex?: "M" | "F" | "";
+  birthPlaceCountry?: string; // ISO alpha-2
+  residenceCountry?: string;  // ISO alpha-2
+  docType?: "passport" | "identity_card" | "drivers_license" | "residence_permit" | "";
+  docNumber?: string;
+  docIssuingCountry?: string; // ISO alpha-2
 }
 
 export interface PendingBooking {
@@ -151,6 +169,24 @@ export interface BookingState {
   setOffline: (offline: boolean) => void;
   pendingBooking: PendingBooking | null;
   retryPendingBooking: () => void;
+}
+
+/**
+ * Strip empty-string values from the optional enum/ISO-code fields of an
+ * AdditionalGuest before the object is serialized into the booking API
+ * payload. The server Zod schema accepts `undefined` for these fields but
+ * not `""` (an empty string would fail the .enum() or .regex() checks).
+ */
+function sanitizeAdditionalGuest(g: AdditionalGuest): AdditionalGuest {
+  return {
+    ...g,
+    sex: g.sex || undefined,
+    birthPlaceCountry: g.birthPlaceCountry || undefined,
+    residenceCountry: g.residenceCountry || undefined,
+    docType: g.docType || undefined,
+    docNumber: g.docNumber || undefined,
+    docIssuingCountry: g.docIssuingCountry || undefined,
+  };
 }
 
 function calcNights(checkIn: Date | null, checkOut: Date | null): number {
@@ -356,7 +392,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // #195 — Per-guest manifest for TULPS Art. 109. Server expands
       // booker `guestInfo` + `additionalGuests` into rows in the
       // booking_guests table after the booking row is created.
-      additional_guests: s.additionalGuests.length > 0 ? s.additionalGuests : undefined,
+      // Strip empty-string values from optional enum/code fields so the
+      // Zod schema on the server doesn't reject them (it accepts undefined
+      // but not "" for enum fields like sex / docType / country codes).
+      additional_guests:
+        s.additionalGuests.length > 0
+          ? s.additionalGuests.map(sanitizeAdditionalGuest)
+          : undefined,
     }));
 
     try {

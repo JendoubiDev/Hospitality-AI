@@ -61,6 +61,9 @@ const COMING_SOON_ALLOWLIST = [
   // Per-guest document upload page from #195 — guests land here from
   // the booking-confirmation email. Same shape as /verify and /guide.
   "/guest-doc",
+  // Stay portal — token-authenticated guest home for the duration of their
+  // stay (PR #8). Same public-but-token-gated pattern as /guide and /guest-doc.
+  "/stay",
   "/h",
   "/api",
   "/privacy",
@@ -106,6 +109,7 @@ const PUBLIC_API_PATHS = new Set([
   "/api/translate",
   "/api/reviews",
   "/api/guest-doc",
+  "/api/stay",
   "/api/host",
   "/api/csp-report",
 ]);

@@ -137,6 +137,10 @@ export const updatePropertySchema = z.object({
   settings: propertySettingsSchema,
   // #171 Late check-in tiers — top-level column, not inside settings JSONB
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
+  // #PR6 Automated check-in — top-level columns added by migration 073
+  checkin_type: z.enum(["self", "concierge"]).optional(),
+  manifest_strict: z.boolean().optional(),
+  access_info: z.object({ code: z.string().max(200), instructions: z.string().max(2000) }).nullable().optional(),
 });
 
 // ── Messages ──
@@ -199,11 +203,21 @@ export const guestBookingSchema = z.object({
   // raw "Too small: expected string to have >=2 characters" default.
   additional_guests: z.array(z.object({
     fullName: z.string().min(2, "Full name must be at least 2 characters").max(200),
+    // v2 split-name fields — optional, derived into fullName by the widget
+    firstName: z.string().min(1).max(100).optional(),
+    lastName: z.string().min(1).max(100).optional(),
     birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
     nationality: z.string().regex(/^[A-Z]{2}$/, "Nationality must be a 2-letter country code (e.g. IT)"),
     email: z.string().email("Please enter a valid email").optional(),
     isMinor: z.boolean(),
     parentRef: z.string().max(50).optional(),
+    // Migration 073 compliance fields — all optional at submission
+    sex: z.enum(["M", "F"]).optional(),
+    birthPlaceCountry: z.string().regex(/^[A-Z]{2}$/).optional(),
+    residenceCountry: z.string().regex(/^[A-Z]{2}$/).optional(),
+    docType: z.enum(["passport", "identity_card", "drivers_license", "residence_permit"]).optional(),
+    docNumber: z.string().max(100).optional(),
+    docIssuingCountry: z.string().regex(/^[A-Z]{2}$/).optional(),
   })).max(20).optional(),
 }).refine(
   (data) => data.check_in < data.check_out,

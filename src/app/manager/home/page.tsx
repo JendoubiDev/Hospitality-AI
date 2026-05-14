@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
-import StatusBadge from "@/components/manager/StatusBadge";
 import { TaskCheckbox } from "./task-checkbox";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,20 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
-  LogIn,
   LogOut,
   BedDouble,
   ClipboardList,
   MessageCircle,
   AlertCircle,
   ChevronRight,
-  CalendarCheck,
   TrendingUp,
   CheckCircle2,
   Circle,
   Sparkles,
   Home,
+  LogIn,
 } from "lucide-react";
+import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/manager/CountUp";
 import { PageHeader } from "@/components/manager/PageHeader";
@@ -127,7 +126,6 @@ export default function HomePage() {
   };
 
   // Count alerts
-  const hasArrivals = todayCheckIns.length > 0;
   const hasDepartures = todayCheckOuts.length > 0;
 
   // Onboarding checklist
@@ -328,43 +326,8 @@ export default function HomePage() {
         </Card>
       </div>
 
-      {/* Arrivals */}
-      {hasArrivals && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <LogIn size={16} className="text-primary" />
-                <CardTitle className="text-base">{t("home.arrivingToday")}</CardTitle>
-                <Badge variant="secondary">{todayCheckIns.length}</Badge>
-              </div>
-              <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => router.push("/manager/bookings")}>
-                {t("home.viewAll")} <ChevronRight size={14} />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-0 divide-y divide-border">
-            {todayCheckIns.map((b) => (
-              <button
-                key={b.id}
-                onClick={() => router.push(`/manager/bookings/${b.id}`)}
-                className="flex items-center gap-3 py-3 w-full text-left hover:bg-muted/30 transition-colors -mx-card-current px-card-current"
-              >
-                <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
-                  {(b.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
-                  <div className="text-sm text-muted-foreground">{b.rooms?.name || "Room"}</div>
-                </div>
-                <div className="ml-3">
-                  <StatusBadge status={b.status} />
-                </div>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      {/* Today's arrivals — traffic-light check-in status widget */}
+      <TodayArrivalsWidget />
 
       {/* Departures */}
       {hasDepartures && (
@@ -397,16 +360,6 @@ export default function HomePage() {
                 </div>
               </button>
             ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* No arrivals/departures */}
-      {!hasArrivals && !hasDepartures && (
-        <Card>
-          <CardContent className="text-center">
-            <CalendarCheck size={32} className="mx-auto text-muted-foreground/30 mb-2" />
-            <p className="text-sm text-muted-foreground">{t("home.noArrivals")}</p>
           </CardContent>
         </Card>
       )}

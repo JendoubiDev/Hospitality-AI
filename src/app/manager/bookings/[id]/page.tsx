@@ -615,6 +615,49 @@ export default function BookingDetailPage() {
           <Separator />
           <BookingGuestsSection bookingId={booking.id} />
 
+          {/* Compliance export — download police-registration files.
+              Shown for all bookings; the host chooses the format that
+              matches their country.  Files are generated server-side at
+              download time so they always reflect the latest guest data. */}
+          <Separator />
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <FileText size={16} className="text-muted-foreground" />
+              <span className="text-sm text-muted-foreground uppercase tracking-wider font-medium">
+                Police Registration
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`/api/alloggiati-export?bookingId=${booking.id}&format=txt`}
+                download
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              >
+                <Download size={13} />
+                Alloggiati Web (.txt)
+              </a>
+              <a
+                href={`/api/alloggiati-export?bookingId=${booking.id}&format=xml`}
+                download
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              >
+                <Download size={13} />
+                SIBA (.xml)
+              </a>
+              <a
+                href={`/api/alloggiati-export?bookingId=${booking.id}&format=csv`}
+                download
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              >
+                <Download size={13} />
+                Register (.csv)
+              </a>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              .txt for Italy (Alloggiati Web) · .xml for Portugal (SIBA / SEF) · .csv for Switzerland &amp; Cape Verde
+            </p>
+          </div>
+
           {/* Document preview dialog */}
           <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
             <ResponsiveDialogContent className="max-w-3xl flex flex-col max-h-[90vh]">

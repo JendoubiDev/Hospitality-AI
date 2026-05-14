@@ -1491,6 +1491,19 @@ const translations = {
   "settings.lateCheckin.saved": { en: "Late check-in settings saved", it: "Impostazioni check-in tardivo salvate", de: "Spät-Check-in-Einstellungen gespeichert", fr: "Paramètres d'arrivée tardive enregistrés" },
   "settings.lateCheckin.noTiers": { en: "No tiers configured yet.", it: "Nessuna fascia configurata.", de: "Noch keine Stufen konfiguriert.", fr: "Aucun palier configuré." },
 
+  // ── Automated check-in (PR #6 / migration 073) ──
+  "settings.checkinSection": { en: "Check-in", it: "Check-in", de: "Check-in", fr: "Check-in" },
+  "settings.checkinType": { en: "How do guests check in?", it: "Come fanno il check-in gli ospiti?", de: "Wie checken Gäste ein?", fr: "Comment les clients s'enregistrent-ils ?" },
+  "settings.checkinSelf": { en: "Self check-in", it: "Self check-in", de: "Selbst-Check-in", fr: "Self check-in" },
+  "settings.checkinSelfDesc": { en: "Guests use a lockbox or keypad code", it: "Gli ospiti usano una cassaforte o un codice tastierino", de: "Gäste verwenden ein Schlüsselfach oder einen Tastencode", fr: "Les clients utilisent une boîte à clés ou un code clavier" },
+  "settings.checkinConcierge": { en: "Concierge check-in", it: "Check-in con reception", de: "Concierge-Check-in", fr: "Check-in avec concierge" },
+  "settings.checkinConciergeDesc": { en: "You or staff meet every guest", it: "Tu o il tuo staff accoglie ogni ospite", de: "Sie oder Ihr Personal empfangen jeden Gast", fr: "Vous ou votre personnel accueillez chaque client" },
+  "settings.accessCode": { en: "Access code", it: "Codice di accesso", de: "Zugangscode", fr: "Code d'accès" },
+  "settings.accessInstructions": { en: "Check-in instructions", it: "Istruzioni check-in", de: "Check-in-Anweisungen", fr: "Instructions d'arrivée" },
+  "settings.accessInfoHint": { en: "Sent automatically 24 h before check-in for guests on the Self check-in flow", it: "Inviato automaticamente 24 h prima del check-in per gli ospiti con self check-in", de: "Wird automatisch 24 Stunden vor dem Check-in für Gäste mit Selbst-Check-in gesendet", fr: "Envoyé automatiquement 24 h avant l'arrivée pour les clients en self check-in" },
+  "settings.manifestStrict": { en: "Require verified manifest before sending access info", it: "Richiedi manifesto verificato prima di inviare le info di accesso", de: "Verifizierten Meldeschein vor dem Versand der Zugangsdaten verlangen", fr: "Exiger un manifeste vérifié avant d'envoyer les infos d'accès" },
+  "settings.manifestStrictDesc": { en: "Off: send access info regardless, with a reminder", it: "Disattivo: invia le info di accesso comunque, con un promemoria", de: "Aus: Zugangsdaten werden trotzdem gesendet, mit einer Erinnerung", fr: "Désactivé : envoyer les infos d'accès quand même, avec un rappel" },
+
   "widget.arrivalTime.title": { en: "What time will you arrive?", it: "A che ora arriverete?", de: "Wann werden Sie ankommen?", fr: "À quelle heure arriverez-vous ?" },
   "widget.arrivalTime.noFee": { en: "No late check-in fee", it: "Nessun supplemento check-in tardivo", de: "Keine Spät-Check-in-Gebühr", fr: "Aucun frais d'arrivée tardive" },
   "widget.arrivalTime.fee": { en: "Late check-in fee: €{fee}", it: "Supplemento check-in tardivo: €{fee}", de: "Spät-Check-in-Gebühr: EUR{fee}", fr: "Frais d'arrivée tardive : €{fee}" },
@@ -1528,6 +1541,24 @@ const translations = {
   "guide.contact.whatsapp": { en: "WhatsApp", it: "WhatsApp", de: "WhatsApp", fr: "WhatsApp" },
   "guide.contact.emergency": { en: "Emergency: {contact}", it: "Emergenza: {contact}", de: "Notfall: {contact}", fr: "Urgence : {contact}" },
   "guide.poweredBy": { en: "{property} · Powered by Bedly", it: "{property} · Powered by Bedly", de: "{property} · Powered by Bedly", fr: "{property} · Powered by Bedly" },
+
+  // Guest manifest form — compliance identity fields (widget v2, migration 073)
+  "guestForm.firstName": { en: "First name", it: "Nome", de: "Vorname", fr: "Prénom" },
+  "guestForm.lastName": { en: "Last name", it: "Cognome", de: "Nachname", fr: "Nom de famille" },
+  "guestForm.sex": { en: "Sex", it: "Sesso", de: "Geschlecht", fr: "Sexe" },
+  "guestForm.male": { en: "Male", it: "Maschio", de: "Männlich", fr: "Masculin" },
+  "guestForm.female": { en: "Female", it: "Femmina", de: "Weiblich", fr: "Féminin" },
+  "guestForm.birthPlaceCountry": { en: "Country of birth", it: "Paese di nascita", de: "Geburtsland", fr: "Pays de naissance" },
+  "guestForm.residenceCountry": { en: "Country of residence", it: "Paese di residenza", de: "Wohnsitzland", fr: "Pays de résidence" },
+  "guestForm.docType": { en: "Document type", it: "Tipo documento", de: "Dokumenttyp", fr: "Type de document" },
+  "guestForm.docNumber": { en: "Document number", it: "Numero documento", de: "Dokumentnummer", fr: "Numéro de document" },
+  "guestForm.docIssuingCountry": { en: "Issuing country", it: "Paese di emissione", de: "Ausstellungsland", fr: "Pays émetteur" },
+  "guestForm.passport": { en: "Passport", it: "Passaporto", de: "Reisepass", fr: "Passeport" },
+  "guestForm.identityCard": { en: "Identity card", it: "Carta d'identità", de: "Personalausweis", fr: "Carte d'identité" },
+  "guestForm.driversLicense": { en: "Driver's license", it: "Patente di guida", de: "Führerschein", fr: "Permis de conduire" },
+  "guestForm.residencePermit": { en: "Residence permit", it: "Permesso di soggiorno", de: "Aufenthaltserlaubnis", fr: "Titre de séjour" },
+  "guestForm.policeNote": { en: "(required for police registration)", it: "(obbligatorio per la registrazione polizia)", de: "(für die Polizeimeldung erforderlich)", fr: "(requis pour l'enregistrement à la police)" },
+  "guestForm.docSection": { en: "Identity document", it: "Documento d'identità", de: "Ausweisdokument", fr: "Document d'identité" },
 
   // Digital guest guide preview CTA in /manager/settings/property
   "property.previewGuide.title": { en: "Preview your digital guide", it: "Anteprima della guida digitale", de: "Digitalen Gästeführer ansehen", fr: "Aperçu de votre guide digital" },

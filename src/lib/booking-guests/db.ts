@@ -51,12 +51,26 @@ export async function createBookingGuests(args: {
   // adults below.
   const firstPassRows = adultsAndStandalone.map((g) => {
     const isMinor = computeIsMinor(g.birthDate, checkInDate);
+    // Derive full_name from split fields when both are provided; fall back
+    // to the legacy fullName for backward-compatible bookings.
+    const derivedFullName =
+      g.firstName && g.lastName
+        ? `${g.firstName.trim()} ${g.lastName.trim()}`
+        : g.fullName.trim();
     return {
       booking_id: bookingId,
-      full_name: g.fullName.trim(),
+      full_name: derivedFullName,
+      first_name: g.firstName?.trim() || null,
+      last_name: g.lastName?.trim() || null,
       birth_date: g.birthDate,
       birth_place: g.birthPlace?.trim() || null,
       nationality: g.nationality.toUpperCase(),
+      sex: g.sex ?? null,
+      birth_place_country: g.birthPlaceCountry?.toUpperCase() || null,
+      residence_country: g.residenceCountry?.toUpperCase() || null,
+      doc_type: g.docType || null,
+      doc_number: g.docNumber?.trim() || null,
+      doc_issuing_country: g.docIssuingCountry?.toUpperCase() || null,
       is_minor: isMinor,
       email: !isMinor ? (g.email?.trim().toLowerCase() ?? null) : null,
       ai_verification_status: "pending" as const,
@@ -110,12 +124,25 @@ export async function createBookingGuests(args: {
       const isMinor = computeIsMinor(g.birthDate, checkInDate);
       const parentInputIndex = parseInt(g.parentGuestId ?? "", 10);
       const parentDbId = indexById.get(parentInputIndex) ?? null;
+      const derivedFullName =
+        g.firstName && g.lastName
+          ? `${g.firstName.trim()} ${g.lastName.trim()}`
+          : g.fullName.trim();
       return {
         booking_id: bookingId,
-        full_name: g.fullName.trim(),
+        full_name: derivedFullName,
+        first_name: g.firstName?.trim() || null,
+        last_name: g.lastName?.trim() || null,
         birth_date: g.birthDate,
         birth_place: g.birthPlace?.trim() || null,
         nationality: g.nationality.toUpperCase(),
+        // Minors — collect identity fields but no doc fields (parent covers)
+        sex: g.sex ?? null,
+        birth_place_country: g.birthPlaceCountry?.toUpperCase() || null,
+        residence_country: g.residenceCountry?.toUpperCase() || null,
+        doc_type: null,
+        doc_number: null,
+        doc_issuing_country: null,
         is_minor: isMinor,
         parent_guest_id: parentDbId,
         // Minors get no email/token regardless of what the client sent

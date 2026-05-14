@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -13,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Users, X } from "lucide-react";
+import { Users } from "lucide-react";
 
 // Reuse the same country list as the phone prefix selector to avoid
 // shipping yet another locale dataset. Covers EU + IT + nearby — fine
@@ -39,6 +40,13 @@ const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
   { code: "CA", name: "Canada", flag: "🇨🇦" },
 ];
 
+const DOC_TYPES = [
+  { value: "passport", label: "Passport" },
+  { value: "identity_card", label: "Identity card" },
+  { value: "drivers_license", label: "Driver's license" },
+  { value: "residence_permit", label: "Residence permit" },
+] as const;
+
 /**
  * Compute is_minor relative to the booking's check-in date — a guest
  * who turns 18 between booking and arrival is recorded as adult so the
@@ -54,6 +62,14 @@ function isMinorOnDate(birthDate: string, checkIn: string): boolean {
   const m = ci.getMonth() - dob.getMonth();
   if (m < 0 || (m === 0 && ci.getDate() < dob.getDate())) age--;
   return age < 18;
+}
+
+/** Derive full_name from split fields when both are present. */
+function deriveFullName(firstName: string | undefined, lastName: string | undefined, fallback: string): string {
+  if (firstName?.trim() && lastName?.trim()) {
+    return `${firstName.trim()} ${lastName.trim()}`;
+  }
+  return fallback;
 }
 
 export default function GuestListStep() {
@@ -87,11 +103,19 @@ export default function GuestListStep() {
         const isAdultSlot = i < Math.max(0, adults - 1);
         toAdd.push({
           fullName: "",
+          firstName: "",
+          lastName: "",
           birthDate: "",
           nationality: "",
           email: isAdultSlot ? "" : undefined,
           isMinor: !isAdultSlot,
           parentRef: !isAdultSlot ? "self" : undefined,
+          sex: "",
+          birthPlaceCountry: "",
+          residenceCountry: "",
+          docType: "",
+          docNumber: "",
+          docIssuingCountry: "",
         });
       }
       setAdditionalGuests([...additionalGuests, ...toAdd]);
@@ -105,6 +129,14 @@ export default function GuestListStep() {
     const updated = additionalGuests.map((g, i) => {
       if (i !== index) return g;
       const merged = { ...g, ...patch };
+      // Auto-derive fullName from split fields
+      if (patch.firstName !== undefined || patch.lastName !== undefined) {
+        merged.fullName = deriveFullName(
+          merged.firstName,
+          merged.lastName,
+          merged.fullName,
+        );
+      }
       // Auto-flip isMinor based on DOB + check-in. If the user
       // explicitly overrode (e.g. because of a comune-specific rule)
       // they can change it again with the dropdown after.
@@ -120,16 +152,20 @@ export default function GuestListStep() {
     setAdditionalGuests(updated);
   };
 
-  // All adult rows must have name (≥2 chars after trim, mirrors the
-  // server's Zod constraint) + DOB + nationality + email. Minor rows
+  // All adult rows must have name (first+last each ≥1 char, or fullName ≥2
+  // chars for backward-compat) + DOB + nationality + email. Minor rows
   // skip email. The booker's own data is validated in GuestInfo.
-  // Without the trim+length check the Continue button would activate
-  // on a 1-char name, the user would proceed, and the API rejection
-  // would surface as the raw Zod "Too small" message in ReviewStep.
   const canContinue = additionalGuests.every((g) => {
-    if (!g.fullName || g.fullName.trim().length < 2) return false;
+    // Name: either both first+last filled, or legacy fullName ≥2 chars
+    const nameOk =
+      (g.firstName && g.firstName.trim().length >= 1 &&
+       g.lastName && g.lastName.trim().length >= 1) ||
+      (g.fullName && g.fullName.trim().length >= 2);
+    if (!nameOk) return false;
     if (!g.birthDate || !g.nationality) return false;
     if (!g.isMinor && !g.email) return false;
+    // Cross-field: doc number required when doc type is selected
+    if (g.docType && !g.docNumber?.trim()) return false;
     return true;
   });
 
@@ -149,7 +185,8 @@ export default function GuestListStep() {
         <div className="space-y-3">
           {additionalGuests.map((g, i) => (
             <Card key={i}>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
+                {/* Guest header */}
                 <div className="flex items-center justify-between">
                   <div className="text-sm font-medium text-foreground">
                     Guest {i + 2}
@@ -161,16 +198,61 @@ export default function GuestListStep() {
                   </div>
                 </div>
 
+                {/* First name + Last name */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-name`}>Full name</Label>
+                    <Label htmlFor={`g-${i}-fname`}>First name</Label>
                     <Input
-                      id={`g-${i}-name`}
-                      value={g.fullName}
-                      onChange={(e) => updateGuest(i, { fullName: e.target.value })}
-                      placeholder="Mario Rossi"
+                      id={`g-${i}-fname`}
+                      value={g.firstName ?? ""}
+                      onChange={(e) =>
+                        updateGuest(i, { firstName: e.target.value })
+                      }
+                      placeholder="Mario"
+                      autoComplete="given-name"
                     />
                   </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`g-${i}-lname`}>Last name</Label>
+                    <Input
+                      id={`g-${i}-lname`}
+                      value={g.lastName ?? ""}
+                      onChange={(e) =>
+                        updateGuest(i, { lastName: e.target.value })
+                      }
+                      placeholder="Rossi"
+                      autoComplete="family-name"
+                    />
+                  </div>
+                </div>
+
+                {/* Sex */}
+                <div className="space-y-1.5">
+                  <Label>Sex</Label>
+                  <RadioGroup
+                    value={g.sex ?? ""}
+                    onValueChange={(v) =>
+                      updateGuest(i, { sex: v as "M" | "F" })
+                    }
+                    className="flex gap-6"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="M" id={`g-${i}-sex-m`} />
+                      <Label htmlFor={`g-${i}-sex-m`} className="cursor-pointer font-normal">
+                        Male
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="F" id={`g-${i}-sex-f`} />
+                      <Label htmlFor={`g-${i}-sex-f`} className="cursor-pointer font-normal">
+                        Female
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                {/* DOB + Nationality */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor={`g-${i}-dob`}>Date of birth</Label>
                     <Input
@@ -178,12 +260,11 @@ export default function GuestListStep() {
                       type="date"
                       max={new Date().toISOString().slice(0, 10)}
                       value={g.birthDate}
-                      onChange={(e) => updateGuest(i, { birthDate: e.target.value })}
+                      onChange={(e) =>
+                        updateGuest(i, { birthDate: e.target.value })
+                      }
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor={`g-${i}-nat`}>Nationality</Label>
                     <Select
@@ -205,24 +286,156 @@ export default function GuestListStep() {
                       </SelectContent>
                     </Select>
                   </div>
-                  {!g.isMinor && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-email`}>Email</Label>
-                      <Input
-                        id={`g-${i}-email`}
-                        type="email"
-                        value={g.email ?? ""}
-                        onChange={(e) => updateGuest(i, { email: e.target.value })}
-                        placeholder="adult@example.com"
-                      />
-                    </div>
-                  )}
                 </div>
 
+                {/* Country of birth + Country of residence */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`g-${i}-bpc`}>Country of birth</Label>
+                    <Select
+                      value={g.birthPlaceCountry ?? ""}
+                      onValueChange={(v) =>
+                        updateGuest(i, { birthPlaceCountry: v })
+                      }
+                    >
+                      <SelectTrigger id={`g-${i}-bpc`}>
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        {COUNTRIES.map((c) => (
+                          <SelectItem key={c.code} value={c.code}>
+                            <span className="flex items-center gap-2">
+                              <span aria-hidden="true">{c.flag}</span>
+                              <span>{c.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`g-${i}-rc`}>Country of residence</Label>
+                    <Select
+                      value={g.residenceCountry ?? ""}
+                      onValueChange={(v) =>
+                        updateGuest(i, { residenceCountry: v })
+                      }
+                    >
+                      <SelectTrigger id={`g-${i}-rc`}>
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        {COUNTRIES.map((c) => (
+                          <SelectItem key={c.code} value={c.code}>
+                            <span className="flex items-center gap-2">
+                              <span aria-hidden="true">{c.flag}</span>
+                              <span>{c.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Email (adults only) */}
+                {!g.isMinor && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`g-${i}-email`}>Email</Label>
+                    <Input
+                      id={`g-${i}-email`}
+                      type="email"
+                      value={g.email ?? ""}
+                      onChange={(e) =>
+                        updateGuest(i, { email: e.target.value })
+                      }
+                      placeholder="adult@example.com"
+                      autoComplete="email"
+                    />
+                  </div>
+                )}
+
+                {/* Identity document section — adults only */}
+                {!g.isMinor && (
+                  <div className="space-y-3 pt-1">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Identity document{" "}
+                      <span className="normal-case font-normal">
+                        (required for police registration)
+                      </span>
+                    </p>
+
+                    {/* Document type */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`g-${i}-dtype`}>Document type</Label>
+                      <Select
+                        value={g.docType ?? ""}
+                        onValueChange={(v) =>
+                          updateGuest(i, {
+                            docType: v as AdditionalGuest["docType"],
+                          })
+                        }
+                      >
+                        <SelectTrigger id={`g-${i}-dtype`}>
+                          <SelectValue placeholder="Select…" />
+                        </SelectTrigger>
+                        <SelectContent position="popper" sideOffset={4}>
+                          {DOC_TYPES.map((d) => (
+                            <SelectItem key={d.value} value={d.value}>
+                              {d.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Document number + issuing country — shown when doc type is set */}
+                    {g.docType && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`g-${i}-dnum`}>Document number</Label>
+                          <Input
+                            id={`g-${i}-dnum`}
+                            value={g.docNumber ?? ""}
+                            onChange={(e) =>
+                              updateGuest(i, { docNumber: e.target.value })
+                            }
+                            placeholder="AB1234567"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`g-${i}-dic`}>Issuing country</Label>
+                          <Select
+                            value={g.docIssuingCountry ?? ""}
+                            onValueChange={(v) =>
+                              updateGuest(i, { docIssuingCountry: v })
+                            }
+                          >
+                            <SelectTrigger id={`g-${i}-dic`}>
+                              <SelectValue placeholder="Select…" />
+                            </SelectTrigger>
+                            <SelectContent position="popper" sideOffset={4}>
+                              {COUNTRIES.map((c) => (
+                                <SelectItem key={c.code} value={c.code}>
+                                  <span className="flex items-center gap-2">
+                                    <span aria-hidden="true">{c.flag}</span>
+                                    <span>{c.name}</span>
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Minor notice */}
                 {g.isMinor && (
                   <p className="text-xs text-muted-foreground">
-                    Minors don&apos;t receive an upload link. The parent (you) covers
-                    them in their own document.
+                    Minors don&apos;t receive an upload link. The parent (you)
+                    covers them in their own document.
                   </p>
                 )}
               </CardContent>

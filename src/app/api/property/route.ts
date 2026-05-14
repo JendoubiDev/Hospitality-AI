@@ -62,6 +62,16 @@ export async function PUT(request: NextRequest) {
     if ("late_checkin_tiers" in parsed.data) {
       updatePayload.late_checkin_tiers = parsed.data.late_checkin_tiers ?? null;
     }
+    // #PR6 Automated check-in top-level columns (migration 073)
+    if ("checkin_type" in parsed.data) {
+      updatePayload.checkin_type = parsed.data.checkin_type;
+    }
+    if ("manifest_strict" in parsed.data) {
+      updatePayload.manifest_strict = parsed.data.manifest_strict;
+    }
+    if ("access_info" in parsed.data) {
+      updatePayload.access_info = parsed.data.access_info ?? null;
+    }
 
     const { data, error } = await supabase
       .from("properties")

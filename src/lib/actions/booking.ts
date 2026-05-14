@@ -46,11 +46,21 @@ export async function submitBooking(data: {
   // #195 — additional party members beyond the booker
   additional_guests?: Array<{
     fullName: string;
+    // v2 split-name (migration 073)
+    firstName?: string;
+    lastName?: string;
     birthDate: string;
     nationality: string;
     email?: string;
     isMinor: boolean;
     parentRef?: string;
+    // Migration 073 compliance fields
+    sex?: "M" | "F";
+    birthPlaceCountry?: string;
+    residenceCountry?: string;
+    docType?: "passport" | "identity_card" | "drivers_license" | "residence_permit";
+    docNumber?: string;
+    docIssuingCountry?: string;
   }>;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
@@ -257,6 +267,8 @@ export async function submitBooking(data: {
       },
       ...(data.additional_guests ?? []).map((g, i) => ({
         fullName: g.fullName,
+        firstName: g.firstName,
+        lastName: g.lastName,
         birthDate: g.birthDate,
         nationality: g.nationality,
         email: g.isMinor ? undefined : g.email,
@@ -268,6 +280,13 @@ export async function submitBooking(data: {
             : g.parentRef
               ? String(parseInt(g.parentRef, 10) + 1)
               : undefined,
+        // Migration 073 compliance fields — pass through unchanged
+        sex: g.sex,
+        birthPlaceCountry: g.birthPlaceCountry,
+        residenceCountry: g.residenceCountry,
+        docType: g.docType,
+        docNumber: g.docNumber,
+        docIssuingCountry: g.docIssuingCountry,
       })),
     ];
 

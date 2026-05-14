@@ -33,13 +33,17 @@ interface BookingEmailData {
 export async function sendBookingConfirmation(data: BookingEmailData) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
 
-  // C-03: Generate a signed, time-limited token for the guest guide link
+  // C-03: Generate a signed, time-limited token for the guest guide link.
+  // The same token also authenticates the stay portal (/stay/[bookingId])
+  // which is now the primary guest-facing page for the whole stay.
   let guideUrl = `${baseUrl}/guide/${data.bookingId}`;
+  let stayPortalUrl = `${baseUrl}/stay/${data.bookingId}`;
   try {
     const token = generateGuideToken(data.bookingId);
     guideUrl = `${baseUrl}/guide/${data.bookingId}?token=${token}`;
+    stayPortalUrl = `${baseUrl}/stay/${data.bookingId}?token=${token}`;
   } catch {
-    // GUIDE_TOKEN_SECRET not set — guide link will require token on arrival
+    // GUIDE_TOKEN_SECRET not set — links will require token on arrival
   }
 
   const extrasHtml = data.extras.length > 0
@@ -141,12 +145,23 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         </table>
       </div>
 
+      <!-- Stay Portal CTA -->
+      <div style="background:#fff8f9;padding:20px 24px;border-top:1px solid #eee;text-align:center">
+        <p style="font-size:14px;color:#1a1a1a;font-weight:700;margin:0 0 6px">All the info you need for your stay</p>
+        <p style="font-size:13px;color:#666;margin:0 0 14px">Wi-Fi, house rules, access code, local tips — all in one place.</p>
+        <a href="${stayPortalUrl}"
+           style="display:inline-block;background:#FF385C;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px">
+          View your stay portal →
+        </a>
+      </div>
+
       <!-- What's Next -->
       <div style="background:#f8f8f8;padding:20px 24px;border-top:1px solid #eee">
         <div style="font-weight:700;font-size:14px;color:#1a1a1a;margin-bottom:12px">What happens next?</div>
         <div style="font-size:13px;color:#666;line-height:2">
-          → <a href="${guideUrl}" style="color:#FF385C">Digital guide</a> 3 days before arrival<br>
-          → Check-in details from your host before arrival
+          → Complete your <a href="${stayPortalUrl}" style="color:#FF385C">check-in form</a> before arrival<br>
+          → Access code will appear in your <a href="${stayPortalUrl}" style="color:#FF385C">stay portal</a> 24h before check-in<br>
+          → <a href="${guideUrl}" style="color:#FF385C">Digital guide</a> with local tips available anytime
         </div>
       </div>
 
