@@ -76,9 +76,14 @@ const lateCheckinTierSchema = z.object({
   to: z.string().regex(/^\d{2}:\d{2}$/),
   fee: z.number().min(0),
 });
+// Field names match the canonical convention used by the cancellation form
+// (`src/app/manager/settings/property/page.tsx`) and validation helpers
+// (`src/lib/cancellation-policy.ts`). The shorter `days_before` / `refund_pct`
+// alternative was attempted for newer code but caused a 400 here every time
+// a host with an existing cancellation_policy saved Settings (2026-05-14).
 const cancellationTierSchema = z.object({
-  days_before: z.number().int().min(0).max(365),
-  refund_pct: z.number().min(0).max(100),
+  days_before_checkin: z.number().int().min(0).max(365),
+  refund_percent: z.number().min(0).max(100),
 });
 const cancellationPolicySchema = z.object({
   type: z.enum(["flexible", "moderate", "strict", "non_refundable", "custom"]).optional(),
