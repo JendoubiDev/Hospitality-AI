@@ -6,7 +6,6 @@ import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { requireLimitForProperty } from "@/lib/plans/server";
-import { setHostContext } from "@/lib/sentry-context";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,15 +29,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
     }
 
-    // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session)
+    // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session).
+    // getPropertyByRoomId() also tags the Sentry scope (owner_id + property_id)
+    // so any error captured downstream routes to the right pilot Slack channel.
     const bookingProperty = await getPropertyByRoomId(parsed.data.room_id);
     if (bookingProperty) {
-      // Tag the Sentry scope so any error captured below routes to the
-      // right pilot Slack channel via /api/sentry/webhook.
-      setHostContext({
-        ownerId: bookingProperty.owner_user_id,
-        propertyId: bookingProperty.id,
-      });
       const limitGate = await requireLimitForProperty(bookingProperty.id, "bookings_month");
       if (limitGate) return limitGate;
     }

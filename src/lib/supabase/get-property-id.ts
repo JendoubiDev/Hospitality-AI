@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "./admin";
+import { setHostContext } from "@/lib/sentry-context";
 
 /**
  * Gets the property_id for the current authenticated user.
@@ -22,11 +23,17 @@ export async function getProperty(): Promise<PropertyInfo> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("id, name, address, settings")
+    .select("id, name, address, settings, owner_user_id")
     .eq("id", id)
     .single();
 
   const settings = (data?.settings || {}) as Record<string, unknown>;
+  // Re-tag with owner now that we have it (getPropertyId already tagged
+  // property_id, but only the owner is available here for some callers).
+  setHostContext({
+    ownerId: (data as { owner_user_id?: string | null } | null)?.owner_user_id,
+    propertyId: data?.id || id,
+  });
   return {
     id: data?.id || id,
     name: data?.name || "Your Property",
@@ -88,6 +95,10 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   if (!prop) return null;
 
   const propSettings = (prop.settings || {}) as Record<string, unknown>;
+  // Tag the Sentry scope so any error captured downstream in this request
+  // (booking submit, payment intent, etc.) routes to the right pilot
+  // Slack channel via /api/sentry/webhook.
+  setHostContext({ ownerId: prop.owner_user_id, propertyId: prop.id });
   return {
     id: prop.id,
     name: prop.name || "Your Property",
@@ -136,6 +147,10 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
     const id = m.property_id as string;
     if (!seen.has(id)) { seen.add(id); ids.push(id); }
   }
+  // Tag the user as ownerId — for routes that operate across all their
+  // properties (e.g. /api/conversations aggregating inbox across 3 properties
+  // for Andrea), this is the most precise routing signal we have.
+  setHostContext({ ownerId: userId });
   return ids;
 }
 
@@ -166,7 +181,12 @@ export async function getPropertyId(): Promise<string> {
       .limit(1)
       .maybeSingle();
 
-    if (member?.property_id) return member.property_id;
+    if (member?.property_id) {
+      // Collaborator branch — we know the property but not the property's owner.
+      // Tag property_id only; the registry's propertyId fallback handles routing.
+      setHostContext({ propertyId: member.property_id });
+      return member.property_id;
+    }
 
     // Multi-property: check if user has an explicit active property selected via cookie
     const activeCookieId = cookieStore.get(ACTIVE_PROPERTY_COOKIE)?.value;
@@ -178,7 +198,11 @@ export async function getPropertyId(): Promise<string> {
         .eq("id", activeCookieId)
         .eq("owner_user_id", user.id)
         .maybeSingle();
-      if (activeProp?.id) return activeProp.id;
+      if (activeProp?.id) {
+        // Owner branch via cookie — both ids are known.
+        setHostContext({ ownerId: user.id, propertyId: activeProp.id });
+        return activeProp.id;
+      }
     }
 
     // M-13: Replace O(n) JS loop over all properties with a targeted Supabase
@@ -192,7 +216,10 @@ export async function getPropertyId(): Promise<string> {
       .limit(1)
       .maybeSingle();
 
-    if (ownedProp?.id) return ownedProp.id;
+    if (ownedProp?.id) {
+      setHostContext({ ownerId: user.id, propertyId: ownedProp.id });
+      return ownedProp.id;
+    }
 
     // C-09: No property found for this user — throw rather than silently accessing seed data
     throw new Error("Property not found for this user. Please complete account setup.");
