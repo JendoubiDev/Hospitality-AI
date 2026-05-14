@@ -353,7 +353,7 @@ export default function PropertySettingsPage() {
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
           manifest_strict: manifestStrict,
-          access_info: accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null,
+          access_info: (accessCode || accessInstructions) ? { code: accessCode, instructions: accessInstructions } : null,
         }),
       });
       if (!res.ok) {
