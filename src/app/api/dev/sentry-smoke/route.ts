@@ -26,15 +26,31 @@ export async function GET(request: NextRequest) {
   }
 
   setHostContext({ ownerId: ANDREA_OWNER_ID });
-  Sentry.captureException(
+  const eventId = Sentry.captureException(
     new Error("[SMOKE TEST] Bedly per-host routing — owner=Andrea — IGNORE")
   );
-  await Sentry.flush(3000);
+  const flushed = await Sentry.flush(3000);
+
+  const client = Sentry.getClient();
+  const dsn = client?.getDsn();
+  const opts = client?.getOptions();
 
   return NextResponse.json({
     ok: true,
     host,
     routedTo: "andrea",
+    diagnostics: {
+      eventId,
+      flushed,
+      sdkInitialized: !!client,
+      dsnHost: dsn?.host ?? null,
+      dsnPath: dsn?.projectId ?? null,
+      enabled: opts?.enabled ?? null,
+      environment: opts?.environment ?? null,
+      nodeEnv: process.env.NODE_ENV,
+      vercelEnv: process.env.NEXT_PUBLIC_VERCEL_ENV ?? null,
+      dsnEnvPresent: !!process.env.NEXT_PUBLIC_SENTRY_DSN,
+    },
     note: "Sentry should POST to /api/sentry/webhook within ~30s, which routes to #pilot-andrea",
   });
 }
