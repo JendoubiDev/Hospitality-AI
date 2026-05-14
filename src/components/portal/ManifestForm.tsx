@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Users, CheckCircle2 } from "lucide-react";
+import { Users, CheckCircle2, Copy, Check, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -180,6 +180,12 @@ export default function ManifestForm({
           booking. We&apos;ll submit the data to the relevant authority and
           release your access code once it&apos;s confirmed.
         </p>
+
+        {/* Booker can forward the same portal link to the rest of the
+            party (e.g. WhatsApp). Anyone with the link can fill any row,
+            so this avoids a "I have to type all my friends' passport
+            numbers" UX. */}
+        {expectedHeadcount > 1 && <ShareLink />}
 
         {guests.map((g, i) => (
           <Card key={g.id ?? `slot-${i}`} className="border-border">
@@ -426,5 +432,67 @@ export default function ManifestForm({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Pasted into the manifest form when the booking has more than one
+ * guest. Lets the booker forward the portal URL to their party so each
+ * person can fill their own row from their own phone — instead of the
+ * booker typing five passport numbers. Anyone with the link can edit
+ * any row (the HMAC token authorizes the whole booking, not a single
+ * row), which matches the trust model: the booker chose to share.
+ */
+function ShareLink() {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window !== "undefined" ? window.location.href : "";
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success("Link copied — paste in WhatsApp or any chat");
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("Couldn't copy. Long-press the URL bar and copy manually.");
+    }
+  };
+
+  // WhatsApp deep link — works on mobile + desktop web.wa.me. Web fallback
+  // is wa.me which Apple/Android route to the right app.
+  const waText = encodeURIComponent(
+    `Please complete the check-in details for our stay: ${url}`,
+  );
+  const waUrl = `https://wa.me/?text=${waText}`;
+
+  return (
+    <div className="flex items-center gap-2 flex-wrap rounded-xl bg-muted/40 px-3 py-2 border border-border/60">
+      <Share2 size={16} className="text-muted-foreground shrink-0" />
+      <span className="text-xs text-muted-foreground flex-1 min-w-0">
+        Share this page with your travelling party so each person can fill
+        their own row.
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={copy}
+        className="text-xs h-7"
+      >
+        {copied ? <Check size={12} /> : <Copy size={12} />}
+        {copied ? "Copied" : "Copy link"}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        asChild
+        className="text-xs h-7"
+      >
+        <a href={waUrl} target="_blank" rel="noreferrer">
+          WhatsApp
+        </a>
+      </Button>
+    </div>
   );
 }

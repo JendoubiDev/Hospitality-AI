@@ -310,42 +310,17 @@ export async function submitBooking(data: {
     });
     if (manifestErr) {
       console.error("[submitBooking] manifest creation failed:", manifestErr);
-    } else {
-      // Email each adult on the manifest with their personal upload
-      // link. We re-fetch booking_guests to pick up the signed tokens
-      // (createBookingGuests writes them after the row id is known).
-      // Fire-and-forget per email — a transient mail failure must not
-      // block the booking confirmation flow.
-      try {
-        const { data: adults } = await supabaseAdmin
-          .from("booking_guests")
-          .select("full_name, email, doc_upload_token")
-          .eq("booking_id", bookingId)
-          .eq("is_minor", false)
-          .not("email", "is", null)
-          .not("doc_upload_token", "is", null);
-        const { sendGuestDocLink } = await import("@/lib/email/guest-doc-link");
-        for (const a of adults ?? []) {
-          if (!a.email || !a.doc_upload_token) continue;
-          sendGuestDocLink({
-            guestName: a.full_name as string,
-            guestEmail: a.email as string,
-            token: a.doc_upload_token as string,
-            propertyName: property.name,
-            checkIn: data.check_in,
-            isBooker: a.email === data.guest.email,
-          }).catch((err) => {
-            console.error(
-              "[submitBooking] guest-doc email failed for",
-              a.email,
-              err,
-            );
-          });
-        }
-      } catch (err) {
-        console.error("[submitBooking] guest-doc email dispatch failed:", err);
-      }
     }
+    // No per-adult email here. The legal flow (epic #216) is now:
+    //   booker confirmation → portal link → manifest text fields →
+    //   cron releases access code on completion.
+    // Per-adult upload links were a doc-upload-driven legacy and
+    // sending them duplicates the portal CTA the booker already
+    // received. The booker can share the same portal link with their
+    // travelling party (Share button on /stay/[id]) — no extra emails
+    // to non-booker addresses by default. Document image upload
+    // becomes opt-in anti-fraud surfaced inside the portal once
+    // PR #218 lands the host-side viewer.
   }
 
   // Fetch room details for email (reuse supabaseAdmin from above)
