@@ -15,8 +15,13 @@ export async function GET(request: NextRequest) {
   }
 
   setHostContext({ ownerId: ANDREA_OWNER_ID });
+  // Unique suffix forces a new Sentry issue per call (so issue.created
+  // webhook fires every time, not just on the first call). Without this
+  // Sentry de-dupes to the same issue group and only the first event of
+  // the group triggers the webhook.
+  const nonce = Math.random().toString(36).slice(2, 10);
   const eventId = Sentry.captureException(
-    new Error("[SMOKE TEST] Bedly per-host routing — owner=Andrea — IGNORE")
+    new Error(`[SMOKE TEST ${nonce}] Bedly per-host routing — owner=Andrea — IGNORE`)
   );
   const flushed = await Sentry.flush(3000);
 
