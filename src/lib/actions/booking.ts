@@ -354,8 +354,15 @@ export async function submitBooking(data: {
   // Generate an email verification token. If the guest has not previously verified
   // their email, the booking starts in 'pending' and the confirmation email asks
   // them to click a magic link before the booking is activated.
+  //
+  // Skip email verification when the guest's phone is already verified —
+  // phone verification (Twilio Verify SMS code, real-time during the
+  // booking widget on plans that have the feature) is a stronger
+  // anti-fraud signal than an email click and asking for both is
+  // redundant friction. Email verification stays as the fallback for
+  // properties on the free plan where phone_verification is gated off.
   let emailVerificationToken: string | undefined;
-  if (!guest.email_verified) {
+  if (!guest.email_verified && !guest.phone_verified) {
     try {
       emailVerificationToken = await createEmailVerification(bookingId, guest.id);
       // Force the booking back to 'pending' until the token is clicked.
@@ -366,6 +373,14 @@ export async function submitBooking(data: {
     } catch (err) {
       console.error("[submitBooking] Failed to create email verification token:", err);
     }
+  } else if (!guest.email_verified && guest.phone_verified) {
+    // Mark the email as verified-by-proxy so the next booking from the
+    // same email doesn't re-trigger this branch. The phone verification
+    // already proved the guest is reachable on a controlled channel.
+    await supabaseAdmin
+      .from("guests")
+      .update({ email_verified: true })
+      .eq("id", guest.id);
   }
 
   // Send confirmation email with agreement PDF attached (awaited to ensure delivery, but never blocks booking)
