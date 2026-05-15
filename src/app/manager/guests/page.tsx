@@ -173,7 +173,7 @@ export default function GuestsPage() {
           <Input
             placeholder={t("guests.search")}
             className="pl-9"
-            aria-label="Search guests"
+            aria-label={t("guests.searchAria")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -254,11 +254,11 @@ export default function GuestsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Guest</TableHead>
-                  <TableHead className="hidden md:table-cell">Email</TableHead>
-                  <TableHead className="hidden lg:table-cell">Phone</TableHead>
-                  <TableHead className="text-center">Visits</TableHead>
-                  <TableHead className="text-right">Last Stay</TableHead>
+                  <TableHead>{t("guests.colGuest")}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t("guests.colEmail")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t("guests.colPhone")}</TableHead>
+                  <TableHead className="text-center">{t("guests.colVisits")}</TableHead>
+                  <TableHead className="text-right">{t("guests.colLastStay")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

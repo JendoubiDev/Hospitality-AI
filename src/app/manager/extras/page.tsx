@@ -281,16 +281,16 @@ export default function ExtrasPage() {
           </ResponsiveDialogHeader>
           <div className="space-y-4 pt-2">
             <div className="space-y-2">
-              <Label htmlFor="extra-name">Name</Label>
+              <Label htmlFor="extra-name">{t("extras.formName")}</Label>
               <Input
                 id="extra-name"
-                placeholder="e.g. Breakfast"
+                placeholder={t("extras.formNameHint")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="extra-price">Price (&euro;)</Label>
+              <Label htmlFor="extra-price">{t("extras.formPrice")}</Label>
               <Input
                 id="extra-price"
                 type="number"
@@ -300,7 +300,7 @@ export default function ExtrasPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Unit</Label>
+              <Label>{t("extras.formUnit")}</Label>
               <Select
                 value={form.unit}
                 onValueChange={(v) =>
@@ -320,7 +320,7 @@ export default function ExtrasPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Icon</Label>
+              <Label>{t("extras.formIcon")}</Label>
               <Select value={form.icon || "🎁"} onValueChange={(v) => setForm({ ...form, icon: v })}>
                 <SelectTrigger>
                   <SelectValue />
@@ -362,7 +362,7 @@ export default function ExtrasPage() {
               onClick={handleSave}
               disabled={saving || !form.name || !form.price}
             >
-              {saving ? "Saving..." : editingId ? "Update Extra" : "Create Extra"}
+              {saving ? t("extras.formSaving") : editingId ? t("extras.formUpdate") : t("extras.formCreate")}
             </Button>
           </div>
         </ResponsiveDialogContent>
@@ -372,11 +372,10 @@ export default function ExtrasPage() {
       <ResponsiveDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <ResponsiveDialogContent className="max-w-sm">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Delete Extra</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>{t("extras.deleteTitle")}</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <p className="text-base text-muted-foreground">
-            Are you sure you want to delete this extra? This action cannot be
-            undone.
+            {t("extras.deleteConfirm")}
           </p>
           <div className="flex gap-3 pt-2">
             <Button
@@ -384,14 +383,14 @@ export default function ExtrasPage() {
               className="flex-1"
               onClick={() => setDeleteDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
               className="flex-1"
               onClick={handleDelete}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </div>
         </ResponsiveDialogContent>

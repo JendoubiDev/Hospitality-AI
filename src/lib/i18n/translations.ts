@@ -372,6 +372,12 @@ const translations = {
   "guests.noneYetDesc": { en: "Guests will appear here once they make a booking.", it: "Gli ospiti appariranno qui dopo la prima prenotazione.", de: "Gäste erscheinen hier nach der ersten Buchung.", fr: "Les clients apparaîtront ici après leur première réservation." },
   "guests.noneFound": { en: "No guests found", it: "Nessun ospite trovato", de: "Keine Gäste gefunden", fr: "Aucun client trouvé" },
   "guests.noneFoundDesc": { en: "Try a different search term.", it: "Prova un altro termine di ricerca.", de: "Versuchen Sie einen anderen Suchbegriff.", fr: "Essayez un autre terme de recherche." },
+  "guests.colGuest":     { en: "Guest",      it: "Ospite",     de: "Gast",       fr: "Client" },
+  "guests.colEmail":     { en: "Email",      it: "Email",      de: "E-Mail",     fr: "Email" },
+  "guests.colPhone":     { en: "Phone",      it: "Telefono",   de: "Telefon",    fr: "Téléphone" },
+  "guests.colVisits":    { en: "Visits",     it: "Visite",     de: "Besuche",    fr: "Visites" },
+  "guests.colLastStay":  { en: "Last Stay",  it: "Ultimo soggiorno", de: "Letzter Aufenthalt", fr: "Dernier séjour" },
+  "guests.searchAria":   { en: "Search guests", it: "Cerca ospiti", de: "Gäste suchen", fr: "Rechercher des clients" },
 
   // Rooms
   "rooms.title": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
@@ -517,6 +523,29 @@ const translations = {
   "extras.flatFee": { en: "Flat fee", it: "Tariffa fissa", de: "Pauschal", fr: "Forfait" },
   "extras.noExtras": { en: "No extras yet", it: "Nessun extra", de: "Noch keine Extras", fr: "Aucun extra" },
   "extras.noExtrasDesc": { en: "Add extras like breakfast, parking, or airport transfer.", it: "Aggiungi extra come colazione, parcheggio o trasferimento aeroporto.", de: "F\u00fcgen Sie Extras wie Fr\u00fchst\u00fcck, Parken oder Flughafentransfer hinzu.", fr: "Ajoutez des extras comme le petit-d\u00e9jeuner, le parking ou le transfert a\u00e9roport." },
+  "extras.formName":      { en: "Name",          it: "Nome",         de: "Name",         fr: "Nom" },
+  "extras.formNameHint":  { en: "e.g. Breakfast",it: "es. Colazione",de: "z.B. Fr\u00fchst\u00fcck",fr: "ex. Petit-d\u00e9jeuner" },
+  "extras.formPrice":     { en: "Price (\u20ac)",     it: "Prezzo (\u20ac)",   de: "Preis (\u20ac)",    fr: "Prix (\u20ac)" },
+  "extras.formUnit":      { en: "Unit",          it: "Unit\u00e0",        de: "Einheit",      fr: "Unit\u00e9" },
+  "extras.formIcon":      { en: "Icon",          it: "Icona",        de: "Symbol",       fr: "Ic\u00f4ne" },
+  "extras.formSaving":    { en: "Saving...",     it: "Salvataggio...",de: "Speichern...",fr: "Enregistrement..." },
+  "extras.formUpdate":    { en: "Update Extra",  it: "Aggiorna extra",de: "Extra aktualisieren",fr: "Mettre \u00e0 jour" },
+  "extras.formCreate":    { en: "Create Extra",  it: "Crea extra",   de: "Extra erstellen",fr: "Cr\u00e9er extra" },
+  "extras.deleteTitle":   { en: "Delete Extra",  it: "Elimina extra",de: "Extra l\u00f6schen",fr: "Supprimer extra" },
+  "extras.deleteConfirm": { en: "Are you sure you want to delete this extra? This action cannot be undone.", it: "Vuoi davvero eliminare questo extra? L'azione non pu\u00f2 essere annullata.", de: "M\u00f6chten Sie dieses Extra wirklich l\u00f6schen? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.", fr: "Voulez-vous vraiment supprimer cet extra ? Cette action est irr\u00e9versible." },
+
+  // Bank transfer pending card (booking detail)
+  "bankTransfer.title":      { en: "Bank transfer pending",  it: "Bonifico in attesa",        de: "\u00dcberweisung ausstehend",       fr: "Virement en attente" },
+  "bankTransfer.overdue":    { en: "Overdue",                it: "In ritardo",                de: "\u00dcberf\u00e4llig",                   fr: "En retard" },
+  "bankTransfer.awaiting":   { en: "Awaiting",               it: "In attesa",                 de: "Ausstehend",                   fr: "En attente" },
+  "bankTransfer.amount":     { en: "Amount",                 it: "Importo",                   de: "Betrag",                       fr: "Montant" },
+  "bankTransfer.dueBy":      { en: "Due by",                 it: "Scadenza",                  de: "F\u00e4llig am",                    fr: "\u00c9ch\u00e9ance" },
+  "bankTransfer.reference":  { en: "Reference to look for",  it: "Causale da cercare",        de: "Verwendungszweck zum Suchen",  fr: "R\u00e9f\u00e9rence \u00e0 rechercher" },
+  "bankTransfer.receiptUploaded": { en: "Receipt uploaded by guest", it: "Ricevuta caricata dall'ospite", de: "Beleg vom Gast hochgeladen", fr: "Re\u00e7u t\u00e9l\u00e9charg\u00e9 par le client" },
+  "bankTransfer.view":       { en: "View",                   it: "Visualizza",                de: "Ansehen",                      fr: "Voir" },
+  "bankTransfer.noReceipt":  { en: "No receipt uploaded yet. Check your bank statement for a transfer referencing {ref}.", it: "Nessuna ricevuta caricata. Controlla l'estratto conto per un bonifico con causale {ref}.", de: "Noch kein Beleg hochgeladen. Pr\u00fcfen Sie Ihren Kontoauszug auf eine \u00dcberweisung mit Verwendungszweck {ref}.", fr: "Aucun re\u00e7u t\u00e9l\u00e9charg\u00e9. V\u00e9rifiez votre relev\u00e9 bancaire pour un virement avec la r\u00e9f\u00e9rence {ref}." },
+  "bankTransfer.markPaid":   { en: "Mark as paid",           it: "Segna come pagato",         de: "Als bezahlt markieren",        fr: "Marquer pay\u00e9" },
+  "bankTransfer.cancel":     { en: "Cancel booking",         it: "Annulla prenotazione",      de: "Buchung stornieren",           fr: "Annuler la r\u00e9servation" },
 
   // Notifications
   "notifications.title": { en: "Notifications", it: "Notifiche", de: "Benachrichtigungen", fr: "Notifications" },
@@ -850,7 +879,7 @@ const translations = {
   // Feature Gate
   "featureGate.upgradeToUnlock": { en: "Upgrade to unlock", it: "Aggiorna per sbloccare", de: "Upgrade zum Freischalten", fr: "Passez à un plan supérieur" },
   "featureGate.availableOn": { en: "This feature is available on the", it: "Questa funzionalità è disponibile nel piano", de: "Diese Funktion ist verfügbar im", fr: "Cette fonctionnalité est disponible sur le plan" },
-  "featureGate.plan": { en: "plan", it: "", de: "Plan", fr: "" },
+  "featureGate.plan": { en: "plan", it: "piano", de: "Plan", fr: "plan" },
   "featureGate.upgradeTo": { en: "Upgrade to", it: "Aggiorna a", de: "Upgrade auf", fr: "Passer à" },
 
   // Assistant Chat
@@ -923,6 +952,19 @@ const translations = {
   "bookingDetail.unverifiedPhone":   { en: "Phone not verified",  it: "Telefono da verificare",de: "Telefon nicht verifiziert",fr: "Téléphone à vérifier" },
   "bookingDetail.verifiedId":        { en: "ID verified",         it: "ID verificato",         de: "Ausweis verifiziert",    fr: "Pièce d'identité vérifiée" },
   "bookingDetail.unverifiedId":      { en: "ID not verified",     it: "ID da verificare",      de: "Ausweis nicht verifiziert",fr: "Pièce d'identité à vérifier" },
+  "bookingDetail.docDialogTitle":    { en: "ID Document — {name}", it: "Documento — {name}",    de: "Ausweisdokument — {name}", fr: "Pièce d'identité — {name}" },
+  "bookingDetail.docFront":          { en: "Front",                it: "Fronte",                de: "Vorderseite",              fr: "Recto" },
+  "bookingDetail.docBack":           { en: "Back",                 it: "Retro",                 de: "Rückseite",                fr: "Verso" },
+  "bookingDetail.docLinksExpire":    { en: "Links expire in 1 hour. Refresh the page to generate new links.", it: "I link scadono dopo 1 ora. Ricarica la pagina per generare nuovi link.", de: "Links laufen nach 1 Stunde ab. Aktualisieren Sie die Seite, um neue Links zu generieren.", fr: "Les liens expirent dans 1 heure. Rafraîchissez la page pour générer de nouveaux liens." },
+  "bookingDetail.fieldSex":          { en: "Sex",                  it: "Sesso",                 de: "Geschlecht",                fr: "Sexe" },
+  "bookingDetail.fieldBornIn":       { en: "Born in",              it: "Nato in",               de: "Geboren in",                fr: "Né(e) à" },
+  "bookingDetail.fieldResidence":    { en: "Residence",            it: "Residenza",             de: "Wohnsitz",                  fr: "Résidence" },
+  "bookingDetail.sexMale":           { en: "Male",                 it: "Maschio",               de: "Männlich",                  fr: "Homme" },
+  "bookingDetail.sexFemale":         { en: "Female",               it: "Femmina",               de: "Weiblich",                  fr: "Femme" },
+  "bookingDetail.docPassport":       { en: "Passport",             it: "Passaporto",            de: "Reisepass",                 fr: "Passeport" },
+  "bookingDetail.docIdCard":         { en: "ID card",              it: "Carta d'identità",      de: "Personalausweis",           fr: "Carte d'identité" },
+  "bookingDetail.docDriversLicense": { en: "Driver's license",     it: "Patente di guida",      de: "Führerschein",              fr: "Permis de conduire" },
+  "bookingDetail.docResidencePermit":{ en: "Residence permit",     it: "Permesso di soggiorno", de: "Aufenthaltserlaubnis",      fr: "Titre de séjour" },
 
   // Notifications
   "notifications.desc": { en: "Choose how and when you want to be notified.", it: "Scegli come e quando vuoi essere avvisato.", de: "Wählen Sie, wie und wann Sie benachrichtigt werden möchten.", fr: "Choisissez comment et quand vous souhaitez être notifié." },
@@ -969,6 +1011,11 @@ const translations = {
   "rooms.formName": { en: "Room name", it: "Nome camera", de: "Zimmername", fr: "Nom de la chambre" },
   "rooms.formNamePlaceholder": { en: "e.g. Olive Suite", it: "es. Camera Rossa", de: "z.B. Suite Olive", fr: "ex. Suite Olive" },
   "rooms.formType": { en: "Type", it: "Tipologia", de: "Typ", fr: "Type" },
+  "rooms.typeDouble": { en: "Double", it: "Doppia",     de: "Doppelzimmer",  fr: "Double" },
+  "rooms.typeTwin":   { en: "Twin",   it: "A due letti", de: "Zweibettzimmer",fr: "Twin" },
+  "rooms.typeSingle": { en: "Single", it: "Singola",    de: "Einzelzimmer",  fr: "Simple" },
+  "rooms.typeFamily": { en: "Family", it: "Familiare",  de: "Familienzimmer",fr: "Familiale" },
+  "rooms.typeSuite":  { en: "Suite",  it: "Suite",      de: "Suite",         fr: "Suite" },
   "rooms.formPrice": { en: "Price / night (€)", it: "Prezzo / notte (€)", de: "Preis / Nacht (€)", fr: "Prix / nuit (€)" },
   "rooms.formMaxGuests": { en: "Max guests", it: "Ospiti max", de: "Max. Gäste", fr: "Voyageurs max" },
   "rooms.formSize": { en: "Size (m²)", it: "Dimensione (m²)", de: "Größe (m²)", fr: "Surface (m²)" },
@@ -1433,7 +1480,7 @@ const translations = {
   // Host hub (/h/<handle>) and Settings → Booking link
   "host.hub.title": { en: "Choose your stay", it: "Scegli il tuo soggiorno", de: "Wähle deinen Aufenthalt", fr: "Choisissez votre séjour" },
   "host.hub.subtitle": { en: "Pick the property you'd like to book.", it: "Seleziona la struttura che vuoi prenotare.", de: "Wähle die Unterkunft, die du buchen möchtest.", fr: "Choisissez l'établissement que vous souhaitez réserver." },
-  "host.hub.poweredBy": { en: "Powered by Bedly", it: "Powered by Bedly", de: "Powered by Bedly", fr: "Powered by Bedly" },
+  "host.hub.poweredBy": { en: "Powered by Bedly", it: "Realizzato con Bedly", de: "Bereitgestellt von Bedly", fr: "Propulsé par Bedly" },
   "host.hub.empty.title": { en: "Coming back soon", it: "Torniamo presto", de: "Bald wieder verfügbar", fr: "À très bientôt" },
   "host.hub.empty.subtitle": { en: "This host has no active properties at the moment. Check back later.", it: "Questo host non ha strutture attive in questo momento. Riprova più tardi.", de: "Dieser Gastgeber hat momentan keine aktiven Unterkünfte. Schau später vorbei.", fr: "Cet hôte n'a pas d'établissement actif pour le moment. Revenez plus tard." },
 
@@ -1542,7 +1589,7 @@ const translations = {
   "guide.contact.call": { en: "Call", it: "Chiama", de: "Anrufen", fr: "Appeler" },
   "guide.contact.whatsapp": { en: "WhatsApp", it: "WhatsApp", de: "WhatsApp", fr: "WhatsApp" },
   "guide.contact.emergency": { en: "Emergency: {contact}", it: "Emergenza: {contact}", de: "Notfall: {contact}", fr: "Urgence : {contact}" },
-  "guide.poweredBy": { en: "{property} · Powered by Bedly", it: "{property} · Powered by Bedly", de: "{property} · Powered by Bedly", fr: "{property} · Powered by Bedly" },
+  "guide.poweredBy": { en: "{property} · Powered by Bedly", it: "{property} · Realizzato con Bedly", de: "{property} · Bereitgestellt von Bedly", fr: "{property} · Propulsé par Bedly" },
 
   // Guest manifest form — compliance identity fields (widget v2, migration 073)
   "guestForm.firstName": { en: "First name", it: "Nome", de: "Vorname", fr: "Prénom" },

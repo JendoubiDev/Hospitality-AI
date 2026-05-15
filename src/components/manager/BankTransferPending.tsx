@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ interface PendingInfo {
 }
 
 export function BankTransferPending({ bookingId }: { bookingId: string }) {
+  const { t } = useI18n();
   const [info, setInfo] = useState<PendingInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
@@ -69,20 +71,20 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Building2 size={18} className="text-warning-foreground" />
-          <h3 className="font-semibold text-foreground">Bank transfer pending</h3>
+          <h3 className="font-semibold text-foreground">{t("bankTransfer.title")}</h3>
           <Badge variant={isOverdue ? "destructive" : "secondary"} className="ml-auto">
-            {isOverdue ? "Overdue" : "Awaiting"}
+            {isOverdue ? t("bankTransfer.overdue") : t("bankTransfer.awaiting")}
           </Badge>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Amount</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("bankTransfer.amount")}</div>
             <div className="font-semibold text-foreground">€{info.amount_due}</div>
           </div>
           {dueDate && (
             <div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Due by</div>
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("bankTransfer.dueBy")}</div>
               <div className="font-semibold text-foreground flex items-center gap-1.5">
                 <Clock size={12} />
                 {dueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
@@ -90,7 +92,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
             </div>
           )}
           <div className="col-span-2">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Reference to look for</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("bankTransfer.reference")}</div>
             <code className="text-sm font-mono text-foreground">{info.booking_ref}</code>
           </div>
         </div>
@@ -100,18 +102,18 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm">
                 <FileCheck size={16} className="text-success-foreground" />
-                <span className="text-foreground font-medium">Receipt uploaded by guest</span>
+                <span className="text-foreground font-medium">{t("bankTransfer.receiptUploaded")}</span>
               </div>
               <Button variant="outline" size="sm" asChild>
                 <a href={info.receipt_signed_url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink size={12} className="mr-1.5" /> View
+                  <ExternalLink size={12} className="mr-1.5" /> {t("bankTransfer.view")}
                 </a>
               </Button>
             </div>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">
-            No receipt uploaded yet. Check your bank statement for a transfer referencing <strong>{info.booking_ref}</strong>.
+            {t("bankTransfer.noReceipt").replace("{ref}", info.booking_ref)}
           </p>
         )}
 
@@ -123,7 +125,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
             onClick={() => act("confirm")}
           >
             <Check size={14} className="mr-1.5" />
-            Mark as paid
+            {t("bankTransfer.markPaid")}
           </Button>
           <Button
             className="flex-1"
@@ -132,7 +134,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
             onClick={() => act("cancel")}
           >
             <X size={14} className="mr-1.5" />
-            Cancel booking
+            {t("bankTransfer.cancel")}
           </Button>
         </div>
       </CardContent>

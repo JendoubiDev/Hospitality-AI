@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ interface DocUrls {
  * the cron releases the access code as soon as the text is complete.
  */
 export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
+  const { t } = useI18n();
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
@@ -284,33 +286,33 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
         <ResponsiveDialogContent className="max-w-lg">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>
-              ID Document — {docDialog?.guestName}
+              {t("bookingDetail.docDialogTitle").replace("{name}", docDialog?.guestName ?? "")}
             </ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           {docDialog && (
             <div className="space-y-4 pt-2">
               <div>
-                <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">Front</p>
+                <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">{t("bookingDetail.docFront")}</p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={docDialog.urls.frontUrl}
-                  alt="Document front"
+                  alt={t("bookingDetail.docFront")}
                   className="w-full rounded-lg border border-border object-contain max-h-80"
                 />
               </div>
               {docDialog.urls.backUrl && (
                 <div>
-                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">Back</p>
+                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">{t("bookingDetail.docBack")}</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={docDialog.urls.backUrl}
-                    alt="Document back"
+                    alt={t("bookingDetail.docBack")}
                     className="w-full rounded-lg border border-border object-contain max-h-80"
                   />
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                Links expire in 1 hour. Refresh the page to generate new links.
+                {t("bookingDetail.docLinksExpire")}
               </p>
             </div>
           )}
@@ -359,28 +361,30 @@ const COUNTRY_LABEL: Record<string, string> = {
   US: "🇺🇸 USA",
   CA: "🇨🇦 Canada",
 };
-const DOC_LABEL: Record<string, string> = {
-  passport: "Passport",
-  identity_card: "ID card",
-  drivers_license: "Driver's license",
-  residence_permit: "Residence permit",
+const DOC_KEY: Record<string, string> = {
+  passport: "bookingDetail.docPassport",
+  identity_card: "bookingDetail.docIdCard",
+  drivers_license: "bookingDetail.docDriversLicense",
+  residence_permit: "bookingDetail.docResidencePermit",
 };
-const SEX_LABEL: Record<string, string> = { M: "Male", F: "Female" };
 
 function ComplianceFields({ guest }: { guest: BookingGuestRow }) {
+  const { t } = useI18n();
   const country = (code: string | null) =>
     code ? (COUNTRY_LABEL[code.toUpperCase()] ?? code.toUpperCase()) : "—";
-  const doc = guest.doc_type ? (DOC_LABEL[guest.doc_type] ?? guest.doc_type) : "—";
+  const sexLabel = guest.sex === "M" ? t("bookingDetail.sexMale") : guest.sex === "F" ? t("bookingDetail.sexFemale") : "—";
+  const docKey = guest.doc_type ? DOC_KEY[guest.doc_type] : null;
+  const doc = docKey ? t(docKey as Parameters<typeof t>[0]) : (guest.doc_type ?? "—");
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-muted-foreground border-t border-border pt-2">
       <div>
-        <span className="font-medium">Sex:</span> {SEX_LABEL[guest.sex ?? ""] ?? "—"}
+        <span className="font-medium">{t("bookingDetail.fieldSex")}:</span> {sexLabel}
       </div>
       <div>
-        <span className="font-medium">Born in:</span> {country(guest.birth_place_country)}
+        <span className="font-medium">{t("bookingDetail.fieldBornIn")}:</span> {country(guest.birth_place_country)}
       </div>
       <div>
-        <span className="font-medium">Residence:</span> {country(guest.residence_country)}
+        <span className="font-medium">{t("bookingDetail.fieldResidence")}:</span> {country(guest.residence_country)}
       </div>
       <div>
         <span className="font-medium">{doc}:</span>{" "}

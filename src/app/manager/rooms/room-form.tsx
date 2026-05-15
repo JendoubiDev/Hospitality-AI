@@ -176,11 +176,11 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Double">Double</SelectItem>
-                  <SelectItem value="Twin">Twin</SelectItem>
-                  <SelectItem value="Single">Single</SelectItem>
-                  <SelectItem value="Family">Family</SelectItem>
-                  <SelectItem value="Suite">Suite</SelectItem>
+                  <SelectItem value="Double">{t("rooms.typeDouble")}</SelectItem>
+                  <SelectItem value="Twin">{t("rooms.typeTwin")}</SelectItem>
+                  <SelectItem value="Single">{t("rooms.typeSingle")}</SelectItem>
+                  <SelectItem value="Family">{t("rooms.typeFamily")}</SelectItem>
+                  <SelectItem value="Suite">{t("rooms.typeSuite")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
