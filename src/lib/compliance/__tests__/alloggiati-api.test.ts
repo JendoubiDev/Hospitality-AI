@@ -19,8 +19,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { submitAlloggiatiForBooking } from "../alloggiati-api";
 
 const fetchMock = vi.fn();
-// @ts-expect-error — stub global fetch
-global.fetch = fetchMock;
+global.fetch = fetchMock as unknown as typeof fetch;
 
 /** SOAP envelope helper to keep tests readable. */
 function soapResponse(esito: "OK" | "ERROR", extra: Record<string, string> = {}): Response {

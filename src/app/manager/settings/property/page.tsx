@@ -707,7 +707,22 @@ export default function PropertySettingsPage() {
                 />
               </div>
 
-              {lateCheckinEnabled && (
+              {lateCheckinEnabled && (() => {
+                // Per-row validation: surfaces which specific tier breaks
+                // before the user hits Save. The save flow still calls
+                // validateTiers as a safety net, but inline highlighting
+                // tells the host where to look without reading a toast.
+                const rowErrors: Array<{ from?: boolean; to?: boolean; overlap?: boolean; msg: string } | null> =
+                  lateCheckinTiers.map((tier, idx) => {
+                    if (tier.from && tier.to && tier.from >= tier.to) {
+                      return { from: true, to: true, msg: t("settings.lateCheckin.errorFromBeforeTo") };
+                    }
+                    if (idx > 0 && tier.from && lateCheckinTiers[idx - 1]?.to && tier.from < lateCheckinTiers[idx - 1].to) {
+                      return { from: true, overlap: true, msg: t("settings.lateCheckin.errorOverlap") };
+                    }
+                    return null;
+                  });
+                return (
                 // Nested-panel pattern (Card with subtle muted background +
                 // no shadow). Uses DS Card so rounded radius, border, and
                 // padding all come from --radius-card / --card-padding
@@ -718,7 +733,8 @@ export default function PropertySettingsPage() {
                       <p className="text-sm text-muted-foreground">{t("settings.lateCheckin.noTiers")}</p>
                     )}
                     {lateCheckinTiers.map((tier, i) => (
-                      <div key={i} className="flex items-center gap-3 flex-wrap">
+                      <div key={i} className="space-y-1">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <div className="flex items-center gap-2 shrink-0">
                           <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.from")}</Label>
                           <TimePicker
@@ -728,6 +744,7 @@ export default function PropertySettingsPage() {
                               updated[i] = { ...updated[i], from: v };
                               setLateCheckinTiers(updated);
                             }}
+                            className={rowErrors[i]?.from ? "border-destructive" : undefined}
                           />
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -739,6 +756,7 @@ export default function PropertySettingsPage() {
                               updated[i] = { ...updated[i], to: v };
                               setLateCheckinTiers(updated);
                             }}
+                            className={rowErrors[i]?.to ? "border-destructive" : undefined}
                           />
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -747,10 +765,16 @@ export default function PropertySettingsPage() {
                             type="number"
                             min="0"
                             step="1"
-                            value={tier.fee}
+                            // Show empty string when fee is 0 so the placeholder
+                            // shows through. Using `value={0}` made the input
+                            // start with "0" and any keystroke produced "030"
+                            // because the cursor landed after the placeholder.
+                            value={tier.fee === 0 ? "" : tier.fee}
+                            placeholder="0"
                             onChange={(e) => {
+                              const v = e.target.value;
                               const updated = [...lateCheckinTiers];
-                              updated[i] = { ...updated[i], fee: Number(e.target.value) };
+                              updated[i] = { ...updated[i], fee: v === "" ? 0 : Number(v) };
                               setLateCheckinTiers(updated);
                             }}
                           />
@@ -764,6 +788,10 @@ export default function PropertySettingsPage() {
                         >
                           <X />
                         </Button>
+                      </div>
+                      {rowErrors[i] && (
+                        <p className="text-xs text-destructive pl-2">{rowErrors[i]?.msg}</p>
+                      )}
                       </div>
                     ))}
                     <div className="flex items-center justify-between gap-2 pt-1">
@@ -781,7 +809,8 @@ export default function PropertySettingsPage() {
                     </div>
                   </CardContent>
                 </Card>
-              )}
+                );
+              })()}
             </div>
 
             <Separator />

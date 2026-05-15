@@ -1698,6 +1698,8 @@ const translations = {
   "settings.lateCheckin.fee": { en: "Fee (€)", it: "Tariffa (€)", de: "Gebühr (€)", fr: "Frais (€)" },
   "settings.lateCheckin.saved": { en: "Late check-in settings saved", it: "Impostazioni check-in tardivo salvate", de: "Spät-Check-in-Einstellungen gespeichert", fr: "Paramètres d'arrivée tardive enregistrés" },
   "settings.lateCheckin.noTiers": { en: "No tiers configured yet.", it: "Nessuna fascia configurata.", de: "Noch keine Stufen konfiguriert.", fr: "Aucun palier configuré." },
+  "settings.lateCheckin.errorFromBeforeTo": { en: "Start time must be before end time", it: "L'orario di inizio deve essere prima di quello di fine", de: "Startzeit muss vor der Endzeit liegen", fr: "L'heure de début doit être avant l'heure de fin" },
+  "settings.lateCheckin.errorOverlap":      { en: "This tier overlaps with the previous one", it: "Questa fascia si sovrappone alla precedente", de: "Diese Stufe überschneidet sich mit der vorherigen", fr: "Ce palier chevauche le précédent" },
 
   // ── Automated check-in (PR #6 / migration 073) ──
   "settings.checkinSection": { en: "Check-in", it: "Check-in", de: "Check-in", fr: "Check-in" },

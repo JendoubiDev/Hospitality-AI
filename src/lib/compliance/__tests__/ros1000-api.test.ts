@@ -12,8 +12,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { submitRos1000ForBooking } from "../ros1000-api";
 
 const fetchMock = vi.fn();
-// @ts-expect-error — stub global fetch
-global.fetch = fetchMock;
+global.fetch = fetchMock as unknown as typeof fetch;
 
 /** SOAP envelope helper. ROS 1000 uses lowercase 'esito' / 'token' tags. */
 function soapResponse(esito: "OK" | "KO", extra: Record<string, string> = {}): Response {
