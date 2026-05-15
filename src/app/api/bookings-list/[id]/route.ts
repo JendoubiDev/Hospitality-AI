@@ -1,23 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
+    const { supabase, user } = auth;
 
     const { id } = await params;
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    const propertyId = await getPropertyId();
+    // Multi-property fix: a host with multiple properties (or a collaborator
+    // on multiple) may click into a booking that belongs to any of them, not
+    // just the one currently active in the cookie. Filtering by getPropertyId()
+    // returned a stale single id and surfaced "Booking not found" whenever
+    // the booking sat on a sibling property.
+    const ownedPropertyIds = await getOwnedPropertyIds(user.id);
+    if (ownedPropertyIds.length === 0) {
+      return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
 
     const { data, error } = await supabase
       .from("bookings")
       .select("*, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone, email_verified, phone_verified, id_verified, visits_count)")
       .eq("id", id)
-      .eq("rooms.property_id", propertyId)
+      .in("rooms.property_id", ownedPropertyIds)
       .single();
 
     if (error || !data) {
