@@ -234,8 +234,8 @@ export default function GlobalSearch() {
         {query.length < 2 && recentSearches.length > 0 && (
           <div className="p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recent</span>
-              <button onClick={() => { clearRecentSearches(); setRecentSearches([]); }} className="text-xs text-muted-foreground">Clear</button>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("globalSearch.recent")}</span>
+              <button onClick={() => { clearRecentSearches(); setRecentSearches([]); }} className="text-xs text-muted-foreground">{t("globalSearch.clear")}</button>
             </div>
             {recentSearches.map((q) => (
               <button key={q} onClick={() => handleRecentClick(q)} className="w-full flex items-center gap-3 py-2.5 text-left">

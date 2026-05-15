@@ -107,7 +107,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
       );
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed");
-      toast.success("Upload link resent");
+      toast.success(t("bookingDetail.toastResent"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to resend");
     } finally {
@@ -124,7 +124,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
       );
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed");
-      toast.success("Marked as captured manually");
+      toast.success(t("bookingDetail.toastCaptured"));
       fetchManifest();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed");
@@ -173,7 +173,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
         <div className="flex items-center gap-2">
           <Users size={16} className="text-muted-foreground" />
           <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
-            Check-in info
+            {t("bookingDetail.checkinInfo")}
           </span>
           <Badge variant={completeCount === total ? "success" : "secondary"}>
             {completeCount}/{total}
@@ -266,7 +266,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                             onClick={() => handleMarkManual(g.id)}
                           >
                             <UserCheck size={12} />
-                            Mark doc captured at check-in
+                            {t("bookingDetail.markCaptured")}
                           </Button>
                         )}
                     </div>
@@ -404,18 +404,19 @@ function ManifestBadge({
   complete: boolean;
   isMinor: boolean;
 }) {
+  const { t } = useI18n();
   if (complete) {
     return (
       <Badge variant="success" className="text-xs">
         <CheckCircle2 size={10} className="mr-1" />
-        {isMinor ? "Anagraphic OK" : "Manifest complete"}
+        {isMinor ? t("bookingDetail.anagraphicOK") : t("bookingDetail.manifestComplete")}
       </Badge>
     );
   }
   return (
     <Badge variant="secondary" className="text-xs">
       <Clock size={10} className="mr-1" />
-      Awaiting guest
+      {t("bookingDetail.docAwaiting")}
     </Badge>
   );
 }
@@ -427,34 +428,35 @@ function DocStatusBadge({
   status: BookingGuestRow["ai_verification_status"];
   hasDocument: boolean;
 }) {
+  const { t } = useI18n();
   if (!hasDocument && status === "pending") return null; // No optional doc, no badge clutter.
   switch (status) {
     case "verified":
       return (
         <Badge variant="success" className="text-xs">
           <CheckCircle2 size={10} className="mr-1" />
-          Doc verified
+          {t("bookingDetail.docVerified")}
         </Badge>
       );
     case "manual_uploaded":
       return (
         <Badge variant="success" className="text-xs">
           <UserCheck size={10} className="mr-1" />
-          Doc captured
+          {t("bookingDetail.docCaptured")}
         </Badge>
       );
     case "manual_review":
       return (
         <Badge variant="warning" className="text-xs">
           <AlertTriangle size={10} className="mr-1" />
-          Doc review needed
+          {t("bookingDetail.docReview")}
         </Badge>
       );
     case "rejected":
       return (
         <Badge variant="destructive" className="text-xs">
           <AlertTriangle size={10} className="mr-1" />
-          Doc rejected
+          {t("bookingDetail.docRejected")}
         </Badge>
       );
     default:

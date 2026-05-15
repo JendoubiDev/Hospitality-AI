@@ -609,6 +609,99 @@ const translations = {
   "channelSync.stale":       { en: "Stale",         it: "Non aggiornato", de: "Veraltet",       fr: "Obsol\u00e8te" },
   "channelSync.overdue":     { en: "Overdue",       it: "In ritardo",     de: "\u00dcberf\u00e4llig",     fr: "En retard" },
 
+  // Today's arrivals widget (home dashboard)
+  "arrivals.title":              { en: "Today's arrivals",        it: "Arrivi di oggi",            de: "Heutige Ank\u00fcnfte",        fr: "Arriv\u00e9es du jour" },
+  "arrivals.viewAll":            { en: "View all",                it: "Vedi tutti",                de: "Alle anzeigen",           fr: "Voir tout" },
+  "arrivals.empty":              { en: "No arrivals scheduled today", it: "Nessun arrivo previsto oggi", de: "Keine Ank\u00fcnfte f\u00fcr heute geplant", fr: "Aucune arriv\u00e9e pr\u00e9vue aujourd'hui" },
+  "arrivals.errorLoad":          { en: "Could not load arrivals.", it: "Impossibile caricare gli arrivi.", de: "Ank\u00fcnfte konnten nicht geladen werden.", fr: "Impossible de charger les arriv\u00e9es." },
+  "arrivals.checkInAt":          { en: "Check-in {time}",         it: "Check-in {time}",           de: "Check-in {time}",         fr: "Check-in {time}" },
+  "arrivals.checkInFlexible":    { en: "Check-in flexible",       it: "Check-in flessibile",       de: "Check-in flexibel",       fr: "Check-in flexible" },
+  "arrivals.nights":             { en: "{n} nights",              it: "{n} notti",                 de: "{n} N\u00e4chte",              fr: "{n} nuits" },
+  "arrivals.night":              { en: "{n} night",               it: "{n} notte",                 de: "{n} Nacht",               fr: "{n} nuit" },
+  "arrivals.docsCount":          { en: "{verified}/{total} docs", it: "{verified}/{total} documenti", de: "{verified}/{total} Dokumente", fr: "{verified}/{total} documents" },
+  "arrivals.statusReady":        { en: "Ready",                   it: "Pronto",                    de: "Bereit",                  fr: "Pr\u00eat" },
+  "arrivals.statusPartial":      { en: "Partial docs",            it: "Documenti parziali",        de: "Dokumente unvollst\u00e4ndig", fr: "Documents partiels" },
+  "arrivals.statusNotStarted":   { en: "Not started",             it: "Non iniziato",              de: "Nicht begonnen",          fr: "Non commenc\u00e9" },
+  "arrivals.statusDone":         { en: "Done",                    it: "Completato",                de: "Erledigt",                fr: "Termin\u00e9" },
+  "arrivals.statusNoShow":       { en: "No-show",                 it: "No-show",                   de: "No-show",                 fr: "No-show" },
+  "arrivals.statusCancelled":    { en: "Cancelled",               it: "Annullato",                 de: "Storniert",               fr: "Annul\u00e9" },
+  "arrivals.statusDoneNoShow":   { en: "Done / No-show",          it: "Completato / No-show",      de: "Erledigt / No-show",      fr: "Termin\u00e9 / No-show" },
+  "arrivals.actionSendManual":   { en: "Send access manually",    it: "Invia accesso manualmente", de: "Zugang manuell senden",   fr: "Envoyer l'acc\u00e8s manuellement" },
+  "arrivals.actionMarkNoShow":   { en: "Mark no-show",            it: "Segna come no-show",        de: "Als No-show markieren",   fr: "Marquer no-show" },
+  "arrivals.actionViewManifest": { en: "View manifest",           it: "Vedi check-in",             de: "Check-in ansehen",        fr: "Voir le check-in" },
+  "arrivals.actionSendAnyway":   { en: "Send code anyway",        it: "Invia codice comunque",     de: "Code trotzdem senden",    fr: "Envoyer le code quand m\u00eame" },
+  "arrivals.actionContact":      { en: "Contact guest",           it: "Contatta ospite",           de: "Gast kontaktieren",       fr: "Contacter le client" },
+  "arrivals.actionMarkDone":     { en: "Mark done (concierge)",   it: "Segna come fatto (concierge)", de: "Als erledigt markieren (Concierge)", fr: "Marquer fait (concierge)" },
+  "arrivals.toastSent":          { en: "Access info sent for {ref}", it: "Informazioni accesso inviate per {ref}", de: "Zugangsdaten gesendet f\u00fcr {ref}", fr: "Infos d'acc\u00e8s envoy\u00e9es pour {ref}" },
+  "arrivals.toastCodeSent":      { en: "Access code sent for {ref}", it: "Codice accesso inviato per {ref}", de: "Zugangscode gesendet f\u00fcr {ref}", fr: "Code d'acc\u00e8s envoy\u00e9 pour {ref}" },
+  "arrivals.toastNoShow":        { en: "{ref} marked as no-show", it: "{ref} segnato come no-show", de: "{ref} als No-show markiert", fr: "{ref} marqu\u00e9 comme no-show" },
+  "arrivals.toastDone":          { en: "{ref} marked as done (concierge)", it: "{ref} segnato come fatto (concierge)", de: "{ref} als erledigt markiert (Concierge)", fr: "{ref} marqu\u00e9 fait (concierge)" },
+  "arrivals.toastErrorAccess":   { en: "Could not send access info", it: "Impossibile inviare le informazioni di accesso", de: "Zugangsdaten konnten nicht gesendet werden", fr: "Impossible d'envoyer les infos d'acc\u00e8s" },
+  "arrivals.toastErrorStatus":   { en: "Could not update status", it: "Impossibile aggiornare lo stato", de: "Status konnte nicht aktualisiert werden", fr: "Impossible de mettre \u00e0 jour le statut" },
+  "arrivals.toastErrorCode":     { en: "Could not send access code", it: "Impossibile inviare il codice di accesso", de: "Zugangscode konnte nicht gesendet werden", fr: "Impossible d'envoyer le code d'acc\u00e8s" },
+
+  // Booking detail \u2014 guest section (extends earlier keys)
+  "bookingDetail.checkinInfo":   { en: "Check-in info",           it: "Dati check-in",             de: "Check-in-Daten",          fr: "Infos check-in" },
+  "bookingDetail.markCaptured":  { en: "Mark doc captured at check-in", it: "Segna doc acquisito al check-in", de: "Dok. beim Check-in erfasst markieren", fr: "Marquer doc re\u00e7u au check-in" },
+  "bookingDetail.docAwaiting":   { en: "Awaiting guest",          it: "In attesa dell'ospite",     de: "Warten auf Gast",         fr: "En attente du client" },
+  "bookingDetail.docVerified":   { en: "Doc verified",            it: "Documento verificato",      de: "Dokument verifiziert",    fr: "Document v\u00e9rifi\u00e9" },
+  "bookingDetail.docCaptured":   { en: "Doc captured",            it: "Documento acquisito",       de: "Dokument erfasst",        fr: "Document re\u00e7u" },
+  "bookingDetail.docReview":     { en: "Doc review needed",       it: "Documento da rivedere",     de: "Dokument pr\u00fcfen",         fr: "Document \u00e0 v\u00e9rifier" },
+  "bookingDetail.docRejected":   { en: "Doc rejected",            it: "Documento rifiutato",       de: "Dokument abgelehnt",      fr: "Document refus\u00e9" },
+  "bookingDetail.anagraphicOK":     { en: "Anagraphic OK",        it: "Anagrafica OK",             de: "Stammdaten OK",           fr: "Donn\u00e9es OK" },
+  "bookingDetail.manifestComplete": { en: "Manifest complete",    it: "Check-in completo",         de: "Check-in vollst\u00e4ndig",    fr: "Check-in complet" },
+  "bookingDetail.toastResent":   { en: "Upload link resent",      it: "Link di caricamento reinviato", de: "Upload-Link erneut gesendet", fr: "Lien d'upload renvoy\u00e9" },
+  "bookingDetail.toastCaptured": { en: "Marked as captured manually", it: "Segnato come acquisito manualmente", de: "Manuell als erfasst markiert", fr: "Marqu\u00e9 comme re\u00e7u manuellement" },
+  "bookingDetail.toastConfirmedStripe": { en: "Booking confirmed via Stripe", it: "Prenotazione confermata via Stripe", de: "Buchung \u00fcber Stripe best\u00e4tigt", fr: "R\u00e9servation confirm\u00e9e via Stripe" },
+  "bookingDetail.toastAlreadyConfirmed":{ en: "Already confirmed",      it: "Gi\u00e0 confermata",            de: "Bereits best\u00e4tigt",       fr: "D\u00e9j\u00e0 confirm\u00e9e" },
+  "bookingDetail.toastActionFailed":   { en: "Action failed. Please try again.", it: "Azione fallita. Riprova.", de: "Aktion fehlgeschlagen. Bitte erneut versuchen.", fr: "Action \u00e9chou\u00e9e. R\u00e9essayez." },
+
+  // Rooms list extras
+  "rooms.emptyDesc":   { en: "Create your first room to start accepting bookings.", it: "Crea la prima camera per iniziare ad accettare prenotazioni.", de: "Erstellen Sie Ihr erstes Zimmer, um Buchungen anzunehmen.", fr: "Cr\u00e9ez votre premi\u00e8re chambre pour commencer \u00e0 accepter des r\u00e9servations." },
+  "rooms.colName":     { en: "Name",  it: "Nome",  de: "Name", fr: "Nom" },
+  "rooms.colType":     { en: "Type",  it: "Tipo",  de: "Typ",  fr: "Type" },
+  "rooms.colPrice":    { en: "Price", it: "Prezzo",de: "Preis",fr: "Prix" },
+
+  // Reviews page
+  "reviews.needsAttention":  { en: "Needs attention",            it: "Richiede attenzione",       de: "Ben\u00f6tigt Aufmerksamkeit", fr: "N\u00e9cessite attention" },
+  "reviews.positive":        { en: "Positive",                   it: "Positive",                  de: "Positiv",                 fr: "Positives" },
+  "reviews.generateAI":      { en: "Generate AI response for Google", it: "Genera risposta AI per Google", de: "KI-Antwort f\u00fcr Google generieren", fr: "G\u00e9n\u00e9rer une r\u00e9ponse AI pour Google" },
+  "reviews.generating":      { en: "Generating response...",     it: "Generazione risposta...",   de: "Antwort wird generiert...", fr: "G\u00e9n\u00e9ration de la r\u00e9ponse..." },
+  "reviews.copied":          { en: "Copied",                     it: "Copiato",                   de: "Kopiert",                 fr: "Copi\u00e9" },
+  "reviews.regenerate":      { en: "Regenerate",                 it: "Rigenera",                  de: "Neu generieren",          fr: "R\u00e9g\u00e9n\u00e9rer" },
+
+  // Global search (Cmd+K)
+  "globalSearch.recent": { en: "Recent", it: "Recenti", de: "Zuletzt", fr: "R\u00e9cent" },
+  "globalSearch.clear":  { en: "Clear",  it: "Cancella",de: "L\u00f6schen", fr: "Effacer" },
+
+  // Property switcher (Business plan banner)
+  "propertySwitcher.multi":      { en: "Multi-property Support",  it: "Supporto multi-struttura",  de: "Multi-Unterkunft-Support", fr: "Support multi-\u00e9tablissements" },
+  "propertySwitcher.multiDesc":  { en: "Manage multiple properties from a single account. Upgrade to the Business plan or enter a gift code to activate.", it: "Gestisci pi\u00f9 strutture da un solo account. Passa al piano Business o inserisci un codice gift per attivare.", de: "Verwalten Sie mehrere Unterk\u00fcnfte \u00fcber ein Konto. Upgrade auf Business oder Geschenkcode eingeben, um zu aktivieren.", fr: "G\u00e9rez plusieurs \u00e9tablissements depuis un seul compte. Passez au plan Business ou entrez un code cadeau pour activer." },
+  "propertySwitcher.upgrade":    { en: "Upgrade to Business",     it: "Passa a Business",          de: "Auf Business upgraden",   fr: "Passer \u00e0 Business" },
+  "propertySwitcher.add":        { en: "Add property",            it: "Aggiungi struttura",        de: "Unterkunft hinzuf\u00fcgen",   fr: "Ajouter un \u00e9tablissement" },
+  "propertySwitcher.business":   { en: "Business",                it: "Business",                  de: "Business",                fr: "Business" },
+  "propertySwitcher.giftCode":   { en: "Gift code",               it: "Codice gift",               de: "Geschenkcode",            fr: "Code cadeau" },
+
+  // Settings property \u2014 booking window section
+  "property.bookingWindow":      { en: "Booking window (days in advance)", it: "Finestra di prenotazione (giorni in anticipo)", de: "Buchungsfenster (Tage im Voraus)", fr: "Fen\u00eatre de r\u00e9servation (jours \u00e0 l'avance)" },
+  "property.toastNetworkError":  { en: "Network error. Please try again.", it: "Errore di rete. Riprova.", de: "Netzwerkfehler. Bitte erneut versuchen.", fr: "Erreur r\u00e9seau. R\u00e9essayez." },
+  "property.toastSaveFailed":    { en: "Failed to save settings. Please try again.", it: "Impossibile salvare le impostazioni. Riprova.", de: "Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.", fr: "Impossible d'enregistrer les param\u00e8tres. R\u00e9essayez." },
+
+  // Properties list page \u2014 toasts
+  "properties.toastNameRequired":{ en: "Property name is required", it: "Il nome della struttura \u00e8 obbligatorio", de: "Name der Unterkunft ist erforderlich", fr: "Le nom de l'\u00e9tablissement est requis" },
+  "properties.toastCreated":     { en: "Property created",       it: "Struttura creata",          de: "Unterkunft erstellt",     fr: "\u00c9tablissement cr\u00e9\u00e9" },
+  "properties.toastSwitched":    { en: "Switched to property",   it: "Passato alla struttura",    de: "Zur Unterkunft gewechselt", fr: "Bascul\u00e9 vers l'\u00e9tablissement" },
+  "properties.toastSwitchFailed":{ en: "Failed to switch property", it: "Impossibile cambiare struttura", de: "Wechsel zur Unterkunft fehlgeschlagen", fr: "\u00c9chec du basculement" },
+
+  // Calendar
+  "calendar.toastSyncFailed":    { en: "Sync failed",            it: "Sincronizzazione fallita", de: "Synchronisierung fehlgeschlagen", fr: "Synchronisation \u00e9chou\u00e9e" },
+
+  // Payouts
+  "payouts.accountDetails":      { en: "Account details",        it: "Dati conto",                de: "Kontodetails",            fr: "D\u00e9tails du compte" },
+
+  // Payment schedule card
+  "paymentSchedule.title":       { en: "Payment schedule",       it: "Piano di pagamento",        de: "Zahlungsplan",            fr: "Calendrier de paiement" },
+
   // Notifications
   "notifications.title": { en: "Notifications", it: "Notifiche", de: "Benachrichtigungen", fr: "Notifications" },
   "notifications.noNew": { en: "No new notifications", it: "Nessuna nuova notifica", de: "Keine neuen Benachrichtigungen", fr: "Aucune nouvelle notification" },
@@ -644,6 +737,8 @@ const translations = {
   "common.close": { en: "Close", it: "Chiudi", de: "Schließen", fr: "Fermer" },
   "common.delete": { en: "Delete", it: "Elimina", de: "Löschen", fr: "Supprimer" },
   "common.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
+  "common.copy": { en: "Copy", it: "Copia",    de: "Kopieren",   fr: "Copier" },
+  "common.apply":{ en: "Apply",it: "Applica",  de: "Anwenden",   fr: "Appliquer" },
   "common.back": { en: "Back", it: "Indietro", de: "Zurück", fr: "Retour" },
   "common.guest": { en: "Guest", it: "Ospite", de: "Gast", fr: "Client" },
   "common.amount": { en: "Amount", it: "Importo", de: "Betrag", fr: "Montant" },

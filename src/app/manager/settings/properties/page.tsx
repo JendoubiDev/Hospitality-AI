@@ -57,7 +57,7 @@ export default function PropertiesPage() {
   useEffect(() => { load(); }, [load]);
 
   async function handleAdd() {
-    if (!form.name.trim()) { toast.error("Property name is required"); return; }
+    if (!form.name.trim()) { toast.error(t("properties.toastNameRequired")); return; }
     setSaving(true);
     try {
       const res = await fetch("/api/properties", {
@@ -73,7 +73,7 @@ export default function PropertiesPage() {
       setProperties((prev) => [...prev, created]);
       setDialogOpen(false);
       setForm({ name: "", address: "", description: "" });
-      toast.success("Property created");
+      toast.success(t("properties.toastCreated"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to create");
     } finally {
@@ -90,10 +90,10 @@ export default function PropertiesPage() {
         body: JSON.stringify({ property_id: id }),
       });
       if (!res.ok) throw new Error("Failed to switch");
-      toast.success("Switched to property");
+      toast.success(t("properties.toastSwitched"));
       window.location.href = "/manager/home";
     } catch {
-      toast.error("Failed to switch property");
+      toast.error(t("properties.toastSwitchFailed"));
     } finally {
       setSwitching(null);
     }

@@ -191,10 +191,10 @@ export default function CalendarPage() {
       if (res.ok) {
         toast.success(`Synced ${data.synced ?? 0} OTA feeds`);
       } else {
-        toast.error(data.error ?? "Sync failed");
+        toast.error(data.error ?? t("calendar.toastSyncFailed"));
       }
     } catch {
-      toast.error("Sync failed");
+      toast.error(t("calendar.toastSyncFailed"));
     } finally {
       setSyncing(false);
     }

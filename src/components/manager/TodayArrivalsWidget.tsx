@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,13 +27,13 @@ function dotColor(arrival: ArrivalItem): string {
   return "bg-red-500"; // not_started
 }
 
-function statusLabel(checkinStatus: CheckinStatus, manifestStatus: ManifestStatus): { text: string; variant: "success" | "warning" | "destructive" | "secondary" } {
-  if (checkinStatus === "done") return { text: "Done", variant: "secondary" };
-  if (checkinStatus === "no_show") return { text: "No-show", variant: "secondary" };
-  if (checkinStatus === "cancelled") return { text: "Cancelled", variant: "secondary" };
-  if (checkinStatus === "ready") return { text: "Ready", variant: "success" };
-  if (manifestStatus === "partial") return { text: "Partial docs", variant: "warning" };
-  return { text: "Not started", variant: "destructive" };
+function statusLabel(checkinStatus: CheckinStatus, manifestStatus: ManifestStatus): { key: "arrivals.statusDone" | "arrivals.statusNoShow" | "arrivals.statusCancelled" | "arrivals.statusReady" | "arrivals.statusPartial" | "arrivals.statusNotStarted"; variant: "success" | "warning" | "destructive" | "secondary" } {
+  if (checkinStatus === "done") return { key: "arrivals.statusDone", variant: "secondary" };
+  if (checkinStatus === "no_show") return { key: "arrivals.statusNoShow", variant: "secondary" };
+  if (checkinStatus === "cancelled") return { key: "arrivals.statusCancelled", variant: "secondary" };
+  if (checkinStatus === "ready") return { key: "arrivals.statusReady", variant: "success" };
+  if (manifestStatus === "partial") return { key: "arrivals.statusPartial", variant: "warning" };
+  return { key: "arrivals.statusNotStarted", variant: "destructive" };
 }
 
 // ─── action stubs ───────────────────────────────────────────────────────────
@@ -64,6 +65,7 @@ interface ArrivalRowActionsProps {
 }
 
 function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const { bookingId, bookingRef, guestEmail, checkinStatus, manifestStatus } = arrival;
 
@@ -82,13 +84,13 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
             try {
               await stubSendAccess(bookingId);
               onOptimisticUpdate(bookingId, "done");
-              toast.success(`Access info sent for ${bookingRef}`);
+              toast.success(t("arrivals.toastSent").replace("{ref}", bookingRef));
             } catch {
-              toast.error("Could not send access info");
+              toast.error(t("arrivals.toastErrorAccess"));
             }
           }}
         >
-          Send access manually
+          {t("arrivals.actionSendManual")}
         </Button>
         <Button
           size="sm"
@@ -99,13 +101,13 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
             try {
               await patchCheckinStatus(bookingId, "no_show");
               onOptimisticUpdate(bookingId, "no_show");
-              toast.success(`${bookingRef} marked as no-show`);
+              toast.success(t("arrivals.toastNoShow").replace("{ref}", bookingRef));
             } catch {
-              toast.error("Could not update status");
+              toast.error(t("arrivals.toastErrorStatus"));
             }
           }}
         >
-          Mark no-show
+          {t("arrivals.actionMarkNoShow")}
         </Button>
       </div>
     );
@@ -123,7 +125,7 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
             router.push(`/manager/bookings/${bookingId}`);
           }}
         >
-          View manifest
+          {t("arrivals.actionViewManifest")}
         </Button>
         <Button
           size="sm"
@@ -134,13 +136,13 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
             try {
               await stubSendAccess(bookingId);
               onOptimisticUpdate(bookingId, "done");
-              toast.success(`Access code sent for ${bookingRef}`);
+              toast.success(t("arrivals.toastCodeSent").replace("{ref}", bookingRef));
             } catch {
-              toast.error("Could not send access code");
+              toast.error(t("arrivals.toastErrorCode"));
             }
           }}
         >
-          Send code anyway
+          {t("arrivals.actionSendAnyway")}
         </Button>
       </div>
     );
@@ -157,7 +159,7 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
           asChild
           onClick={(e) => e.stopPropagation()}
         >
-          <a href={`mailto:${guestEmail}`}>Contact guest</a>
+          <a href={`mailto:${guestEmail}`}>{t("arrivals.actionContact")}</a>
         </Button>
       )}
       <Button
@@ -169,13 +171,13 @@ function ArrivalRowActions({ arrival, onOptimisticUpdate }: ArrivalRowActionsPro
           try {
             await patchCheckinStatus(bookingId, "done");
             onOptimisticUpdate(bookingId, "done");
-            toast.success(`${bookingRef} marked as done (concierge)`);
+            toast.success(t("arrivals.toastDone").replace("{ref}", bookingRef));
           } catch {
-            toast.error("Could not update status");
+            toast.error(t("arrivals.toastErrorStatus"));
           }
         }}
       >
-        Mark done (concierge)
+        {t("arrivals.actionMarkDone")}
       </Button>
     </div>
   );
@@ -189,6 +191,7 @@ interface ArrivalRowProps {
 }
 
 function ArrivalRow({ arrival, onOptimisticUpdate }: ArrivalRowProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const { bookingId, guestName, roomName, checkIn, nights, checkinStatus, manifestStatus, guestCount, verifiedCount } = arrival;
   const label = statusLabel(checkinStatus, manifestStatus);
@@ -224,13 +227,13 @@ function ArrivalRow({ arrival, onOptimisticUpdate }: ArrivalRowProps) {
             <span className="text-sm text-muted-foreground truncate">{guestName}</span>
           </div>
           <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
-            {timeStr ? <span>Check-in {timeStr}</span> : <span>Check-in flexible</span>}
+            {timeStr ? <span>{t("arrivals.checkInAt").replace("{time}", timeStr)}</span> : <span>{t("arrivals.checkInFlexible")}</span>}
             <span className="text-muted-foreground/50">·</span>
-            <span>{nights} {nights === 1 ? "night" : "nights"}</span>
+            <span>{(nights === 1 ? t("arrivals.night") : t("arrivals.nights")).replace("{n}", String(nights))}</span>
             {guestCount > 0 && (
               <>
                 <span className="text-muted-foreground/50">·</span>
-                <span>{verifiedCount}/{guestCount} docs</span>
+                <span>{t("arrivals.docsCount").replace("{verified}", String(verifiedCount)).replace("{total}", String(guestCount))}</span>
               </>
             )}
           </div>
@@ -240,7 +243,7 @@ function ArrivalRow({ arrival, onOptimisticUpdate }: ArrivalRowProps) {
       {/* Status badge */}
       <div className="flex items-center gap-2 shrink-0 pl-5 sm:pl-0">
         <Badge variant={label.variant} className="text-xs px-2 py-0.5 whitespace-nowrap">
-          {label.text}
+          {t(label.key)}
         </Badge>
         <ChevronRight size={14} className="text-muted-foreground/40 hidden sm:block group-hover:text-muted-foreground transition-colors" />
       </div>
@@ -260,6 +263,7 @@ function ArrivalRow({ arrival, onOptimisticUpdate }: ArrivalRowProps) {
 // ─── widget ───────────────────────────────────────────────────────────────────
 
 export function TodayArrivalsWidget() {
+  const { t } = useI18n();
   const router = useRouter();
   const [arrivals, setArrivals] = useState<ArrivalItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -274,10 +278,10 @@ export function TodayArrivalsWidget() {
       .then((data) => setArrivals(data.arrivals ?? []))
       .catch((err) => {
         console.error("[TodayArrivalsWidget]", err);
-        setError("Could not load arrivals.");
+        setError(t("arrivals.errorLoad"));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   const handleOptimisticUpdate = useCallback((bookingId: string, status: CheckinStatus) => {
     setArrivals((prev) =>
@@ -317,7 +321,7 @@ export function TodayArrivalsWidget() {
           <div className="flex items-center gap-2">
             <LogIn size={16} className="text-primary" />
             <CardTitle className="text-base">
-              Today&apos;s arrivals
+              {t("arrivals.title")}
             </CardTitle>
             {arrivals.length > 0 && (
               <Badge variant="secondary" className="text-xs px-2 py-0.5">
@@ -331,7 +335,7 @@ export function TodayArrivalsWidget() {
             className="text-xs text-muted-foreground"
             onClick={() => router.push("/manager/bookings")}
           >
-            View all <ChevronRight size={14} />
+            {t("arrivals.viewAll")} <ChevronRight size={14} />
           </Button>
         </div>
       </CardHeader>
@@ -340,7 +344,7 @@ export function TodayArrivalsWidget() {
         {arrivals.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
             <CalendarX2 size={28} className="text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">No arrivals scheduled today</p>
+            <p className="text-sm text-muted-foreground">{t("arrivals.empty")}</p>
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -359,19 +363,19 @@ export function TodayArrivalsWidget() {
           <div className="flex gap-4 mt-4 pt-3 border-t border-border text-xs text-muted-foreground flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-green-500" />
-              Ready
+              {t("arrivals.statusReady")}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-yellow-500" />
-              Partial docs
+              {t("arrivals.statusPartial")}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-red-500" />
-              Not started
+              {t("arrivals.statusNotStarted")}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-muted-foreground/40" />
-              Done / No-show
+              {t("arrivals.statusDoneNoShow")}
             </div>
           </div>
         )}

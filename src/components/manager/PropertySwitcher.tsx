@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,6 +20,7 @@ type Property = {
 };
 
 export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: string }) {
+  const { t } = useI18n();
   const { has, propertyName } = usePlan();
   const [open, setOpen] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
@@ -91,26 +93,26 @@ export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: st
         <PopoverContent className="w-64 p-3" align="start">
           <div className="space-y-3">
              <div className="text-sm">
-               <span className="font-semibold block text-foreground mb-1">Multi-property Support</span>
-               <span className="text-muted-foreground">Manage multiple properties from a single account. Upgrade to the Business plan or enter a gift code to activate.</span>
+               <span className="font-semibold block text-foreground mb-1">{t("propertySwitcher.multi")}</span>
+               <span className="text-muted-foreground">{t("propertySwitcher.multiDesc")}</span>
              </div>
              <div className="space-y-2">
                <div className="flex gap-2">
-                 <Input 
-                   type="text" 
-                   value={giftCode} 
+                 <Input
+                   type="text"
+                   value={giftCode}
                    onChange={e => setGiftCode(e.target.value)}
-                   placeholder="Gift code"
+                   placeholder={t("propertySwitcher.giftCode")}
                    className="h-8 text-sm"
                  />
                  <Button size="sm" className="h-8 px-3" onClick={handleRedeem} disabled={redeeming || !giftCode.trim()}>
-                   {redeeming ? "..." : "Apply"}
+                   {redeeming ? "..." : t("common.apply")}
                  </Button>
                </div>
                {redeemError && <p className="text-xs text-destructive">{redeemError}</p>}
              </div>
              <Button className="w-full" size="sm" variant="outline" asChild>
-               <Link href="/manager/settings/billing">Upgrade to Business</Link>
+               <Link href="/manager/settings/billing">{t("propertySwitcher.upgrade")}</Link>
              </Button>
           </div>
         </PopoverContent>
@@ -182,8 +184,8 @@ export function PropertySwitcher({ currentPropertyId }: { currentPropertyId?: st
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left hover:bg-muted/50 transition-colors"
             >
               <Plus size={14} className="text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Add property</span>
-              <Badge variant="secondary" className="ml-auto text-xs">Business</Badge>
+              <span className="text-sm text-muted-foreground">{t("propertySwitcher.add")}</span>
+              <Badge variant="secondary" className="ml-auto text-xs">{t("propertySwitcher.business")}</Badge>
             </button>
           </Link>
         </div>

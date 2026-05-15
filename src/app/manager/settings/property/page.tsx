@@ -336,7 +336,7 @@ export default function PropertySettingsPage() {
       setOriginalModel(bookingModel);
       toast.success(t("property.typeUpdated"));
     } catch {
-      toast.error("Network error. Please try again.");
+      toast.error(t("property.toastNetworkError"));
     } finally {
       setSavingType(false);
     }
@@ -389,13 +389,13 @@ export default function PropertySettingsPage() {
         }),
       });
       if (!res.ok) {
-        toast.error("Failed to save settings. Please try again.");
+        toast.error(t("property.toastSaveFailed"));
         return;
       }
       setSavedSnapshot(currentSnapshot);
       toast.success(t("toast.settingsSaved"));
     } catch {
-      toast.error("Failed to save settings. Please try again.");
+      toast.error(t("property.toastSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -1124,7 +1124,7 @@ export default function PropertySettingsPage() {
             <Separator />
             <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
               <Label htmlFor="booking-window-days">
-                Booking window (days in advance)
+                {t("property.bookingWindow")}
               </Label>
               <div className="flex items-center gap-3">
                 <Input

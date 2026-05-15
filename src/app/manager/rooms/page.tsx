@@ -255,7 +255,7 @@ export default function RoomsPage() {
             <BedDouble size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">{t("rooms.noRooms")}</h3>
             <p className="text-base text-muted-foreground max-w-xs">
-              Create your first room to start accepting bookings.
+              {t("rooms.emptyDesc")}
             </p>
             <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
               <Plus size={16} /> {t("rooms.addRoom")}
@@ -323,18 +323,18 @@ export default function RoomsPage() {
                   <TableHead className="w-12" />
                   <TableHead>
                     <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("name")}>
-                      Name <ArrowUpDown size={12} className={sortKey === "name" ? "text-primary" : ""} />
+                      {t("rooms.colName")} <ArrowUpDown size={12} className={sortKey === "name" ? "text-primary" : ""} />
                     </button>
                   </TableHead>
                   <TableHead className="hidden sm:table-cell">
                     <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("type")}>
-                      Type <ArrowUpDown size={12} className={sortKey === "type" ? "text-primary" : ""} />
+                      {t("rooms.colType")} <ArrowUpDown size={12} className={sortKey === "type" ? "text-primary" : ""} />
                     </button>
                   </TableHead>
                   <TableHead className="hidden md:table-cell">{t("rooms.size")}</TableHead>
                   <TableHead>
                     <button className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort("price")}>
-                      Price <ArrowUpDown size={12} className={sortKey === "price" ? "text-primary" : ""} />
+                      {t("rooms.colPrice")} <ArrowUpDown size={12} className={sortKey === "price" ? "text-primary" : ""} />
                     </button>
                   </TableHead>
                   <TableHead className="text-center">{t("common.status")}</TableHead>

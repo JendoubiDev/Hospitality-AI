@@ -107,12 +107,12 @@ function ReviewCard({ review }: { review: Review }) {
             <Stars rating={review.rating} />
             {isNegative && (
               <Badge variant="destructive" className="text-xs">
-                <AlertTriangle size={10} className="mr-1" /> Needs attention
+                <AlertTriangle size={10} className="mr-1" /> {t("reviews.needsAttention")}
               </Badge>
             )}
             {!isNegative && (
               <Badge variant="secondary" className="text-xs">
-                <CheckCircle2 size={10} className="mr-1" /> Positive
+                <CheckCircle2 size={10} className="mr-1" /> {t("reviews.positive")}
               </Badge>
             )}
           </div>
@@ -134,7 +134,7 @@ function ReviewCard({ review }: { review: Review }) {
           <>
             {!showAi && (
               <Button variant="outline" size="sm" onClick={() => { setShowAi(true); generateResponse(); }}>
-                <Sparkles size={14} className="mr-1" /> Generate AI response for Google
+                <Sparkles size={14} className="mr-1" /> {t("reviews.generateAI")}
               </Button>
             )}
 
@@ -142,7 +142,7 @@ function ReviewCard({ review }: { review: Review }) {
               <div className="space-y-2 pt-2 border-t border-border">
                 {generating ? (
                   <div className="flex items-center gap-2 py-4 justify-center text-sm text-muted-foreground">
-                    <Spinner className="h-4 w-4" /> Generating response...
+                    <Spinner className="h-4 w-4" /> {t("reviews.generating")}
                   </div>
                 ) : aiResponse ? (
                   <>
@@ -156,10 +156,10 @@ function ReviewCard({ review }: { review: Review }) {
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" className="flex-1" onClick={copyText}>
-                        {copied ? <><Check size={12} className="mr-1 text-success-foreground" /> Copied</> : <><Copy size={12} className="mr-1" /> Copy</>}
+                        {copied ? <><Check size={12} className="mr-1 text-success-foreground" /> {t("reviews.copied")}</> : <><Copy size={12} className="mr-1" /> {t("common.copy")}</>}
                       </Button>
                       <Button variant="ghost" size="sm" onClick={generateResponse}>
-                        <RefreshCw size={12} className="mr-1" /> Regenerate
+                        <RefreshCw size={12} className="mr-1" /> {t("reviews.regenerate")}
                       </Button>
                     </div>
                   </>

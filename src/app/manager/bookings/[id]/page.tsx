@@ -96,9 +96,9 @@ export default function BookingDetailPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Reconcile failed");
       if (data.reconciled) {
-        toast.success("Booking confirmed via Stripe");
+        toast.success(t("bookingDetail.toastConfirmedStripe"));
       } else if (data.alreadyConfirmed) {
-        toast.success("Already confirmed");
+        toast.success(t("bookingDetail.toastAlreadyConfirmed"));
       } else {
         toast.info(data.message || "Payment not yet completed");
       }
@@ -121,7 +121,7 @@ export default function BookingDetailPage() {
       router.push("/manager/bookings");
     } catch (err) {
       console.error("[handleAction]", err);
-      toast.error("Action failed. Please try again.");
+      toast.error(t("bookingDetail.toastActionFailed"));
     } finally {
       setActing(false);
     }

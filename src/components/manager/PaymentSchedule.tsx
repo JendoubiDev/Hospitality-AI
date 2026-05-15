@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ interface PaymentRow {
 }
 
 export function PaymentSchedule({ bookingId }: { bookingId: string }) {
+  const { t } = useI18n();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [charging, setCharging] = useState(false);
@@ -70,7 +72,7 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
     <Card>
       <CardContent className="p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-foreground">Payment schedule</h3>
+          <h3 className="font-semibold text-foreground">{t("paymentSchedule.title")}</h3>
         </div>
         <div className="space-y-2">
           {payments

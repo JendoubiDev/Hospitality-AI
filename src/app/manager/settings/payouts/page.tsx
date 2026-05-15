@@ -302,7 +302,7 @@ export default function PayoutsPage() {
               // there for copy-paste without visually crowding the CTA row.
               <details className="group">
                 <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground transition-colors list-none">
-                  Account details
+                  {t("payouts.accountDetails")}
                 </summary>
                 <div className="mt-2 text-xs font-mono text-muted-foreground select-all">
                   {property.stripe_account_id}
