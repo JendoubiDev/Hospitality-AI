@@ -407,16 +407,20 @@ export async function submitBooking(data: {
   }
 
   // Web Push to the host. Fire-and-forget; never blocks booking confirmation.
-  // Only push if the booking is actually live — pending bookings (unverified
-  // email) shouldn't ping the host yet because the guest may never confirm.
-  if (!emailVerificationToken) {
-    notifyHostNewBooking(property.id, {
-      guestName: data.guest.name,
-      roomName: roomDetails?.name || null,
-      bookingRef,
-      bookingId,
-    });
-  }
+  // Always pushes — pending bookings still need host attention:
+  //   - pay-at-property: host must confirm and prepare the room
+  //   - bank transfer: host needs to expect the wire
+  //   - online payment: confirms when Stripe webhook fires (separate push)
+  // The previous email-verify gate was over-eager: it silently dropped
+  // legitimate pay-at-property bookings, which is what Nadia / Ali surfaced
+  // during pilot (issue #230). The host can dismiss spam-y abandons in the
+  // bell the same way they dismiss cancellations.
+  notifyHostNewBooking(property.id, {
+    guestName: data.guest.name,
+    roomName: roomDetails?.name || null,
+    bookingRef,
+    bookingId,
+  });
 
   return { bookingRef: bookingRef, bookingId: bookingId };
 }
