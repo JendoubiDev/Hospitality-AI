@@ -189,13 +189,6 @@ export default function SetupPage() {
     return true;
   };
 
-  const generateDescription = async () => {
-    setAiLoading("description");
-    const result = await aiGenerate("description", { name: propertyName, address });
-    if (result) setDescription(result);
-    setAiLoading(null);
-  };
-
   const suggestExtras = async () => {
     setAiLoading("extras");
     const result = await aiGenerate("suggestExtras", {});
@@ -386,13 +379,7 @@ export default function SetupPage() {
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="desc">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
-            <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
-              {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
-              {t("setup.basics.generateAi")}
-            </Button>
-          </div>
+          <Label htmlFor="desc">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
           <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder={t("setup.basics.descriptionPlaceholder")} rows={3} />
         </div>
       </CardContent>
