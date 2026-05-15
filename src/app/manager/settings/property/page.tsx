@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TimePicker } from "@/components/ui/time-picker";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -668,11 +669,11 @@ export default function PropertySettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="checkin-time">{t("property.checkInTime")}</Label>
-                  <Input id="checkin-time" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
+                  <TimePicker id="checkin-time" value={checkInTime} onValueChange={setCheckInTime} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="checkout-time">{t("property.checkOutTime")}</Label>
-                  <Input id="checkout-time" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+                  <TimePicker id="checkout-time" value={checkOutTime} onValueChange={setCheckOutTime} />
                 </div>
               </div>
             </div>
@@ -720,24 +721,22 @@ export default function PropertySettingsPage() {
                       <div key={i} className="flex items-center gap-3 flex-wrap">
                         <div className="flex items-center gap-2 shrink-0">
                           <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.from")}</Label>
-                          <Input
-                            type="time"
+                          <TimePicker
                             value={tier.from}
-                            onChange={(e) => {
+                            onValueChange={(v) => {
                               const updated = [...lateCheckinTiers];
-                              updated[i] = { ...updated[i], from: e.target.value };
+                              updated[i] = { ...updated[i], from: v };
                               setLateCheckinTiers(updated);
                             }}
                           />
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <Label className="text-sm text-muted-foreground whitespace-nowrap">{t("settings.lateCheckin.to")}</Label>
-                          <Input
-                            type="time"
+                          <TimePicker
                             value={tier.to}
-                            onChange={(e) => {
+                            onValueChange={(v) => {
                               const updated = [...lateCheckinTiers];
-                              updated[i] = { ...updated[i], to: e.target.value };
+                              updated[i] = { ...updated[i], to: v };
                               setLateCheckinTiers(updated);
                             }}
                           />
