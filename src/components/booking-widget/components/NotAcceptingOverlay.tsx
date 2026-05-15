@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarX } from "lucide-react";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 
 /**
  * Shown inside the booking widget when the property has no way to collect
@@ -11,6 +12,12 @@ import { CalendarX } from "lucide-react";
  * See QA P0-6 (PR #57 BE, this PR FE).
  */
 export default function NotAcceptingOverlay({ propertyName }: { propertyName?: string }) {
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">
       <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
@@ -21,7 +28,7 @@ export default function NotAcceptingOverlay({ propertyName }: { propertyName?: s
           {propertyName || "This property"} isn&apos;t accepting bookings yet
         </h2>
         <p className="text-sm text-muted-foreground max-w-sm">
-          The host is still setting up payment. Please check back later, or reach out to them directly to arrange a stay.
+          {tt("widget.notAccepting")}
         </p>
       </div>
     </div>

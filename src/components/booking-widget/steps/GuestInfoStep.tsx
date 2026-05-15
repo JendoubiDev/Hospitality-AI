@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useBookingStore, checkReturningGuest } from "../store";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -62,6 +63,12 @@ export default function GuestInfoStep() {
   const { propertyName, marketingConsentEnabled, phoneVerificationRequired } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Phone OTP state
   const [otpStage, setOtpStage] = useState<"idle" | "sending" | "code" | "checking" | "verified">("idle");
@@ -163,15 +170,15 @@ export default function GuestInfoStep() {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-1">
-          Your details
+          {tt("widget.guestInfo.title")}
         </h2>
         <p className="text-base text-muted-foreground mb-5">
-          No account needed. We just need a few details to confirm your booking.
+          {tt("widget.guestInfo.subtitle")}
         </p>
 
         {autoFilled && (
           <div className="rounded-xl bg-primary/10 px-4 py-3 text-base text-primary mb-4">
-            Welcome back! We filled in your details from your last stay.
+            {tt("widget.guestInfo.welcomeBack")}
           </div>
         )}
 
@@ -179,7 +186,7 @@ export default function GuestInfoStep() {
           {/* Name */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-name" className="text-xs uppercase tracking-wider">
-              Full Name
+              {tt("widget.guestInfo.fullName")}
             </Label>
             <Input
               id="guest-name"
@@ -195,7 +202,7 @@ export default function GuestInfoStep() {
           {/* Email */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-email" className="text-xs uppercase tracking-wider">
-              Email
+              {tt("widget.guestInfo.email")}
             </Label>
             <Input
               id="guest-email"
@@ -211,7 +218,7 @@ export default function GuestInfoStep() {
           {/* Birth date — required for TULPS Art. 109 / Alloggiati Web. */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-birth" className="text-xs uppercase tracking-wider">
-              Date of birth
+              {tt("manifest.dob")}
             </Label>
             <DatePicker
               id="guest-birth"
@@ -226,7 +233,7 @@ export default function GuestInfoStep() {
                same set covers ~95% of guests. */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-nationality" className="text-xs uppercase tracking-wider">
-              Nationality
+              {tt("manifest.nationality")}
             </Label>
             <Select
               value={guestInfo.nationality ?? ""}
@@ -251,7 +258,7 @@ export default function GuestInfoStep() {
           {/* Phone */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="guest-phone" className="text-xs uppercase tracking-wider">
-              Phone (WhatsApp)
+              {tt("widget.guestInfo.phone")}
             </Label>
             <div className="flex gap-2">
               <Select value={phonePrefix} onValueChange={(val) => {
@@ -295,7 +302,7 @@ export default function GuestInfoStep() {
         <Card className="mt-4 bg-transparent shadow-none border-0">
           <CardContent className="p-0">
             <p className="text-xs text-muted-foreground">
-              Your information is only used for this booking. We never share your data with third parties.
+              {tt("widget.guestInfo.privacy")}
             </p>
           </CardContent>
         </Card>
@@ -365,7 +372,7 @@ export default function GuestInfoStep() {
               onClick={skipOtp}
               className="text-xs text-muted-foreground hover:text-foreground underline"
             >
-              Skip for now
+              {tt("widget.common.skip")}
             </button>
           </div>
         </div>
@@ -402,7 +409,7 @@ export default function GuestInfoStep() {
               onClick={skipOtp}
               className="w-full text-center text-xs text-muted-foreground hover:text-foreground underline"
             >
-              Skip phone verification
+              {tt("widget.guestInfo.skipPhoneVerify")}
             </button>
           )}
         </div>

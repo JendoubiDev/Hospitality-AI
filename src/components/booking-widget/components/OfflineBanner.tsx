@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import { useBookingStore } from "../store";
 import { Card, CardContent } from "@/components/ui/card";
 import { WifiOff, Wifi } from "lucide-react";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 
 export default function OfflineBanner() {
   const { isOffline, pendingBooking, retryPendingBooking } = useBookingStore();
   const setOffline = useBookingStore((s) => s.setOffline);
   const [showReconnected, setShowReconnected] = useState(false);
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   useEffect(() => {
     const goOffline = () => setOffline(true);
@@ -42,7 +49,7 @@ export default function OfflineBanner() {
             <>
               <WifiOff size={16} className="text-destructive shrink-0" />
               <span className="text-sm font-medium text-destructive">
-                No internet connection
+                {tt("widget.offline")}
               </span>
               <span className="ml-auto h-2 w-2 rounded-full bg-destructive animate-pulse" />
             </>

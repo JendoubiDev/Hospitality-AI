@@ -1718,6 +1718,99 @@ const translations = {
   "widget.arrivalTime.contactHost": { en: "Please contact the host directly for very late arrivals", it: "Per arrivi molto tardi contatta direttamente l'host", de: "Bitte kontaktieren Sie den Gastgeber direkt für sehr späte Ankünfte", fr: "Veuillez contacter l'hôte directement pour les arrivées très tardives" },
   "widget.arrivalTime.selectPlaceholder": { en: "Select arrival time", it: "Seleziona orario di arrivo", de: "Ankunftszeit auswählen", fr: "Sélectionner l'heure d'arrivée" },
 
+  // Widget — common UI
+  "widget.common.continue":      { en: "Continue",          it: "Continua",          de: "Weiter",            fr: "Continuer" },
+  "widget.common.skip":          { en: "Skip for now",      it: "Salta per ora",     de: "Vorerst überspringen", fr: "Ignorer pour l'instant" },
+  "widget.common.goBack":        { en: "Go back",           it: "Torna indietro",    de: "Zurück",            fr: "Retour" },
+  "widget.common.edit":          { en: "Edit",              it: "Modifica",          de: "Bearbeiten",        fr: "Modifier" },
+  "widget.common.retry":         { en: "Retry",             it: "Riprova",           de: "Erneut versuchen",  fr: "Réessayer" },
+
+  // Widget — DateStep
+  "widget.date.title":           { en: "Select your dates", it: "Seleziona le date", de: "Wählen Sie Ihre Daten", fr: "Sélectionnez vos dates" },
+  "widget.date.subtitle":        { en: "Tap a date for check-in, then tap another for check-out.", it: "Tocca una data per il check-in, poi un'altra per il check-out.", de: "Tippen Sie ein Datum für Check-in an, dann ein weiteres für Check-out.", fr: "Appuyez sur une date pour l'arrivée, puis sur une autre pour le départ." },
+  "widget.date.checkIn":         { en: "Check-in",          it: "Check-in",          de: "Check-in",          fr: "Arrivée" },
+  "widget.date.checkOut":        { en: "Check-out",         it: "Check-out",         de: "Check-out",         fr: "Départ" },
+  "widget.date.selectDates":     { en: "Select dates",      it: "Seleziona le date", de: "Daten auswählen",   fr: "Sélectionner les dates" },
+  "widget.date.nightsLabel":     { en: "{n} night",         it: "{n} notte",         de: "{n} Nacht",         fr: "{n} nuit" },
+  "widget.date.nightsLabelPlural":{ en: "{n} nights",       it: "{n} notti",         de: "{n} Nächte",        fr: "{n} nuits" },
+  "widget.date.fromPrefix":      { en: "From",              it: "Da",                de: "Ab",                fr: "À partir de" },
+  "widget.date.perNightSuffix":  { en: "/night",            it: "/notte",            de: "/Nacht",            fr: "/nuit" },
+  "widget.date.forNightsSuffix": { en: "for {n} nights",    it: "per {n} notti",     de: "für {n} Nächte",    fr: "pour {n} nuits" },
+  "widget.date.forNightSuffix":  { en: "for {n} night",     it: "per {n} notte",     de: "für {n} Nacht",     fr: "pour {n} nuit" },
+  "widget.date.continueFrom":    { en: "Continue · From €{total}", it: "Continua · Da €{total}", de: "Weiter · Ab €{total}", fr: "Continuer · À partir de €{total}" },
+
+  // Widget — ExtrasStep
+  "widget.extras.title":         { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
+  "widget.extras.subtitle":      { en: "Enhance your stay with these optional add-ons.", it: "Arricchisci il tuo soggiorno con questi extra opzionali.", de: "Bereichern Sie Ihren Aufenthalt mit diesen optionalen Zusätzen.", fr: "Enrichissez votre séjour avec ces options facultatives." },
+
+  // Widget — RoomStep
+  "widget.room.bestValue":       { en: "Best value",        it: "Miglior prezzo",    de: "Bestes Angebot",    fr: "Meilleur rapport" },
+  "widget.room.errorLoad":       { en: "Something went wrong loading availability. Please try again.", it: "Errore nel caricamento della disponibilità. Riprova.", de: "Beim Laden der Verfügbarkeit ist ein Fehler aufgetreten. Bitte erneut versuchen.", fr: "Erreur lors du chargement de la disponibilité. Réessayez." },
+  "widget.room.noRooms":         { en: "No rooms available for these dates", it: "Nessuna camera disponibile per queste date", de: "Keine Zimmer für diese Daten verfügbar", fr: "Aucune chambre disponible pour ces dates" },
+  "widget.room.changeDates":     { en: "Change dates",      it: "Cambia date",       de: "Daten ändern",      fr: "Changer les dates" },
+  "widget.room.checkingNearby":  { en: "Checking nearby dates...", it: "Controllo date vicine...", de: "Suche nahegelegene Daten...", fr: "Recherche de dates proches..." },
+  "widget.room.availableNearby": { en: "Available nearby dates", it: "Date vicine disponibili", de: "Verfügbare nahe Daten", fr: "Dates proches disponibles" },
+  "widget.room.noAvailNearby":   { en: "No availability found nearby. Try changing your dates.", it: "Nessuna disponibilità trovata nelle vicinanze. Prova a cambiare le date.", de: "Keine Verfügbarkeit in der Nähe gefunden. Versuchen Sie, die Daten zu ändern.", fr: "Aucune disponibilité trouvée à proximité. Essayez de changer vos dates." },
+  "widget.room.needMultiple":    { en: "Need multiple rooms?", it: "Servono più camere?", de: "Mehrere Zimmer benötigt?", fr: "Besoin de plusieurs chambres ?" },
+  "widget.room.singleMode":      { en: "Single room mode",  it: "Modalità camera singola", de: "Einzelzimmer-Modus", fr: "Mode chambre unique" },
+
+  // Widget — GuestInfoStep
+  "widget.guestInfo.title":      { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
+  "widget.guestInfo.subtitle":   { en: "No account needed. We just need a few details to confirm your booking.", it: "Nessun account necessario. Servono solo pochi dati per confermare la prenotazione.", de: "Kein Konto nötig. Wir brauchen nur ein paar Daten, um Ihre Buchung zu bestätigen.", fr: "Aucun compte nécessaire. Quelques informations suffisent pour confirmer votre réservation." },
+  "widget.guestInfo.welcomeBack":{ en: "Welcome back! We filled in your details from your last stay.", it: "Bentornato! Abbiamo compilato i tuoi dati dal soggiorno precedente.", de: "Willkommen zurück! Wir haben Ihre Daten von Ihrem letzten Aufenthalt übernommen.", fr: "Bienvenue à nouveau ! Nous avons rempli vos informations de votre dernier séjour." },
+  "widget.guestInfo.fullName":   { en: "Full Name",         it: "Nome completo",     de: "Vollständiger Name", fr: "Nom complet" },
+  "widget.guestInfo.email":      { en: "Email",             it: "Email",             de: "E-Mail",            fr: "Email" },
+  "widget.guestInfo.phone":      { en: "Phone (WhatsApp)",  it: "Telefono (WhatsApp)", de: "Telefon (WhatsApp)", fr: "Téléphone (WhatsApp)" },
+  "widget.guestInfo.privacy":    { en: "Your information is only used for this booking. We never share your data with third parties.", it: "I tuoi dati sono usati solo per questa prenotazione. Non condividiamo mai i dati con terze parti.", de: "Ihre Daten werden ausschließlich für diese Buchung verwendet. Wir geben Ihre Daten niemals an Dritte weiter.", fr: "Vos informations sont utilisées uniquement pour cette réservation. Nous ne partageons jamais vos données avec des tiers." },
+  "widget.guestInfo.skipPhoneVerify":{ en: "Skip phone verification", it: "Salta verifica telefono", de: "Telefonverifizierung überspringen", fr: "Ignorer la vérification du téléphone" },
+
+  // Widget — GuestListStep (Alloggiati manifest fields, mostly reuse manifest.*)
+  "widget.guestList.title":      { en: "Guest manifest",    it: "Anagrafica ospiti", de: "Gästeliste",        fr: "Liste des clients" },
+
+  // Widget — ReviewStep
+  "widget.review.title":         { en: "Review your booking", it: "Rivedi la prenotazione", de: "Überprüfen Sie Ihre Buchung", fr: "Vérifiez votre réservation" },
+  "widget.review.room":          { en: "Room",              it: "Camera",            de: "Zimmer",            fr: "Chambre" },
+  "widget.review.roomsCount":    { en: "Rooms ({n})",       it: "Camere ({n})",      de: "Zimmer ({n})",      fr: "Chambres ({n})" },
+  "widget.review.maxGuests":     { en: "Max {n} guests",    it: "Max {n} ospiti",    de: "Max. {n} Gäste",    fr: "Max. {n} invités" },
+  "widget.review.priceBreakdown":{ en: "Price breakdown",   it: "Dettaglio prezzo",  de: "Preisaufschlüsselung", fr: "Détail du prix" },
+  "widget.review.editExtras":    { en: "Edit extras",       it: "Modifica extra",    de: "Extras bearbeiten", fr: "Modifier les extras" },
+  "widget.review.noExtras":      { en: "No extras added",   it: "Nessun extra aggiunto", de: "Keine Extras hinzugefügt", fr: "Aucun extra ajouté" },
+  "widget.review.verifyId":      { en: "Verify your ID for instant confirmation", it: "Verifica il tuo documento per conferma istantanea", de: "Bestätigen Sie Ihren Ausweis für sofortige Bestätigung", fr: "Vérifiez votre pièce d'identité pour une confirmation instantanée" },
+  "widget.review.verify":        { en: "Verify",            it: "Verifica",          de: "Verifizieren",      fr: "Vérifier" },
+  "widget.review.howToPay":      { en: "How do you want to pay?", it: "Come vuoi pagare?", de: "Wie möchten Sie bezahlen?", fr: "Comment souhaitez-vous payer ?" },
+  "widget.review.payOnline":     { en: "Pay online now",    it: "Paga online adesso", de: "Jetzt online bezahlen", fr: "Payer en ligne maintenant" },
+  "widget.review.bankTransfer":  { en: "Bank transfer (IBAN)", it: "Bonifico (IBAN)", de: "Banküberweisung (IBAN)", fr: "Virement bancaire (IBAN)" },
+  "widget.review.payAtProperty": { en: "Pay at the property", it: "Paga in struttura", de: "Vor Ort bezahlen",  fr: "Payer sur place" },
+  "widget.review.payAtPropertyHint":{ en: "On arrival (cash, card, or transfer)", it: "All'arrivo (contanti, carta o bonifico)", de: "Bei Ankunft (Bar, Karte oder Überweisung)", fr: "À l'arrivée (espèces, carte ou virement)" },
+  "widget.review.payAtPropertyDesc":{ en: "Your booking will be held. The host will contact you to confirm and arrange payment on arrival.", it: "La tua prenotazione sarà mantenuta. L'host ti contatterà per confermare e organizzare il pagamento all'arrivo.", de: "Ihre Buchung wird reserviert. Der Gastgeber wird Sie kontaktieren, um die Zahlung bei Ankunft zu vereinbaren.", fr: "Votre réservation sera maintenue. L'hôte vous contactera pour confirmer et organiser le paiement à l'arrivée." },
+  "widget.review.paymentPlan":   { en: "Payment plan",      it: "Piano di pagamento", de: "Zahlungsplan",     fr: "Plan de paiement" },
+  "widget.review.payNowDeposit": { en: "Pay now (deposit)", it: "Paga ora (acconto)", de: "Jetzt zahlen (Anzahlung)", fr: "Payer maintenant (acompte)" },
+  "widget.review.total":         { en: "Total",             it: "Totale",            de: "Gesamt",            fr: "Total" },
+  "widget.review.extraAdultPlural":{ en: "{n} extra adult", it: "{n} adulto extra",  de: "{n} zusätzlicher Erwachsener", fr: "{n} adulte supplémentaire" },
+  "widget.review.extraAdultsPlural":{ en: "{n} extra adults", it: "{n} adulti extra", de: "{n} zusätzliche Erwachsene", fr: "{n} adultes supplémentaires" },
+  "widget.review.childrenPlural":{ en: "{n} children",      it: "{n} bambini",       de: "{n} Kinder",        fr: "{n} enfants" },
+  "widget.review.childPlural":   { en: "{n} child",         it: "{n} bambino",       de: "{n} Kind",          fr: "{n} enfant" },
+  // freeChildren / freeChild are defined above as separate-purpose keys; not duplicating here.
+  "widget.review.aria.decrease": { en: "Decrease",          it: "Diminuisci",        de: "Verringern",        fr: "Diminuer" },
+  "widget.review.aria.increase": { en: "Increase",          it: "Aumenta",           de: "Erhöhen",           fr: "Augmenter" },
+
+  // Widget — ConfirmationStep
+  "widget.confirmation.title":   { en: "Booking Confirmed!", it: "Prenotazione confermata!", de: "Buchung bestätigt!", fr: "Réservation confirmée !" },
+  "widget.confirmation.refIs":   { en: "Your booking reference is", it: "Il riferimento della tua prenotazione è", de: "Ihre Buchungsreferenz lautet", fr: "Votre numéro de réservation est" },
+  "widget.confirmation.checkIn": { en: "Check-in",          it: "Check-in",          de: "Check-in",          fr: "Arrivée" },
+  "widget.confirmation.checkOut":{ en: "Check-out",         it: "Check-out",         de: "Check-out",         fr: "Départ" },
+  "widget.confirmation.nights":  { en: "Nights",            it: "Notti",             de: "Nächte",            fr: "Nuits" },
+  "widget.confirmation.totalPaid":{ en: "Total paid",       it: "Totale pagato",     de: "Gesamt bezahlt",    fr: "Total payé" },
+  "widget.confirmation.openWhatsApp":{ en: "Open in WhatsApp", it: "Apri in WhatsApp", de: "In WhatsApp öffnen", fr: "Ouvrir dans WhatsApp" },
+  "widget.confirmation.addToCalendar":{ en: "Add to Calendar", it: "Aggiungi al calendario", de: "Zum Kalender hinzufügen", fr: "Ajouter au calendrier" },
+  "widget.confirmation.chatHost":{ en: "Chat with your host", it: "Chatta con l'host", de: "Mit Ihrem Gastgeber chatten", fr: "Discuter avec votre hôte" },
+  "widget.confirmation.whatsNext":{ en: "What happens next?", it: "Cosa succede ora?", de: "Was passiert als Nächstes?", fr: "Que se passe-t-il ensuite ?" },
+  "widget.confirmation.restartDemo":{ en: "Restart demo",   it: "Riavvia demo",      de: "Demo neu starten",  fr: "Recommencer la démo" },
+
+  // Widget — Connectivity & host availability
+  "widget.notAccepting":         { en: "The host is still setting up payment. Please check back later, or reach out to them directly to arrange a stay.", it: "L'host sta ancora configurando i pagamenti. Riprova più tardi o contattalo direttamente per organizzare il soggiorno.", de: "Der Gastgeber richtet die Zahlung noch ein. Bitte später wieder vorbeischauen oder direkt kontaktieren.", fr: "L'hôte est encore en train de configurer les paiements. Réessayez plus tard ou contactez-le directement." },
+  "widget.offline":              { en: "No internet connection", it: "Nessuna connessione internet", de: "Keine Internetverbindung", fr: "Pas de connexion Internet" },
+
   "review.lateCheckinFee": { en: "Late check-in fee", it: "Supplemento check-in tardivo", de: "Spät-Check-in-Gebühr", fr: "Frais d'arrivée tardive" },
 
   // ── Digital guest guide (/guide/[bookingId]) ──

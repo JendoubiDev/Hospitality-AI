@@ -118,10 +118,10 @@ export default function DateStep() {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-1">
-          Select your dates
+          {tt("widget.date.title")}
         </h2>
         <p className="text-base text-muted-foreground mb-5">
-          Tap a date for check-in, then tap another for check-out.
+          {tt("widget.date.subtitle")}
         </p>
 
         {/* Date pills */}
@@ -129,7 +129,7 @@ export default function DateStep() {
           <Card className="flex-1">
             <CardContent className="p-3">
               <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-                Check-in
+                {tt("widget.date.checkIn")}
               </div>
               <div className={cn("text-sm font-semibold", checkIn ? "text-foreground" : "text-muted-foreground")}>
                 {formatDate(checkIn)}
@@ -139,7 +139,7 @@ export default function DateStep() {
           <Card className="flex-1">
             <CardContent className="p-3">
               <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-                Check-out
+                {tt("widget.date.checkOut")}
               </div>
               <div className={cn("text-sm font-semibold", checkOut ? "text-foreground" : "text-muted-foreground")}>
                 {formatDate(checkOut)}
@@ -191,30 +191,30 @@ export default function DateStep() {
           <div>
             {nights > 0 ? (
               <span className="text-sm font-semibold text-foreground">
-                {nights} night{nights !== 1 ? "s" : ""}
+                {(nights === 1 ? tt("widget.date.nightsLabel") : tt("widget.date.nightsLabelPlural")).replace("{n}", String(nights))}
               </span>
             ) : (
               <span className="text-sm text-muted-foreground">
-                Select dates
+                {tt("widget.date.selectDates")}
               </span>
             )}
           </div>
           <div className="text-sm text-muted-foreground">
             {nights > 0 ? (
               <>
-                From{" "}
+                {tt("widget.date.fromPrefix")}{" "}
                 <span className="font-semibold text-foreground">
                   &euro;{lowestNightlyForParty * nights}
                 </span>
-                {" "}for {nights} night{nights !== 1 ? "s" : ""}
+                {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
               </>
             ) : (
               <>
-                From{" "}
+                {tt("widget.date.fromPrefix")}{" "}
                 <span className="font-semibold text-foreground">
                   &euro;{lowestNightlyForParty}
                 </span>
-                /night
+                {tt("widget.date.perNightSuffix")}
               </>
             )}
           </div>
@@ -224,7 +224,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue ? `Continue · From €${lowestNightlyForParty * nights}` : "Continue"}
+          {canContinue ? tt("widget.date.continueFrom").replace("{total}", String(lowestNightlyForParty * nights)) : tt("widget.common.continue")}
         </Button>
       </div>
     </div>

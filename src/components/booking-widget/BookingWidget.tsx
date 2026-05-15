@@ -115,6 +115,12 @@ function StepContent() {
 
 export default function BookingWidget({ propertyId, demoMode = false }: { propertyId?: string; demoMode?: boolean }) {
   const { isOpen, close, step, back } = useBookingStore();
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const canGoBack = step !== "dates" && step !== "confirmation";
 
@@ -132,7 +138,7 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
               variant="ghost"
               size="icon"
               onClick={back}
-              aria-label="Go back"
+              aria-label={tt("widget.common.goBack")}
               className="rounded-full"
             >
               <ChevronLeft className="h-4 w-4" />

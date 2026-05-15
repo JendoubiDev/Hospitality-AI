@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useBookingStore } from "../store";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,12 @@ export default function ConfirmationStep() {
     useBookingStore();
   const { extras: EXTRAS, propertyName } = useWidgetData();
   const [copied, setCopied] = useState(false);
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
   const selectedExtrasData = EXTRAS.filter((e) => selectedExtras.includes(e.id));
@@ -76,10 +83,10 @@ export default function ConfirmationStep() {
         </div>
 
         <h2 className="text-2xl font-bold text-foreground text-center mb-1">
-          Booking Confirmed!
+          {tt("widget.confirmation.title")}
         </h2>
         <p className="text-base text-muted-foreground text-center mb-2">
-          Your booking reference is
+          {tt("widget.confirmation.refIs")}
         </p>
         <div className="text-center mb-6 flex items-center justify-center gap-2">
           <Badge variant="secondary" className="px-4 py-2 text-lg font-bold tracking-wider">
@@ -117,19 +124,19 @@ export default function ConfirmationStep() {
 
             <div className="space-y-2">
               <div className="flex justify-between text-base">
-                <span className="text-muted-foreground">Check-in</span>
+                <span className="text-muted-foreground">{tt("widget.confirmation.checkIn")}</span>
                 <span className="text-foreground font-medium">
                   {formatDate(checkIn)} &middot; 3:00 PM
                 </span>
               </div>
               <div className="flex justify-between text-base">
-                <span className="text-muted-foreground">Check-out</span>
+                <span className="text-muted-foreground">{tt("widget.confirmation.checkOut")}</span>
                 <span className="text-foreground font-medium">
                   {formatDate(checkOut)} &middot; 11:00 AM
                 </span>
               </div>
               <div className="flex justify-between text-base">
-                <span className="text-muted-foreground">Nights</span>
+                <span className="text-muted-foreground">{tt("widget.confirmation.nights")}</span>
                 <span className="text-foreground font-medium">{nights}</span>
               </div>
             </div>
@@ -138,7 +145,7 @@ export default function ConfirmationStep() {
 
             <div className="flex justify-between items-center">
               <span className="text-sm font-semibold text-foreground">
-                Total paid
+                {tt("widget.confirmation.totalPaid")}
               </span>
               <span className="text-xl font-bold text-foreground">
                 &euro;{grandTotal}
@@ -160,7 +167,7 @@ export default function ConfirmationStep() {
               rel="noopener noreferrer"
             >
               <MessageCircle size={18} />
-              Open in WhatsApp
+              {tt("widget.confirmation.openWhatsApp")}
             </a>
           </Button>
 
@@ -175,7 +182,7 @@ export default function ConfirmationStep() {
             }}
             className="w-full rounded-xl py-3.5 h-auto"
           >
-            <CalendarPlus size={18} /> Add to Calendar
+            <CalendarPlus size={18} /> {tt("widget.confirmation.addToCalendar")}
           </Button>
 
           <Button
@@ -188,7 +195,7 @@ export default function ConfirmationStep() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MessageCircle size={18} /> Chat with your host
+              <MessageCircle size={18} /> {tt("widget.confirmation.chatHost")}
             </a>
           </Button>
         </div>
@@ -198,7 +205,7 @@ export default function ConfirmationStep() {
         {/* Timeline */}
         <div className="mb-6">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-            What happens next?
+            {tt("widget.confirmation.whatsNext")}
           </h3>
           <div className="space-y-0">
             {timeline.map((item, i) => (
@@ -231,7 +238,7 @@ export default function ConfirmationStep() {
               close();
             }}
           >
-            Restart demo
+            {tt("widget.confirmation.restartDemo")}
           </Button>
         </div>
       </div>

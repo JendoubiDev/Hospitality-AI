@@ -172,7 +172,7 @@ export default function ArrivalTimeStep() {
           disabled={!canContinue}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          Continue
+          {t("widget.common.continue")}
         </Button>
       </div>
     </div>

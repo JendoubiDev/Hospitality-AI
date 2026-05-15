@@ -235,7 +235,7 @@ export default function ReviewStep() {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-4">
-          Review your booking
+          {tt("widget.review.title")}
         </h2>
 
         {/* Unified booking summary card */}
@@ -248,9 +248,9 @@ export default function ReviewStep() {
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  {selectedRooms.length > 1 ? `Rooms (${selectedRooms.length})` : "Room"}
+                  {selectedRooms.length > 1 ? tt("widget.review.roomsCount").replace("{n}", String(selectedRooms.length)) : tt("widget.review.room")}
                 </span>
-                <span className="text-sm text-primary">Edit</span>
+                <span className="text-sm text-primary">{tt("widget.common.edit")}</span>
               </div>
               {selectedRooms.map((room) => (
                 <div key={room.id} className="flex items-center gap-3">
@@ -272,7 +272,7 @@ export default function ReviewStep() {
                       {room.name}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {room.type} &middot; Max {room.maxGuests} guests
+                      {room.type} &middot; {tt("widget.review.maxGuests").replace("{n}", String(room.maxGuests))}
                     </div>
                   </div>
                 </div>
@@ -295,7 +295,7 @@ export default function ReviewStep() {
                     &middot; {nights} night{nights !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <span className="text-sm text-primary">Edit</span>
+                <span className="text-sm text-primary">{tt("widget.common.edit")}</span>
               </div>
             </button>
 
@@ -322,10 +322,10 @@ export default function ReviewStep() {
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Price breakdown
+                {tt("widget.review.priceBreakdown")}
               </span>
               <Button variant="ghost" size="sm" onClick={() => goTo("extras")}>
-                Edit extras
+                {tt("widget.review.editExtras")}
               </Button>
             </div>
 
@@ -392,10 +392,10 @@ export default function ReviewStep() {
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="font-medium text-foreground">
-                        Of which under {primaryRoom.childFreeUnderAge} years
+                        {tt("widget.review.ofWhichUnderAge").replace("{age}", String(primaryRoom.childFreeUnderAge))}
                       </div>
                       <div className="text-muted-foreground mt-0.5">
-                        Children below this age stay free.
+                        {tt("widget.review.ofWhichUnderAgeHint")}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -405,7 +405,7 @@ export default function ReviewStep() {
                         className="h-7 w-7"
                         disabled={childrenUnderAgeCount <= 0}
                         onClick={() => setChildrenUnderAgeCount(childrenUnderAgeCount - 1)}
-                        aria-label="Decrease"
+                        aria-label={tt("widget.review.aria.decrease")}
                       >
                         −
                       </Button>
@@ -418,7 +418,7 @@ export default function ReviewStep() {
                         className="h-7 w-7"
                         disabled={childrenUnderAgeCount >= childrenCount}
                         onClick={() => setChildrenUnderAgeCount(childrenUnderAgeCount + 1)}
-                        aria-label="Increase"
+                        aria-label={tt("widget.review.aria.increase")}
                       >
                         +
                       </Button>
@@ -442,7 +442,7 @@ export default function ReviewStep() {
             ))}
 
             {selectedExtrasData.length === 0 && lateCheckinFee === 0 && (
-              <div className="text-sm text-muted-foreground">No extras added</div>
+              <div className="text-sm text-muted-foreground">{tt("widget.review.noExtras")}</div>
             )}
 
             {/* Late check-in fee line item */}
@@ -464,7 +464,7 @@ export default function ReviewStep() {
 
             {/* Total */}
             <div className="flex items-center justify-between">
-              <span className="text-base font-bold text-foreground">Total</span>
+              <span className="text-base font-bold text-foreground">{tt("widget.review.total")}</span>
               <span className="text-xl font-bold text-foreground">
                 &euro;{grandTotal}
               </span>
@@ -480,7 +480,7 @@ export default function ReviewStep() {
                 <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground">
-                    Verify your ID for instant confirmation
+                    {tt("widget.review.verifyId")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Optional — adds a verified badge for the host and skips ID checks at check-in.
@@ -491,7 +491,7 @@ export default function ReviewStep() {
                   const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
                   window.open(verifyUrl, "_blank", "noopener,noreferrer");
                 }}>
-                  Verify
+                  {tt("widget.review.verify")}
                 </Button>
               </div>
             </CardContent>
@@ -503,7 +503,7 @@ export default function ReviewStep() {
           <Card className="mb-4">
             <CardContent className="p-4 space-y-2">
               <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                How do you want to pay?
+                {tt("widget.review.howToPay")}
               </span>
               <div className="grid grid-cols-1 gap-2">
                 <button
@@ -515,7 +515,7 @@ export default function ReviewStep() {
                       : "border-border text-muted-foreground hover:border-foreground/30"
                   }`}
                 >
-                  <div className="text-sm font-medium">Pay online now</div>
+                  <div className="text-sm font-medium">{tt("widget.review.payOnline")}</div>
                   <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal, SEPA…</div>
                 </button>
                 {allowBankTransfer && (
@@ -528,7 +528,7 @@ export default function ReviewStep() {
                         : "border-border text-muted-foreground hover:border-foreground/30"
                     }`}
                   >
-                    <div className="text-sm font-medium">Bank transfer (IBAN)</div>
+                    <div className="text-sm font-medium">{tt("widget.review.bankTransfer")}</div>
                     <div className="text-xs text-muted-foreground">We&apos;ll show you the IBAN after you reserve</div>
                   </button>
                 )}
@@ -542,14 +542,14 @@ export default function ReviewStep() {
                         : "border-border text-muted-foreground hover:border-foreground/30"
                     }`}
                   >
-                    <div className="text-sm font-medium">Pay at the property</div>
-                    <div className="text-xs text-muted-foreground">On arrival (cash, card, or transfer)</div>
+                    <div className="text-sm font-medium">{tt("widget.review.payAtProperty")}</div>
+                    <div className="text-xs text-muted-foreground">{tt("widget.review.payAtPropertyHint")}</div>
                   </button>
                 )}
               </div>
               {payOption === "at_property" && (
                 <p className="text-xs text-muted-foreground pt-1">
-                  Your booking will be held. The host will contact you to confirm and arrange payment on arrival.
+                  {tt("widget.review.payAtPropertyDesc")}
                 </p>
               )}
               {payOption === "bank_transfer" && (
@@ -567,11 +567,11 @@ export default function ReviewStep() {
             <CardContent className="p-4 space-y-2">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm font-semibold uppercase tracking-wider text-foreground">
-                  Payment plan
+                  {tt("widget.review.paymentPlan")}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-foreground">Pay now (deposit)</span>
+                <span className="text-foreground">{tt("widget.review.payNowDeposit")}</span>
                 <span className="font-medium text-foreground">&euro;{depositAmount}</span>
               </div>
               <div className="flex items-center justify-between text-sm">

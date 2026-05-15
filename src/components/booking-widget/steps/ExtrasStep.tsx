@@ -2,6 +2,7 @@
 
 import { useBookingStore } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,12 @@ function unitLabel(unit: WidgetExtra["unit"]): string {
 export default function ExtrasStep() {
   const { selectedExtras, toggleExtra, nights, next } = useBookingStore();
   const { extras: EXTRAS } = useWidgetData();
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const extrasTotal = EXTRAS.filter((e) => selectedExtras.includes(e.id)).reduce(
     (sum, e) => sum + calcExtraPrice(e, nights),
@@ -46,10 +53,10 @@ export default function ExtrasStep() {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-1">
-          Add extras
+          {tt("widget.extras.title")}
         </h2>
         <p className="text-base text-muted-foreground mb-5">
-          Enhance your stay with these optional add-ons.
+          {tt("widget.extras.subtitle")}
         </p>
 
         <div className="space-y-3">

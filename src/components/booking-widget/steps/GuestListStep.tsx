@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
@@ -82,6 +83,12 @@ export default function GuestListStep() {
     next,
     checkIn,
   } = useBookingStore();
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Booker is one of the adults already; the manifest beyond them is
   // (adults - 1) more adults + childrenCount minors.
@@ -175,7 +182,7 @@ export default function GuestListStep() {
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <div className="flex items-center gap-2 mb-1">
           <Users size={20} className="text-primary shrink-0" />
-          <h2 className="text-xl font-bold text-foreground">Guest manifest</h2>
+          <h2 className="text-xl font-bold text-foreground">{tt("widget.guestList.title")}</h2>
         </div>
         <p className="text-sm text-muted-foreground mb-5">
           Italian law requires every overnight guest to be registered. Adults
@@ -202,7 +209,7 @@ export default function GuestListStep() {
                 {/* First name + Last name */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-fname`}>First name</Label>
+                    <Label htmlFor={`g-${i}-fname`}>{tt("manifest.firstName")}</Label>
                     <Input
                       id={`g-${i}-fname`}
                       value={g.firstName ?? ""}
@@ -214,7 +221,7 @@ export default function GuestListStep() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-lname`}>Last name</Label>
+                    <Label htmlFor={`g-${i}-lname`}>{tt("manifest.lastName")}</Label>
                     <Input
                       id={`g-${i}-lname`}
                       value={g.lastName ?? ""}
@@ -229,7 +236,7 @@ export default function GuestListStep() {
 
                 {/* Sex */}
                 <div className="space-y-1.5">
-                  <Label>Sex</Label>
+                  <Label>{tt("manifest.sex")}</Label>
                   <RadioGroup
                     value={g.sex ?? ""}
                     onValueChange={(v) =>
@@ -240,13 +247,13 @@ export default function GuestListStep() {
                     <div className="flex items-center gap-2">
                       <RadioGroupItem value="M" id={`g-${i}-sex-m`} />
                       <Label htmlFor={`g-${i}-sex-m`} className="cursor-pointer font-normal">
-                        Male
+                        {tt("manifest.sexMale")}
                       </Label>
                     </div>
                     <div className="flex items-center gap-2">
                       <RadioGroupItem value="F" id={`g-${i}-sex-f`} />
                       <Label htmlFor={`g-${i}-sex-f`} className="cursor-pointer font-normal">
-                        Female
+                        {tt("manifest.sexFemale")}
                       </Label>
                     </div>
                   </RadioGroup>
@@ -255,7 +262,7 @@ export default function GuestListStep() {
                 {/* DOB + Nationality */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-dob`}>Date of birth</Label>
+                    <Label htmlFor={`g-${i}-dob`}>{tt("manifest.dob")}</Label>
                     <DatePicker
                       id={`g-${i}-dob`}
                       value={g.birthDate}
@@ -264,13 +271,13 @@ export default function GuestListStep() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-nat`}>Nationality</Label>
+                    <Label htmlFor={`g-${i}-nat`}>{tt("manifest.nationality")}</Label>
                     <Select
                       value={g.nationality}
                       onValueChange={(v) => updateGuest(i, { nationality: v })}
                     >
                       <SelectTrigger id={`g-${i}-nat`}>
-                        <SelectValue placeholder="Select…" />
+                        <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                       </SelectTrigger>
                       <SelectContent position="popper" sideOffset={4}>
                         {COUNTRIES.map((c) => (
@@ -289,7 +296,7 @@ export default function GuestListStep() {
                 {/* Country of birth + Country of residence */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-bpc`}>Country of birth</Label>
+                    <Label htmlFor={`g-${i}-bpc`}>{tt("manifest.birthPlace")}</Label>
                     <Select
                       value={g.birthPlaceCountry ?? ""}
                       onValueChange={(v) =>
@@ -297,7 +304,7 @@ export default function GuestListStep() {
                       }
                     >
                       <SelectTrigger id={`g-${i}-bpc`}>
-                        <SelectValue placeholder="Select…" />
+                        <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                       </SelectTrigger>
                       <SelectContent position="popper" sideOffset={4}>
                         {COUNTRIES.map((c) => (
@@ -312,7 +319,7 @@ export default function GuestListStep() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-rc`}>Country of residence</Label>
+                    <Label htmlFor={`g-${i}-rc`}>{tt("manifest.residence")}</Label>
                     <Select
                       value={g.residenceCountry ?? ""}
                       onValueChange={(v) =>
@@ -320,7 +327,7 @@ export default function GuestListStep() {
                       }
                     >
                       <SelectTrigger id={`g-${i}-rc`}>
-                        <SelectValue placeholder="Select…" />
+                        <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                       </SelectTrigger>
                       <SelectContent position="popper" sideOffset={4}>
                         {COUNTRIES.map((c) => (
@@ -339,7 +346,7 @@ export default function GuestListStep() {
                 {/* Email (adults only) */}
                 {!g.isMinor && (
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-email`}>Email</Label>
+                    <Label htmlFor={`g-${i}-email`}>{tt("widget.guestInfo.email")}</Label>
                     <Input
                       id={`g-${i}-email`}
                       type="email"
@@ -365,7 +372,7 @@ export default function GuestListStep() {
 
                     {/* Document type */}
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-dtype`}>Document type</Label>
+                      <Label htmlFor={`g-${i}-dtype`}>{tt("manifest.docType")}</Label>
                       <Select
                         value={g.docType ?? ""}
                         onValueChange={(v) =>
@@ -375,7 +382,7 @@ export default function GuestListStep() {
                         }
                       >
                         <SelectTrigger id={`g-${i}-dtype`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
                           {DOC_TYPES.map((d) => (
@@ -391,7 +398,7 @@ export default function GuestListStep() {
                     {g.docType && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <Label htmlFor={`g-${i}-dnum`}>Document number</Label>
+                          <Label htmlFor={`g-${i}-dnum`}>{tt("manifest.docNumber")}</Label>
                           <Input
                             id={`g-${i}-dnum`}
                             value={g.docNumber ?? ""}
@@ -402,7 +409,7 @@ export default function GuestListStep() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor={`g-${i}-dic`}>Issuing country</Label>
+                          <Label htmlFor={`g-${i}-dic`}>{tt("manifest.docIssuingCountry")}</Label>
                           <Select
                             value={g.docIssuingCountry ?? ""}
                             onValueChange={(v) =>
@@ -410,7 +417,7 @@ export default function GuestListStep() {
                             }
                           >
                             <SelectTrigger id={`g-${i}-dic`}>
-                              <SelectValue placeholder="Select…" />
+                              <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                             </SelectTrigger>
                             <SelectContent position="popper" sideOffset={4}>
                               {COUNTRIES.map((c) => (
@@ -454,7 +461,7 @@ export default function GuestListStep() {
           disabled={!canContinue}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          Continue
+          {tt("widget.common.continue")}
         </Button>
       </div>
     </div>

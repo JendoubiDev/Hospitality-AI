@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useBookingStore } from "../store";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { type Room } from "../data";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
@@ -59,6 +60,7 @@ function RoomCard({
   partyTotalPerNight,
   partyTotal,
   hasSurcharge,
+  tt,
 }: {
   room: Room;
   nights: number;
@@ -74,6 +76,7 @@ function RoomCard({
   /** True when the per-night total is higher than the base — used to
    *  show the small "from €X base" caption explaining the surcharge. */
   hasSurcharge: boolean;
+  tt: (key: Parameters<typeof translate>[0]) => string;
 }) {
 
   return (
@@ -92,7 +95,7 @@ function RoomCard({
           <Image src={room.image} alt={room.name} fill className="object-cover" sizes="(max-width: 640px) 100vw, 50vw" priority />
           {isBestValue && (
             <div className="absolute top-2 left-2">
-              <Badge variant="success">Best value</Badge>
+              <Badge variant="success">{tt("widget.room.bestValue")}</Badge>
             </div>
           )}
         </div>
@@ -101,7 +104,7 @@ function RoomCard({
           <Camera size={24} className="text-muted-foreground" />
           {isBestValue && (
             <div className="absolute top-2 left-2">
-              <Badge variant="success">Best value</Badge>
+              <Badge variant="success">{tt("widget.room.bestValue")}</Badge>
             </div>
           )}
         </div>
@@ -184,6 +187,12 @@ export default function RoomStep() {
     adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
   const { propertyId } = useWidgetData();
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Helper: per-night total + flag-if-surcharge for a single room at the
   // current party size. Returns the legacy flat price when the room has
@@ -366,11 +375,11 @@ export default function RoomStep() {
               <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
               <div className="font-semibold text-foreground">Couldn&apos;t load rooms</div>
               <p className="text-base text-muted-foreground">
-                Something went wrong loading availability. Please try again.
+                {tt("widget.room.errorLoad")}
               </p>
               <div className="pt-1">
                 <Button className="w-full" onClick={() => window.location.reload()}>
-                  Retry
+                  {tt("widget.common.retry")}
                 </Button>
               </div>
             </CardContent>
@@ -383,25 +392,25 @@ export default function RoomStep() {
             <Card className="border-destructive/30 bg-destructive/5">
               <CardContent className="p-5 text-center space-y-3">
                 <CalendarSearch size={32} className="mx-auto text-muted-foreground" />
-                <div className="font-semibold text-foreground">No rooms available for these dates</div>
+                <div className="font-semibold text-foreground">{tt("widget.room.noRooms")}</div>
                 <p className="text-base text-muted-foreground">
                   All rooms are booked for {formatDate(checkIn)} &rarr; {formatDate(checkOut)}.
                 </p>
                 <div className="pt-1">
                   <Button className="w-full" onClick={() => goTo("dates")}>
-                    <ArrowLeft size={16} /> Change dates
+                    <ArrowLeft size={16} /> {tt("widget.room.changeDates")}
                   </Button>
                 </div>
               </CardContent>
             </Card>
             {loadingAlts && (
               <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-sm">
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" /> Checking nearby dates...
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" /> {tt("widget.room.checkingNearby")}
               </div>
             )}
             {alternatives.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground">Available nearby dates</h3>
+                <h3 className="text-sm font-semibold text-foreground">{tt("widget.room.availableNearby")}</h3>
                 {alternatives.map((alt, i) => (
                   <Card key={i} className="cursor-pointer border-2 border-border hover:border-primary/30 transition-all" onClick={() => { setCheckIn(alt.checkIn); setCheckOut(alt.checkOut); }}>
                     <CardContent className="flex items-center justify-between p-3">
@@ -416,7 +425,7 @@ export default function RoomStep() {
               </div>
             )}
             {!loadingAlts && alternatives.length === 0 && !loading && (
-              <p className="text-base text-muted-foreground text-center py-2">No availability found nearby. Try changing your dates.</p>
+              <p className="text-base text-muted-foreground text-center py-2">{tt("widget.room.noAvailNearby")}</p>
             )}
           </div>
         )}
@@ -432,7 +441,7 @@ export default function RoomStep() {
                 className="mb-4"
                 onClick={() => setMultiMode(true)}
               >
-                <Plus size={14} /> Need multiple rooms?
+                <Plus size={14} /> {tt("widget.room.needMultiple")}
               </Button>
             )}
 
@@ -445,7 +454,7 @@ export default function RoomStep() {
                       Selected rooms ({selectedRooms.length})
                     </span>
                     <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-muted-foreground" onClick={() => { setMultiMode(false); selectRoom(selectedRooms[0] || null); }}>
-                      Single room mode
+                      {tt("widget.room.singleMode")}
                     </Button>
                   </div>
                   {selectedRooms.map((r) => (
@@ -483,6 +492,7 @@ export default function RoomStep() {
                     partyTotalPerNight={pricing.perNight}
                     partyTotal={pricing.total}
                     hasSurcharge={pricing.hasSurcharge}
+                    tt={tt}
                   />
                 );
               })}
