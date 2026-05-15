@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import {
   ResponsiveDialog,
@@ -19,7 +18,6 @@ import {
   AlertTriangle,
   UserCheck,
   Users,
-  Download,
   Eye,
   Loader2,
 } from "lucide-react";
@@ -170,26 +168,20 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   return (
     <>
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Users size={16} className="text-muted-foreground" />
-            <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
-              Guest manifest
-            </span>
-            <Badge variant={completeCount === total ? "success" : "secondary"}>
-              {completeCount}/{total}
-            </Badge>
-          </div>
-          <Button variant="outline" size="sm" asChild>
-            <a
-              href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/alloggiati-export`}
-              download
-            >
-              <Download size={12} />
-              Export Alloggiati Web
-            </a>
-          </Button>
+        <div className="flex items-center gap-2">
+          <Users size={16} className="text-muted-foreground" />
+          <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
+            Check-in info
+          </span>
+          <Badge variant={completeCount === total ? "success" : "secondary"}>
+            {completeCount}/{total}
+          </Badge>
         </div>
+        {/* "Export Alloggiati Web" button removed — Alloggiati submission
+            is auto-handled via SOAP from the cron when the host configures
+            credentials in Settings → Property (epic #216 PR C). The
+            /api/manager/bookings/[id]/alloggiati-export endpoint stays
+            for SOAP-failure fallbacks (reachable via direct URL). */}
 
         <div className="space-y-2">
           {guests.map((g) => {
@@ -282,8 +274,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
             );
           })}
         </div>
-
-        <Separator />
+        {/* Trailing <Separator /> removed — the page already renders a
+            <Separator /> AFTER this component, and stacking two created
+            a visible double divider line. */}
       </div>
 
       {/* Document preview dialog */}
