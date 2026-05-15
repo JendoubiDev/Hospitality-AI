@@ -103,6 +103,7 @@ const ROOM_BY_ROOM_PAYLOAD = {
   propertyName: "Casa Test",
   address: "Via Roma 1, Firenze, IT",
   description: "Lovely rooms",
+  hostPhone: "+39 333 1234567",
   rooms: [
     { name: "Lavender", type: "Double", price: 120, maxGuests: 2, amenities: "Wi-Fi, A/C" },
     { name: "Rose", type: "Suite", price: 180, maxGuests: 3, amenities: "Wi-Fi" },
@@ -118,6 +119,7 @@ const ENTIRE_UNIT_PAYLOAD = {
   propertyName: "Villa Blu",
   address: "Via Azzurra 5, Amalfi, IT",
   description: "Sea view flat",
+  hostPhone: "+39 333 7654321",
   unit: {
     name: "Villa Blu Apartment",
     maxGuests: 6,
