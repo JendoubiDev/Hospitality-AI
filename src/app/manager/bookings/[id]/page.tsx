@@ -4,7 +4,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
-import { createVerificationRequest, getVerificationStatus, approveVerification } from "@/lib/actions/verification";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,12 +22,10 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Shield, Send, Eye, CheckCircle2, RefreshCw, Check, FileText, Download, ExternalLink, Copy, AlertTriangle } from "lucide-react";
+import { ChevronRight, Check } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
-import type { TranslationKey } from "@/lib/i18n/translations";
-import { InfoPopover } from "@/components/manager/InfoPopover";
 import Link from "next/link";
 
 function formatDate(dateStr: string): string {
@@ -76,20 +73,6 @@ export default function BookingDetailPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [checkinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<{
-    verified_at: string | null;
-    doc_type?: string;
-    doc_number?: string;
-    nationality?: string;
-    front_photo?: string;
-    back_photo?: string;
-    created_at?: string;
-  } | null>(null);
-  const [showDocPreview, setShowDocPreview] = useState(false);
-  const [sendingVerification, setSendingVerification] = useState(false);
-  const [verificationSent, setVerificationSent] = useState(false);
-  const [refreshingVerification, setRefreshingVerification] = useState(false);
-  const [approvingVerification, setApprovingVerification] = useState(false);
   const [reconciling, setReconciling] = useState(false);
 
   useEffect(() => {
@@ -97,66 +80,10 @@ export default function BookingDetailPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: BookingDetail | null) => {
         setBooking(data);
-        if (data) {
-          getVerificationStatus(data.id).then(setVerificationStatus);
-        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [params.id]);
-
-  const handleRefreshVerification = async () => {
-    if (!booking) return;
-    setRefreshingVerification(true);
-    const fresh = await getVerificationStatus(booking.id);
-    setVerificationStatus(fresh);
-    setRefreshingVerification(false);
-  };
-
-  const handleApproveVerification = async () => {
-    if (!booking) return;
-    setApprovingVerification(true);
-    const result = await approveVerification(booking.id);
-    if (result.success || result.alreadyVerified) {
-      const fresh = await getVerificationStatus(booking.id);
-      setVerificationStatus(fresh);
-      toast.success(t("bookingDetail.identityApproved"));
-      setShowDocPreview(false);
-    } else if (result.error) {
-      toast.error(t("bookingDetail.approveError"));
-    }
-    setApprovingVerification(false);
-  };
-
-  const handleCopyDocNumber = async () => {
-    if (!verificationStatus?.doc_number) return;
-    try {
-      await navigator.clipboard.writeText(verificationStatus.doc_number);
-      toast.success(t("bookingDetail.numberCopied"));
-    } catch {
-      // Browsers without clipboard permission — silent fall-through is fine
-      // because the number is still visible on screen for manual copy.
-    }
-  };
-
-  const handleSendVerification = async () => {
-    if (!booking) return;
-    setSendingVerification(true);
-    const result = await createVerificationRequest(booking.id);
-    setSendingVerification(false);
-    if (result.success || result.alreadyVerified) {
-      setVerificationSent(true);
-      toast.success(
-        result.alreadyVerified
-          ? t("bookingDetail.verifyAlreadyDone")
-          : result.resent
-            ? t("bookingDetail.verifyResent")
-            : t("bookingDetail.verifySent")
-      );
-    } else if (result.error) {
-      toast.error(result.error);
-    }
-  };
 
   const handleReconcileStripe = async () => {
     if (!booking) return;
@@ -466,303 +393,23 @@ export default function BookingDetailPage() {
             </>
           )}
 
-          {/* Verification */}
-          <Separator />
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Shield size={16} className={verificationStatus?.verified_at ? "text-primary" : "text-muted-foreground"} />
-                <span className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.idVerification")}</span>
-                <InfoPopover
-                  title={t("bookingDetail.howIdWorks")}
-                  steps={[t("bookingDetail.idStep1"), t("bookingDetail.idStep2"), t("bookingDetail.idStep3"), t("bookingDetail.idStep4")]}
-                  note={t("bookingDetail.idNote")}
-                />
-                {/* Status pill — only shown when there's nothing else to
-                    convey on the right (no submitted/verified state). */}
-                {!verificationStatus?.verified_at &&
-                 !verificationStatus?.front_photo &&
-                 !verificationSent && (
-                  <Badge variant="secondary" className="text-xs">{t("bookingDetail.notVerified")}</Badge>
-                )}
-              </div>
-              {/* 4 states, in order of precedence:
-                  1. verified_at set                     → "Verified"
-                  2. front_photo set, verified_at null   → "Pending review" (guest
-                                                            submitted, AI low confidence
-                                                            or auto-verify off; manager
-                                                            decides manually)
-                  3. guest_documents row exists OR sent  → "Link sent" — derived from
-                                                            the row's existence so the
-                                                            state survives a refresh,
-                                                            with verificationSent as the
-                                                            in-session fallback before
-                                                            the next status fetch.
-                  4. nothing happened yet                → "Send verification" CTA */}
-              {verificationStatus?.verified_at ? (
-                <div className="flex items-center gap-2">
-                  <Badge variant="success">
-                    {t("common.verified")} · {verificationStatus.nationality}
-                  </Badge>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground"
-                    disabled={refreshingVerification}
-                    onClick={handleRefreshVerification}
-                    aria-label={t("bookingDetail.refreshStatus")}
-                  >
-                    <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
-                  </Button>
-                </div>
-              ) : verificationStatus?.front_photo ? (
-                <div className="flex items-center gap-2">
-                  <Badge variant="warning">
-                    <Shield size={10} className="mr-1" />
-                    {t("bookingDetail.pendingReview")}
-                  </Badge>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground"
-                    disabled={refreshingVerification}
-                    onClick={handleRefreshVerification}
-                    aria-label={t("bookingDetail.refreshStatus")}
-                  >
-                    <RefreshCw size={12} className={refreshingVerification ? "animate-spin" : undefined} />
-                  </Button>
-                </div>
-              ) : (verificationStatus || verificationSent) ? (
-                <div className="flex items-center gap-2">
-                  <Badge variant="success" className="text-xs">
-                    <CheckCircle2 size={10} className="mr-1" />
-                    {t("bookingDetail.linkSent")}
-                  </Badge>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs h-7 text-muted-foreground"
-                    disabled={sendingVerification}
-                    onClick={handleSendVerification}
-                  >
-                    <RefreshCw size={12} />
-                    {t("bookingDetail.resend")}
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={sendingVerification}
-                  onClick={handleSendVerification}
-                >
-                  <Send size={14} />
-                  {sendingVerification ? "..." : t("bookingDetail.sendVerification")}
-                </Button>
-              )}
-            </div>
-
-            {/* Document preview */}
-            {verificationStatus?.front_photo && (
-              <div className="mt-3 flex items-start gap-3 rounded-lg bg-muted/30 p-3">
-                <button
-                  onClick={() => setShowDocPreview(true)}
-                  className="h-16 w-16 rounded-lg overflow-hidden border border-border shrink-0 hover:opacity-80 transition-opacity flex items-center justify-center bg-muted/50"
-                >
-                  {/* PDFs can't render in <img>; show a doc icon thumbnail
-                      and route the user to the full preview dialog. */}
-                  {verificationStatus.front_photo.startsWith("data:application/pdf") ? (
-                    <FileText size={28} className="text-primary" />
-                  ) : (
-                    // Plain <img> rather than next/image: data URLs need
-                    // `unoptimized` and remote-host whitelisting we don't
-                    // need for a 64×64 inline preview.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={verificationStatus.front_photo} alt={t("bookingDetail.idDocument")} className="w-full h-full object-cover" />
-                  )}
-                </button>
-                <div className="flex-1 min-w-0">
-                  <span className="text-sm font-medium text-foreground">
-                    {translateDocType(verificationStatus.doc_type, t)}
-                  </span>
-                  {verificationStatus.doc_number && (
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      No. {verificationStatus.doc_number}
-                    </div>
-                  )}
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {verificationStatus.nationality}
-                    {verificationStatus.verified_at && (
-                      <> · {t("common.verified")} {new Date(verificationStatus.verified_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</>
-                    )}
-                  </div>
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 mt-1"
-                    onClick={() => setShowDocPreview(true)}
-                  >
-                    <Eye size={12} /> {t("bookingDetail.viewDocument")}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* #195 — Per-guest manifest panel. Renders nothing for legacy
-               bookings without booking_guests rows or single-person stays
-               where the booker covers the manifest alone. */}
+          {/* Per-guest manifest panel. Replaces the legacy "VERIFICA IDENTITÀ"
+              + "Send verification link" block — guest collects manifest text
+              once at check-in via the portal (epic #216), and the doc viewer
+              eye icon (Ali's #218) lets the host inspect the optional ID
+              image inline when present. No more manual link emailing from
+              the host side after the booking is created. */}
           <Separator />
           <BookingGuestsSection bookingId={booking.id} />
 
-          {/* Compliance export — download police-registration files.
-              Shown for all bookings; the host chooses the format that
-              matches their country.  Files are generated server-side at
-              download time so they always reflect the latest guest data. */}
-          <Separator />
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <FileText size={16} className="text-muted-foreground" />
-              <span className="text-sm text-muted-foreground uppercase tracking-wider font-medium">
-                Police Registration
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={`/api/alloggiati-export?bookingId=${booking.id}&format=txt`}
-                download
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
-              >
-                <Download size={13} />
-                Alloggiati Web (.txt)
-              </a>
-              <a
-                href={`/api/alloggiati-export?bookingId=${booking.id}&format=xml`}
-                download
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
-              >
-                <Download size={13} />
-                SIBA (.xml)
-              </a>
-              <a
-                href={`/api/alloggiati-export?bookingId=${booking.id}&format=csv`}
-                download
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
-              >
-                <Download size={13} />
-                Register (.csv)
-              </a>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              .txt for Italy (Alloggiati Web) · .xml for Portugal (SIBA / SEF) · .csv for Switzerland &amp; Cape Verde
-            </p>
-          </div>
-
-          {/* Document preview dialog */}
-          <ResponsiveDialog open={showDocPreview} onOpenChange={setShowDocPreview}>
-            <ResponsiveDialogContent className="max-w-3xl flex flex-col max-h-[90vh]">
-              <ResponsiveDialogHeader>
-                {/* pr-8 reserves room for the Radix close (X) button so the
-                    badge never overlaps it on narrow viewports. */}
-                <div className="flex items-center gap-2 flex-wrap pr-8">
-                  <ResponsiveDialogTitle>{t("bookingDetail.idDocument")}</ResponsiveDialogTitle>
-                  <Badge
-                    variant={verificationStatus?.verified_at ? "success" : "warning"}
-                    className="text-xs"
-                  >
-                    {verificationStatus?.verified_at ? t("common.verified") : t("bookingDetail.pendingReview")}
-                  </Badge>
-                </div>
-                {verificationStatus?.created_at && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("bookingDetail.submittedOn").replace(
-                      "{date}",
-                      new Date(verificationStatus.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-                    )}
-                  </p>
-                )}
-              </ResponsiveDialogHeader>
-              <div className="space-y-5 overflow-y-auto flex-1 min-h-0 px-1">
-                <div className="grid gap-5 md:grid-cols-2">
-                  {verificationStatus?.front_photo && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{t("bookingDetail.front")}</p>
-                      <DocPreview
-                        dataUrl={verificationStatus.front_photo}
-                        altLabel={t("bookingDetail.altFront")}
-                        downloadFilename={buildDocFilename(booking?.guests?.name, "front", verificationStatus.doc_number)}
-                        loadingLabel={t("bookingDetail.previewLoading")}
-                        unavailableLabel={t("bookingDetail.previewUnavailable")}
-                        unavailableHint={t("bookingDetail.previewUnavailableHint")}
-                        openLabel={t("bookingDetail.openInNewTab")}
-                        openAriaLabel={t("bookingDetail.openInNewTabAria")}
-                        downloadLabel={t("bookingDetail.download")}
-                      />
-                    </div>
-                  )}
-                  {verificationStatus?.back_photo && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{t("bookingDetail.back")}</p>
-                      <DocPreview
-                        dataUrl={verificationStatus.back_photo}
-                        altLabel={t("bookingDetail.altBack")}
-                        downloadFilename={buildDocFilename(booking?.guests?.name, "back", verificationStatus.doc_number)}
-                        loadingLabel={t("bookingDetail.previewLoading")}
-                        unavailableLabel={t("bookingDetail.previewUnavailable")}
-                        unavailableHint={t("bookingDetail.previewUnavailableHint")}
-                        openLabel={t("bookingDetail.openInNewTab")}
-                        openAriaLabel={t("bookingDetail.openInNewTabAria")}
-                        downloadLabel={t("bookingDetail.download")}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div className="rounded-lg border border-border bg-muted/30 divide-y divide-border">
-                  <div className="flex justify-between items-center text-sm px-3 py-2.5">
-                    <span className="text-muted-foreground">{t("common.type")}</span>
-                    <span className="font-medium text-foreground">{translateDocType(verificationStatus?.doc_type, t)}</span>
-                  </div>
-                  {verificationStatus?.doc_number && (
-                    <div className="flex justify-between items-center text-sm px-3 py-2.5">
-                      <span className="text-muted-foreground">{t("common.number")}</span>
-                      <span className="flex items-center gap-1">
-                        <span className="font-medium text-foreground">{verificationStatus.doc_number}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground"
-                          onClick={handleCopyDocNumber}
-                          aria-label={t("bookingDetail.copyNumber")}
-                        >
-                          <Copy size={12} />
-                        </Button>
-                      </span>
-                    </div>
-                  )}
-                  {verificationStatus?.nationality && (
-                    <div className="flex justify-between items-center text-sm px-3 py-2.5">
-                      <span className="text-muted-foreground">{t("common.nationality")}</span>
-                      <span className="font-medium text-foreground">{verificationStatus.nationality}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <ResponsiveDialogFooter>
-                <Button variant="outline" onClick={() => setShowDocPreview(false)}>
-                  {t("common.close")}
-                </Button>
-                {!verificationStatus?.verified_at && verificationStatus?.front_photo && (
-                  <Button
-                    onClick={handleApproveVerification}
-                    disabled={approvingVerification}
-                  >
-                    <Check size={14} />
-                    {approvingVerification ? "…" : t("bookingDetail.approveIdentity")}
-                  </Button>
-                )}
-              </ResponsiveDialogFooter>
-            </ResponsiveDialogContent>
-          </ResponsiveDialog>
+          {/* Police-registration manual download buttons removed —
+              Alloggiati Web (.txt) and ROS 1000 are auto-submitted via
+              SOAP from the cron when the host configures credentials in
+              Settings → Property (epic #216 PR C+D, #218). The /api/
+              alloggiati-export endpoint stays in place for hosts who
+              need a one-off file (e.g. CSV for Switzerland), reachable
+              via direct URL or the host's compliance dashboard once it
+              ships, but it doesn't belong on every booking detail. */}
 
           {/* Rental Agreement */}
           <Separator />
@@ -888,186 +535,8 @@ export default function BookingDetailPage() {
   );
 }
 
-/**
- * Renders a guest document submitted as a base64 data URL.
- * Branches on MIME: images get a Next/Image, PDFs get an iframe pointed
- * at a blob URL (Chrome blocks data: URI PDFs in <object>/<embed> tags
- * for security since 2020 — blob URLs are the documented workaround).
- *
- * Always offers a "Download" affordance so the host can open the doc
- * in a fresh tab if the inline preview fails.
- */
-function slugForFilename(s: string | undefined | null): string {
-  if (!s) return "";
-  return s
-    .normalize("NFKD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
-}
-
-function buildDocFilename(
-  guestName: string | undefined | null,
-  side: "front" | "back",
-  docNumber: string | undefined | null
-): string {
-  // We don't know yet if it's pdf or jpg — extension is appended at download
-  // time inside DocPreview based on the data URL's mime type.
-  const guest = slugForFilename(guestName) || "guest";
-  const num = slugForFilename(docNumber);
-  return num ? `${guest}-${num}-${side}` : `${guest}-${side}`;
-}
-
-function translateDocType(
-  raw: string | undefined,
-  t: (key: TranslationKey) => string
-): string {
-  if (!raw) return "—";
-  // Strict mapping over the enum vocabulary; legacy/unknown rows fall back
-  // to the generic "Document" label rather than leaking a raw enum value.
-  if (raw === "passport") return t("bookingDetail.docType.passport");
-  if (raw === "id_card") return t("bookingDetail.docType.id_card");
-  if (raw === "driving_license") return t("bookingDetail.docType.driving_license");
-  return t("bookingDetail.docType.other");
-}
-
-// Inspect the first few bytes of a binary buffer and decide what we're
-// actually looking at. Trusting the data URL's MIME prefix has burned us:
-// some uploads arrive as `data:application/octet-stream;base64,…` even
-// when the bytes are a PDF or a JPEG, and the wrong <img>/<iframe> branch
-// then renders a permanent broken-image state.
-function detectKind(bytes: Uint8Array): { kind: "pdf" | "jpg" | "png" | "unknown"; mime: string; ext: string } {
-  if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
-    return { kind: "pdf", mime: "application/pdf", ext: "pdf" };
-  }
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return { kind: "jpg", mime: "image/jpeg", ext: "jpg" };
-  }
-  if (
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47
-  ) {
-    return { kind: "png", mime: "image/png", ext: "png" };
-  }
-  return { kind: "unknown", mime: "application/octet-stream", ext: "bin" };
-}
-
-function DocPreview({
-  dataUrl,
-  altLabel,
-  downloadFilename,
-  loadingLabel,
-  unavailableLabel,
-  unavailableHint,
-  openLabel,
-  openAriaLabel,
-  downloadLabel,
-}: {
-  dataUrl: string;
-  altLabel: string;
-  downloadFilename: string;
-  loadingLabel: string;
-  unavailableLabel: string;
-  unavailableHint: string;
-  openLabel: string;
-  openAriaLabel: string;
-  downloadLabel: string;
-}) {
-  // Decode data URL → blob URL eagerly via lazy state init so we never
-  // setState inside an effect. Browsers treat data: URLs as cross-origin
-  // in an <iframe>, so PDFs need a real blob URL to render — and images
-  // get the same treatment so "Download" carries a filename.
-  const [decoded] = useState<{ url: string | null; kind: ReturnType<typeof detectKind>["kind"]; ext: string; error: boolean }>(() => {
-    if (typeof window === "undefined") return { url: null, kind: "unknown", ext: "bin", error: false };
-    const [header, b64] = dataUrl.split(",");
-    if (!header || !b64) return { url: null, kind: "unknown", ext: "bin", error: true };
-    try {
-      const binary = atob(b64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const detected = detectKind(bytes);
-      const url = URL.createObjectURL(new Blob([bytes], { type: detected.mime }));
-      return { url, kind: detected.kind, ext: detected.ext, error: detected.kind === "unknown" };
-    } catch (err) {
-      console.error("[DocPreview] Failed to convert data URL to blob:", err);
-      return { url: null, kind: "unknown", ext: "bin", error: true };
-    }
-  });
-  const [imgError, setImgError] = useState(false);
-  const blobUrl = decoded.url;
-  const renderError = decoded.error || imgError;
-  const isPdf = decoded.kind === "pdf";
-
-  useEffect(() => {
-    return () => {
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-    };
-  }, [blobUrl]);
-
-  const filename = `${downloadFilename}.${decoded.ext}`;
-
-  return (
-    <div className="space-y-2">
-      <div className="rounded-lg overflow-hidden border border-border bg-muted/20 flex items-center justify-center h-[40vh] min-h-[220px]">
-        {!blobUrl && !renderError && (
-          <div className="text-center text-sm text-muted-foreground px-4">
-            <FileText size={24} className="mx-auto mb-1.5 text-primary" />
-            {loadingLabel}
-          </div>
-        )}
-        {renderError && (
-          <div className="text-center text-sm text-muted-foreground px-4">
-            <AlertTriangle size={24} className="mx-auto mb-1.5 text-warning" />
-            <div className="font-medium text-foreground">{unavailableLabel}</div>
-            <div className="mt-0.5 text-xs">{unavailableHint}</div>
-          </div>
-        )}
-        {blobUrl && !renderError && isPdf && (
-          <iframe
-            src={blobUrl}
-            className="w-full h-full bg-card"
-            title={altLabel}
-          />
-        )}
-        {blobUrl && !renderError && !isPdf && (
-          // Plain <img> rather than next/image: data URLs from Supabase are
-          // already inlined, and next/image refuses arbitrary base64 hosts
-          // unless `unoptimized` is set. onError catches the rare case where
-          // magic-number detection succeeded but the image still fails to
-          // decode (truncated upload, etc).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={blobUrl}
-            alt={altLabel}
-            className="w-full h-full object-contain"
-            onError={() => setImgError(true)}
-          />
-        )}
-      </div>
-      {blobUrl && !renderError && (
-        <div className="flex items-center gap-1.5">
-          <Button asChild variant="outline" size="sm">
-            <a href={blobUrl} target="_blank" rel="noopener noreferrer" aria-label={openAriaLabel}>
-              <ExternalLink size={14} /> {openLabel}
-            </a>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <a href={blobUrl} download={filename}>
-              <Download size={14} /> {downloadLabel}
-            </a>
-          </Button>
-        </div>
-      )}
-      {renderError && blobUrl && (
-        <Button asChild variant="outline" size="sm">
-          <a href={blobUrl} download={filename}>
-            <Download size={14} /> {downloadLabel}
-          </a>
-        </Button>
-      )}
-    </div>
-  );
-}
+// DocPreview, slugForFilename, buildDocFilename, translateDocType,
+// detectKind — all removed alongside the legacy verification block.
+// The host-side document viewer for the new flow lives in
+// BookingGuestsSection (eye icon per guest, doc viewer dialog
+// shipped with PR #218).
