@@ -57,7 +57,22 @@ export async function PUT(request: NextRequest) {
       description: parsed.data.description,
     };
     if ("settings" in parsed.data) {
-      updatePayload.settings = parsed.data.settings;
+      // Merge with the existing settings JSONB instead of replacing it.
+      // Without the merge, fields the client form doesn't know about
+      // (most notably `plan` injected by gift-code redemption) get
+      // silently nuked the next time the host saves any settings.
+      // Surfaced in #229 — Giuseppe redeemed PILOT2026, then editing
+      // his property settings reverted his Business plan to free.
+      const { data: current } = await supabase
+        .from("properties")
+        .select("settings")
+        .eq("id", propertyId)
+        .single();
+      const currentSettings = (current?.settings ?? {}) as Record<string, unknown>;
+      updatePayload.settings = {
+        ...currentSettings,
+        ...parsed.data.settings,
+      };
     }
     if ("late_checkin_tiers" in parsed.data) {
       updatePayload.late_checkin_tiers = parsed.data.late_checkin_tiers ?? null;

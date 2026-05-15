@@ -41,9 +41,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     fetch("/api/property")
       .then((r) => r.json())
       .then((data) => {
-        if (data?.settings?.plan) {
-          setPlan(data.settings.plan as Plan);
-        }
+        // Source of truth is the `plan` root column (migration 070).
+        // Fall back to settings.plan for properties that haven't been
+        // migrated yet, or where the gift-code path wrote both.
+        const planFromDb = data?.plan ?? data?.settings?.plan;
+        if (planFromDb) setPlan(planFromDb as Plan);
         if (data?.id) setPropertyId(data.id);
         if (data?.name) setPropertyName(data.name);
         if (data?.settings?.tagline) setPropertyTagline(data.settings.tagline);
