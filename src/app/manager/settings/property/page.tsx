@@ -565,6 +565,10 @@ export default function PropertySettingsPage() {
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-4">
+            <Alert variant="info">
+              <AlertCircle size={16} />
+              <AlertDescription>{t("property.brandingScopeNote")}</AlertDescription>
+            </Alert>
             <div className="space-y-2">
               <Label>{t("property.logo")}</Label>
               <div className="flex items-center gap-4">
@@ -796,7 +800,7 @@ export default function PropertySettingsPage() {
               <div className="space-y-2">
                 <Label>{t("property.policyLabel")}</Label>
                 <Select value={cancellationPolicy.preset} onValueChange={(v) => handlePresetChange(v as PolicyPreset)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t("property.policyPlaceholder")} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="flex-48h">{t("property.flexible48h")}</SelectItem>
                     <SelectItem value="flex-7d">{t("property.flexible7d")}</SelectItem>

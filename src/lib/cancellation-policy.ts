@@ -75,11 +75,19 @@ export function fromLegacy(value: unknown): CancellationPolicy {
  * Read a policy object from arbitrary settings JSON.
  * Accepts either a CancellationPolicy object (new) or a legacy string preset.
  */
+const VALID_PRESETS: PolicyPreset[] = ["flex-48h", "flex-7d", "flex-14d", "non-refundable", "custom"];
+
 export function readPolicy(settings: Record<string, unknown> | null | undefined): CancellationPolicy {
   if (!settings) return DEFAULT_POLICY;
   const raw = settings.cancellation_policy;
   if (raw && typeof raw === "object" && Array.isArray((raw as CancellationPolicy).tiers)) {
-    return raw as CancellationPolicy;
+    const policy = raw as CancellationPolicy;
+    // Older saved policies may lack a preset field; normalize so the Select
+    // always has a known value to render (otherwise it appears blank).
+    if (!VALID_PRESETS.includes(policy.preset)) {
+      return { ...policy, preset: "custom" };
+    }
+    return policy;
   }
   return fromLegacy(raw);
 }
