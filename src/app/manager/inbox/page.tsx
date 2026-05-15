@@ -287,7 +287,7 @@ export default function InboxPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("inbox.search")}
               className="pl-9"
-              aria-label="Search conversations"
+              aria-label={t("inbox.searchAria")}
             />
           </div>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
@@ -475,7 +475,7 @@ export default function InboxPage() {
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
                 className="flex-1 h-10"
               />
-              <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0" aria-label="Send">
+              <Button size="icon" onClick={handleSend} disabled={!replyText.trim()} className="h-10 w-10 shrink-0" aria-label={t("inbox.sendAria")}>
                 <Send size={18} />
               </Button>
             </div>

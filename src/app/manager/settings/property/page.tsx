@@ -1164,35 +1164,35 @@ export default function PropertySettingsPage() {
               <ShieldCheck size={18} className="text-blue-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base">Police Registration (Alloggiati Web)</h3>
-              <p className="text-sm text-muted-foreground">Automatic guest reporting to the Italian State Police</p>
+              <h3 className="font-semibold text-foreground text-base">{t("alloggiati.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("alloggiati.desc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-5">
             <p className="text-sm text-muted-foreground">
-              Enter the credentials issued by your local Questura. Once configured, Bedly automatically submits guest schedules to Alloggiati Web when all guests complete their ID upload — no manual export needed.
+              {t("alloggiati.intro")}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="alloggiati-user">Utente (wsUser)</Label>
+                <Label htmlFor="alloggiati-user">{t("alloggiati.username")}</Label>
                 <Input
                   id="alloggiati-user"
                   value={alloggiatiUser}
                   onChange={(e) => setAlloggiatiUser(e.target.value)}
-                  placeholder="Your Questura-issued username"
+                  placeholder={t("alloggiati.usernameHint")}
                   autoComplete="off"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="alloggiati-password">Password</Label>
+                <Label htmlFor="alloggiati-password">{t("alloggiati.password")}</Label>
                 <Input
                   id="alloggiati-password"
                   type="password"
                   value={alloggiatiPassword}
                   onChange={(e) => setAlloggiatiPassword(e.target.value)}
-                  placeholder={alloggiatiUser ? "Leave blank to keep existing" : "Your Questura-issued password"}
+                  placeholder={alloggiatiUser ? t("alloggiati.passwordKeep") : t("alloggiati.passwordHint")}
                   autoComplete="new-password"
                 />
               </div>
@@ -1220,17 +1220,17 @@ export default function PropertySettingsPage() {
                   }}
                 >
                   {alloggiatiTestStatus === "testing" ? (
-                    <><Loader2 size={14} className="animate-spin mr-1.5" /> Testing…</>
-                  ) : "Test connection"}
+                    <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
+                  ) : t("alloggiati.testConnection")}
                 </Button>
-                {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ Connected</span>}
-                {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ Invalid credentials</span>}
+                {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
+                {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
               </div>
             )}
 
             {alloggiatiSubmittedAt && (
               <div className="text-sm text-muted-foreground">
-                Last submission: <span className="font-medium text-foreground">{new Date(alloggiatiSubmittedAt).toLocaleString()}</span>
+                {t("alloggiati.lastSubmission")}: <span className="font-medium text-foreground">{new Date(alloggiatiSubmittedAt).toLocaleString()}</span>
                 {alloggiatiRef && <> · Ref: <span className="font-mono text-xs">{alloggiatiRef}</span></>}
               </div>
             )}
@@ -1248,47 +1248,47 @@ export default function PropertySettingsPage() {
               <ShieldCheck size={18} className="text-violet-500" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base">Registro Ospiti — ROS 1000 (Toscana)</h3>
-              <p className="text-sm text-muted-foreground">Automatic guest reporting to Regione Toscana (required in addition to Alloggiati Web)</p>
+              <h3 className="font-semibold text-foreground text-base">{t("ros1000.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("ros1000.desc")}</p>
             </div>
             <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
           <CardContent className="px-5 pb-5 pt-2 space-y-5">
             <p className="text-sm text-muted-foreground">
-              Properties in Tuscany must report guests to both the national Alloggiati Web portal and the regional ROS 1000 system. Enter the credentials issued by Regione Toscana and your structure code.
+              {t("ros1000.intro")}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="ros1000-user">Username</Label>
+                <Label htmlFor="ros1000-user">{t("alloggiati.username")}</Label>
                 <Input
                   id="ros1000-user"
                   value={ros1000User}
                   onChange={(e) => setRos1000User(e.target.value)}
-                  placeholder="ROS 1000 username"
+                  placeholder={t("ros1000.usernameHint")}
                   autoComplete="off"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ros1000-password">Password</Label>
+                <Label htmlFor="ros1000-password">{t("alloggiati.password")}</Label>
                 <Input
                   id="ros1000-password"
                   type="password"
                   value={ros1000Password}
                   onChange={(e) => setRos1000Password(e.target.value)}
-                  placeholder={ros1000User ? "Leave blank to keep existing" : "ROS 1000 password"}
+                  placeholder={ros1000User ? t("alloggiati.passwordKeep") : t("ros1000.passwordHint")}
                   autoComplete="new-password"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ros1000-structure">Codice Struttura</Label>
+              <Label htmlFor="ros1000-structure">{t("ros1000.structureCode")}</Label>
               <Input
                 id="ros1000-structure"
                 value={ros1000StructureCode}
                 onChange={(e) => setRos1000StructureCode(e.target.value)}
-                placeholder="Structure code issued by Regione Toscana"
+                placeholder={t("ros1000.structureHint")}
                 autoComplete="off"
                 className="max-w-xs"
               />

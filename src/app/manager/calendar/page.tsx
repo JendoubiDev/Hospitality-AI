@@ -558,7 +558,7 @@ export default function CalendarPage() {
                           opt.disabled && "opacity-50 cursor-not-allowed")}>
                         <opt.icon size={18} className="text-muted-foreground shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-foreground">{opt.label}{opt.disabled && <Badge variant="secondary" className="ml-2 text-xs">Soon</Badge>}</div>
+                          <div className="text-sm font-medium text-foreground">{opt.label}{opt.disabled && <Badge variant="secondary" className="ml-2 text-xs">{t("calendar.soon")}</Badge>}</div>
                           <div className="text-xs text-muted-foreground">{opt.desc}</div>
                         </div>
                         {paymentOption === opt.value && !opt.disabled && (

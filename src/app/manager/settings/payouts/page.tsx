@@ -315,7 +315,7 @@ export default function PayoutsPage() {
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <div>
-                <AlertTitle>Something went wrong</AlertTitle>
+                <AlertTitle>{t("payouts.errorTitle")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </div>
             </Alert>

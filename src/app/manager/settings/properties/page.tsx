@@ -131,10 +131,10 @@ export default function PropertiesPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Building2 size={18} className="text-primary" />
-                <CardTitle className="text-base">Your Properties</CardTitle>
+                <CardTitle className="text-base">{t("properties.yourProperties")}</CardTitle>
               </div>
               <Button size="sm" onClick={() => setDialogOpen(true)}>
-                <PlusCircle size={14} className="mr-1.5" /> Add Property
+                <PlusCircle size={14} className="mr-1.5" /> {t("properties.addProperty")}
               </Button>
             </div>
           </CardHeader>
@@ -162,7 +162,7 @@ export default function PropertiesPage() {
                       onClick={() => switchTo(p.id)}
                       disabled={switching === p.id}
                     >
-                      {switching === p.id ? "Switching..." : "Manage"}
+                      {switching === p.id ? t("properties.switching") : t("properties.manage")}
                     </Button>
                   </div>
                 ))}
@@ -174,38 +174,38 @@ export default function PropertiesPage() {
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add Property</DialogTitle>
+              <DialogTitle>{t("properties.addProperty")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Property name *</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.nameLabel")} *</label>
                 <Input
-                  placeholder="e.g. Casa Mia"
+                  placeholder={t("properties.namePlaceholder")}
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Address</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.address")}</label>
                 <AddressAutocomplete
                   value={form.address}
                   onChange={(v) => setForm((f) => ({ ...f, address: v }))}
-                  placeholder="Via Roma 1, Milano"
+                  placeholder={t("properties.addressPlaceholder")}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Description</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.description")}</label>
                 <Input
-                  placeholder="Brief description..."
+                  placeholder={t("properties.descriptionPlaceholder")}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
               <Button onClick={handleAdd} disabled={saving}>
-                {saving ? "Creating..." : "Create Property"}
+                {saving ? t("properties.creating") : t("properties.create")}
               </Button>
             </DialogFooter>
           </DialogContent>

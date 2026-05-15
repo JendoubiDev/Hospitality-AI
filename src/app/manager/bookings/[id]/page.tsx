@@ -185,9 +185,9 @@ export default function BookingDetailPage() {
               event. Idempotent — safe to click any number of times. */}
           {booking.status === "pending" && booking.stripe_checkout_session_id && (
             <Alert>
-              <AlertTitle>Payment status pending</AlertTitle>
+              <AlertTitle>{t("bookingDetail.paymentPending")}</AlertTitle>
               <AlertDescription>
-                If the guest paid but the booking is still pending, verify with Stripe to confirm.
+                {t("bookingDetail.paymentPendingDesc")}
                 <div className="mt-3">
                   <Button
                     size="sm"

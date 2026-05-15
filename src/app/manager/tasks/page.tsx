@@ -434,7 +434,7 @@ export default function TasksPage() {
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <ClipboardList size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">{t("tasks.allDone")}</h3>
-            <p className="text-sm text-muted-foreground">No pending tasks. Create one to get started.</p>
+            <p className="text-sm text-muted-foreground">{t("tasks.allDoneDesc")}</p>
           </CardContent>
         </Card>
       )}
@@ -533,9 +533,9 @@ export default function TasksPage() {
       <ResponsiveDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Delete this task?</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>{t("tasks.deleteTitle")}</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
-          <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
+          <p className="text-sm text-muted-foreground">{t("tasks.deleteConfirm")}</p>
           <ResponsiveDialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>{t("common.cancel")}</Button>
             <Button variant="destructive" onClick={handleDelete}>{t("common.delete")}</Button>

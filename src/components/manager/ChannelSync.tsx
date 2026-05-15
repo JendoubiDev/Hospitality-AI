@@ -27,6 +27,7 @@ function minutesAgo(iso: string | null, now: number): string {
 }
 
 function FeedHealthBadge({ feed }: { feed: Feed }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -38,7 +39,7 @@ function FeedHealthBadge({ feed }: { feed: Feed }) {
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Badge variant="destructive" className="shrink-0 text-xs cursor-help">Error</Badge>
+            <Badge variant="destructive" className="shrink-0 text-xs cursor-help">{t("channelSync.error")}</Badge>
           </TooltipTrigger>
           <TooltipContent>
             <p className="max-w-[240px] break-words">{feed.last_error}</p>
@@ -48,16 +49,16 @@ function FeedHealthBadge({ feed }: { feed: Feed }) {
     );
   }
   if (!feed.last_synced_at) {
-    return <Badge variant="secondary" className="shrink-0 text-xs">Never synced</Badge>;
+    return <Badge variant="secondary" className="shrink-0 text-xs">{t("channelSync.neverSynced")}</Badge>;
   }
   const minsAgo = (now - new Date(feed.last_synced_at).getTime()) / 60000;
   if (minsAgo < 60) {
-    return <Badge variant="success" className="shrink-0 text-xs">Synced</Badge>;
+    return <Badge variant="success" className="shrink-0 text-xs">{t("channelSync.synced")}</Badge>;
   }
   if (minsAgo < 1440) {
-    return <Badge className="shrink-0 bg-warning text-warning-foreground border border-warning-foreground/20 text-xs">Stale</Badge>;
+    return <Badge className="shrink-0 bg-warning text-warning-foreground border border-warning-foreground/20 text-xs">{t("channelSync.stale")}</Badge>;
   }
-  return <Badge variant="destructive" className="shrink-0 text-xs">Overdue</Badge>;
+  return <Badge variant="destructive" className="shrink-0 text-xs">{t("channelSync.overdue")}</Badge>;
 }
 
 interface Feed {

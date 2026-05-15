@@ -547,6 +547,68 @@ const translations = {
   "bankTransfer.markPaid":   { en: "Mark as paid",           it: "Segna come pagato",         de: "Als bezahlt markieren",        fr: "Marquer pay\u00e9" },
   "bankTransfer.cancel":     { en: "Cancel booking",         it: "Annulla prenotazione",      de: "Buchung stornieren",           fr: "Annuler la r\u00e9servation" },
 
+  // Tasks page
+  "tasks.allDoneDesc":   { en: "No pending tasks. Create one to get started.", it: "Nessuna attivit\u00e0 in sospeso. Creane una per iniziare.", de: "Keine offenen Aufgaben. Erstellen Sie eine, um zu beginnen.", fr: "Aucune t\u00e2che en attente. Cr\u00e9ez-en une pour commencer." },
+  "tasks.deleteTitle":   { en: "Delete this task?",     it: "Eliminare questa attivit\u00e0?", de: "Diese Aufgabe l\u00f6schen?",     fr: "Supprimer cette t\u00e2che ?" },
+  "tasks.deleteConfirm": { en: "This action cannot be undone.", it: "L'azione non pu\u00f2 essere annullata.", de: "Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.", fr: "Cette action est irr\u00e9versible." },
+
+  // Multi-properties page
+  "properties.yourProperties":      { en: "Your Properties",      it: "Le tue strutture",       de: "Ihre Unterk\u00fcnfte",         fr: "Vos \u00e9tablissements" },
+  "properties.addProperty":         { en: "Add Property",         it: "Aggiungi struttura",     de: "Unterkunft hinzuf\u00fcgen",    fr: "Ajouter un \u00e9tablissement" },
+  "properties.nameLabel":           { en: "Property name",        it: "Nome struttura",         de: "Name der Unterkunft",      fr: "Nom de l'\u00e9tablissement" },
+  "properties.namePlaceholder":     { en: "e.g. Casa Mia",        it: "es. Casa Mia",           de: "z.B. Casa Mia",            fr: "ex. Casa Mia" },
+  "properties.address":             { en: "Address",              it: "Indirizzo",              de: "Adresse",                  fr: "Adresse" },
+  "properties.addressPlaceholder":  { en: "Via Roma 1, Milan",    it: "Via Roma 1, Milano",     de: "Via Roma 1, Mailand",      fr: "Via Roma 1, Milan" },
+  "properties.description":         { en: "Description",          it: "Descrizione",            de: "Beschreibung",             fr: "Description" },
+  "properties.descriptionPlaceholder": { en: "Brief description...", it: "Breve descrizione...", de: "Kurze Beschreibung...",   fr: "Br\u00e8ve description..." },
+  "properties.creating":            { en: "Creating...",          it: "Creazione...",           de: "Wird erstellt...",         fr: "Cr\u00e9ation..." },
+  "properties.create":              { en: "Create Property",      it: "Crea struttura",         de: "Unterkunft erstellen",     fr: "Cr\u00e9er l'\u00e9tablissement" },
+  "properties.switching":           { en: "Switching...",         it: "Passaggio in corso...",  de: "Wechseln...",              fr: "Basculement..." },
+  "properties.manage":              { en: "Manage",               it: "Gestisci",               de: "Verwalten",                fr: "G\u00e9rer" },
+
+  // Payouts
+  "payouts.errorTitle":  { en: "Something went wrong", it: "Qualcosa \u00e8 andato storto", de: "Etwas ist schief gelaufen", fr: "Une erreur s'est produite" },
+
+  // Inbox aria
+  "inbox.searchAria":  { en: "Search conversations", it: "Cerca conversazioni", de: "Konversationen suchen", fr: "Rechercher des conversations" },
+  "inbox.sendAria":    { en: "Send",                 it: "Invia",               de: "Senden",                fr: "Envoyer" },
+
+  // Calendar
+  "calendar.soon":     { en: "Soon",                 it: "Presto",              de: "Bald",                  fr: "Bient\u00f4t" },
+
+  // Booking detail \u2014 payment-pending alert
+  "bookingDetail.paymentPending":     { en: "Payment status pending", it: "Stato pagamento in attesa", de: "Zahlungsstatus ausstehend", fr: "Statut de paiement en attente" },
+  "bookingDetail.paymentPendingDesc": { en: "If the guest paid but the booking is still pending, verify with Stripe to confirm.", it: "Se l'ospite ha pagato ma la prenotazione \u00e8 ancora in attesa, verifica con Stripe per confermare.", de: "Wenn der Gast bezahlt hat, die Buchung aber noch ausstehend ist, pr\u00fcfen Sie mit Stripe zur Best\u00e4tigung.", fr: "Si le client a pay\u00e9 mais la r\u00e9servation est toujours en attente, v\u00e9rifiez avec Stripe pour confirmer." },
+
+  // Alloggiati Web (Italian Police compliance) \u2014 settings
+  "alloggiati.title":          { en: "Police Registration (Alloggiati Web)", it: "Registrazione Polizia (Alloggiati Web)", de: "Polizei-Registrierung (Alloggiati Web)", fr: "Enregistrement Police (Alloggiati Web)" },
+  "alloggiati.desc":           { en: "Automatic guest reporting to the Italian State Police", it: "Comunicazione automatica ospiti alla Polizia di Stato", de: "Automatische G\u00e4stemeldung an die italienische Staatspolizei", fr: "Signalement automatique des clients \u00e0 la Police d'\u00c9tat italienne" },
+  "alloggiati.intro":          { en: "Enter the credentials issued by your local Questura. Once configured, Bedly automatically submits guest schedules to Alloggiati Web when all guests complete their ID upload \u2014 no manual export needed.", it: "Inserisci le credenziali rilasciate dalla tua Questura. Una volta configurate, Bedly invia automaticamente le schedine ad Alloggiati Web quando tutti gli ospiti completano il caricamento del documento \u2014 nessun export manuale.", de: "Geben Sie die von Ihrer lokalen Questura ausgestellten Zugangsdaten ein. Nach der Konfiguration \u00fcbermittelt Bedly G\u00e4stemeldungen automatisch an Alloggiati Web, sobald alle G\u00e4ste ihren Ausweis hochgeladen haben \u2014 kein manueller Export n\u00f6tig.", fr: "Entrez les identifiants d\u00e9livr\u00e9s par votre Questura locale. Une fois configur\u00e9, Bedly soumet automatiquement les fiches clients \u00e0 Alloggiati Web quand tous les clients ont t\u00e9l\u00e9charg\u00e9 leur pi\u00e8ce d'identit\u00e9 \u2014 aucun export manuel n\u00e9cessaire." },
+  "alloggiati.username":       { en: "Username",             it: "Nome utente",            de: "Benutzername",         fr: "Nom d'utilisateur" },
+  "alloggiati.usernameHint":   { en: "Your Questura-issued username", it: "Nome utente rilasciato dalla Questura", de: "Von der Questura ausgestellter Benutzername", fr: "Nom d'utilisateur d\u00e9livr\u00e9 par la Questura" },
+  "alloggiati.password":       { en: "Password",             it: "Password",               de: "Passwort",             fr: "Mot de passe" },
+  "alloggiati.passwordHint":   { en: "Your Questura-issued password", it: "Password rilasciata dalla Questura", de: "Von der Questura ausgestelltes Passwort", fr: "Mot de passe d\u00e9livr\u00e9 par la Questura" },
+  "alloggiati.passwordKeep":   { en: "Leave blank to keep existing", it: "Lascia vuoto per mantenere la password attuale", de: "Leer lassen, um vorhandenes zu behalten", fr: "Laissez vide pour conserver l'existant" },
+  "alloggiati.testing":        { en: "Testing\u2026",             it: "Verifica\u2026",              de: "Wird getestet\u2026",       fr: "Test en cours\u2026" },
+  "alloggiati.testConnection": { en: "Test connection",      it: "Verifica connessione",   de: "Verbindung testen",    fr: "Tester la connexion" },
+  "alloggiati.connected":      { en: "Connected",            it: "Connesso",               de: "Verbunden",            fr: "Connect\u00e9" },
+  "alloggiati.invalid":        { en: "Invalid credentials",  it: "Credenziali non valide", de: "Ung\u00fcltige Zugangsdaten", fr: "Identifiants invalides" },
+  "alloggiati.lastSubmission": { en: "Last submission",      it: "Ultima trasmissione",    de: "Letzte \u00dcbermittlung",  fr: "Dernier envoi" },
+
+  // ROS 1000 (Tuscany regional compliance)
+  "ros1000.title":         { en: "Guest Register \u2014 ROS 1000 (Tuscany)", it: "Registro Ospiti \u2014 ROS 1000 (Toscana)", de: "G\u00e4steregister \u2014 ROS 1000 (Toskana)", fr: "Registre des clients \u2014 ROS 1000 (Toscane)" },
+  "ros1000.desc":          { en: "Automatic guest reporting to Regione Toscana (required in addition to Alloggiati Web)", it: "Comunicazione automatica ospiti a Regione Toscana (obbligatoria oltre ad Alloggiati Web)", de: "Automatische G\u00e4stemeldung an Regione Toscana (zus\u00e4tzlich zu Alloggiati Web erforderlich)", fr: "Signalement automatique des clients \u00e0 Regione Toscana (obligatoire en plus d'Alloggiati Web)" },
+  "ros1000.intro":         { en: "Properties in Tuscany must report guests to both the national Alloggiati Web portal and the regional ROS 1000 system. Enter the credentials issued by Regione Toscana and your structure code.", it: "Le strutture in Toscana devono comunicare gli ospiti sia al portale nazionale Alloggiati Web sia al sistema regionale ROS 1000. Inserisci le credenziali rilasciate da Regione Toscana e il codice struttura.", de: "Unterk\u00fcnfte in der Toskana m\u00fcssen G\u00e4ste sowohl dem nationalen Alloggiati Web-Portal als auch dem regionalen ROS 1000-System melden. Geben Sie die von Regione Toscana ausgestellten Zugangsdaten und Ihren Strukturcode ein.", fr: "Les \u00e9tablissements en Toscane doivent signaler les clients \u00e0 la fois au portail national Alloggiati Web et au syst\u00e8me r\u00e9gional ROS 1000. Entrez les identifiants d\u00e9livr\u00e9s par Regione Toscana et votre code de structure." },
+  "ros1000.usernameHint":  { en: "ROS 1000 username",    it: "Nome utente ROS 1000",   de: "ROS 1000 Benutzername", fr: "Nom d'utilisateur ROS 1000" },
+  "ros1000.passwordHint":  { en: "ROS 1000 password",    it: "Password ROS 1000",      de: "ROS 1000 Passwort",     fr: "Mot de passe ROS 1000" },
+  "ros1000.structureCode": { en: "Structure code",       it: "Codice Struttura",       de: "Strukturcode",          fr: "Code de structure" },
+  "ros1000.structureHint": { en: "Structure code issued by Regione Toscana", it: "Codice struttura rilasciato da Regione Toscana", de: "Von Regione Toscana ausgestellter Strukturcode", fr: "Code de structure d\u00e9livr\u00e9 par Regione Toscana" },
+
+  // Channel sync status badges (channelSync.error + .synced already defined above)
+  "channelSync.neverSynced": { en: "Never synced",  it: "Mai sincronizzato", de: "Nie synchronisiert", fr: "Jamais synchronis\u00e9" },
+  "channelSync.stale":       { en: "Stale",         it: "Non aggiornato", de: "Veraltet",       fr: "Obsol\u00e8te" },
+  "channelSync.overdue":     { en: "Overdue",       it: "In ritardo",     de: "\u00dcberf\u00e4llig",     fr: "En retard" },
+
   // Notifications
   "notifications.title": { en: "Notifications", it: "Notifiche", de: "Benachrichtigungen", fr: "Notifications" },
   "notifications.noNew": { en: "No new notifications", it: "Nessuna nuova notifica", de: "Keine neuen Benachrichtigungen", fr: "Aucune nouvelle notification" },
