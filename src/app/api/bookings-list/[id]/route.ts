@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase, user } = auth;
+    const { user } = auth;
 
     const { id } = await params;
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
@@ -21,7 +22,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
-    const { data, error } = await supabase
+    // Admin client required: rooms RLS via get_my_property_ids() drops rows
+    // when the booking sits on a non-primary property. Same reason the list
+    // route uses admin (see bookings-list/route.ts comment). Ownership is
+    // already enforced by the getOwnedPropertyIds() check above.
+    const admin = createAdminClient();
+    const { data, error } = await admin
       .from("bookings")
       .select("*, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone, email_verified, phone_verified, id_verified, visits_count)")
       .eq("id", id)
