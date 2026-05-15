@@ -265,7 +265,7 @@ function NewBookingForm() {
                 <DatePicker
                   id="checkIn"
                   value={checkIn}
-                  onChange={setCheckIn}
+                  onValueChange={setCheckIn}
                   placeholder={t("bookingDetail.checkIn")}
                 />
               </div>
@@ -274,7 +274,7 @@ function NewBookingForm() {
                 <DatePicker
                   id="checkOut"
                   value={checkOut}
-                  onChange={setCheckOut}
+                  onValueChange={setCheckOut}
                   placeholder={t("bookingDetail.checkOut")}
                   minDate={checkIn ? new Date(`${checkIn}T12:00:00`) : undefined}
                 />

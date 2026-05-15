@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useBookingStore, checkReturningGuest } from "../store";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useWidgetData } from "../WidgetDataProvider";
@@ -212,13 +213,11 @@ export default function GuestInfoStep() {
             <Label htmlFor="guest-birth" className="text-xs uppercase tracking-wider">
               Date of birth
             </Label>
-            <Input
+            <DatePicker
               id="guest-birth"
-              type="date"
               value={guestInfo.birthDate ?? ""}
-              max={new Date().toISOString().slice(0, 10)}
-              onChange={(e) => setGuestInfo({ birthDate: e.target.value })}
-              className="h-11 rounded-xl"
+              onValueChange={(v) => setGuestInfo({ birthDate: v })}
+              maxDate={new Date()}
             />
           </div>
 

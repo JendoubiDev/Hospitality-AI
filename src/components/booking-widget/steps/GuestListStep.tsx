@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
@@ -255,14 +256,11 @@ export default function GuestListStep() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor={`g-${i}-dob`}>Date of birth</Label>
-                    <Input
+                    <DatePicker
                       id={`g-${i}-dob`}
-                      type="date"
-                      max={new Date().toISOString().slice(0, 10)}
                       value={g.birthDate}
-                      onChange={(e) =>
-                        updateGuest(i, { birthDate: e.target.value })
-                      }
+                      onValueChange={(v) => updateGuest(i, { birthDate: v })}
+                      maxDate={new Date()}
                     />
                   </div>
                   <div className="space-y-1.5">

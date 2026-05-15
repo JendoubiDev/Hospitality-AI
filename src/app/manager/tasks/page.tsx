@@ -514,7 +514,7 @@ export default function TasksPage() {
                 <Label>{t("tasks.dueDate")}</Label>
                 <DatePicker
                   value={form.due_date}
-                  onChange={(v) => setForm({ ...form, due_date: v })}
+                  onValueChange={(v) => setForm({ ...form, due_date: v })}
                   locale={LOCALE_BCP47[locale] || "en-GB"}
                 />
               </div>

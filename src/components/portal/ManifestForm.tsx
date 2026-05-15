@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -30,6 +31,13 @@ import { toast } from "sonner";
  * which upserts booking_guests rows. Once the manifest is complete, the
  * cron access-info-send releases the access code on the next tick.
  */
+
+const LOCALE_BCP47: Record<Locale, string> = {
+  en: "en-GB",
+  it: "it-IT",
+  de: "de-DE",
+  fr: "fr-FR",
+};
 
 const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
   { code: "IT", name: "Italy", flag: "🇮🇹" },
@@ -296,12 +304,12 @@ export default function ManifestForm({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor={`g-${i}-dob`}>{tt("manifest.dob")}</Label>
-                  <Input
+                  <DatePicker
                     id={`g-${i}-dob`}
-                    type="date"
-                    max={new Date().toISOString().slice(0, 10)}
                     value={g.birthDate}
-                    onChange={(e) => update(i, { birthDate: e.target.value })}
+                    onValueChange={(v) => update(i, { birthDate: v })}
+                    maxDate={new Date()}
+                    locale={LOCALE_BCP47[locale]}
                   />
                 </div>
                 <div className="space-y-1.5">
