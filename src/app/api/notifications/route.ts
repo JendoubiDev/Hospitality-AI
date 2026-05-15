@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { tryGetPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -17,10 +17,14 @@ export async function GET() {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-    const { supabase } = auth;
-    const propertyId = await tryGetPropertyId();
+    const { supabase, user } = auth;
+    // Multi-property: bell aggregates events across every property the
+    // host owns or collaborates on. Filtering by a single active property
+    // (cookie-scoped getPropertyId) caused new bookings on sibling
+    // properties to never appear — same bug class as bookings-list/[id].
+    const propertyIds = await getOwnedPropertyIds(user.id);
     // No property yet (user in onboarding) — bell shows empty list.
-    if (!propertyId) return NextResponse.json([]);
+    if (propertyIds.length === 0) return NextResponse.json([]);
     const notifications: Array<{
       id: string;
       type:
@@ -60,14 +64,14 @@ export async function GET() {
       supabase
         .from("bookings")
         .select("id, booking_ref, created_at, guests(name), rooms!inner(name, property_id)")
-        .eq("rooms.property_id", propertyId)
+        .in("rooms.property_id", propertyIds)
         .gte("created_at", yesterday)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
         .from("messages")
         .select("id, content, created_at, guests(name)")
-        .eq("property_id", propertyId)
+        .in("property_id", propertyIds)
         .eq("sender", "guest")
         .eq("read", false)
         .order("created_at", { ascending: false })
@@ -75,19 +79,19 @@ export async function GET() {
       supabase
         .from("bookings")
         .select("id, booking_ref, guests(name), rooms!inner(name, property_id)")
-        .eq("rooms.property_id", propertyId)
+        .in("rooms.property_id", propertyIds)
         .eq("check_in", todayStr)
         .eq("status", "confirmed"),
       supabase
         .from("bookings")
         .select("id, booking_ref, guests(name), rooms!inner(name, property_id)")
-        .eq("rooms.property_id", propertyId)
+        .in("rooms.property_id", propertyIds)
         .eq("check_out", todayStr)
         .eq("status", "checked-in"),
       supabase
         .from("bookings")
         .select("id, booking_ref, updated_at, check_in, check_out, guests(name), rooms!inner(name, property_id)")
-        .eq("rooms.property_id", propertyId)
+        .in("rooms.property_id", propertyIds)
         .eq("status", "cancelled")
         .gte("updated_at", yesterday)
         .order("updated_at", { ascending: false })
@@ -95,7 +99,7 @@ export async function GET() {
       supabase
         .from("tasks")
         .select("id, description, due_date, priority")
-        .eq("property_id", propertyId)
+        .in("property_id", propertyIds)
         .lte("due_date", todayStr)
         .neq("status", "done")
         .order("due_date", { ascending: true })
@@ -103,14 +107,14 @@ export async function GET() {
       supabase
         .from("reviews")
         .select("id, rating, comment, created_at, guests(name), bookings!inner(rooms!inner(property_id))")
-        .eq("bookings.rooms.property_id", propertyId)
+        .in("bookings.rooms.property_id", propertyIds)
         .gte("created_at", twoDaysAgo)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
         .from("payments")
         .select("id, amount, kind, status, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
-        .eq("bookings.rooms.property_id", propertyId)
+        .in("bookings.rooms.property_id", propertyIds)
         .eq("status", "completed")
         .neq("kind", "refund")
         .gt("amount", 0)
@@ -120,7 +124,7 @@ export async function GET() {
       supabase
         .from("payments")
         .select("id, amount, kind, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
-        .eq("bookings.rooms.property_id", propertyId)
+        .in("bookings.rooms.property_id", propertyIds)
         .or("kind.eq.refund,amount.lt.0")
         .gte("created_at", yesterday)
         .order("created_at", { ascending: false })
@@ -128,7 +132,7 @@ export async function GET() {
       supabase
         .from("guest_documents")
         .select("id, doc_type, created_at, guests(name), bookings!inner(booking_ref, rooms!inner(property_id))")
-        .eq("bookings.rooms.property_id", propertyId)
+        .in("bookings.rooms.property_id", propertyIds)
         .not("front_photo", "is", null)
         .is("verified_at", null)
         .order("created_at", { ascending: false })
@@ -136,7 +140,7 @@ export async function GET() {
       supabase
         .from("bookings")
         .select("id, booking_ref, created_at, total, guests(name), rooms!inner(name, property_id)")
-        .eq("rooms.property_id", propertyId)
+        .in("rooms.property_id", propertyIds)
         .eq("status", "pending")
         .eq("pending_payment_method", "bank_transfer")
         .order("created_at", { ascending: false })
