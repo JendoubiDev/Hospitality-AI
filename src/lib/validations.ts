@@ -378,6 +378,11 @@ const setupV2Base = {
   propertyName: z.string().min(1).max(200),
   address: z.string().min(1).max(500),
   description: z.string().max(2000).optional().default(""),
+  // Required: guests need a way to reach the host for emergencies
+  // (lockout, water leak, missed check-in). Stored on settings.hostPhone.
+  // Loose pattern — accepts +country numbers and local formats with
+  // spaces, dashes, or parens; min 6 digits keeps out garbage.
+  hostPhone: z.string().regex(/^[+\d][\d\s().-]{5,}$/, "Invalid phone number"),
   extras: z.array(extraV2Schema).default([]),
 };
 

@@ -458,7 +458,9 @@ export default function ReviewStep() {
               </div>
             )}
 
-            <Separator className="!mt-3 !mb-2" />
+            <div className="mt-3 mb-2">
+              <Separator />
+            </div>
 
             {/* Total */}
             <div className="flex items-center justify-between">

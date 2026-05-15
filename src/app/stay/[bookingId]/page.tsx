@@ -664,48 +664,53 @@ export default function StayPortalPage() {
           </CardContent>
         </Card>
 
-        {/* Contact */}
-        <Card>
-          <CardContent>
-            <SectionHeader icon={Phone} title={tt("guide.contact.title")}>
-              {data.hostPhone && (
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {data.hostPhone}
-                </p>
-              )}
-            </SectionHeader>
-            <div className="space-y-2">
-              <div className="flex gap-2">
+        {/* Contact — only render when the host has provided at least one
+            contact channel. Empty card with just a header is bad UX and
+            misleads the guest into thinking there's no way to reach the
+            host at all. */}
+        {(data.hostPhone || data.emergencyContact) && (
+          <Card>
+            <CardContent>
+              <SectionHeader icon={Phone} title={tt("guide.contact.title")}>
                 {data.hostPhone && (
-                  <Button variant="outline" className="flex-1" asChild>
-                    <a href={`tel:${data.hostPhone}`}>
-                      <Phone /> {tt("guide.contact.call")}
-                    </a>
-                  </Button>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {data.hostPhone}
+                  </p>
                 )}
-                {whatsappUrl && (
-                  <Button className="flex-1" asChild>
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <MessageCircle /> {tt("guide.contact.whatsapp")}
-                    </a>
-                  </Button>
-                )}
-              </div>
-              {data.emergencyContact && (
-                <div className="text-xs text-muted-foreground text-center pt-1">
-                  {tt("guide.contact.emergency").replace(
-                    "{contact}",
-                    data.emergencyContact,
+              </SectionHeader>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  {data.hostPhone && (
+                    <Button variant="outline" className="flex-1" asChild>
+                      <a href={`tel:${data.hostPhone}`}>
+                        <Phone /> {tt("guide.contact.call")}
+                      </a>
+                    </Button>
+                  )}
+                  {whatsappUrl && (
+                    <Button className="flex-1" asChild>
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle /> {tt("guide.contact.whatsapp")}
+                      </a>
+                    </Button>
                   )}
                 </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                {data.emergencyContact && (
+                  <div className="text-xs text-muted-foreground text-center pt-1">
+                    {tt("guide.contact.emergency").replace(
+                      "{contact}",
+                      data.emergencyContact,
+                    )}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Footer */}
         <div className="text-center py-6 mt-4">

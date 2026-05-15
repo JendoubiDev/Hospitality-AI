@@ -130,6 +130,7 @@ export default function SetupPage() {
   const [email, setEmail] = useState("");
   const [description, setDescription] = useState("");
   const [emailLocked, setEmailLocked] = useState(false);
+  const [hostPhone, setHostPhone] = useState("");
 
   const { user, loading: sessionLoading } = useSession();
 
@@ -174,7 +175,7 @@ export default function SetupPage() {
 
   const canProceed = () => {
     if (step === 0) return propertyType !== null && bookingModel !== null;
-    if (step === 1) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@");
+    if (step === 1) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@") && /^[+\d][\d\s().-]{5,}$/.test(hostPhone);
     if (step === 2) {
       if (isEntireUnit) {
         // entire_unit reuses propertyName as the unit name (a villa is one
@@ -228,6 +229,7 @@ export default function SetupPage() {
       propertyName,
       address,
       description,
+      hostPhone,
       unit,
       rooms,
       extras,
@@ -250,6 +252,7 @@ export default function SetupPage() {
         propertyName,
         address,
         description,
+        hostPhone,
         extras: extras.filter(e => e.name.trim()).map(e => ({
           name: e.name,
           price: Number(e.price) || 0,
@@ -362,6 +365,25 @@ export default function SetupPage() {
               ? t("setup.basics.emailLockedHint")
               : t("setup.basics.emailHint")}
           </p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="host-phone">
+            {t("setup.basics.hostPhone")} <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="host-phone"
+            type="tel"
+            value={hostPhone}
+            onChange={(e) => setHostPhone(e.target.value)}
+            placeholder="+39 333 1234567"
+            className={cn(showErrors && !/^[+\d][\d\s().-]{5,}$/.test(hostPhone) && "border-destructive")}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("setup.basics.hostPhoneHint")}
+          </p>
+          {showErrors && !/^[+\d][\d\s().-]{5,}$/.test(hostPhone) && (
+            <p className="text-xs text-destructive">{t("setup.required")}</p>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">

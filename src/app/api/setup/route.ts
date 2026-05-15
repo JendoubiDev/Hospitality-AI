@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { propertyName, address, description, propertyType, bookingModel, extras } = parsed.data;
+    const { propertyName, address, description, hostPhone, propertyType, bookingModel, extras } = parsed.data;
     const email = user.email!;
     const supabase = createAdminClient();
 
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
         owner_user_id: user.id,
         property_type: propertyType,
         booking_model: bookingModel,
-        settings: { owner_user_id: user.id },
+        settings: { owner_user_id: user.id, hostPhone },
       })
       .select("id")
       .single();
