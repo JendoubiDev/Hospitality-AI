@@ -469,7 +469,7 @@ export default function SetupPage() {
                       )}
                     >
                       <Icon size={15} />
-                      {amenity.name}
+                      {t(amenity.labelKey as Parameters<typeof t>[0])}
                     </button>
                   );
                 })}
@@ -522,16 +522,19 @@ export default function SetupPage() {
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <span className="text-2xl mt-1">{extra.icon}</span>
-                  <div className="flex-1 grid grid-cols-3 gap-3">
-                    <div className="flex flex-col gap-1">
+                  {/* Mobile: stack vertically. Desktop: weighted columns
+                      so the longer Name field doesn't truncate "Transfer
+                      aeroporto" / "Late check-out" etc. */}
+                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-[2fr_1fr_1.5fr] gap-3 min-w-0">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.name")}</Label>
                       <Input value={extra.name} onChange={e => updateExtra(i, "name", e.target.value)} placeholder={t("setup.extras.namePlaceholder")} />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.price")}</Label>
                       <Input type="number" value={extra.price} onChange={e => updateExtra(i, "price", e.target.value)} placeholder="12" />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.unit")}</Label>
                       <Select value={extra.unit} onValueChange={v => updateExtra(i, "unit", v)}>
                         <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>

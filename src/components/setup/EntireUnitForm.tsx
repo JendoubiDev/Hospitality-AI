@@ -125,7 +125,7 @@ export default function EntireUnitForm({ value, onChange, showErrors }: Props) {
                 )}
               >
                 <Icon size={15} />
-                {amenity.name}
+                {t(amenity.labelKey as Parameters<typeof t>[0])}
               </button>
             );
           })}
