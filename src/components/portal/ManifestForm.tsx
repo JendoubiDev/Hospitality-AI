@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,11 +53,11 @@ const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
 ];
 
 const DOC_TYPES = [
-  { value: "passport", label: "Passport" },
-  { value: "identity_card", label: "ID card" },
-  { value: "drivers_license", label: "Driver's license" },
-  { value: "residence_permit", label: "Residence permit" },
-];
+  { value: "passport", labelKey: "manifest.docPassport" },
+  { value: "identity_card", labelKey: "manifest.docIdCard" },
+  { value: "drivers_license", labelKey: "manifest.docDriversLicense" },
+  { value: "residence_permit", labelKey: "manifest.docResidencePermit" },
+] as const;
 
 export type ManifestGuest = {
   id?: string;
@@ -80,6 +81,7 @@ interface ManifestFormProps {
   initialGuests: ManifestGuest[];
   expectedHeadcount: number;
   onSubmitted: () => void;
+  locale: Locale;
 }
 
 function emptyAdult(): ManifestGuest {
@@ -105,7 +107,12 @@ export default function ManifestForm({
   initialGuests,
   expectedHeadcount,
   onSubmitted,
+  locale,
 }: ManifestFormProps) {
+  const tt = useMemo(
+    () => (key: Parameters<typeof translate>[0]) => translate(key, locale),
+    [locale],
+  );
   // Start from the server's snapshot, pad with empty rows so the headcount
   // matches what the booking declared. Pre-existing rows keep their id so
   // the PATCH upserts in place.
@@ -198,15 +205,15 @@ export default function ManifestForm({
       );
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        toast.error(body.error ?? "Save failed. Please try again.");
+        toast.error(body.error ?? tt("manifest.toastSaveFailed"));
         return;
       }
       initialSnapshotRef.current = JSON.stringify(guests);
       setAutosaveStatus("saved");
-      toast.success("Check-in confirmed. Access code will be released shortly.");
+      toast.success(tt("manifest.toastConfirmed"));
       onSubmitted();
     } catch {
-      toast.error("Network error. Please try again.");
+      toast.error(tt("manifest.toastNetwork"));
     } finally {
       setSubmitting(false);
     }
@@ -217,34 +224,31 @@ export default function ManifestForm({
       <CardContent className="space-y-4 pt-6">
         <div className="flex items-center gap-2">
           <Users size={20} className="text-primary shrink-0" />
-          <h3 className="text-lg font-bold text-foreground">Check-in details</h3>
+          <h3 className="text-lg font-bold text-foreground">{tt("manifest.title")}</h3>
         </div>
         <p className="text-sm text-muted-foreground">
-          Local law requires every overnight guest to be registered with the
-          police before arrival. Fill in the details for each person on the
-          booking. We&apos;ll submit the data to the relevant authority and
-          release your access code once it&apos;s confirmed.
+          {tt("manifest.intro")}
         </p>
 
         {/* Booker can forward the same portal link to the rest of the
             party (e.g. WhatsApp). Anyone with the link can fill any row,
             so this avoids a "I have to type all my friends' passport
             numbers" UX. */}
-        {expectedHeadcount > 1 && <ShareLink />}
+        {expectedHeadcount > 1 && <ShareLink tt={tt} />}
 
         {guests.map((g, i) => (
           <Card key={g.id ?? `slot-${i}`} className="border-border">
             <CardContent className="space-y-3 pt-5">
               <div className="flex items-center justify-between">
                 <div className="text-sm font-semibold text-foreground">
-                  Guest {i + 1}
+                  {tt("manifest.guestN").replace("{n}", String(i + 1))}
                 </div>
                 <div className="flex items-center gap-2">
                   <Label
                     htmlFor={`g-${i}-minor`}
                     className="text-xs text-muted-foreground"
                   >
-                    Minor (under 18)
+                    {tt("manifest.minor")}
                   </Label>
                   <input
                     id={`g-${i}-minor`}
@@ -272,7 +276,7 @@ export default function ManifestForm({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor={`g-${i}-fn`}>First name</Label>
+                  <Label htmlFor={`g-${i}-fn`}>{tt("manifest.firstName")}</Label>
                   <Input
                     id={`g-${i}-fn`}
                     value={g.firstName}
@@ -280,7 +284,7 @@ export default function ManifestForm({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`g-${i}-ln`}>Last name</Label>
+                  <Label htmlFor={`g-${i}-ln`}>{tt("manifest.lastName")}</Label>
                   <Input
                     id={`g-${i}-ln`}
                     value={g.lastName}
@@ -291,7 +295,7 @@ export default function ManifestForm({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor={`g-${i}-dob`}>Date of birth</Label>
+                  <Label htmlFor={`g-${i}-dob`}>{tt("manifest.dob")}</Label>
                   <Input
                     id={`g-${i}-dob`}
                     type="date"
@@ -301,13 +305,13 @@ export default function ManifestForm({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor={`g-${i}-nat`}>Nationality</Label>
+                  <Label htmlFor={`g-${i}-nat`}>{tt("manifest.nationality")}</Label>
                   <Select
                     value={g.nationality}
                     onValueChange={(v) => update(i, { nationality: v })}
                   >
                     <SelectTrigger id={`g-${i}-nat`}>
-                      <SelectValue placeholder="Select…" />
+                      <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent position="popper" sideOffset={4}>
                       {COUNTRIES.map((c) => (
@@ -327,28 +331,28 @@ export default function ManifestForm({
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-sex`}>Sex</Label>
+                      <Label htmlFor={`g-${i}-sex`}>{tt("manifest.sex")}</Label>
                       <Select
                         value={g.sex || ""}
                         onValueChange={(v) => update(i, { sex: v })}
                       >
                         <SelectTrigger id={`g-${i}-sex`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
-                          <SelectItem value="M">Male</SelectItem>
-                          <SelectItem value="F">Female</SelectItem>
+                          <SelectItem value="M">{tt("manifest.sexMale")}</SelectItem>
+                          <SelectItem value="F">{tt("manifest.sexFemale")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-bpc`}>Country of birth</Label>
+                      <Label htmlFor={`g-${i}-bpc`}>{tt("manifest.birthPlace")}</Label>
                       <Select
                         value={g.birthPlaceCountry || ""}
                         onValueChange={(v) => update(i, { birthPlaceCountry: v })}
                       >
                         <SelectTrigger id={`g-${i}-bpc`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
                           {COUNTRIES.map((c) => (
@@ -366,13 +370,13 @@ export default function ManifestForm({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-rc`}>Country of residence</Label>
+                      <Label htmlFor={`g-${i}-rc`}>{tt("manifest.residence")}</Label>
                       <Select
                         value={g.residenceCountry || ""}
                         onValueChange={(v) => update(i, { residenceCountry: v })}
                       >
                         <SelectTrigger id={`g-${i}-rc`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
                           {COUNTRIES.map((c) => (
@@ -387,18 +391,18 @@ export default function ManifestForm({
                       </Select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-dt`}>Document type</Label>
+                      <Label htmlFor={`g-${i}-dt`}>{tt("manifest.docType")}</Label>
                       <Select
                         value={g.docType || ""}
                         onValueChange={(v) => update(i, { docType: v })}
                       >
                         <SelectTrigger id={`g-${i}-dt`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
                           {DOC_TYPES.map((d) => (
                             <SelectItem key={d.value} value={d.value}>
-                              {d.label}
+                              {tt(d.labelKey)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -408,7 +412,7 @@ export default function ManifestForm({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-dn`}>Document number</Label>
+                      <Label htmlFor={`g-${i}-dn`}>{tt("manifest.docNumber")}</Label>
                       <Input
                         id={`g-${i}-dn`}
                         value={g.docNumber || ""}
@@ -417,13 +421,13 @@ export default function ManifestForm({
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor={`g-${i}-dic`}>Document issuing country</Label>
+                      <Label htmlFor={`g-${i}-dic`}>{tt("manifest.docIssuingCountry")}</Label>
                       <Select
                         value={g.docIssuingCountry || ""}
                         onValueChange={(v) => update(i, { docIssuingCountry: v })}
                       >
                         <SelectTrigger id={`g-${i}-dic`}>
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                         </SelectTrigger>
                         <SelectContent position="popper" sideOffset={4}>
                           {COUNTRIES.map((c) => (
@@ -440,7 +444,7 @@ export default function ManifestForm({
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor={`g-${i}-email`}>Email (optional)</Label>
+                    <Label htmlFor={`g-${i}-email`}>{tt("manifest.email")}</Label>
                     <Input
                       id={`g-${i}-email`}
                       type="email"
@@ -455,7 +459,7 @@ export default function ManifestForm({
           </Card>
         ))}
 
-        <AutosaveIndicator status={autosaveStatus} />
+        <AutosaveIndicator status={autosaveStatus} tt={tt} />
 
         <Button
           onClick={submit}
@@ -463,20 +467,18 @@ export default function ManifestForm({
           className="w-full"
         >
           {submitting ? (
-            "Saving…"
+            tt("manifest.saving")
           ) : (
             <>
               <CheckCircle2 size={16} className="mr-1" />
-              Confirm & finish check-in
+              {tt("manifest.confirmFinish")}
             </>
           )}
         </Button>
 
         {!allValid && (
           <p className="text-xs text-muted-foreground text-center">
-            Fill every required field for each guest to confirm. Your typing
-            is auto-saved as you go — anyone you share the link with will
-            see what&apos;s already filled.
+            {tt("manifest.fillRequired")}
           </p>
         )}
       </CardContent>
@@ -492,18 +494,28 @@ export default function ManifestForm({
  * any row (the HMAC token authorizes the whole booking, not a single
  * row), which matches the trust model: the booker chose to share.
  */
-function AutosaveIndicator({ status }: { status: "idle" | "saving" | "saved" | "error" }) {
+function AutosaveIndicator({
+  status,
+  tt,
+}: {
+  status: "idle" | "saving" | "saved" | "error";
+  tt: (key: Parameters<typeof translate>[0]) => string;
+}) {
   if (status === "idle") return null;
   const map = {
-    saving: { text: "Saving…", className: "text-muted-foreground" },
-    saved: { text: "✓ Saved automatically", className: "text-emerald-600" },
-    error: { text: "Save failed — your changes will retry on next edit.", className: "text-destructive" },
+    saving: { text: tt("manifest.saving"), className: "text-muted-foreground" },
+    saved: { text: tt("manifest.saved"), className: "text-emerald-600" },
+    error: { text: tt("manifest.savedFailed"), className: "text-destructive" },
   } as const;
   const { text, className } = map[status];
   return <p className={`text-xs text-center ${className}`}>{text}</p>;
 }
 
-function ShareLink() {
+function ShareLink({
+  tt,
+}: {
+  tt: (key: Parameters<typeof translate>[0]) => string;
+}) {
   const [copied, setCopied] = useState(false);
   const url = typeof window !== "undefined" ? window.location.href : "";
 
@@ -511,10 +523,10 @@ function ShareLink() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success("Link copied — paste it wherever you chat with the others");
+      toast.success(tt("manifest.copiedToast"));
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      toast.error("Couldn't copy. Long-press the URL bar and copy manually.");
+      toast.error(tt("manifest.copyFailed"));
     }
   };
 
@@ -522,8 +534,7 @@ function ShareLink() {
     <div className="flex items-center gap-2 flex-wrap rounded-xl bg-muted/40 px-3 py-2 border border-border/60">
       <Link2 size={16} className="text-muted-foreground shrink-0" />
       <span className="text-xs text-muted-foreground flex-1 min-w-0">
-        Share this page with your travelling party so each person can fill
-        their own row.
+        {tt("manifest.share")}
       </span>
       <Button
         type="button"
@@ -533,7 +544,7 @@ function ShareLink() {
         className="text-xs h-7"
       >
         {copied ? <Check size={12} /> : <Copy size={12} />}
-        {copied ? "Copied" : "Copy link"}
+        {copied ? tt("manifest.copied") : tt("manifest.copyLink")}
       </Button>
     </div>
   );

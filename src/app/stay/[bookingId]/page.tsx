@@ -158,10 +158,12 @@ function StatusBanner({
   checkinStatus,
   manifestStatus,
   manifestLink,
+  tt,
 }: {
   checkinStatus: CheckinStatus;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
+  tt: (key: Parameters<typeof translate>[0]) => string;
 }) {
   const needsManifest =
     checkinStatus === "pending" &&
@@ -203,8 +205,8 @@ function StatusBanner({
         <div>
           <p className="font-semibold text-muted-foreground text-sm">
             {checkinStatus === "cancelled"
-              ? "This booking has been cancelled."
-              : "This booking is marked as no-show."}
+              ? tt("stay.cancelled")
+              : tt("stay.noShow")}
           </p>
         </div>
       </div>
@@ -230,19 +232,17 @@ function StatusBanner({
             className={`font-semibold text-sm ${needsManifest ? "text-amber-800" : "text-amber-700"}`}
           >
             {needsManifest
-              ? manifestStatus === "partial"
-                ? "Complete your check-in form"
-                : "Complete your check-in form"
-              : "Your check-in is being prepared"}
+              ? tt("stay.completeForm")
+              : tt("stay.beingPrepared")}
           </p>
           <p
             className={`text-xs mt-0.5 ${needsManifest ? "text-amber-700" : "text-amber-600"}`}
           >
             {needsManifest
               ? manifestStatus === "partial"
-                ? "Some guests still need to upload their document."
-                : "Please fill in your guest details before arrival."
-              : "We’ll send access info closer to your arrival date."}
+                ? tt("stay.docNeeded")
+                : tt("stay.fillBeforeArrival")
+              : tt("stay.willSendAccess")}
           </p>
         </div>
       </div>
@@ -251,7 +251,7 @@ function StatusBanner({
         <Button asChild className="w-full">
           <a href={manifestLink}>
             <ClipboardList size={16} />
-            Complete check-in form
+            {tt("stay.completeCheckinForm")}
           </a>
         </Button>
       )}
@@ -403,6 +403,7 @@ export default function StayPortalPage() {
           checkinStatus={data.checkinStatus}
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
+          tt={tt}
         />
 
         {/* Check-in form — only when the manifest isn't complete yet */}
@@ -415,6 +416,7 @@ export default function StayPortalPage() {
               token={token}
               initialGuests={data.manifestGuests}
               expectedHeadcount={data.expectedHeadcount}
+              locale={locale}
               onSubmitted={() => {
                 fetch(`/api/stay/${bookingId}?token=${encodeURIComponent(token)}`)
                   .then((r) => (r.ok ? r.json() : null))
@@ -482,7 +484,7 @@ export default function StayPortalPage() {
         {data.accessInfoSentAt ? (
           <Card>
             <CardContent>
-              <SectionHeader icon={KeyRound} title="Access Info" />
+              <SectionHeader icon={KeyRound} title={tt("stay.accessInfo")} />
               {data.accessCode && (
                 <Card className="bg-muted/30 shadow-none mb-3">
                   <CardContent className="space-y-1">
