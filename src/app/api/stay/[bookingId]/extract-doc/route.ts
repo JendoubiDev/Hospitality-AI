@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { extractDocumentFields } from "@/lib/ai/extract-document-fields";
 import { compareFaceWithDocument } from "@/lib/ai/face-match";
+
+// guest_documents.doc_type has a CHECK constraint allowing only the legacy
+// enum values. Map the wizard's wider docType set down to what the column
+// will accept. Passport is the safe default — the authoritative doc type
+// for the wizard lives on booking_guests.extracted_fields.docType anyway.
+const LEGACY_DOC_TYPE: Record<string, "passport" | "id_card" | "driving_license"> = {
+  passport: "passport",
+  identity_card: "id_card",
+  drivers_license: "driving_license",
+  residence_permit: "passport",
+};
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
@@ -140,17 +152,33 @@ export async function POST(
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 
-  const { data: doc } = await admin
+  // guest_documents has 4 NOT NULL columns the wizard doesn't natively
+  // own (doc_type/doc_number/nationality/token). Fill them from the AI
+  // extraction when present, fall back to placeholders that satisfy the
+  // CHECK constraint. The wizard's authoritative copy lives on
+  // booking_guests.extracted_fields — this row exists primarily so the
+  // host can re-fetch the photos for audit.
+  const docTypeForRow = LEGACY_DOC_TYPE[extraction.docType ?? ""] ?? "passport";
+  const { data: doc, error: docErr } = await admin
     .from("guest_documents")
     .insert({
       booking_id: bookingId,
       guest_id: guestIdForDoc,
+      doc_type: docTypeForRow,
+      doc_number: extraction.docNumber ?? "",
+      nationality: extraction.nationality ?? "",
+      token: randomBytes(32).toString("hex"),
       front_photo: frontPath,
       back_photo: backPath,
       selfie_photo: selfiePath,
     })
     .select("id")
     .maybeSingle();
+  if (docErr) {
+    // Don't 5xx — booking_guests update still has value, and the host can
+    // re-trigger this from the wizard. But log loudly so we catch it.
+    console.error("[extract-doc] guest_documents insert failed", docErr);
+  }
 
   // If a specific booking_guests row is provided, persist the raw extraction
   // + face-match outcome so it's available for compliance audit + host
@@ -170,11 +198,14 @@ export async function POST(
         update.face_verified = false;
       }
     }
-    await admin
+    const { error: bgErr } = await admin
       .from("booking_guests")
       .update(update)
       .eq("id", guestId)
       .eq("booking_id", bookingId);
+    if (bgErr) {
+      console.error("[extract-doc] booking_guests update failed", bgErr);
+    }
   }
 
   const { confidence, ...fields } = extraction;
