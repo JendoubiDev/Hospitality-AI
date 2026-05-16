@@ -7,37 +7,45 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Camera, Upload, AlertTriangle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/translations";
 
-interface SelfieCaptureProps {
+interface CameraCaptureProps {
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   locale: Locale;
   disabled?: boolean;
-  /** Called with a JPEG File once the user captures or selects a selfie. */
+  /** "user" = front camera (selfie). "environment" = back camera (doc). */
+  facingMode?: "user" | "environment";
+  /** Aspect ratio for the preview box. Selfie ≈ 3/4 portrait, doc ≈ 4/3 landscape. */
+  aspect?: "selfie" | "document";
+  /** Called with a JPEG File once the user captures or selects an image. */
   onCapture: (file: File) => void;
 }
 
 /**
- * Selfie capture with progressive enhancement.
+ * Live webcam capture with progressive enhancement and a file-picker
+ * fallback. Used by both the selfie step (facingMode "user") and the
+ * document upload step (facingMode "environment").
  *
- *   1. On mount, try `getUserMedia({ video: { facingMode: "user" } })`.
- *      Works on desktop (laptop webcam) and modern mobile browsers.
- *   2. If `getUserMedia` resolves: show a live video preview + "Capture"
- *      button. Capture takes a canvas snapshot and emits a JPEG File.
- *   3. If `getUserMedia` rejects (no permission, no camera, old browser
- *      with no MediaDevices API): fall back to a file input that on
- *      mobile triggers the front camera (`capture="user"`) and on
- *      desktop opens the OS file picker.
+ *   1. On mount, try `getUserMedia({ video: { facingMode } })`.
+ *   2. If it resolves: live video preview + "Capture" button. Capture
+ *      takes a canvas snapshot and emits a JPEG File.
+ *   3. If it rejects (no permission, no camera, old browser): falls back
+ *      to a file picker. Mobile keeps `capture` hint so the OS opens the
+ *      front/back camera natively; desktop opens the standard chooser.
  *
- * The fallback path is always reachable via "Upload a photo instead"
- * even when the camera worked — useful for users on a desktop without
- * a webcam who'd rather grab a phone selfie and AirDrop it across.
+ * "Upload a photo instead" is always reachable from the live view so
+ * desktop-without-webcam and "I'll grab it from my phone via AirDrop"
+ * users are never stuck.
  *
- * Voluntarily DOES NOT mirror the snapshot horizontally. Some browsers
- * mirror the *preview* by default (Chrome / Safari) — that's a render
- * trick that doesn't touch the underlying frame. The captured frame is
- * the un-mirrored one, which is what Rekognition / Claude Vision want
- * for accurate face comparison.
+ * Voluntarily does NOT mirror the snapshot. Some browsers mirror the
+ * preview via CSS — that's render-only; the captured canvas frame is
+ * un-mirrored, which is what Rekognition / Claude Vision expect.
  */
-export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
+export function CameraCapture({
+  tt,
+  disabled,
+  facingMode = "user",
+  aspect = "selfie",
+  onCapture,
+}: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -55,7 +63,7 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+          video: { facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
           audio: false,
         });
         if (cancelled) {
@@ -66,8 +74,8 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {
-            // Safari requires a user gesture — falls through harmlessly,
-            // capture button still works (most browsers autoplay muted).
+            // Safari sometimes requires a user gesture — the capture
+            // button still works (most browsers autoplay muted video).
           });
         }
         setStatus("live");
@@ -83,7 +91,7 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, []);
+  }, [facingMode]);
 
   const capture = () => {
     const video = videoRef.current;
@@ -97,7 +105,7 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
-        const file = new File([blob], `selfie-${Date.now()}.jpg`, { type: "image/jpeg" });
+        const file = new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" });
         onCapture(file);
       },
       "image/jpeg",
@@ -110,23 +118,23 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
     if (file) onCapture(file);
   };
 
-  // Hidden file input always present so both the live-camera "Upload instead"
-  // link and the denied/unsupported fallback can trigger the same picker.
   const fileInput = (
     <input
       ref={fileInputRef}
       type="file"
       accept="image/jpeg,image/png,image/webp,image/heic"
-      capture="user"
+      capture={facingMode}
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}
     />
   );
 
+  const aspectClass = aspect === "document" ? "aspect-[4/3]" : "aspect-[3/4]";
+
   if (status === "starting") {
     return (
       <div className="space-y-3">
-        <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl bg-muted">
+        <div className={`flex ${aspectClass} w-full items-center justify-center rounded-xl bg-muted`}>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner className="h-4 w-4" />
             {tt("wizard.selfie.starting")}
@@ -155,10 +163,10 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled}
         >
-          <Camera size={20} />
-          <span className="text-sm font-medium">{tt("wizard.selfie.takeSelfie")}</span>
+          <Upload size={20} />
+          <span className="text-sm font-medium">{tt("wizard.step1.uploadFile")}</span>
           <span className="text-xs text-muted-foreground font-normal">
-            {tt("wizard.selfie.takeSelfieDesc")}
+            {tt("wizard.step1.uploadFileDesc")}
           </span>
         </Button>
         {fileInput}
@@ -168,7 +176,7 @@ export function SelfieCapture({ tt, disabled, onCapture }: SelfieCaptureProps) {
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-muted">
+      <div className={`relative ${aspectClass} w-full overflow-hidden rounded-xl bg-muted`}>
         <video
           ref={videoRef}
           autoPlay

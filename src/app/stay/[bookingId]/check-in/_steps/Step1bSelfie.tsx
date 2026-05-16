@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RotateCcw, AlertTriangle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import type { Locale } from "@/lib/i18n/translations";
-import { SelfieCapture } from "@/components/portal/SelfieCapture";
+import { CameraCapture } from "@/components/portal/CameraCapture";
 import {
   type DocFiles,
   type ExtractDocResponse,
@@ -136,9 +136,11 @@ export function Step1bSelfie({
               <li>{tt("wizard.selfie.tip2")}</li>
               <li>{tt("wizard.selfie.tip3")}</li>
             </ul>
-            <SelfieCapture
+            <CameraCapture
               tt={tt}
               locale={locale}
+              facingMode="user"
+              aspect="selfie"
               disabled={submitting}
               onCapture={handleSelfie}
             />
