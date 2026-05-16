@@ -47,7 +47,7 @@ export async function compareWithClaude(
 
 Two images attached:
 1. First image: an identity document (passport / ID card / driver's license / residence permit) showing a face photo
-2. Second image: a selfie taken by the person checking in, ideally holding the document
+2. Second image: a selfie of the person checking in. The document is NOT expected to be visible in this image — only the person's face. Ignore any background, accessories, or other people in frame.
 
 Task: compare the face printed on the document (image 1) with the face of the person in the selfie (image 2). Decide if they are the same person.
 

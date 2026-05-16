@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Camera, RotateCcw, AlertTriangle, ShieldCheck } from "lucide-react";
+import { RotateCcw, AlertTriangle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import type { Locale } from "@/lib/i18n/translations";
+import { SelfieCapture } from "@/components/portal/SelfieCapture";
 import {
   type DocFiles,
   type ExtractDocResponse,
@@ -34,6 +35,7 @@ const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/he
 export function Step1bSelfie({
   bookingId,
   token,
+  locale,
   tt,
   docFiles,
   guestId,
@@ -44,7 +46,6 @@ export function Step1bSelfie({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errored, setErrored] = useState(false);
-  const cameraRef = useRef<HTMLInputElement>(null);
 
   const validate = (file: File): string | null => {
     if (!ALLOWED_MIME.has(file.type)) return tt("wizard.step1.fileType");
@@ -52,9 +53,7 @@ export function Step1bSelfie({
     return null;
   };
 
-  const handleSelfie = (files: FileList | null) => {
-    const file = files?.[0];
-    if (!file) return;
+  const handleSelfie = (file: File) => {
     const err = validate(file);
     if (err) {
       toast.error(err);
@@ -137,30 +136,14 @@ export function Step1bSelfie({
               <li>{tt("wizard.selfie.tip2")}</li>
               <li>{tt("wizard.selfie.tip3")}</li>
             </ul>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-auto py-4 flex-col gap-1.5"
-              onClick={() => cameraRef.current?.click()}
+            <SelfieCapture
+              tt={tt}
+              locale={locale}
               disabled={submitting}
-            >
-              <Camera size={20} />
-              <span className="text-sm font-medium">{tt("wizard.selfie.takeSelfie")}</span>
-              <span className="text-xs text-muted-foreground font-normal">
-                {tt("wizard.selfie.takeSelfieDesc")}
-              </span>
-            </Button>
+              onCapture={handleSelfie}
+            />
           </div>
         )}
-
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic"
-          capture="user"
-          className="sr-only"
-          onChange={(e) => handleSelfie(e.target.files)}
-        />
 
         {previewUrl && selfie && (
           <div className="space-y-3">
