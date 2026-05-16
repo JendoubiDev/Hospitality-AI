@@ -40,7 +40,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
+  // PR switched the route from getPropertyId() (single) to
+  // getOwnedPropertyIds() (multi). Mock needs to return an array now so
+  // the ownership check `ownedIds.includes(room.property_id)` resolves
+  // truthy for the test's `prop_1` fixture.
   getPropertyId: () => Promise.resolve(callerPropertyId),
+  getOwnedPropertyIds: () => Promise.resolve([callerPropertyId]),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({

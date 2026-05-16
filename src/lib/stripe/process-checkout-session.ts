@@ -1,9 +1,9 @@
 import { after } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifySlack } from "@/lib/slack";
+import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
-import { notifyHostPaymentReceived } from "@/lib/push/notify-host";
+import { notifyHostNewBooking, notifyHostPaymentReceived } from "@/lib/push/notify-host";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -177,13 +177,14 @@ export async function processCheckoutSession(
     try {
       const { data: pushBooking } = await supabase
         .from("bookings")
-        .select("id, guests(name), rooms(property_id)")
+        .select("id, guests(name), rooms(name, property_id)")
         .eq("booking_ref", bookingRef)
         .single();
       const pushGuest = (pushBooking as { guests?: { name?: string } | { name?: string }[] } | null)?.guests;
       const pushGuestName = (Array.isArray(pushGuest) ? pushGuest[0]?.name : pushGuest?.name) ?? null;
-      const pushRoom = (pushBooking as { rooms?: { property_id?: string } | { property_id?: string }[] } | null)?.rooms;
+      const pushRoom = (pushBooking as { rooms?: { name?: string; property_id?: string } | { name?: string; property_id?: string }[] } | null)?.rooms;
       const pushPropertyId = (Array.isArray(pushRoom) ? pushRoom[0]?.property_id : pushRoom?.property_id) ?? null;
+      const pushRoomName = (Array.isArray(pushRoom) ? pushRoom[0]?.name : pushRoom?.name) ?? null;
       if (pushPropertyId && pushBooking?.id) {
         notifyHostPaymentReceived(pushPropertyId, {
           guestName: pushGuestName,
@@ -191,6 +192,21 @@ export async function processCheckoutSession(
           bookingRef,
           bookingId: pushBooking.id as string,
         });
+        // Also fire "new booking" push + per-host Slack for the case where the
+        // host missed the initial creation notification (email-verify pending
+        // bookings don't push on creation). Idempotent — duplicate pushes to
+        // the same user are deduplicated client-side via the `tag` field.
+        notifyHostNewBooking(pushPropertyId, {
+          guestName: pushGuestName,
+          roomName: pushRoomName,
+          bookingRef,
+          bookingId: pushBooking.id as string,
+        });
+        notifySlackForHost(
+          { propertyId: pushPropertyId },
+          `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · €${amountPaid}`,
+          "booking",
+        );
       }
     } catch (pushErr) {
       console.error("[processCheckoutSession] push lookup failed", pushErr);

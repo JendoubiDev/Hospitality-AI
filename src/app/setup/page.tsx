@@ -189,13 +189,6 @@ export default function SetupPage() {
     return true;
   };
 
-  const generateDescription = async () => {
-    setAiLoading("description");
-    const result = await aiGenerate("description", { name: propertyName, address });
-    if (result) setDescription(result);
-    setAiLoading(null);
-  };
-
   const suggestExtras = async () => {
     setAiLoading("extras");
     const result = await aiGenerate("suggestExtras", {});
@@ -386,13 +379,7 @@ export default function SetupPage() {
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="desc">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
-            <Button variant="ghost" size="sm" className="text-xs h-7 gap-1 text-primary" onClick={generateDescription} disabled={!propertyName.trim() || aiLoading === "description"}>
-              {aiLoading === "description" ? <Spinner className="h-3 w-3" /> : <Sparkles size={14} />}
-              {t("setup.basics.generateAi")}
-            </Button>
-          </div>
+          <Label htmlFor="desc">{t("setup.basics.description")} <span className="text-muted-foreground font-normal">{t("setup.optional")}</span></Label>
           <Textarea id="desc" value={description} onChange={e => setDescription(e.target.value)} placeholder={t("setup.basics.descriptionPlaceholder")} rows={3} />
         </div>
       </CardContent>
@@ -482,7 +469,7 @@ export default function SetupPage() {
                       )}
                     >
                       <Icon size={15} />
-                      {amenity.name}
+                      {t(amenity.labelKey as Parameters<typeof t>[0])}
                     </button>
                   );
                 })}
@@ -535,16 +522,19 @@ export default function SetupPage() {
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <span className="text-2xl mt-1">{extra.icon}</span>
-                  <div className="flex-1 grid grid-cols-3 gap-3">
-                    <div className="flex flex-col gap-1">
+                  {/* Mobile: stack vertically. Desktop: weighted columns
+                      so the longer Name field doesn't truncate "Transfer
+                      aeroporto" / "Late check-out" etc. */}
+                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-[2fr_1fr_1.5fr] gap-3 min-w-0">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.name")}</Label>
                       <Input value={extra.name} onChange={e => updateExtra(i, "name", e.target.value)} placeholder={t("setup.extras.namePlaceholder")} />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.price")}</Label>
                       <Input type="number" value={extra.price} onChange={e => updateExtra(i, "price", e.target.value)} placeholder="12" />
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 min-w-0">
                       <Label className="text-xs">{t("setup.extras.unit")}</Label>
                       <Select value={extra.unit} onValueChange={v => updateExtra(i, "unit", v)}>
                         <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>

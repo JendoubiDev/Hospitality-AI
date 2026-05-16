@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 import { bookingStatusSchema } from "@/lib/validations";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
@@ -76,8 +76,7 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
-  const { supabase } = auth;
-  const propertyId = await getPropertyId();
+  const { user } = auth;
 
   const body = await request.json();
   const parsed = bookingStatusSchema.safeParse(body);
@@ -91,16 +90,22 @@ export async function PATCH(request: NextRequest) {
   if (updates.check_out) allowed.check_out = updates.check_out;
   if (updates.check_in) allowed.check_in = updates.check_in;
 
-  // Verify booking belongs to this property before updating
-  const { data: booking } = await supabase
+  // Verify booking belongs to any of the caller's owned properties (#228).
+  // Using admin client + getOwnedPropertyIds instead of the session client
+  // + single propertyId: rooms RLS via get_my_property_ids() drops rows
+  // for non-primary properties, causing false 404s for multi-property hosts.
+  const ownedIds = await getOwnedPropertyIds(user.id);
+  if (ownedIds.length === 0) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  const admin = createAdminClient();
+  const { data: booking } = await admin
     .from("bookings")
     .select("id, rooms!inner(property_id)")
     .eq("id", id)
-    .eq("rooms.property_id", propertyId)
+    .in("rooms.property_id", ownedIds)
     .single();
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  const { error } = await supabase.from("bookings").update(allowed).eq("id", id);
+  const { error } = await admin.from("bookings").update(allowed).eq("id", id);
   if (error) return dbErrorResponse(error, "bookings/status");
   return NextResponse.json({ success: true });
 }

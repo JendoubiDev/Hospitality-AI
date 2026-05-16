@@ -44,6 +44,8 @@ const guestRowSchema = z.object({
     .optional(),
   docNumber: z.string().max(50).optional(),
   docIssuingCountry: z.string().max(2).optional(),
+  extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
+  documentId: z.string().uuid().optional(),          // links guest_documents row
 });
 
 const bodySchema = z.object({
@@ -101,6 +103,22 @@ export async function PATCH(
       );
     }
 
+    // Edit-window lock (#241): once compliance has been successfully submitted
+    // to the authority (Alloggiati Web / ROS 1000), the guest data is legally
+    // registered — block further edits via the wizard. Only the host can edit
+    // post-submission (triggering a re-submission flow).
+    const { count: lockCount } = await admin
+      .from("compliance_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("booking_id", bookingId)
+      .eq("success", true);
+    if ((lockCount ?? 0) > 0) {
+      return NextResponse.json(
+        { error: "Compliance already submitted — contact your host to make changes" },
+        { status: 409 },
+      );
+    }
+
     // Pre-load existing rows so we know which submitted ids are valid and
     // which we'd be creating fresh. Anything submitted with an id that
     // doesn't belong to this booking is rejected — protects against a
@@ -145,6 +163,10 @@ export async function PATCH(
       if (g.docType !== undefined) patch.doc_type = g.isMinor ? null : (g.docType || null);
       if (g.docNumber !== undefined) patch.doc_number = g.isMinor ? null : (g.docNumber || null);
       if (g.docIssuingCountry !== undefined) patch.doc_issuing_country = g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null);
+      // Wizard v2: persist AI extraction snapshot + document link in the same
+      // PATCH that saves the user-validated fields (single round-trip).
+      if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
+      if (g.documentId !== undefined) patch.document_id = g.documentId;
 
       if (g.id) {
         updates.push({ id: g.id, patch });
@@ -169,6 +191,8 @@ export async function PATCH(
         doc_type: g.isMinor ? null : (g.docType || null),
         doc_number: g.isMinor ? null : (g.docNumber || null),
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
+        ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
+        ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
       });
     }
 

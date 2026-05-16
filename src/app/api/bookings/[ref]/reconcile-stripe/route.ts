@@ -3,7 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 /**
  * Stripe webhook reconciliation for bookings.
@@ -88,13 +88,16 @@ export async function POST(
     }
   } else {
     const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
-    let callerPropertyId: string;
+    // Use getOwnedPropertyIds (not getPropertyId) so multi-property hosts
+    // can reconcile bookings on any of their properties, not just the
+    // cookie-active one. Fixes the same class of bug as #228.
+    let ownedIds: string[];
     try {
-      callerPropertyId = await getPropertyId();
+      ownedIds = await getOwnedPropertyIds(userData.user!.id);
     } catch {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
-    if (!room?.property_id || room.property_id !== callerPropertyId) {
+    if (!room?.property_id || !ownedIds.includes(room.property_id)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
   }

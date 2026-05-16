@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 
@@ -27,10 +27,10 @@ export async function POST(request: NextRequest) {
   // FINDING-15: verify booking belongs to the caller's property before charging.
   // Without this, any authenticated manager can trigger an off-session charge
   // against any booking UUID they know — cross-tenant financial operation.
-  let callerPropertyId: string;
-  try {
-    callerPropertyId = await getPropertyId();
-  } catch {
+  // Use getOwnedPropertyIds (not getPropertyId) so multi-property hosts (#228)
+  // can charge balance for bookings on any of their properties.
+  const ownedIds = await getOwnedPropertyIds(auth.user.id);
+  if (ownedIds.length === 0) {
     return NextResponse.json({ error: "No property associated with this account" }, { status: 403 });
   }
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   }
 
   const room = booking.rooms as unknown as { property_id: string } | null;
-  if (!room || room.property_id !== callerPropertyId) {
+  if (!room || !ownedIds.includes(room.property_id)) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 

@@ -1838,6 +1838,24 @@ const translations = {
   "manifest.share":          { en: "Share this page with your travelling party so each person can fill their own row.", it: "Condividi questa pagina con i tuoi compagni di viaggio: ognuno può compilare i propri dati.", de: "Teilen Sie diese Seite mit Ihren Reisegefährten, damit jeder seine eigenen Daten eingeben kann.", fr: "Partagez cette page avec vos compagnons de voyage : chacun peut remplir ses propres données." },
   "manifest.copyLink":       { en: "Copy link",        it: "Copia link",       de: "Link kopieren",    fr: "Copier le lien" },
   "manifest.copied":         { en: "Copied",           it: "Copiato",          de: "Kopiert",          fr: "Copié" },
+
+  // Room amenities (DB stores English `name`; this is the display label)
+  "amenity.wifi":            { en: "Wi-Fi",            it: "Wi-Fi",            de: "WLAN",             fr: "Wi-Fi" },
+  "amenity.ac":              { en: "A/C",              it: "Aria condizionata",de: "Klimaanlage",      fr: "Climatisation" },
+  "amenity.heating":         { en: "Heating",          it: "Riscaldamento",    de: "Heizung",          fr: "Chauffage" },
+  "amenity.balcony":         { en: "Balcony",          it: "Balcone",          de: "Balkon",           fr: "Balcon" },
+  "amenity.terrace":         { en: "Terrace",          it: "Terrazzo",         de: "Terrasse",         fr: "Terrasse" },
+  "amenity.gardenView":      { en: "Garden View",      it: "Vista giardino",   de: "Gartenblick",      fr: "Vue sur jardin" },
+  "amenity.seaView":         { en: "Sea View",         it: "Vista mare",       de: "Meerblick",        fr: "Vue sur mer" },
+  "amenity.miniBar":         { en: "Mini Bar",         it: "Mini bar",         de: "Minibar",          fr: "Mini bar" },
+  "amenity.safe":            { en: "Safe",             it: "Cassaforte",       de: "Tresor",           fr: "Coffre-fort" },
+  "amenity.tv":              { en: "TV",               it: "TV",               de: "TV",               fr: "TV" },
+  "amenity.kitchenette":     { en: "Kitchenette",      it: "Angolo cottura",   de: "Kochnische",       fr: "Kitchenette" },
+  "amenity.privateBathroom": { en: "Private Bathroom", it: "Bagno privato",    de: "Privatbad",        fr: "Salle de bain privée" },
+  "amenity.hairDryer":       { en: "Hair Dryer",       it: "Asciugacapelli",   de: "Haartrockner",     fr: "Sèche-cheveux" },
+  "amenity.iron":            { en: "Iron",             it: "Ferro da stiro",   de: "Bügeleisen",       fr: "Fer à repasser" },
+  "amenity.desk":            { en: "Desk",             it: "Scrivania",        de: "Schreibtisch",     fr: "Bureau" },
+  "amenity.crib":            { en: "Crib",             it: "Culla",            de: "Babybett",         fr: "Lit bébé" },
   "manifest.copiedToast":    { en: "Link copied — paste it wherever you chat with the others", it: "Link copiato — incollalo dove parli con gli altri", de: "Link kopiert — fügen Sie ihn ein, wo Sie mit den anderen chatten", fr: "Lien copié — collez-le où vous discutez avec les autres" },
   "manifest.copyFailed":     { en: "Couldn't copy. Long-press the URL bar and copy manually.", it: "Copia non riuscita. Tieni premuta la barra URL e copia manualmente.", de: "Kopieren fehlgeschlagen. Halten Sie die URL-Leiste lange gedrückt und kopieren Sie manuell.", fr: "Impossible de copier. Appuyez longuement sur la barre URL et copiez manuellement." },
   "manifest.guestN":         { en: "Guest {n}",        it: "Ospite {n}",       de: "Gast {n}",         fr: "Client {n}" },
@@ -1868,6 +1886,103 @@ const translations = {
   "manifest.toastConfirmed": { en: "Check-in confirmed. Access code will be released shortly.", it: "Check-in confermato. Il codice di accesso sarà rilasciato a breve.", de: "Check-in bestätigt. Der Zugangscode wird in Kürze freigegeben.", fr: "Check-in confirmé. Le code d'accès sera libéré sous peu." },
   "manifest.toastSaveFailed":{ en: "Save failed. Please try again.", it: "Salvataggio fallito. Riprova.", de: "Speichern fehlgeschlagen. Bitte erneut versuchen.", fr: "Échec de l'enregistrement. Réessayez." },
   "manifest.toastNetwork":   { en: "Network error. Please try again.", it: "Errore di rete. Riprova.", de: "Netzwerkfehler. Bitte erneut versuchen.", fr: "Erreur réseau. Réessayez." },
+
+  // ── Check-in v2 wizard (/stay/[bookingId]/check-in) ──
+  // 5-step doc-driven wizard. Companion to ManifestForm (which becomes the
+  // manual-entry fallback). See epic #236 + sub-tasks #238 #240 #242.
+  "wizard.progress":         { en: "Step {n} of {total}",     it: "Passo {n} di {total}",          de: "Schritt {n} von {total}",       fr: "Étape {n} sur {total}" },
+  "wizard.back":             { en: "Back",                    it: "Indietro",                      de: "Zurück",                        fr: "Retour" },
+  "wizard.continue":         { en: "Continue",                it: "Continua",                      de: "Weiter",                        fr: "Continuer" },
+  "wizard.locked.title":     { en: "Check-in already submitted", it: "Check-in già inviato",      de: "Check-in bereits eingereicht",  fr: "Check-in déjà soumis" },
+  "wizard.locked.body":      { en: "Your data has been registered with the authorities. To make changes, please contact your host.", it: "I tuoi dati sono stati registrati presso le autorità. Per modifiche contatta l'host.", de: "Ihre Daten wurden bei den Behörden registriert. Für Änderungen kontaktieren Sie bitte Ihren Gastgeber.", fr: "Vos données ont été enregistrées auprès des autorités. Pour des modifications, contactez votre hôte." },
+
+  // Step 1 — Upload
+  "wizard.step1.title":      { en: "Let's get you checked in",    it: "Iniziamo il tuo check-in",      de: "Starten wir Ihren Check-in",    fr: "Commençons votre check-in" },
+  "wizard.step1.subtitle":   { en: "Take a photo of your passport or ID card. We'll fill in your details automatically.", it: "Scatta una foto del passaporto o della carta d'identità. Compileremo i tuoi dati automaticamente.", de: "Machen Sie ein Foto Ihres Reisepasses oder Personalausweises. Wir füllen Ihre Daten automatisch aus.", fr: "Prenez une photo de votre passeport ou carte d'identité. Nous remplirons vos informations automatiquement." },
+  "wizard.step1.uploadFront":{ en: "Upload front",              it: "Carica fronte",                 de: "Vorderseite hochladen",         fr: "Télécharger recto" },
+  "wizard.step1.uploadBack": { en: "Upload back (optional)",    it: "Carica retro (opzionale)",      de: "Rückseite hochladen (optional)",fr: "Télécharger verso (optionnel)" },
+  "wizard.step1.docType":    { en: "Document type",             it: "Tipo documento",                de: "Dokumenttyp",                   fr: "Type de document" },
+  "wizard.step1.docTypeHint":{ en: "Pick the document you'll use for check-in", it: "Scegli il documento che userai per il check-in", de: "Wählen Sie das Dokument für den Check-in", fr: "Choisissez le document pour le check-in" },
+  "wizard.step1.howToProvide":{en: "How would you like to provide it?", it: "Come vuoi fornirlo?",           de: "Wie möchten Sie es bereitstellen?", fr: "Comment souhaitez-vous le fournir ?" },
+  "wizard.step1.uploadFile": { en: "Upload a file",             it: "Carica un file",                de: "Datei hochladen",               fr: "Télécharger un fichier" },
+  "wizard.step1.uploadFileDesc":{en: "Pick a saved photo from your device", it: "Scegli una foto salvata sul dispositivo", de: "Wählen Sie ein Foto vom Gerät",  fr: "Choisissez une photo enregistrée" },
+  "wizard.step1.takePhotoDesc":{en: "Use your camera to scan it now", it: "Usa la fotocamera ora",        de: "Jetzt mit der Kamera scannen",  fr: "Utiliser l'appareil photo maintenant" },
+  "wizard.step1.frontPhoto": { en: "Front photo",               it: "Foto fronte",                   de: "Vorderseite",                   fr: "Photo recto" },
+  "wizard.step1.backPhoto":  { en: "Back photo",                it: "Foto retro",                    de: "Rückseite",                     fr: "Photo verso" },
+  "wizard.step1.backRequired":{en: "Required for ID cards and residence permits", it: "Richiesta per carte d'identità e permessi di soggiorno", de: "Erforderlich für Personalausweise und Aufenthaltserlaubnis", fr: "Requis pour cartes d'identité et titres de séjour" },
+  "wizard.step1.changePhoto":{ en: "Change photo",              it: "Cambia foto",                   de: "Foto ändern",                   fr: "Changer la photo" },
+  "wizard.step1.dragDrop":   { en: "Drag a photo here or click to choose", it: "Trascina una foto qui o clicca per scegliere", de: "Foto hier ablegen oder klicken zum Auswählen", fr: "Glissez une photo ici ou cliquez pour choisir" },
+  "wizard.step1.takePhoto":  { en: "Take a photo",              it: "Scatta una foto",               de: "Foto aufnehmen",                fr: "Prendre une photo" },
+  "wizard.step1.choosing":   { en: "Choosing file…",            it: "Selezione file…",               de: "Datei wird ausgewählt…",        fr: "Sélection du fichier…" },
+  "wizard.step1.processing": { en: "Reading your document…",    it: "Sto leggendo il documento…",    de: "Dokument wird gelesen…",        fr: "Lecture du document…" },
+  "wizard.step1.fileTooLarge":{en: "File must be under 5 MB",   it: "Il file deve essere sotto i 5 MB", de: "Datei muss unter 5 MB sein",   fr: "Le fichier doit faire moins de 5 Mo" },
+  "wizard.step1.fileType":   { en: "Only JPEG, PNG, WebP, or HEIC images", it: "Solo immagini JPEG, PNG, WebP o HEIC", de: "Nur JPEG, PNG, WebP oder HEIC Bilder", fr: "Uniquement JPEG, PNG, WebP ou HEIC" },
+  "wizard.step1.extractFailed":{en: "We couldn't read the document. You can try another photo or fill in your data manually.", it: "Non siamo riusciti a leggere il documento. Prova un'altra foto o compila i dati a mano.", de: "Wir konnten das Dokument nicht lesen. Versuchen Sie ein anderes Foto oder geben Sie die Daten manuell ein.", fr: "Nous n'avons pas pu lire le document. Essayez une autre photo ou saisissez les données manuellement." },
+  "wizard.step1.fillManual": { en: "Fill in manually",          it: "Compila a mano",                de: "Manuell eingeben",              fr: "Saisir manuellement" },
+  "wizard.step1.privacy":    { en: "Your photo is stored securely and used only for legal check-in registration.", it: "La tua foto è conservata in sicurezza e usata solo per la registrazione legale del check-in.", de: "Ihr Foto wird sicher gespeichert und nur für die gesetzliche Check-in-Registrierung verwendet.", fr: "Votre photo est stockée en sécurité et utilisée uniquement pour l'enregistrement légal du check-in." },
+
+  // Step 1b — Selfie (de visu, IT TULPS Art. 109)
+  "wizard.selfie.title":     { en: "Take a selfie",              it: "Scatta un selfie",              de: "Selfie aufnehmen",              fr: "Prenez un selfie" },
+  "wizard.selfie.subtitle":  { en: "We need to confirm the person on the document is you.", it: "Dobbiamo verificare che la persona sul documento sia tu.", de: "Wir müssen bestätigen, dass die Person auf dem Dokument Sie sind.", fr: "Nous devons confirmer que la personne sur le document est bien vous." },
+  "wizard.selfie.whyTitle":  { en: "Why this is required",       it: "Perché è richiesto",            de: "Warum dies erforderlich ist",   fr: "Pourquoi c'est requis" },
+  "wizard.selfie.whyBody":   { en: "Italian law requires the host to verify your identity in person or via a live photo before granting access.", it: "La legge italiana richiede che l'host verifichi la tua identità di persona o tramite una foto dal vivo prima di consentire l'accesso.", de: "Das italienische Recht verlangt, dass der Gastgeber Ihre Identität persönlich oder per Live-Foto überprüft, bevor der Zutritt gewährt wird.", fr: "La loi italienne exige que l'hôte vérifie votre identité en personne ou via une photo en direct avant d'autoriser l'accès." },
+  "wizard.selfie.tip1":      { en: "Look straight at the camera",      it: "Guarda dritto verso la fotocamera",    de: "Schauen Sie direkt in die Kamera", fr: "Regardez droit dans la caméra" },
+  "wizard.selfie.tip2":      { en: "Make sure your face is well lit",  it: "Assicurati che il viso sia ben illuminato", de: "Achten Sie auf gute Beleuchtung",         fr: "Assurez-vous que votre visage est bien éclairé" },
+  "wizard.selfie.tip3":      { en: "Remove sunglasses, hats, or masks", it: "Togli occhiali da sole, cappelli o mascherine", de: "Sonnenbrille, Hut oder Maske abnehmen", fr: "Retirez lunettes de soleil, chapeaux ou masques" },
+  "wizard.selfie.takeSelfie":{ en: "Take selfie",                it: "Scatta selfie",                 de: "Selfie aufnehmen",              fr: "Prendre le selfie" },
+  "wizard.selfie.takeSelfieDesc":{en: "Uses the front camera",   it: "Usa la fotocamera frontale",    de: "Verwendet die Frontkamera",     fr: "Utilise la caméra avant" },
+  "wizard.selfie.starting":  { en: "Starting camera…",           it: "Avvio fotocamera…",             de: "Kamera wird gestartet…",        fr: "Démarrage de la caméra…" },
+  "wizard.selfie.capture":   { en: "Capture",                    it: "Scatta",                        de: "Aufnehmen",                     fr: "Capturer" },
+  "wizard.selfie.uploadInstead":{ en: "Upload a photo instead",  it: "Carica una foto",               de: "Foto hochladen",                fr: "Téléverser une photo" },
+  "wizard.selfie.cameraDenied":{ en: "Camera access denied. You can still upload a photo from your device.", it: "Accesso alla fotocamera negato. Puoi caricare una foto dal dispositivo.", de: "Kamerazugriff verweigert. Sie können trotzdem ein Foto vom Gerät hochladen.", fr: "Accès à la caméra refusé. Vous pouvez quand même téléverser une photo depuis votre appareil." },
+  "wizard.selfie.retake":    { en: "Retake",                     it: "Rifai",                         de: "Erneut aufnehmen",              fr: "Reprendre" },
+  "wizard.selfie.previewAlt":{ en: "Selfie preview",             it: "Anteprima selfie",              de: "Selfie-Vorschau",               fr: "Aperçu du selfie" },
+  "wizard.selfie.processing":{ en: "Verifying…",                 it: "Verifica in corso…",            de: "Wird überprüft…",               fr: "Vérification…" },
+  "wizard.selfie.failed":    { en: "We couldn't process your selfie. Please retake or try again.", it: "Non siamo riusciti a elaborare il selfie. Riprova.", de: "Wir konnten Ihr Selfie nicht verarbeiten. Bitte erneut versuchen.", fr: "Nous n'avons pas pu traiter votre selfie. Veuillez réessayer." },
+  "wizard.selfie.legalHint": { en: "Required by Italian law (TULPS Art. 109).", it: "Richiesto dalla legge italiana (TULPS Art. 109).", de: "Vorgeschrieben durch italienisches Recht (TULPS Art. 109).", fr: "Exigé par la loi italienne (TULPS Art. 109)." },
+
+  // Step 2 — Verify extracted
+  "wizard.step2.title":      { en: "Verify your details",       it: "Verifica i tuoi dati",          de: "Überprüfen Sie Ihre Daten",     fr: "Vérifiez vos informations" },
+  "wizard.step2.subtitle":   { en: "We've pre-filled what we could read from your document. Edit anything that's wrong.", it: "Abbiamo pre-compilato quello che siamo riusciti a leggere. Modifica se qualcosa è sbagliato.", de: "Wir haben ausgefüllt, was wir lesen konnten. Korrigieren Sie alles Falsche.", fr: "Nous avons pré-rempli ce que nous avons pu lire. Corrigez si quelque chose est faux." },
+  "wizard.step2.extractedBadge":{en: "Extracted from your document", it: "Estratto dal documento",    de: "Aus Ihrem Dokument extrahiert", fr: "Extrait de votre document" },
+  "wizard.step2.lowConfidence":{en: "Some fields couldn't be read clearly. Please double-check them.", it: "Alcuni campi non sono stati letti chiaramente. Controllali bene.", de: "Einige Felder konnten nicht klar gelesen werden. Bitte überprüfen.", fr: "Certains champs n'ont pas pu être lus clairement. Vérifiez-les." },
+  "wizard.step2.retake":     { en: "Re-take photo",             it: "Rifai la foto",                 de: "Foto neu aufnehmen",            fr: "Reprendre la photo" },
+
+  // Step 3 — Others
+  "wizard.step3.title":      { en: "Anyone else with you?",     it: "Altri ospiti con te?",          de: "Andere Gäste bei Ihnen?",       fr: "D'autres clients avec vous ?" },
+  "wizard.step3.subtitle":   { en: "Your booking is for {n} guests. {remaining} more to register.", it: "La tua prenotazione è per {n} ospiti. Mancano ancora {remaining}.", de: "Ihre Buchung ist für {n} Gäste. Es fehlen noch {remaining}.", fr: "Votre réservation est pour {n} clients. Il en manque {remaining}." },
+  "wizard.step3.addInline":  { en: "Add their details here",    it: "Aggiungi i loro dati qui",      de: "Ihre Daten hier hinzufügen",    fr: "Ajouter leurs informations ici" },
+  "wizard.step3.shareLink":  { en: "Send them the link",        it: "Invia loro il link",            de: "Sende ihnen den Link",          fr: "Leur envoyer le lien" },
+  "wizard.step3.shareLinkHelp":{en: "They'll get the same wizard and fill in their own details.", it: "Avranno lo stesso wizard e compileranno i propri dati.", de: "Sie bekommen denselben Wizard und füllen ihre eigenen Daten aus.", fr: "Ils auront le même assistant et rempliront leurs propres informations." },
+  "wizard.step3.alone":      { en: "You're traveling alone",    it: "Stai viaggiando da solo",       de: "Sie reisen alleine",            fr: "Vous voyagez seul(e)" },
+  "wizard.step3.skipToConfirm":{en: "Skip to confirmation",     it: "Vai alla conferma",             de: "Zur Bestätigung",               fr: "Aller à la confirmation" },
+
+  // Step 4 — Consent
+  "wizard.step4.title":      { en: "Review and confirm",        it: "Rivedi e conferma",             de: "Überprüfen und bestätigen",     fr: "Vérifier et confirmer" },
+  "wizard.step4.summary":    { en: "Summary",                   it: "Riepilogo",                     de: "Zusammenfassung",               fr: "Récapitulatif" },
+  "wizard.step4.guestsCount":{ en: "{n} guests registered",     it: "{n} ospiti registrati",         de: "{n} Gäste registriert",         fr: "{n} clients enregistrés" },
+  "wizard.step4.gdprTitle":  { en: "Data registration consent", it: "Consenso registrazione dati",   de: "Einwilligung Datenregistrierung", fr: "Consentement enregistrement données" },
+  "wizard.step4.gdprBody":   { en: "By confirming, you allow Bedly to transmit the registered data to the Italian State Police (Alloggiati Web) and, where applicable, to the regional registry (e.g. Tuscany ROS 1000), as required by Italian law (TULPS Art. 109).", it: "Confermando, autorizzi Bedly a trasmettere i dati registrati alla Polizia di Stato (Alloggiati Web) e, dove applicabile, al registro regionale (es. ROS 1000 Toscana), come richiesto dalla legge italiana (TULPS Art. 109).", de: "Mit der Bestätigung erlauben Sie Bedly, die registrierten Daten an die italienische Staatspolizei (Alloggiati Web) und ggf. das regionale Register (z. B. ROS 1000 Toskana) zu übermitteln, wie nach italienischem Recht (TULPS Art. 109) vorgeschrieben.", fr: "En confirmant, vous autorisez Bedly à transmettre les données enregistrées à la Police d'État italienne (Alloggiati Web) et, le cas échéant, au registre régional (ex. ROS 1000 Toscane), comme l'exige la loi italienne (TULPS Art. 109)." },
+  "wizard.step4.gdprCheckbox":{en: "I confirm the data is accurate and authorize transmission to the relevant authorities.", it: "Confermo che i dati sono corretti e autorizzo la trasmissione alle autorità competenti.", de: "Ich bestätige, dass die Daten korrekt sind, und genehmige die Übermittlung an die zuständigen Behörden.", fr: "Je confirme que les données sont exactes et j'autorise la transmission aux autorités compétentes." },
+  "wizard.step4.submit":     { en: "Confirm & finish check-in", it: "Conferma e completa check-in",  de: "Bestätigen und Check-in abschließen", fr: "Confirmer et terminer le check-in" },
+  "wizard.step4.submitting": { en: "Submitting…",               it: "Invio in corso…",               de: "Wird übermittelt…",             fr: "Envoi en cours…" },
+
+  // Step 5 — Success
+  "wizard.step5.title":      { en: "All set!",                  it: "Tutto pronto!",                 de: "Alles erledigt!",               fr: "Tout est prêt !" },
+  "wizard.step5.subtitle":   { en: "Your check-in is complete. We'll send your access info shortly.", it: "Il tuo check-in è completo. Ti invieremo le informazioni di accesso a breve.", de: "Ihr Check-in ist abgeschlossen. Wir senden Ihnen die Zugangsdaten in Kürze.", fr: "Votre check-in est terminé. Nous vous enverrons les infos d'accès sous peu." },
+  "wizard.step5.openGuide":  { en: "Open your guide",           it: "Apri la guida",                 de: "Anleitung öffnen",              fr: "Ouvrir le guide" },
+  "wizard.step5.redirecting":{ en: "Redirecting to your guide…",it: "Reindirizzamento alla guida…",  de: "Weiterleitung zur Anleitung…",  fr: "Redirection vers votre guide…" },
+
+  // Host-side aggregated 3-state check-in badge (#240). Replaces the
+  // per-guest 5-state ManifestBadge as the primary status indicator
+  // in the booking detail header. Mirrors the labels we show the guest
+  // in the wizard so the host and guest share vocabulary.
+  "checkinBadge.pending":   { en: "Awaiting check-in",  it: "In attesa check-in",      de: "Check-in ausstehend",       fr: "En attente de check-in" },
+  "checkinBadge.inReview":  { en: "Check-in in review", it: "Check-in in revisione",   de: "Check-in in Prüfung",       fr: "Check-in en cours de vérification" },
+  "checkinBadge.complete":  { en: "Check-in complete",  it: "Check-in completo",       de: "Check-in abgeschlossen",    fr: "Check-in terminé" },
+  "checkinBadge.tooltip.pending":  { en: "No documents uploaded yet by guests.",                              it: "Nessun documento ancora caricato dagli ospiti.",                       de: "Noch keine Dokumente von Gästen hochgeladen.",                       fr: "Aucun document encore téléchargé par les clients." },
+  "checkinBadge.tooltip.inReview": { en: "Guests have uploaded their documents. Awaiting submission to authorities.", it: "Gli ospiti hanno caricato i documenti. In attesa di trasmissione alle autorità.", de: "Gäste haben Dokumente hochgeladen. Übermittlung an Behörden steht aus.", fr: "Les clients ont téléchargé leurs documents. En attente de transmission aux autorités." },
+  "checkinBadge.tooltip.complete": { en: "Data successfully submitted to the relevant authorities.",          it: "Dati trasmessi con successo alle autorità competenti.",               de: "Daten erfolgreich an die zuständigen Behörden übermittelt.",         fr: "Données transmises avec succès aux autorités compétentes." },
   "guide.notFound.body": { en: "This link may be expired or invalid.", it: "Il link potrebbe essere scaduto o non valido.", de: "Der Link ist möglicherweise abgelaufen oder ungültig.", fr: "Ce lien est peut-être expiré ou invalide." },
   "guide.welcome": { en: "Welcome, {name}!", it: "Benvenuto, {name}!", de: "Willkommen, {name}!", fr: "Bienvenue, {name} !" },
   "guide.welcome.subtitle": { en: "Here's everything you need for your stay.", it: "Ecco tutto quello che ti serve per il soggiorno.", de: "Hier ist alles, was Sie für Ihren Aufenthalt brauchen.", fr: "Voici tout ce qu'il vous faut pour votre séjour." },
