@@ -12,12 +12,14 @@ import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
 import { Step1Upload } from "./_steps/Step1Upload";
+import { Step1bSelfie } from "./_steps/Step1bSelfie";
 import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
 import { Step4Consent } from "./_steps/Step4Consent";
 import { Step5Success } from "./_steps/Step5Success";
 import {
   STEP_ORDER,
+  type DocFiles,
   type StepId,
   type WizardGuest,
   emptyGuest,
@@ -68,6 +70,12 @@ export default function CheckInWizardPage() {
 
   // Wizard form state — booker is always guests[0], additional guests follow.
   const [guests, setGuests] = useState<WizardGuest[]>([emptyGuest()]);
+
+  // Doc photos collected in Step 1, consumed by Step 1b (selfie) which is
+  // the one that actually POSTs to extract-doc. Kept in-memory only — no
+  // upload until the selfie is in hand, so we can guarantee the de visu
+  // check happens before any data hits Storage.
+  const [docFiles, setDocFiles] = useState<DocFiles | null>(null);
 
   // URL state machine
   const [step, setStep] = useState<StepId>("upload");
@@ -209,27 +217,58 @@ export default function CheckInWizardPage() {
             token={token}
             locale={locale}
             tt={tt}
-            onExtracted={(guest) => {
-              setGuests((curr) => {
-                const next = [...curr];
-                next[0] = guest;
-                return next;
-              });
-              goToStep("verify");
-            }}
-            onFallbackManual={(docType) => {
-              // Seed Step 2 with the docType the user picked so they don't
-              // have to re-select it when AI extraction fails.
-              if (docType) {
-                setGuests((curr) => {
-                  const next = [...curr];
-                  next[0] = { ...(next[0] ?? emptyGuest()), docType };
-                  return next;
-                });
-              }
-              goToStep("verify");
+            initial={docFiles}
+            onContinue={(files) => {
+              setDocFiles(files);
+              goToStep("selfie");
             }}
           />
+        )}
+
+        {step === "selfie" && (
+          docFiles ? (
+            <Step1bSelfie
+              bookingId={bookingId}
+              token={token}
+              locale={locale}
+              tt={tt}
+              docFiles={docFiles}
+              guestId={guests[0]?.id}
+              onBack={() => goToStep("upload")}
+              onCompleted={(guest, faceVerdict) => {
+                setGuests((curr) => {
+                  const next = [...curr];
+                  next[0] = guest;
+                  return next;
+                });
+                if (faceVerdict === "fail") {
+                  // Hard mismatch — surface to the user; they can retake or
+                  // contact the host. Don't auto-advance, but allow manual
+                  // continue from the toast.
+                  // (Toast already fired by Step1bSelfie on errored=false +
+                  // non-pass verdict in a future revision; for now just
+                  // continue to verify and let the host see face_verified=false.)
+                  goToStep("verify");
+                } else {
+                  goToStep("verify");
+                }
+              }}
+            />
+          ) : (
+            // Refreshed on selfie step — File handles are gone. Bounce
+            // the user back to upload so they re-pick the document.
+            <Step1Upload
+              bookingId={bookingId}
+              token={token}
+              locale={locale}
+              tt={tt}
+              initial={null}
+              onContinue={(files) => {
+                setDocFiles(files);
+                goToStep("selfie");
+              }}
+            />
+          )
         )}
 
         {step === "verify" && (
@@ -238,7 +277,7 @@ export default function CheckInWizardPage() {
             tt={tt}
             guest={guests[0] ?? emptyGuest()}
             onChange={(g) => setGuests((curr) => [g, ...curr.slice(1)])}
-            onBack={() => goToStep("upload")}
+            onBack={() => goToStep(docFiles ? "selfie" : "upload")}
             onContinue={() => {
               if ((data.expectedHeadcount ?? 1) > 1) {
                 goToStep("others");
@@ -284,8 +323,8 @@ export default function CheckInWizardPage() {
           />
         )}
 
-        {/* Privacy footnote on upload step only */}
-        {step === "upload" && (
+        {/* Privacy footnote on doc-collection steps. */}
+        {(step === "upload" || step === "selfie") && (
           <Alert>
             <AlertTitle className="text-xs font-medium uppercase tracking-wider">
               {tt("manifest.title")}

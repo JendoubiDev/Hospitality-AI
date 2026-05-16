@@ -17,9 +17,10 @@ import {
 } from "../types";
 
 describe("STEP_ORDER", () => {
-  it("contains exactly the 5 wizard steps in order", () => {
+  it("contains exactly the 6 wizard steps in order", () => {
     expect(STEP_ORDER).toEqual([
       "upload",
+      "selfie",
       "verify",
       "others",
       "consent",
@@ -59,6 +60,7 @@ describe("guestFromExtraction", () => {
       },
       confidence: "high",
       documentId: "doc-uuid-1",
+      faceMatch: null,
     };
   }
 
@@ -93,6 +95,7 @@ describe("guestFromExtraction", () => {
       },
       confidence: "medium",
       documentId: "doc-uuid-2",
+      faceMatch: null,
     };
     const g = guestFromExtraction(partial);
     expect(g.docNumber).toBe("");

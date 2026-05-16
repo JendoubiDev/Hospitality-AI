@@ -4,9 +4,19 @@
  *              src/app/api/stay/[bookingId]/manifest/route.ts
  */
 
-export type StepId = "upload" | "verify" | "others" | "consent" | "success";
+// "selfie" sits between "upload" and "verify" to satisfy the IT de visu
+// requirement (ministerial circular 2024-11-18): the host must see the
+// guest's face next to the document before access is granted. Issue #248.
+export type StepId = "upload" | "selfie" | "verify" | "others" | "consent" | "success";
 
-export const STEP_ORDER: StepId[] = ["upload", "verify", "others", "consent", "success"];
+export const STEP_ORDER: StepId[] = [
+  "upload",
+  "selfie",
+  "verify",
+  "others",
+  "consent",
+  "success",
+];
 
 export interface ExtractedFields {
   firstName: string | null;
@@ -20,10 +30,27 @@ export interface ExtractedFields {
   docIssuingCountry: string | null;
 }
 
+export interface FaceMatchOutcome {
+  score: number;
+  verdict: "pass" | "fail" | "review";
+  notes: string | null;
+}
+
 export interface ExtractDocResponse {
   extracted: ExtractedFields;
   confidence: "high" | "medium" | "low";
   documentId: string | null;
+  /** Present only when a selfie was uploaded with the doc (de visu). */
+  faceMatch: FaceMatchOutcome | null;
+}
+
+/** Handoff payload from Step1Upload → Step1bSelfie.
+ *  The wizard holds these in-memory between steps; extract-doc is only
+ *  called once we have all three images (front + back? + selfie). */
+export interface DocFiles {
+  docType: ExtractedFields["docType"] | "";
+  front: File;
+  back: File | null;
 }
 
 /** Form state for a single guest as held by the wizard. */

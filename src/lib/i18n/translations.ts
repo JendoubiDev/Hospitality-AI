@@ -1921,6 +1921,22 @@ const translations = {
   "wizard.step1.fillManual": { en: "Fill in manually",          it: "Compila a mano",                de: "Manuell eingeben",              fr: "Saisir manuellement" },
   "wizard.step1.privacy":    { en: "Your photo is stored securely and used only for legal check-in registration.", it: "La tua foto è conservata in sicurezza e usata solo per la registrazione legale del check-in.", de: "Ihr Foto wird sicher gespeichert und nur für die gesetzliche Check-in-Registrierung verwendet.", fr: "Votre photo est stockée en sécurité et utilisée uniquement pour l'enregistrement légal du check-in." },
 
+  // Step 1b — Selfie (de visu, IT TULPS Art. 109)
+  "wizard.selfie.title":     { en: "Take a selfie",              it: "Scatta un selfie",              de: "Selfie aufnehmen",              fr: "Prenez un selfie" },
+  "wizard.selfie.subtitle":  { en: "We need to confirm the person on the document is you.", it: "Dobbiamo verificare che la persona sul documento sia tu.", de: "Wir müssen bestätigen, dass die Person auf dem Dokument Sie sind.", fr: "Nous devons confirmer que la personne sur le document est bien vous." },
+  "wizard.selfie.whyTitle":  { en: "Why this is required",       it: "Perché è richiesto",            de: "Warum dies erforderlich ist",   fr: "Pourquoi c'est requis" },
+  "wizard.selfie.whyBody":   { en: "Italian law requires the host to verify your identity in person or via a live photo before granting access.", it: "La legge italiana richiede che l'host verifichi la tua identità di persona o tramite una foto dal vivo prima di consentire l'accesso.", de: "Das italienische Recht verlangt, dass der Gastgeber Ihre Identität persönlich oder per Live-Foto überprüft, bevor der Zutritt gewährt wird.", fr: "La loi italienne exige que l'hôte vérifie votre identité en personne ou via une photo en direct avant d'autoriser l'accès." },
+  "wizard.selfie.tip1":      { en: "Hold your ID next to your face",   it: "Tieni il documento accanto al viso",   de: "Halten Sie Ihren Ausweis neben Ihr Gesicht", fr: "Tenez votre pièce d'identité à côté du visage" },
+  "wizard.selfie.tip2":      { en: "Make sure your face is well lit",  it: "Assicurati che il viso sia ben illuminato", de: "Achten Sie auf gute Beleuchtung",         fr: "Assurez-vous que votre visage est bien éclairé" },
+  "wizard.selfie.tip3":      { en: "Remove sunglasses, hats, or masks", it: "Togli occhiali da sole, cappelli o mascherine", de: "Sonnenbrille, Hut oder Maske abnehmen", fr: "Retirez lunettes de soleil, chapeaux ou masques" },
+  "wizard.selfie.takeSelfie":{ en: "Take selfie",                it: "Scatta selfie",                 de: "Selfie aufnehmen",              fr: "Prendre le selfie" },
+  "wizard.selfie.takeSelfieDesc":{en: "Uses the front camera",   it: "Usa la fotocamera frontale",    de: "Verwendet die Frontkamera",     fr: "Utilise la caméra avant" },
+  "wizard.selfie.retake":    { en: "Retake",                     it: "Rifai",                         de: "Erneut aufnehmen",              fr: "Reprendre" },
+  "wizard.selfie.previewAlt":{ en: "Selfie preview",             it: "Anteprima selfie",              de: "Selfie-Vorschau",               fr: "Aperçu du selfie" },
+  "wizard.selfie.processing":{ en: "Verifying…",                 it: "Verifica in corso…",            de: "Wird überprüft…",               fr: "Vérification…" },
+  "wizard.selfie.failed":    { en: "We couldn't process your selfie. Please retake or try again.", it: "Non siamo riusciti a elaborare il selfie. Riprova.", de: "Wir konnten Ihr Selfie nicht verarbeiten. Bitte erneut versuchen.", fr: "Nous n'avons pas pu traiter votre selfie. Veuillez réessayer." },
+  "wizard.selfie.legalHint": { en: "Required by Italian law (TULPS Art. 109).", it: "Richiesto dalla legge italiana (TULPS Art. 109).", de: "Vorgeschrieben durch italienisches Recht (TULPS Art. 109).", fr: "Exigé par la loi italienne (TULPS Art. 109)." },
+
   // Step 2 — Verify extracted
   "wizard.step2.title":      { en: "Verify your details",       it: "Verifica i tuoi dati",          de: "Überprüfen Sie Ihre Daten",     fr: "Vérifiez vos informations" },
   "wizard.step2.subtitle":   { en: "We've pre-filled what we could read from your document. Edit anything that's wrong.", it: "Abbiamo pre-compilato quello che siamo riusciti a leggere. Modifica se qualcosa è sbagliato.", de: "Wir haben ausgefüllt, was wir lesen konnten. Korrigieren Sie alles Falsche.", fr: "Nous avons pré-rempli ce que nous avons pu lire. Corrigez si quelque chose est faux." },

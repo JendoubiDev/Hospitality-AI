@@ -11,17 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Camera, Upload, AlertTriangle, X } from "lucide-react";
+import { Camera, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Locale } from "@/lib/i18n/translations";
-import {
-  type ExtractDocResponse,
-  type WizardGuest,
-  guestFromExtraction,
-  emptyGuest,
-} from "../types";
+import { type DocFiles, emptyGuest } from "../types";
 
 type DocType = "passport" | "identity_card" | "drivers_license" | "residence_permit";
 
@@ -30,15 +23,13 @@ interface Step1UploadProps {
   token: string;
   locale: Locale;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
-  onExtracted: (guest: WizardGuest) => void;
-  onFallbackManual: (docType: DocType | "") => void;
+  initial: DocFiles | null;
+  onContinue: (files: DocFiles) => void;
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
 
-// Docs that carry meaningful info on the back. Passport + driver's license
-// don't need the back side for TULPS, so we don't ask for it.
 const TWO_SIDED: Set<DocType> = new Set(["identity_card", "residence_permit"]);
 
 const DOC_TYPE_KEYS: Record<DocType, string> = {
@@ -49,19 +40,15 @@ const DOC_TYPE_KEYS: Record<DocType, string> = {
 };
 
 export function Step1Upload({
-  bookingId,
-  token,
   tt,
-  onExtracted,
-  onFallbackManual,
+  initial,
+  onContinue,
 }: Step1UploadProps) {
-  const [docType, setDocType] = useState<DocType | "">("");
-  const [frontFile, setFrontFile] = useState<File | null>(null);
-  const [backFile, setBackFile] = useState<File | null>(null);
-  const [extracting, setExtracting] = useState(false);
-  const [extractFailed, setExtractFailed] = useState(false);
-  // Two refs per side: one with `capture=environment` for the OS camera,
-  // one plain for the file picker. Same handler.
+  const [docType, setDocType] = useState<DocType | "">(
+    (initial?.docType as DocType | "") ?? "",
+  );
+  const [frontFile, setFrontFile] = useState<File | null>(initial?.front ?? null);
+  const [backFile, setBackFile] = useState<File | null>(initial?.back ?? null);
   const frontFileRef = useRef<HTMLInputElement>(null);
   const frontCameraRef = useRef<HTMLInputElement>(null);
   const backFileRef = useRef<HTMLInputElement>(null);
@@ -85,42 +72,17 @@ export function Step1Upload({
     else setBackFile(file);
   };
 
-  const extract = async () => {
-    if (!frontFile) return;
-    setExtracting(true);
-    setExtractFailed(false);
-    try {
-      const form = new FormData();
-      form.append("file", frontFile);
-      if (backFile) form.append("back", backFile);
-      const res = await fetch(
-        `/api/stay/${bookingId}/extract-doc?token=${encodeURIComponent(token)}`,
-        { method: "POST", body: form },
-      );
-      if (!res.ok) {
-        setExtractFailed(true);
-        return;
-      }
-      const body = (await res.json()) as ExtractDocResponse;
-      const nonNull = Object.values(body.extracted).filter(Boolean).length;
-      if (nonNull === 0 && body.confidence === "low") {
-        setExtractFailed(true);
-        return;
-      }
-      const guest = guestFromExtraction(body);
-      // If the user picked a docType but AI didn't extract one, fall back
-      // to the user's choice — they know what document they uploaded.
-      if (!guest.docType && docType) guest.docType = docType;
-      onExtracted(guest);
-    } catch {
-      setExtractFailed(true);
-    } finally {
-      setExtracting(false);
-    }
-  };
-
   const requiresBack = docType && TWO_SIDED.has(docType as DocType);
-  const canContinue = !!docType && !!frontFile && !extracting;
+  const canContinue = !!docType && !!frontFile;
+
+  const handleContinue = () => {
+    if (!docType || !frontFile) return;
+    onContinue({
+      docType,
+      front: frontFile,
+      back: requiresBack ? backFile : null,
+    });
+  };
 
   return (
     <Card>
@@ -132,8 +94,6 @@ export function Step1Upload({
           </p>
         </div>
 
-        {/* Step A — document type first. Drives whether we ask for the
-            back photo and gives AI a hint for the extraction. */}
         <div className="space-y-1.5">
           <Label htmlFor="docType">{tt("wizard.step1.docType")}</Label>
           <Select value={docType} onValueChange={(v) => setDocType(v as DocType)}>
@@ -151,9 +111,6 @@ export function Step1Upload({
           <p className="text-xs text-muted-foreground">{tt("wizard.step1.docTypeHint")}</p>
         </div>
 
-        {/* Step B — once docType is picked, expose the two upload methods.
-            On mobile the camera button uses the native capture intent;
-            on desktop both fall through to the file picker (which is fine). */}
         {docType && (
           <>
             <div className="space-y-2">
@@ -166,7 +123,6 @@ export function Step1Upload({
                   variant="outline"
                   className="h-auto py-4 flex-col gap-1.5"
                   onClick={() => frontCameraRef.current?.click()}
-                  disabled={extracting}
                 >
                   <Camera size={20} />
                   <span className="text-sm font-medium">{tt("wizard.step1.takePhoto")}</span>
@@ -179,7 +135,6 @@ export function Step1Upload({
                   variant="outline"
                   className="h-auto py-4 flex-col gap-1.5"
                   onClick={() => frontFileRef.current?.click()}
-                  disabled={extracting}
                 >
                   <Upload size={20} />
                   <span className="text-sm font-medium">{tt("wizard.step1.uploadFile")}</span>
@@ -226,7 +181,6 @@ export function Step1Upload({
                   size="icon"
                   onClick={() => setFrontFile(null)}
                   aria-label={tt("wizard.step1.changePhoto")}
-                  disabled={extracting}
                 >
                   <X size={16} />
                 </Button>
@@ -244,7 +198,6 @@ export function Step1Upload({
                     variant="outline"
                     size="sm"
                     onClick={() => backCameraRef.current?.click()}
-                    disabled={extracting}
                   >
                     <Camera size={14} />
                     {tt("wizard.step1.takePhoto")}
@@ -254,7 +207,6 @@ export function Step1Upload({
                     variant="outline"
                     size="sm"
                     onClick={() => backFileRef.current?.click()}
-                    disabled={extracting}
                   >
                     <Upload size={14} />
                     {tt("wizard.step1.uploadFile")}
@@ -292,7 +244,6 @@ export function Step1Upload({
                       size="icon"
                       onClick={() => setBackFile(null)}
                       aria-label={tt("wizard.step1.changePhoto")}
-                      disabled={extracting}
                     >
                       <X size={16} />
                     </Button>
@@ -303,39 +254,14 @@ export function Step1Upload({
           </>
         )}
 
-        {extractFailed && (
-          <Alert variant="warning">
-            <AlertTriangle size={16} />
-            <AlertDescription>
-              {tt("wizard.step1.extractFailed")}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="pt-1">
           <Button
             className="w-full"
             disabled={!canContinue}
-            onClick={extract}
+            onClick={handleContinue}
           >
-            {extracting ? (
-              <>
-                <Spinner className="h-4 w-4" />
-                {tt("wizard.step1.processing")}
-              </>
-            ) : (
-              tt("wizard.continue")
-            )}
+            {tt("wizard.continue")}
           </Button>
-          {extractFailed && (
-            <Button
-              variant="ghost"
-              className="w-full"
-              onClick={() => onFallbackManual(docType)}
-            >
-              {tt("wizard.step1.fillManual")}
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>
