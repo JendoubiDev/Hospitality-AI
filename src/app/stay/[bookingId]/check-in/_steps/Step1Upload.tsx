@@ -3,11 +3,18 @@
 import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Camera, Upload, AlertTriangle } from "lucide-react";
+import { Camera, Upload, AlertTriangle, X } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n/translations";
 import {
   type ExtractDocResponse,
@@ -16,17 +23,30 @@ import {
   emptyGuest,
 } from "../types";
 
+type DocType = "passport" | "identity_card" | "drivers_license" | "residence_permit";
+
 interface Step1UploadProps {
   bookingId: string;
   token: string;
   locale: Locale;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   onExtracted: (guest: WizardGuest) => void;
-  onFallbackManual: () => void;
+  onFallbackManual: (docType: DocType | "") => void;
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+
+// Docs that carry meaningful info on the back. Passport + driver's license
+// don't need the back side for TULPS, so we don't ask for it.
+const TWO_SIDED: Set<DocType> = new Set(["identity_card", "residence_permit"]);
+
+const DOC_TYPE_KEYS: Record<DocType, string> = {
+  passport: "manifest.docPassport",
+  identity_card: "manifest.docIdCard",
+  drivers_license: "manifest.docDriversLicense",
+  residence_permit: "manifest.docResidencePermit",
+};
 
 export function Step1Upload({
   bookingId,
@@ -35,13 +55,17 @@ export function Step1Upload({
   onExtracted,
   onFallbackManual,
 }: Step1UploadProps) {
+  const [docType, setDocType] = useState<DocType | "">("");
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [backFile, setBackFile] = useState<File | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [extractFailed, setExtractFailed] = useState(false);
-  const [dragActive, setDragActive] = useState(false);
-  const frontInputRef = useRef<HTMLInputElement>(null);
-  const backInputRef = useRef<HTMLInputElement>(null);
+  // Two refs per side: one with `capture=environment` for the OS camera,
+  // one plain for the file picker. Same handler.
+  const frontFileRef = useRef<HTMLInputElement>(null);
+  const frontCameraRef = useRef<HTMLInputElement>(null);
+  const backFileRef = useRef<HTMLInputElement>(null);
+  const backCameraRef = useRef<HTMLInputElement>(null);
 
   const validate = (file: File): string | null => {
     if (!ALLOWED_MIME.has(file.type)) return tt("wizard.step1.fileType");
@@ -61,12 +85,6 @@ export function Step1Upload({
     else setBackFile(file);
   };
 
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragActive(false);
-    handleFiles(e.dataTransfer.files, "front");
-  };
-
   const extract = async () => {
     if (!frontFile) return;
     setExtracting(true);
@@ -84,15 +102,15 @@ export function Step1Upload({
         return;
       }
       const body = (await res.json()) as ExtractDocResponse;
-      // Soft-fail handling: even with confidence "low" we proceed — the user
-      // will see partial pre-fill and can correct anything. Only a totally
-      // empty extraction triggers the explicit fallback CTA.
       const nonNull = Object.values(body.extracted).filter(Boolean).length;
       if (nonNull === 0 && body.confidence === "low") {
         setExtractFailed(true);
         return;
       }
       const guest = guestFromExtraction(body);
+      // If the user picked a docType but AI didn't extract one, fall back
+      // to the user's choice — they know what document they uploaded.
+      if (!guest.docType && docType) guest.docType = docType;
       onExtracted(guest);
     } catch {
       setExtractFailed(true);
@@ -100,6 +118,9 @@ export function Step1Upload({
       setExtracting(false);
     }
   };
+
+  const requiresBack = docType && TWO_SIDED.has(docType as DocType);
+  const canContinue = !!docType && !!frontFile && !extracting;
 
   return (
     <Card>
@@ -111,83 +132,177 @@ export function Step1Upload({
           </p>
         </div>
 
-        {/* Front upload — drag-drop on desktop, native picker / camera on mobile */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => frontInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") frontInputRef.current?.click();
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragActive(true);
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={onDrop}
-          className={cn(
-            "flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
-            dragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/40",
-            frontFile && "border-primary/50 bg-primary/5",
-          )}
-        >
-          {frontFile ? (
-            <>
-              <Upload size={28} className="text-primary" />
-              <p className="text-sm font-medium text-foreground">{frontFile.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {Math.round(frontFile.size / 1024)} KB
-              </p>
-            </>
-          ) : (
-            <>
-              <Camera size={28} className="text-muted-foreground" />
+        {/* Step A — document type first. Drives whether we ask for the
+            back photo and gives AI a hint for the extraction. */}
+        <div className="space-y-1.5">
+          <Label htmlFor="docType">{tt("wizard.step1.docType")}</Label>
+          <Select value={docType} onValueChange={(v) => setDocType(v as DocType)}>
+            <SelectTrigger id="docType">
+              <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
+            </SelectTrigger>
+            <SelectContent position="popper" sideOffset={4}>
+              {(Object.keys(DOC_TYPE_KEYS) as DocType[]).map((dt) => (
+                <SelectItem key={dt} value={dt}>
+                  {tt(DOC_TYPE_KEYS[dt] as Parameters<typeof import("@/lib/i18n/translations").t>[0])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{tt("wizard.step1.docTypeHint")}</p>
+        </div>
+
+        {/* Step B — once docType is picked, expose the two upload methods.
+            On mobile the camera button uses the native capture intent;
+            on desktop both fall through to the file picker (which is fine). */}
+        {docType && (
+          <>
+            <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">
-                {tt("wizard.step1.uploadFront")}
+                {tt("wizard.step1.howToProvide")}
               </p>
-              <p className="text-xs text-muted-foreground text-center">
-                {tt("wizard.step1.dragDrop")}
-              </p>
-            </>
-          )}
-          <input
-            ref={frontInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
-            capture="environment"
-            className="sr-only"
-            onChange={(e) => handleFiles(e.target.files, "front")}
-          />
-        </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto py-4 flex-col gap-1.5"
+                  onClick={() => frontCameraRef.current?.click()}
+                  disabled={extracting}
+                >
+                  <Camera size={20} />
+                  <span className="text-sm font-medium">{tt("wizard.step1.takePhoto")}</span>
+                  <span className="text-xs text-muted-foreground font-normal">
+                    {tt("wizard.step1.takePhotoDesc")}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto py-4 flex-col gap-1.5"
+                  onClick={() => frontFileRef.current?.click()}
+                  disabled={extracting}
+                >
+                  <Upload size={20} />
+                  <span className="text-sm font-medium">{tt("wizard.step1.uploadFile")}</span>
+                  <span className="text-xs text-muted-foreground font-normal">
+                    {tt("wizard.step1.uploadFileDesc")}
+                  </span>
+                </Button>
+              </div>
+            </div>
 
-        {/* Optional back (for ID cards) */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => backInputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") backInputRef.current?.click();
-          }}
-          className={cn(
-            "flex items-center gap-3 p-4 rounded-lg border border-border cursor-pointer hover:bg-muted/30 transition-colors",
-            backFile && "bg-primary/5 border-primary/30",
-          )}
-        >
-          <Upload size={16} className="text-muted-foreground shrink-0" />
-          <span className="text-sm text-foreground flex-1">
-            {backFile ? backFile.name : tt("wizard.step1.uploadBack")}
-          </span>
-          <input
-            ref={backInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
-            capture="environment"
-            className="sr-only"
-            onChange={(e) => handleFiles(e.target.files, "back")}
-          />
-        </div>
+            <input
+              ref={frontCameraRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic"
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => handleFiles(e.target.files, "front")}
+            />
+            <input
+              ref={frontFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic"
+              className="sr-only"
+              onChange={(e) => handleFiles(e.target.files, "front")}
+            />
 
-        {/* Extract failure → offer manual fallback */}
+            {frontFile && (
+              <div className="rounded-xl border border-border bg-muted/30 p-3 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Upload size={16} className="text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                    {tt("wizard.step1.frontPhoto")}
+                  </p>
+                  <p className="text-sm font-medium text-foreground truncate">{frontFile.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {Math.round(frontFile.size / 1024)} KB
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setFrontFile(null)}
+                  aria-label={tt("wizard.step1.changePhoto")}
+                  disabled={extracting}
+                >
+                  <X size={16} />
+                </Button>
+              </div>
+            )}
+
+            {requiresBack && frontFile && (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {tt("wizard.step1.backRequired")}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => backCameraRef.current?.click()}
+                    disabled={extracting}
+                  >
+                    <Camera size={14} />
+                    {tt("wizard.step1.takePhoto")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => backFileRef.current?.click()}
+                    disabled={extracting}
+                  >
+                    <Upload size={14} />
+                    {tt("wizard.step1.uploadFile")}
+                  </Button>
+                </div>
+                <input
+                  ref={backCameraRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={(e) => handleFiles(e.target.files, "back")}
+                />
+                <input
+                  ref={backFileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  className="sr-only"
+                  onChange={(e) => handleFiles(e.target.files, "back")}
+                />
+                {backFile && (
+                  <div className="rounded-xl border border-border bg-muted/30 p-3 flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Upload size={16} className="text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                        {tt("wizard.step1.backPhoto")}
+                      </p>
+                      <p className="text-sm font-medium text-foreground truncate">{backFile.name}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setBackFile(null)}
+                      aria-label={tt("wizard.step1.changePhoto")}
+                      disabled={extracting}
+                    >
+                      <X size={16} />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
         {extractFailed && (
           <Alert variant="warning">
             <AlertTriangle size={16} />
@@ -197,11 +312,10 @@ export function Step1Upload({
           </Alert>
         )}
 
-        {/* Action row */}
         <div className="flex flex-col gap-2 pt-1">
           <Button
             className="w-full"
-            disabled={!frontFile || extracting}
+            disabled={!canContinue}
             onClick={extract}
           >
             {extracting ? (
@@ -217,11 +331,7 @@ export function Step1Upload({
             <Button
               variant="ghost"
               className="w-full"
-              onClick={() => {
-                // Skip the extraction step entirely — wizard moves to Step 2
-                // with empty guest, user fills manually. AI snapshot stays null.
-                onFallbackManual();
-              }}
+              onClick={() => onFallbackManual(docType)}
             >
               {tt("wizard.step1.fillManual")}
             </Button>
@@ -232,5 +342,4 @@ export function Step1Upload({
   );
 }
 
-// Re-export emptyGuest as a convenience for the parent route.
 export { emptyGuest };

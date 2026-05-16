@@ -217,7 +217,18 @@ export default function CheckInWizardPage() {
               });
               goToStep("verify");
             }}
-            onFallbackManual={() => goToStep("verify")}
+            onFallbackManual={(docType) => {
+              // Seed Step 2 with the docType the user picked so they don't
+              // have to re-select it when AI extraction fails.
+              if (docType) {
+                setGuests((curr) => {
+                  const next = [...curr];
+                  next[0] = { ...(next[0] ?? emptyGuest()), docType };
+                  return next;
+                });
+              }
+              goToStep("verify");
+            }}
           />
         )}
 
