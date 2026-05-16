@@ -186,7 +186,14 @@ export async function POST(
   // "review" / "fail" leave face_verified=false to gate the access code
   // release until the host manually approves.
   if (guestId) {
-    const update: Record<string, unknown> = { extracted_fields: extraction };
+    // Persist raw per-provider scores (Rekognition + Claude) alongside the
+    // extraction so we have ground truth for threshold tuning and audit.
+    // Lives in the JSON blob to avoid a schema migration in the pilot
+    // window (#252).
+    const extractedForRow = faceMatch
+      ? { ...extraction, face_providers: faceMatch.providers }
+      : extraction;
+    const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
       update.face_match_score = faceMatch.score;
       if (faceMatch.verdict === "pass") {

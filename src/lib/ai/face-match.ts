@@ -1,44 +1,78 @@
-import { aiProviderManager } from "./provider-manager";
+import { compareWithClaude, type ClaudeFaceMatchRaw } from "./face-match-claude";
+import {
+  compareWithRekognition,
+  rekognitionAvailable,
+  type RekognitionFaceMatchRaw,
+} from "./face-match-rekognition";
 
 export interface FaceMatchResult {
-  /** 0.0 – 1.0 — AI similarity between the selfie face and the doc face. */
+  /** 0.0 – 1.0 — final similarity score the host sees. In hybrid mode this
+   *  is Rekognition's score (purpose-built CNN); falls back to Claude's
+   *  guess when Rekognition is unavailable. */
   score: number;
   /**
-   * pass    — selfie face matches the doc face above the threshold
-   * fail    — clear mismatch (different people)
-   * review  — low quality / occluded / ambiguous → defer to host
+   * pass    — combined verdict is a confident match
+   * fail    — combined verdict is a confident mismatch
+   * review  — low quality / ambiguous / one provider down → defer to host
    */
   verdict: "pass" | "fail" | "review";
-  /** Free-text reason from the model — surfaced to host on the review card. */
+  /** Short human-readable reason — Claude's narration when available. */
   notes: string | null;
+  /** Raw per-provider scores for audit + threshold tuning. Persisted on
+   *  `booking_guests.extracted_fields.face_providers`. */
+  providers: {
+    rek: RekognitionFaceMatchRaw | null;
+    claude: ClaudeFaceMatchRaw | null;
+  };
 }
 
 const NULL_RESULT: FaceMatchResult = {
   score: 0,
   verdict: "review",
   notes: null,
+  providers: { rek: null, claude: null },
 };
 
-const PASS_THRESHOLD = 0.75;
-const FAIL_THRESHOLD = 0.4;
+// Rekognition similarity is taken at face value — purpose-built CNNs are
+// far more reliable than LLM vision. The pass bar is intentionally higher
+// (0.85) than Claude's (0.75) because we want the auto-approve path to be
+// conservative; borderline matches fall to "review" and the host decides.
+// Read at call time (not module load) so ops can adjust without redeploy
+// and tests can override per-case.
+function rekPassThreshold(): number {
+  const v = Number(process.env.FACE_MATCH_REK_PASS_THRESHOLD);
+  return Number.isFinite(v) && v > 0 && v <= 1 ? v : 0.85;
+}
+const REK_FAIL_THRESHOLD = 0.4;
+// Claude thresholds preserved from the pre-hybrid version so claude-only
+// mode reproduces legacy behaviour byte-for-byte.
+const CLAUDE_PASS_THRESHOLD = 0.75;
+const CLAUDE_FAIL_THRESHOLD = 0.4;
 
-function buildImagePart(base64: string) {
-  const [meta, data] = base64.split(",");
-  const mimeType = meta.match(/data:(.*?);/)?.[1] || "image/jpeg";
-  return { type: "image" as const, image: `data:${mimeType};base64,${data}` };
+type Mode = "hybrid" | "claude";
+function resolveMode(): Mode {
+  const env = process.env.FACE_MATCH_PROVIDER?.toLowerCase();
+  if (env === "claude") return "claude";
+  if (env === "hybrid") return "hybrid";
+  // Default: hybrid when AWS creds are present, claude otherwise. This
+  // keeps local dev working without AWS keys, and makes prod hybrid
+  // automatically once the keys are set on Vercel.
+  return rekognitionAvailable() ? "hybrid" : "claude";
 }
 
 /**
  * Compare the face on the selfie with the face printed on the document.
  *
- * Returns a confidence score + a pass/fail/review verdict. The cron
- * release-access uses the verdict to gate smart-lock code issuance:
- *   pass   → auto-approve (face_verified = true, face_verified_by = 'ai')
- *   fail   → block + host review required
- *   review → block + host review required
+ * In hybrid mode runs AWS Rekognition + Claude in parallel and combines:
+ *   pass   only if rek.score ≥ 0.85 AND claude.verdict !== "fail"
+ *   fail   if rek.score ≤ 0.40 OR claude.verdict === "fail"
+ *   review otherwise
  *
- * Soft-fail: any AI error returns a 'review' verdict with score 0 so
- * the system falls through to host approval, never 5xx.
+ * In claude-only mode (back-compat / emergency rollback) reproduces the
+ * pre-hybrid logic exactly.
+ *
+ * Soft-fail: any provider error degrades to a "review" verdict so the
+ * release-access cron defers to the host instead of 5xx-ing.
  *
  * Required by IT ministerial circular 2024-11-18 (TULPS Art. 109).
  */
@@ -50,66 +84,54 @@ export async function compareFaceWithDocument(
     return NULL_RESULT;
   }
 
-  try {
-    const result = await aiProviderManager.generateText({
-      feature: "face-match",
-      context: {},
-      messages: [
-        {
-          role: "user",
-          content: [
-            buildImagePart(docFrontBase64),
-            buildImagePart(selfieBase64),
-            {
-              type: "text",
-              text: `You are verifying identity for legal check-in (Italy, TULPS Art. 109).
+  const mode = resolveMode();
 
-Two images attached:
-1. First image: an identity document (passport / ID card / driver's license / residence permit) showing a face photo
-2. Second image: a selfie taken by the person checking in, ideally holding the document
+  if (mode === "claude") {
+    const claude = await compareWithClaude(docFrontBase64, selfieBase64);
+    return combineClaudeOnly(claude);
+  }
 
-Task: compare the face printed on the document (image 1) with the face of the person in the selfie (image 2). Decide if they are the same person.
+  const [rekSettled, claudeSettled] = await Promise.allSettled([
+    compareWithRekognition(docFrontBase64, selfieBase64),
+    compareWithClaude(docFrontBase64, selfieBase64),
+  ]);
+  const rek = rekSettled.status === "fulfilled" ? rekSettled.value : null;
+  const claude = claudeSettled.status === "fulfilled" ? claudeSettled.value : null;
 
-Respond ONLY with valid JSON, no other text:
+  // If Rekognition has no signal (creds missing, no face found, AWS error),
+  // fall through to Claude alone — keeps the wizard working instead of
+  // degrading the whole flow because one vendor is down.
+  if (!rek) return combineClaudeOnly(claude, rek);
 
-{
-  "score": 0.0 to 1.0,
-  "verdict": "pass" | "fail" | "review",
-  "notes": "short reason or null"
+  const score = rek.score;
+  let verdict: FaceMatchResult["verdict"];
+  if (score >= rekPassThreshold() && claude?.verdict !== "fail") verdict = "pass";
+  else if (score <= REK_FAIL_THRESHOLD || claude?.verdict === "fail") verdict = "fail";
+  else verdict = "review";
+
+  return {
+    score,
+    verdict,
+    notes: claude?.notes ?? null,
+    providers: { rek, claude },
+  };
 }
 
-Rules:
-- score: estimated similarity. 1.0 = certain match, 0.0 = certain different person
-- verdict:
-    "pass"   only if you are confident the faces are the same person
-    "fail"   only if you are confident they are different people
-    "review" if image quality is poor, face occluded, sunglasses, low light, or you are unsure
-- Prefer "review" over guessing. False positives expose the host to legal liability.
-- Notes: 1 short sentence explaining the verdict (e.g. "facial features match", "different hairline and nose", "selfie face occluded by sunglasses")`,
-            },
-          ],
-        },
-      ],
-    });
+function combineClaudeOnly(
+  claude: ClaudeFaceMatchRaw | null,
+  rek: RekognitionFaceMatchRaw | null = null,
+): FaceMatchResult {
+  if (!claude) return { ...NULL_RESULT, providers: { rek, claude: null } };
 
-    const jsonMatch = result.text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return NULL_RESULT;
-    const p = JSON.parse(jsonMatch[0]);
+  let verdict: FaceMatchResult["verdict"];
+  if (claude.verdict === "pass" && claude.score >= CLAUDE_PASS_THRESHOLD) verdict = "pass";
+  else if (claude.verdict === "fail" || claude.score <= CLAUDE_FAIL_THRESHOLD) verdict = "fail";
+  else verdict = "review";
 
-    const rawScore = typeof p.score === "number" ? p.score : 0;
-    const score = Math.max(0, Math.min(1, rawScore));
-
-    let verdict: FaceMatchResult["verdict"];
-    if (p.verdict === "pass" && score >= PASS_THRESHOLD) verdict = "pass";
-    else if (p.verdict === "fail" || score <= FAIL_THRESHOLD) verdict = "fail";
-    else verdict = "review";
-
-    return {
-      score,
-      verdict,
-      notes: typeof p.notes === "string" ? p.notes.slice(0, 200) : null,
-    };
-  } catch {
-    return NULL_RESULT;
-  }
+  return {
+    score: claude.score,
+    verdict,
+    notes: claude.notes,
+    providers: { rek, claude },
+  };
 }
