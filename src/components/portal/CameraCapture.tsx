@@ -151,8 +151,9 @@ export function CameraCapture({
         {status === "denied" && (
           <Alert variant="warning">
             <AlertTriangle size={16} />
-            <AlertDescription className="text-xs">
-              {tt("wizard.selfie.cameraDenied")}
+            <AlertDescription className="text-xs space-y-1.5">
+              <p>{tt("wizard.selfie.cameraDenied")}</p>
+              <p className="text-muted-foreground">{tt("wizard.selfie.cameraEnableHint")}</p>
             </AlertDescription>
           </Alert>
         )}
