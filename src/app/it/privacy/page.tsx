@@ -83,16 +83,22 @@ export default function PrivacyPageIT() {
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-foreground">4. Trattamento con intelligenza artificiale</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">Il nostro Servizio utilizza l&apos;IA (basata su Anthropic Claude) per:</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">Il nostro Servizio utilizza l&apos;IA per:</p>
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
-              <li>Generare risposte suggerite ai messaggi degli ospiti</li>
-              <li>Rispondere alle domande degli ospiti tramite il concierge IA</li>
-              <li>Generare descrizioni delle strutture e traduzioni</li>
+              <li>Generare risposte suggerite ai messaggi degli ospiti (Anthropic Claude)</li>
+              <li>Rispondere alle domande degli ospiti tramite il concierge IA (Anthropic Claude)</li>
+              <li>Generare descrizioni delle strutture e traduzioni (Anthropic Claude)</li>
+              <li>Estrarre i campi di conformit&agrave; dai documenti di identit&agrave; al check-in (Anthropic Claude Vision)</li>
+              <li>Confrontare il selfie dell&apos;ospite con la foto sul documento di identit&agrave; per la verifica de visu prevista dalla legge &mdash; art. 109 TULPS (AWS Rekognition + Anthropic Claude Vision)</li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Il trattamento tramite IA avviene lato server. I dati inviati al fornitore di IA
-              non vengono utilizzati per addestrare i loro modelli. Abbiamo stipulato un Accordo
-              per il Trattamento dei Dati con Anthropic che garantisce la conformit&agrave; al GDPR.
+              Il trattamento tramite IA avviene lato server. I dati inviati ai fornitori di IA
+              non vengono utilizzati per addestrare i loro modelli. Abbiamo stipulato Accordi
+              per il Trattamento dei Dati sia con Anthropic che con Amazon Web Services (AWS)
+              che garantiscono la conformit&agrave; al GDPR. Le foto del documento di identit&agrave;
+              e il selfie utilizzati per il riconoscimento facciale sono trattati nella regione
+              UE (Francoforte) e cancellati dal fornitore IA dopo la risposta (Bedly li conserva
+              solo per gli obblighi di conformit&agrave;, cifrati a riposo).
             </p>
           </section>
 
@@ -113,7 +119,8 @@ export default function PrivacyPageIT() {
                   <tr className="border-b border-border"><td className="px-4 py-3">Vercel</td><td className="px-4 py-3">Hosting dell&apos;applicazione</td><td className="px-4 py-3">UE/USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Elaborazione pagamenti</td><td className="px-4 py-3">UE/USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">Email transazionali</td><td className="px-4 py-3">USA</td></tr>
-                  <tr><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">Funzionalit&agrave; IA</td><td className="px-4 py-3">USA</td></tr>
+                  <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">Funzionalit&agrave; IA (messaggi, concierge, estrazione dati documenti, riconoscimento facciale)</td><td className="px-4 py-3">USA</td></tr>
+                  <tr><td className="px-4 py-3">Amazon Web Services (AWS)</td><td className="px-4 py-3">Riconoscimento facciale per la verifica di identit&agrave; al check-in (Rekognition)</td><td className="px-4 py-3">UE (Francoforte)</td></tr>
                 </tbody>
               </table>
             </div>

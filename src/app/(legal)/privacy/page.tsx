@@ -92,16 +92,22 @@ export default function PrivacyPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold text-foreground">4. AI Processing</h2>
-        <p className="text-sm text-muted-foreground leading-relaxed">Our Service uses AI (powered by Anthropic Claude) for:</p>
+        <p className="text-sm text-muted-foreground leading-relaxed">Our Service uses AI for:</p>
         <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
-          <li>Generating suggested replies to guest messages</li>
-          <li>Answering guest questions through the AI concierge</li>
-          <li>Generating property descriptions and translations</li>
+          <li>Generating suggested replies to guest messages (Anthropic Claude)</li>
+          <li>Answering guest questions through the AI concierge (Anthropic Claude)</li>
+          <li>Generating property descriptions and translations (Anthropic Claude)</li>
+          <li>Extracting compliance fields from identity documents at check-in (Anthropic Claude Vision)</li>
+          <li>Comparing the guest&apos;s selfie with the photo on their identity document for legal de visu verification &mdash; Italian TULPS Art. 109 (AWS Rekognition + Anthropic Claude Vision)</li>
         </ul>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          AI processing is performed server-side. Data sent to the AI provider is not
-          used for training their models. We have a Data Processing Agreement with
-          Anthropic that ensures GDPR compliance.
+          AI processing is performed server-side. Data sent to AI providers is not
+          used to train their models. We have Data Processing Agreements with both
+          Anthropic and Amazon Web Services (AWS) that ensure GDPR compliance.
+          Identity document photos and selfies used for face-match are processed in
+          the EU region (Frankfurt) and deleted from the AI provider after the
+          response is returned (they are retained by Bedly only as required for
+          compliance audit, encrypted at rest).
         </p>
       </section>
 
@@ -122,7 +128,8 @@ export default function PrivacyPage() {
               <tr className="border-b border-border"><td className="px-4 py-3">Vercel</td><td className="px-4 py-3">Application hosting</td><td className="px-4 py-3">EU/US</td></tr>
               <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Payment processing</td><td className="px-4 py-3">EU/US</td></tr>
               <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">Transactional emails</td><td className="px-4 py-3">US</td></tr>
-              <tr><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">AI features</td><td className="px-4 py-3">US</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">AI features (messaging, concierge, document field extraction, face-match)</td><td className="px-4 py-3">US</td></tr>
+              <tr><td className="px-4 py-3">Amazon Web Services (AWS)</td><td className="px-4 py-3">Face-match for legal identity verification at check-in (Rekognition)</td><td className="px-4 py-3">EU (Frankfurt)</td></tr>
             </tbody>
           </table>
         </div>
