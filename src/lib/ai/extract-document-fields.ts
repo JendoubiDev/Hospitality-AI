@@ -87,7 +87,12 @@ Rules:
     if (!jsonMatch) return nullResult;
 
     const p = JSON.parse(jsonMatch[0]);
-    if (!p.documentDetected) return { ...nullResult, confidence: "low" };
+    // Bail ONLY if Claude explicitly said no document was visible. A missing
+    // `documentDetected` field (Sonnet 4 sometimes omits booleans it
+    // considers self-evident) is NOT a bail signal — we still trust the
+    // extracted fields below. Without this leniency the route swallows
+    // every successful extraction and the wizard form arrives empty.
+    if (p.documentDetected === false) return { ...nullResult, confidence: "low" };
 
     const extracted: DocumentExtractionResult = {
       firstName: p.firstName ?? null,
