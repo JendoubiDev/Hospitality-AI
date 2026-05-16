@@ -72,6 +72,16 @@ export async function GET(
         ? rawAccessInfo.instructions
         : null;
 
+    // Edit-window lock (#241): once any compliance submission has succeeded
+    // for this booking, the guest can no longer edit via the wizard. The
+    // manifest PATCH endpoint enforces the same rule server-side.
+    const { count: complianceSuccessCount } = await supabase
+      .from("compliance_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("booking_id", bookingId)
+      .eq("success", true);
+    const complianceLocked = (complianceSuccessCount ?? 0) > 0;
+
     // Manifest state — find the booker's booking_guests row (first adult,
     // preferring the row whose email matches the CRM guest).
     let manifestStatus: "not_started" | "partial" | "complete" = "not_started";
@@ -86,7 +96,7 @@ export async function GET(
     const { data: allGuests } = await supabase
       .from("booking_guests")
       .select(
-        "id, is_minor, email, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, parent_guest_id",
+        "id, is_minor, email, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, parent_guest_id, document_id",
       )
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: true });
@@ -107,28 +117,22 @@ export async function GET(
       docNumber: (g.doc_number as string) ?? "",
       docIssuingCountry: (g.doc_issuing_country as string) ?? "",
       parentGuestId: (g.parent_guest_id as string) ?? null,
+      documentId: (g.document_id as string) ?? null,
     }));
 
-    // Compute manifest completeness from text fields (NOT document upload).
-    // Adults need full compliance fields (sex + doc + countries); minors
-    // only need name + DOB + nationality. See cron access-info-send for
-    // the matching gate.
+    // v2 spec: 3-state status based on document uploads + compliance submissions.
+    //   pending   = no guest has uploaded a document yet
+    //   in_review = ≥1 document uploaded; compliance not yet fully submitted
+    //   complete  = compliance_submissions.success=true (already fetched as complianceLocked)
     const expectedHeadcount =
       (booking.adults as number) + ((booking.children as number) ?? 0);
-    const isRowComplete = (g: (typeof manifestGuests)[number]): boolean => {
-      if (!g.firstName || !g.lastName || !g.birthDate || !g.nationality) return false;
-      if (g.isMinor) return true;
-      if (!g.sex || !g.birthPlaceCountry || !g.residenceCountry) return false;
-      if (!g.docType || !g.docNumber || !g.docIssuingCountry) return false;
-      return true;
-    };
-    const completeRows = manifestGuests.filter(isRowComplete).length;
-    if (manifestGuests.length < expectedHeadcount || completeRows === 0) {
-      manifestStatus = "not_started";
-    } else if (completeRows < manifestGuests.length || completeRows < expectedHeadcount) {
-      manifestStatus = "partial";
-    } else {
+    const uploadedCount = manifestGuests.filter((g) => !!g.documentId).length;
+    if (complianceLocked) {
       manifestStatus = "complete";
+    } else if (uploadedCount > 0) {
+      manifestStatus = "partial"; // "in_review" — kept as "partial" for back-compat with existing clients
+    } else {
+      manifestStatus = "not_started"; // "pending"
     }
 
     void bookerEmail; // Reserved for future "highlight my row" UX in the portal form.
@@ -173,6 +177,7 @@ export async function GET(
       manifestLink,
       manifestGuests,
       expectedHeadcount,
+      complianceLocked,
 
       // Stay info
       wifiName: checkedIn ? ((settings.wifiName as string) ?? null) : null,
