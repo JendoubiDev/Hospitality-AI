@@ -36,7 +36,7 @@ import {
   Timer,
 } from "lucide-react";
 import ConciergeChat from "@/components/concierge/ConciergeChat";
-import ManifestForm, { type ManifestGuest } from "@/components/portal/ManifestForm";
+import type { ManifestGuest } from "@/components/portal/ManifestForm";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 import { t as translate, type Locale, LOCALE_LABELS } from "@/lib/i18n/translations";
 import { posthog } from "@/lib/analytics/posthog";
@@ -406,27 +406,12 @@ export default function StayPortalPage() {
           tt={tt}
         />
 
-        {/* Check-in form — only when the manifest isn't complete yet */}
-        {data.manifestStatus !== "complete" &&
-          data.checkinStatus !== "done" &&
-          data.checkinStatus !== "cancelled" &&
-          data.checkinStatus !== "no_show" && (
-            <ManifestForm
-              bookingId={bookingId}
-              token={token}
-              initialGuests={data.manifestGuests}
-              expectedHeadcount={data.expectedHeadcount}
-              locale={locale}
-              onSubmitted={() => {
-                fetch(`/api/stay/${bookingId}?token=${encodeURIComponent(token)}`)
-                  .then((r) => (r.ok ? r.json() : null))
-                  .then((d: StayPortalData | null) => {
-                    if (d) requestAnimationFrame(() => setData(d));
-                  });
-              }}
-            />
-          )}
-
+        {/* Check-in flow: the CTA in <StatusBanner> above now links to the
+            doc-driven wizard at /stay/[id]/check-in (AI extraction + selfie
+            + face-match). The inline manual-entry ManifestForm was removed
+            because it did not satisfy IT TULPS Art. 109 (no doc upload, no
+            de visu verification). ManifestForm.tsx is still in the tree —
+            slated for removal once we confirm no other surface uses it. */}
 
         {/* Booking summary */}
         <Card>

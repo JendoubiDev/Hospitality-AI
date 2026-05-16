@@ -85,10 +85,14 @@ export async function GET(
     // Manifest state — find the booker's booking_guests row (first adult,
     // preferring the row whose email matches the CRM guest).
     let manifestStatus: "not_started" | "partial" | "complete" = "not_started";
-    // Legacy field kept for back-compat with older clients reading the
-    // GET response. The portal page no longer renders this link — it
-    // uses the inline ManifestForm component instead.
-    const manifestLink: string | null = null;
+    // Wizard entry point: /stay/[id]/check-in is the doc-driven flow with
+    // AI extraction + selfie + de visu face-match. It satisfies IT TULPS
+    // Art. 109 (the inline manual-entry form did not — it had no
+    // document upload or face verification). Token is forwarded as-is so
+    // the same HMAC validates both portal and wizard requests.
+    const manifestLink = complianceLocked
+      ? null
+      : `/stay/${bookingId}/check-in?token=${encodeURIComponent(token)}`;
 
     const bookerEmail = guest?.email ?? null;
 
