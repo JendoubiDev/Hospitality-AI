@@ -37,8 +37,27 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Stay portal (guest-facing wizard) — camera REQUIRED for the
+        // check-in v2 doc upload + selfie de visu verification. Without
+        // `camera=(self)` the browser rejects getUserMedia at the document
+        // policy layer, before any code or per-site permission can fire.
+        // Microphone + geolocation stay disabled, we don't use them.
+        source: "/stay/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "on" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
         // All other pages — strict security
-        source: "/:path((?!book).*)",
+        source: "/:path((?!book|stay).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
