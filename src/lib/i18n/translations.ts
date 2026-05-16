@@ -1950,11 +1950,13 @@ const translations = {
   "wizard.step2.retake":     { en: "Re-take photo",             it: "Rifai la foto",                 de: "Foto neu aufnehmen",            fr: "Reprendre la photo" },
 
   // Step 3 — Others
-  "wizard.step3.title":      { en: "Anyone else with you?",     it: "Altri ospiti con te?",          de: "Andere Gäste bei Ihnen?",       fr: "D'autres clients avec vous ?" },
+  "wizard.step3.title":      { en: "Review all guests",         it: "Rivedi tutti gli ospiti",       de: "Alle Gäste überprüfen",         fr: "Revoir tous les clients" },
   "wizard.step3.subtitle":   { en: "Your booking is for {n} guests. {remaining} more to register.", it: "La tua prenotazione è per {n} ospiti. Mancano ancora {remaining}.", de: "Ihre Buchung ist für {n} Gäste. Es fehlen noch {remaining}.", fr: "Votre réservation est pour {n} clients. Il en manque {remaining}." },
-  "wizard.step3.addInline":  { en: "Add their details here",    it: "Aggiungi i loro dati qui",      de: "Ihre Daten hier hinzufügen",    fr: "Ajouter leurs informations ici" },
-  "wizard.step3.shareLink":  { en: "Send them the link",        it: "Invia loro il link",            de: "Sende ihnen den Link",          fr: "Leur envoyer le lien" },
-  "wizard.step3.shareLinkHelp":{en: "They'll get the same wizard and fill in their own details.", it: "Avranno lo stesso wizard e compileranno i propri dati.", de: "Sie bekommen denselben Wizard und füllen ihre eigenen Daten aus.", fr: "Ils auront le même assistant et rempliront leurs propres informations." },
+  "wizard.step3.summarySubtitle":{ en: "{filled} of {total} guests registered. Tap a card to edit.", it: "{filled} di {total} ospiti registrati. Tocca una card per modificare.", de: "{filled} von {total} Gästen registriert. Tippen Sie eine Karte zum Bearbeiten an.", fr: "{filled} sur {total} clients enregistrés. Touchez une carte pour modifier." },
+  "wizard.step3.guestEmpty": { en: "Not yet registered",        it: "Non ancora registrato",         de: "Noch nicht registriert",        fr: "Pas encore enregistré" },
+  "wizard.step3.editGuest":  { en: "Edit",                      it: "Modifica",                      de: "Bearbeiten",                    fr: "Modifier" },
+  "wizard.step3.addGuest":   { en: "Add",                       it: "Aggiungi",                      de: "Hinzufügen",                    fr: "Ajouter" },
+  "wizard.step3.allReady":   { en: "All guests are ready to be submitted.", it: "Tutti gli ospiti sono pronti per essere inviati.", de: "Alle Gäste sind bereit zur Übermittlung.", fr: "Tous les clients sont prêts à être soumis." },
   "wizard.step3.alone":      { en: "You're traveling alone",    it: "Stai viaggiando da solo",       de: "Sie reisen alleine",            fr: "Vous voyagez seul(e)" },
   "wizard.step3.skipToConfirm":{en: "Skip to confirmation",     it: "Vai alla conferma",             de: "Zur Bestätigung",               fr: "Aller à la confirmation" },
 

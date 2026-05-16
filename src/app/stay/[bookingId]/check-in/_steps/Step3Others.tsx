@@ -1,59 +1,45 @@
 "use client";
 
-import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, Link2, UserPlus, Check } from "lucide-react";
-import { toast } from "sonner";
-import type { Locale } from "@/lib/i18n/translations";
+import { Users, Pencil, CheckCircle2 } from "lucide-react";
 import type { WizardGuest } from "../types";
 
 interface Step3OthersProps {
-  bookingId: string;
-  token: string;
-  locale: Locale;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   guests: WizardGuest[];
-  setGuests: React.Dispatch<React.SetStateAction<WizardGuest[]>>;
   expectedHeadcount: number;
+  onEditGuest: (index: number) => void;
   onBack: () => void;
   onContinue: () => void;
 }
 
 /**
- * Hybrid choice (per spec): the booker can either
- *   (a) add additional guests' details inline (loops the wizard internally), or
- *   (b) forward the same /check-in URL so each additional guest fills their own.
+ * Step 3 — review summary for multi-guest bookings.
  *
- * For the initial release we ship the share-link path and leave the inline
- * loop as a follow-up (TODO: integrate Step2Verify per additional guest,
- * tracked in epic #236 — keeps this step shippable now).
+ * The booker reaches this step only when `expectedHeadcount > 1`, after
+ * cycling through Step1/1b/2 for every guest (see wizard page.tsx —
+ * Step2 "Continue" increments currentGuestIndex and loops back to
+ * Step1 until all slots are filled, then arrives here).
+ *
+ * Each row is clickable: tapping a guest jumps the wizard back to that
+ * guest's Step2Verify with `currentGuestIndex` rewound, so the booker
+ * can edit anything before final consent.
+ *
+ * Solo travellers skip this step entirely from the wizard's logic
+ * (Step2 goes straight to "consent"). The `expectedHeadcount === 1`
+ * branch here is just a defensive fallback if someone hits the URL
+ * with `?step=others` on a solo booking.
  */
 export function Step3Others({
   tt,
   guests,
   expectedHeadcount,
+  onEditGuest,
   onBack,
   onContinue,
 }: Step3OthersProps) {
-  const [copied, setCopied] = useState(false);
-
-  const remaining = Math.max(0, expectedHeadcount - 1);
-  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      toast.success(tt("manifest.copiedToast"));
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error(tt("manifest.copyFailed"));
-    }
-  };
-
-  // Solo traveler: skip the choice entirely.
-  if (remaining === 0) {
+  if (expectedHeadcount <= 1) {
     return (
       <Card>
         <CardContent className="space-y-5 pt-6 text-center">
@@ -74,59 +60,101 @@ export function Step3Others({
     );
   }
 
+  // Show only the guests that actually have data (the booker plus any
+  // additional guests the user has cycled through). Trailing empties
+  // can exist if the user jumps to this step manually with ?step=others.
+  const filledGuests = guests.filter((g, idx) =>
+    idx === 0 ? true : !!(g.firstName || g.lastName || g.docNumber),
+  );
+
+  const isComplete = filledGuests.length === expectedHeadcount;
+
   return (
     <Card>
       <CardContent className="space-y-5 pt-6">
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-foreground">{tt("wizard.step3.title")}</h2>
-          <p className="text-sm text-muted-foreground">
-            {tt("wizard.step3.subtitle")
-              .replace("{n}", String(expectedHeadcount))
-              .replace("{remaining}", String(remaining))}
-          </p>
-        </div>
-
-        {/* Option A — share link (shipping this release) */}
-        <div className="rounded-xl border border-border p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Link2 size={16} className="text-primary" />
-            <span className="font-medium text-foreground">{tt("wizard.step3.shareLink")}</span>
+            <Users size={18} className="text-primary shrink-0" />
+            <h2 className="text-xl font-bold text-foreground">
+              {tt("wizard.step3.title")}
+            </h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            {tt("wizard.step3.shareLinkHelp")}
+            {tt("wizard.step3.summarySubtitle")
+              .replace("{filled}", String(filledGuests.length))
+              .replace("{total}", String(expectedHeadcount))}
           </p>
-          <Button variant="outline" className="w-full" onClick={copyLink}>
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? tt("manifest.copied") : tt("manifest.copyLink")}
-          </Button>
         </div>
 
-        {/* Option B — add inline (TODO: enable in follow-up when multi-guest
-            wizard loop is implemented; the BE is ready, the FE just needs
-            the iteration pattern). For now the button is shown but disabled
-            with a tooltip-style hint via the muted state. */}
-        <div className="rounded-xl border border-border p-4 space-y-3 opacity-60">
-          <div className="flex items-center gap-2">
-            <UserPlus size={16} className="text-muted-foreground" />
-            <span className="font-medium text-muted-foreground">
-              {tt("wizard.step3.addInline")}
-            </span>
+        <ul className="space-y-2">
+          {guests.slice(0, expectedHeadcount).map((g, idx) => {
+            const isEmpty = idx > 0 && !g.firstName && !g.lastName && !g.docNumber;
+            return (
+              <li
+                key={idx}
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
+                  isEmpty ? "border-amber-200 bg-amber-50/50" : "border-border"
+                }`}
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground">
+                  {idx + 1}
+                </div>
+                <div className="min-w-0 flex-1">
+                  {isEmpty ? (
+                    <p className="text-sm text-amber-800">
+                      {tt("wizard.step3.guestEmpty")}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="truncate font-medium text-foreground">
+                        {g.firstName} {g.lastName}
+                        {g.isMinor && (
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            ({tt("manifest.minor")})
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {g.docType ? tt(`manifest.doc${g.docType
+                          .split("_")
+                          .map((s) => s[0].toUpperCase() + s.slice(1))
+                          .join("")}` as Parameters<typeof import("@/lib/i18n/translations").t>[0]) : ""}
+                        {g.docNumber ? ` · ${g.docNumber}` : ""}
+                      </p>
+                    </>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEditGuest(idx)}
+                  aria-label={tt("wizard.step3.editGuest")}
+                >
+                  <Pencil size={14} />
+                  {isEmpty ? tt("wizard.step3.addGuest") : tt("wizard.step3.editGuest")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {isComplete && (
+          <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            <CheckCircle2 size={16} className="shrink-0 text-green-600" />
+            {tt("wizard.step3.allReady")}
           </div>
-          <p className="text-xs text-muted-foreground">
-            {/* Reuses the same i18n key as the share-link help for now; the
-                inline add flow will get its own copy when wired up. */}
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {(tt as any)("wizard.step3.shareLinkHelp")}
-          </p>
-        </div>
-
-        {void guests}
+        )}
 
         <div className="flex gap-2 pt-1">
           <Button variant="outline" className="flex-1" onClick={onBack}>
             {tt("wizard.back")}
           </Button>
-          <Button className="flex-1" onClick={onContinue}>
+          <Button
+            className="flex-1"
+            onClick={onContinue}
+            disabled={!isComplete}
+          >
             {tt("wizard.continue")}
           </Button>
         </div>
