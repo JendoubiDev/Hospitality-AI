@@ -1942,6 +1942,17 @@ const translations = {
   "wizard.step5.subtitle":   { en: "Your check-in is complete. We'll send your access info shortly.", it: "Il tuo check-in è completo. Ti invieremo le informazioni di accesso a breve.", de: "Ihr Check-in ist abgeschlossen. Wir senden Ihnen die Zugangsdaten in Kürze.", fr: "Votre check-in est terminé. Nous vous enverrons les infos d'accès sous peu." },
   "wizard.step5.openGuide":  { en: "Open your guide",           it: "Apri la guida",                 de: "Anleitung öffnen",              fr: "Ouvrir le guide" },
   "wizard.step5.redirecting":{ en: "Redirecting to your guide…",it: "Reindirizzamento alla guida…",  de: "Weiterleitung zur Anleitung…",  fr: "Redirection vers votre guide…" },
+
+  // Host-side aggregated 3-state check-in badge (#240). Replaces the
+  // per-guest 5-state ManifestBadge as the primary status indicator
+  // in the booking detail header. Mirrors the labels we show the guest
+  // in the wizard so the host and guest share vocabulary.
+  "checkinBadge.pending":   { en: "Awaiting check-in",  it: "In attesa check-in",      de: "Check-in ausstehend",       fr: "En attente de check-in" },
+  "checkinBadge.inReview":  { en: "Check-in in review", it: "Check-in in revisione",   de: "Check-in in Prüfung",       fr: "Check-in en cours de vérification" },
+  "checkinBadge.complete":  { en: "Check-in complete",  it: "Check-in completo",       de: "Check-in abgeschlossen",    fr: "Check-in terminé" },
+  "checkinBadge.tooltip.pending":  { en: "No documents uploaded yet by guests.",                              it: "Nessun documento ancora caricato dagli ospiti.",                       de: "Noch keine Dokumente von Gästen hochgeladen.",                       fr: "Aucun document encore téléchargé par les clients." },
+  "checkinBadge.tooltip.inReview": { en: "Guests have uploaded their documents. Awaiting submission to authorities.", it: "Gli ospiti hanno caricato i documenti. In attesa di trasmissione alle autorità.", de: "Gäste haben Dokumente hochgeladen. Übermittlung an Behörden steht aus.", fr: "Les clients ont téléchargé leurs documents. En attente de transmission aux autorités." },
+  "checkinBadge.tooltip.complete": { en: "Data successfully submitted to the relevant authorities.",          it: "Dati trasmessi con successo alle autorità competenti.",               de: "Daten erfolgreich an die zuständigen Behörden übermittelt.",         fr: "Données transmises avec succès aux autorités compétentes." },
   "guide.notFound.body": { en: "This link may be expired or invalid.", it: "Il link potrebbe essere scaduto o non valido.", de: "Der Link ist möglicherweise abgelaufen oder ungültig.", fr: "Ce lien est peut-être expiré ou invalide." },
   "guide.welcome": { en: "Welcome, {name}!", it: "Benvenuto, {name}!", de: "Willkommen, {name}!", fr: "Bienvenue, {name} !" },
   "guide.welcome.subtitle": { en: "Here's everything you need for your stay.", it: "Ecco tutto quello che ti serve per il soggiorno.", de: "Hier ist alles, was Sie für Ihren Aufenthalt brauchen.", fr: "Voici tout ce qu'il vous faut pour votre séjour." },

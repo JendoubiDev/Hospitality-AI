@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Card, CardContent } from "@/components/ui/card";
+import { CheckinStatusBadge, type CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -81,6 +82,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
   const [docDialog, setDocDialog] = useState<{ guestName: string; urls: DocUrls } | null>(null);
   const [docLoading, setDocLoading] = useState<string | null>(null);
+  const [checkinStatus, setCheckinStatus] = useState<CheckinAggregateStatus>("pending");
 
   const fetchManifest = useCallback(() => {
     setLoading(true);
@@ -89,6 +91,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
         const json = await r.json();
         if (!r.ok) throw new Error(json.error || "Failed");
         setGuests(json.guests as BookingGuestRow[]);
+        setCheckinStatus(
+          (json.checkinStatus as CheckinAggregateStatus | undefined) ?? "pending",
+        );
       })
       .catch(() => setGuests([]))
       .finally(() => setLoading(false));
@@ -170,12 +175,17 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   return (
     <>
       <div className="space-y-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Users size={16} className="text-muted-foreground" />
           <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
             {t("bookingDetail.checkinInfo")}
           </span>
-          <Badge variant={completeCount === total ? "success" : "secondary"}>
+          {/* Aggregate 3-state badge (#240) — primary status surface. */}
+          <CheckinStatusBadge status={checkinStatus} />
+          {/* Per-guest text-completeness counter kept as a secondary signal:
+              tells the host "how many guests have their TULPS fields", which
+              is finer-grained than the aggregate compliance state. */}
+          <Badge variant="outline" className="text-xs">
             {completeCount}/{total}
           </Badge>
         </div>

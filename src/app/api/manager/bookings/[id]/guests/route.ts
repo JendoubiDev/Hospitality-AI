@@ -57,5 +57,26 @@ export async function GET(
     return NextResponse.json({ error: "Failed to load manifest" }, { status: 500 });
   }
 
-  return NextResponse.json({ guests: guests ?? [] });
+  // Aggregate 3-state check-in status for the host badge (#240).
+  // Mirrors the same logic that drives the wizard's GET /api/stay
+  // manifestStatus, so guest and host always agree on where the
+  // booking sits in the funnel.
+  //
+  //   pending   = no document uploaded by any guest yet
+  //   in_review = ≥1 document uploaded, compliance not (yet) confirmed
+  //   complete  = compliance_submissions.success=true exists for this booking
+  const { count: complianceSuccess } = await admin
+    .from("compliance_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", bookingId)
+    .eq("success", true);
+  const uploadedCount = (guests ?? []).filter((g) => !!g.document_id).length;
+  const checkinStatus: "pending" | "in_review" | "complete" =
+    (complianceSuccess ?? 0) > 0
+      ? "complete"
+      : uploadedCount > 0
+        ? "in_review"
+        : "pending";
+
+  return NextResponse.json({ guests: guests ?? [], checkinStatus });
 }
