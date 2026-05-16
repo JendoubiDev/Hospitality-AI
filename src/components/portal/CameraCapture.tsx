@@ -71,13 +71,10 @@ export function CameraCapture({
           return;
         }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {
-            // Safari sometimes requires a user gesture — the capture
-            // button still works (most browsers autoplay muted video).
-          });
-        }
+        // Status flip first — the <video> element only renders in the
+        // "live" branch, so it isn't in the DOM yet at this point.
+        // A second useEffect below attaches the stream once the element
+        // mounts (see srcObject attach effect).
         setStatus("live");
       } catch {
         if (!cancelled) setStatus("denied");
@@ -92,6 +89,25 @@ export function CameraCapture({
       streamRef.current = null;
     };
   }, [facingMode]);
+
+  // Attach the MediaStream to the <video> element AFTER the live-branch
+  // render mounts it. Doing this inside the getUserMedia effect doesn't
+  // work because `videoRef.current` is null while we're still in the
+  // "starting" branch (no <video> in the DOM). React re-runs this effect
+  // after status flips to "live", at which point the ref is populated.
+  useEffect(() => {
+    if (status !== "live") return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    void video.play().catch(() => {
+      // Safari sometimes requires a user gesture — the capture button
+      // still works (most browsers autoplay muted video).
+    });
+  }, [status]);
 
   const capture = () => {
     const video = videoRef.current;
