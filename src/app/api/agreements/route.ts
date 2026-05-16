@@ -1,22 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
 import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
 
-async function assertBookingInProperty(bookingId: string, propertyId: string): Promise<boolean> {
+// Returns the booking's actual property_id when it belongs to one of the
+// caller's owned properties; null otherwise. Using .in() instead of a
+// single-property equality check so multi-property hosts (Andrea: 3 props,
+// Giuseppe: 2 props) don't get 404 when accessing a booking on a sibling
+// property. See #228.
+async function resolveBookingProperty(bookingId: string, ownedIds: string[]): Promise<string | null> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("bookings")
     .select("id, rooms!inner(property_id)")
     .eq("id", bookingId)
-    .eq("rooms.property_id", propertyId)
+    .in("rooms.property_id", ownedIds)
     .maybeSingle();
-  return !!data;
+  if (!data) return null;
+  const room = data.rooms as { property_id: string } | { property_id: string }[] | null;
+  return (Array.isArray(room) ? room[0]?.property_id : room?.property_id) ?? null;
 }
 
-// GET — fetch agreement for a booking (manager only, scoped to property)
+// GET — fetch agreement for a booking (manager only, scoped to owned properties)
 export async function GET(request: NextRequest) {
   const bookingId = request.nextUrl.searchParams.get("bookingId");
   if (!bookingId) {
@@ -25,9 +32,11 @@ export async function GET(request: NextRequest) {
 
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const { user } = auth;
 
-  const propertyId = await getPropertyId();
-  if (!(await assertBookingInProperty(bookingId, propertyId))) {
+  const ownedIds = await getOwnedPropertyIds(user.id);
+  const propertyId = await resolveBookingProperty(bookingId, ownedIds);
+  if (!propertyId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -47,6 +56,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
+  const { user } = auth;
 
   const body = await request.json();
   const { bookingId } = body;
@@ -55,8 +65,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
   }
 
-  const propertyId = await getPropertyId();
-  if (!(await assertBookingInProperty(bookingId, propertyId))) {
+  const ownedIds = await getOwnedPropertyIds(user.id);
+  const propertyId = await resolveBookingProperty(bookingId, ownedIds);
+  if (!propertyId) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 
