@@ -47,7 +47,7 @@ export default function PrivacyPageIT() {
             <h3 className="text-base font-semibold text-foreground">2.2 Dati degli ospiti (trattati per conto dei gestori)</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Informazioni sulla prenotazione:</strong> Nome, email, telefono, date di check-in/check-out, riferimento prenotazione</li>
-              <li><strong className="text-foreground">Documenti di identit&agrave;:</strong> Foto di passaporto/carta d&apos;identit&agrave; caricate per la verifica (conservate in forma crittografata, cancellate automaticamente 30 giorni dopo il check-out)</li>
+              <li><strong className="text-foreground">Documenti di identit&agrave;:</strong> Foto di passaporto/carta d&apos;identit&agrave; caricate dagli ospiti adulti tramite link personale firmato. Conservate cifrate in un bucket privato; l&apos;accesso &egrave; concesso solo all&apos;host (titolare del trattamento). Conservate per 6 mesi dal check-out come richiesto dalla legge italiana, poi cancellate automaticamente.</li>
               <li><strong className="text-foreground">Comunicazioni:</strong> Messaggi scambiati attraverso la piattaforma</li>
             </ul>
 
@@ -135,7 +135,7 @@ export default function PrivacyPageIT() {
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Dati dell&apos;account:</strong> Conservati finch&eacute; l&apos;account &egrave; attivo + 30 giorni dopo la cancellazione</li>
               <li><strong className="text-foreground">Dati delle prenotazioni degli ospiti:</strong> Conservati come richiesto dalla normativa fiscale (tipicamente 10 anni per i documenti finanziari)</li>
-              <li><strong className="text-foreground">Documenti di identit&agrave;:</strong> Cancellati automaticamente 30 giorni dopo il check-out</li>
+              <li><strong className="text-foreground">Documenti di identit&agrave;:</strong> Cancellati automaticamente 6 mesi dopo il check-out (come richiesto dalla legge italiana)</li>
               <li><strong className="text-foreground">Messaggi:</strong> Conservati finch&eacute; l&apos;account &egrave; attivo</li>
               <li><strong className="text-foreground">Account demo:</strong> Cancellati automaticamente dopo 24 ore</li>
             </ul>

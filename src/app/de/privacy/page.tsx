@@ -46,7 +46,7 @@ export default function PrivacyPageDE() {
             <h3 className="text-base font-semibold text-foreground">2.2 G&auml;stedaten (im Auftrag der Unterkunftsverwalter verarbeitet)</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Buchungsinformationen:</strong> Name, E-Mail, Telefon, Check-in-/Check-out-Daten, Buchungsreferenz</li>
-              <li><strong className="text-foreground">Identit&auml;tsdokumente:</strong> Reisepass-/Ausweisfotos zur Verifizierung hochgeladen (verschl&uuml;sselt gespeichert, automatisch 30 Tage nach Check-out gel&ouml;scht)</li>
+              <li><strong className="text-foreground">Identit&auml;tsdokumente:</strong> Reisepass-/Ausweisfotos, die von erwachsenen G&auml;sten &uuml;ber einen pers&ouml;nlichen signierten Link hochgeladen werden. Verschl&uuml;sselt in einem privaten Bucket gespeichert; der Zugriff wird ausschliesslich dem Gastgeber (Verantwortlicher) gew&auml;hrt. Aufbewahrt f&uuml;r 6 Monate nach Check-out gem&auml;ss italienischem Recht, danach automatisch gel&ouml;scht.</li>
               <li><strong className="text-foreground">Kommunikation:</strong> &Uuml;ber die Plattform ausgetauschte Nachrichten</li>
             </ul>
 
@@ -136,7 +136,7 @@ export default function PrivacyPageDE() {
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Kontodaten:</strong> Gespeichert, solange das Konto aktiv ist + 30 Tage nach L&ouml;schung</li>
               <li><strong className="text-foreground">G&auml;ste-Buchungsdaten:</strong> Gem&auml;ss steuerrechtlichen Anforderungen aufbewahrt (in der Regel 10 Jahre f&uuml;r Finanzunterlagen)</li>
-              <li><strong className="text-foreground">Identit&auml;tsdokumente:</strong> 30 Tage nach Check-out automatisch gel&ouml;scht</li>
+              <li><strong className="text-foreground">Identit&auml;tsdokumente:</strong> 6 Monate nach Check-out automatisch gel&ouml;scht (gem&auml;ss italienischem Recht)</li>
               <li><strong className="text-foreground">Nachrichten:</strong> Gespeichert, solange das Konto aktiv ist</li>
               <li><strong className="text-foreground">Demo-Konten:</strong> Nach 24 Stunden automatisch gel&ouml;scht</li>
             </ul>

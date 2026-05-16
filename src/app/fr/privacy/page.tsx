@@ -47,7 +47,7 @@ export default function PrivacyPageFR() {
             <h3 className="text-base font-semibold text-foreground">2.2 Donn&eacute;es des h&ocirc;tes (trait&eacute;es pour le compte des gestionnaires)</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Informations de r&eacute;servation :</strong> Nom, e-mail, t&eacute;l&eacute;phone, dates d&apos;arriv&eacute;e/d&eacute;part, r&eacute;f&eacute;rence de r&eacute;servation</li>
-              <li><strong className="text-foreground">Documents d&apos;identit&eacute; :</strong> Photos de passeport/pi&egrave;ce d&apos;identit&eacute; t&eacute;l&eacute;charg&eacute;es pour v&eacute;rification (stock&eacute;es chiffr&eacute;es, supprim&eacute;es automatiquement 30 jours apr&egrave;s le d&eacute;part)</li>
+              <li><strong className="text-foreground">Documents d&apos;identit&eacute; :</strong> Photos de passeport/pi&egrave;ce d&apos;identit&eacute; t&eacute;l&eacute;vers&eacute;es par les h&ocirc;tes adultes via un lien personnel sign&eacute;. Stock&eacute;es chiffr&eacute;es dans un bucket priv&eacute; ; l&apos;acc&egrave;s est r&eacute;serv&eacute; &agrave; l&apos;h&ocirc;te (responsable du traitement). Conserv&eacute;es pendant 6 mois apr&egrave;s le d&eacute;part conform&eacute;ment &agrave; la loi italienne, puis automatiquement supprim&eacute;es.</li>
               <li><strong className="text-foreground">Communications :</strong> Messages &eacute;chang&eacute;s via la plateforme</li>
             </ul>
 
@@ -136,7 +136,7 @@ export default function PrivacyPageFR() {
             <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
               <li><strong className="text-foreground">Donn&eacute;es de compte :</strong> Conserv&eacute;es tant que le compte est actif + 30 jours apr&egrave;s la suppression</li>
               <li><strong className="text-foreground">Donn&eacute;es de r&eacute;servation des h&ocirc;tes :</strong> Conserv&eacute;es conform&eacute;ment aux obligations fiscales (g&eacute;n&eacute;ralement 10 ans pour les documents financiers)</li>
-              <li><strong className="text-foreground">Documents d&apos;identit&eacute; :</strong> Supprim&eacute;s automatiquement 30 jours apr&egrave;s le d&eacute;part</li>
+              <li><strong className="text-foreground">Documents d&apos;identit&eacute; :</strong> Supprim&eacute;s automatiquement 6 mois apr&egrave;s le d&eacute;part (conform&eacute;ment &agrave; la loi italienne)</li>
               <li><strong className="text-foreground">Messages :</strong> Conserv&eacute;s tant que le compte est actif</li>
               <li><strong className="text-foreground">Comptes de d&eacute;monstration :</strong> Supprim&eacute;s automatiquement apr&egrave;s 24 heures</li>
             </ul>

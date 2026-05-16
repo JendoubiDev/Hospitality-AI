@@ -144,7 +144,7 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
           <li><strong className="text-foreground">Account data:</strong> Retained while account is active + 30 days after deletion</li>
           <li><strong className="text-foreground">Guest booking data:</strong> Retained as required by tax law (typically 10 years for financial records)</li>
-          <li><strong className="text-foreground">Identity documents:</strong> Auto-deleted 30 days after check-out</li>
+          <li><strong className="text-foreground">Identity documents:</strong> Auto-deleted 6 months after check-out (as required by Italian law)</li>
           <li><strong className="text-foreground">Messages:</strong> Retained while account is active</li>
           <li><strong className="text-foreground">Demo accounts:</strong> Auto-deleted after 24 hours</li>
         </ul>
