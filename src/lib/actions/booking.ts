@@ -386,6 +386,26 @@ export async function submitBooking(data: {
   }
 
   // Send confirmation email with agreement PDF attached (awaited to ensure delivery, but never blocks booking)
+  //
+  // Adaptiveness (fixes #post-booking-adaptive):
+  //   - language: pulled from the guest record (guests.language defaults to
+  //     'en' but is updated when the widget locale is captured). Falls back
+  //     to "en" on legacy guests.
+  //   - checkinType: read from the property — drives the "what happens next"
+  //     copy (self → access code in portal, concierge → host in person).
+  //     Removes the smart-lock/WhatsApp lie that was in the old template.
+  //   - checkInTime / checkOutTime: read from property.settings, same source
+  //     of truth the manager settings page writes to.
+  type GuestLang = "en" | "it" | "de" | "fr";
+  const rawGuestLang = (guest as { language?: string | null }).language;
+  const guestLanguage: GuestLang =
+    rawGuestLang === "it" || rawGuestLang === "de" || rawGuestLang === "fr"
+      ? rawGuestLang
+      : "en";
+  const propSettings = property.settings as Record<string, unknown>;
+  const checkInTime = typeof propSettings.checkInTime === "string" ? propSettings.checkInTime : "15:00";
+  const checkOutTime = typeof propSettings.checkOutTime === "string" ? propSettings.checkOutTime : "11:00";
+
   try {
     await sendBookingConfirmation({
       guestName: data.guest.name,
@@ -403,6 +423,10 @@ export async function submitBooking(data: {
       propertyAddress: property.address,
       agreementPdf,
       emailVerificationToken,
+      language: guestLanguage,
+      checkinType: property.checkin_type,
+      checkInTime,
+      checkOutTime,
     });
   } catch {
     // Email failure should not block booking

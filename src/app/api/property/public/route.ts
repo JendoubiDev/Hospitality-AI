@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("properties")
-    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers, max_booking_window_days")
+    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers, max_booking_window_days, checkin_type")
     .eq("id", propertyId)
     .maybeSingle();
 
@@ -65,6 +65,13 @@ export async function GET(request: NextRequest) {
     // the host hasn't customized branding.
     brand_color: typeof settings.brandColor === "string" ? settings.brandColor : null,
     logo_url: typeof settings.logoUrl === "string" ? settings.logoUrl : null,
+    // Adaptive post-booking copy (fix/post-booking-adaptive): drives the
+    // ConfirmationStep timeline so we don't promise smart-lock/WhatsApp
+    // delivery for properties that don't support it. Defaults match the
+    // manager settings defaults.
+    checkin_type: data.checkin_type === "concierge" ? "concierge" : "self",
+    check_in_time: typeof settings.checkInTime === "string" ? settings.checkInTime : "15:00",
+    check_out_time: typeof settings.checkOutTime === "string" ? settings.checkOutTime : "11:00",
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );
