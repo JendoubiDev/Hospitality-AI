@@ -188,7 +188,10 @@ export default function ManifestForm({
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guests }),
+          // `final: true` distinguishes the "Submit" click from the 1.5s
+          // autosave above; the BE uses it to stamp the booking and fire
+          // a single host push when pre-check-in completes.
+          body: JSON.stringify({ guests, final: true }),
         },
       );
       if (!res.ok) {

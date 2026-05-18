@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
+import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
 
 /**
  * Guest-facing manifest endpoint.
@@ -65,6 +66,11 @@ const guestRowSchema = z.object({
 
 const bodySchema = z.object({
   guests: z.array(guestRowSchema).min(1).max(20),
+  // Step 4 consent sends final=true exactly once when the guest hits
+  // "Submit". Autosave keystrokes omit it. This is the signal we use
+  // to fire the "pre-check-in complete" host push (and stamp
+  // bookings.precheckin_completed_at so we never double-fire).
+  final: z.boolean().optional(),
 });
 
 export async function PATCH(
@@ -111,7 +117,9 @@ export async function PATCH(
     // make sense (no point letting a guest edit a done/cancelled stay).
     const { data: booking, error: bookingErr } = await admin
       .from("bookings")
-      .select("id, checkin_status, adults, children")
+      .select(
+        "id, booking_ref, checkin_status, adults, children, precheckin_completed_at, guests(name), rooms(property_id)",
+      )
       .eq("id", bookingId)
       .single();
     if (bookingErr || !booking) {
@@ -263,6 +271,42 @@ export async function PATCH(
         return NextResponse.json({ error: "Save failed" }, { status: 500 });
       }
       insertedCount = inserts.length;
+    }
+
+    // Pre-check-in finalization: Step 4 consent sends `final: true` once.
+    // First time we see it (precheckin_completed_at is NULL) we stamp the
+    // booking and fire a single host push. Subsequent calls (refresh,
+    // re-submit) are no-ops at the DB level so the host never gets a
+    // duplicate notification.
+    if (parsed.data.final === true && !booking.precheckin_completed_at) {
+      const stampedAt = new Date().toISOString();
+      const { data: updatedBooking, error: stampErr } = await admin
+        .from("bookings")
+        .update({ precheckin_completed_at: stampedAt })
+        .eq("id", bookingId)
+        .is("precheckin_completed_at", null)
+        .select("id")
+        .maybeSingle();
+      // Update raced with another finalize? Then updatedBooking is null
+      // and we skip the push — the winning request already fired.
+      if (stampErr) {
+        console.error("[stay/manifest PATCH] precheckin stamp failed:", stampErr);
+      } else if (updatedBooking) {
+        const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+        const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
+        const propertyId = (room as { property_id?: string } | null)?.property_id;
+        const totalGuests =
+          ((booking.adults as number | null) ?? 0) +
+          ((booking.children as number | null) ?? 0);
+        if (propertyId) {
+          notifyHostGuestPreCheckinComplete(propertyId, {
+            guestName: (guest as { name?: string | null } | null)?.name ?? null,
+            bookingRef: booking.booking_ref as string,
+            bookingId,
+            totalGuests: totalGuests > 0 ? totalGuests : parsed.data.guests.length,
+          });
+        }
+      }
     }
 
     return NextResponse.json({ ok: true, updated: updatedCount, inserted: insertedCount });

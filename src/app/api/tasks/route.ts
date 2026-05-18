@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
 import { dbErrorResponse } from "@/lib/api-error";
-import { notifyTaskAssigned } from "@/lib/push/notify-host";
+import { notifyTaskAssigned, notifyHostTaskCompleted } from "@/lib/push/notify-host";
 
 export async function GET(request: NextRequest) {
   try {
@@ -175,12 +175,82 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
     }
     const admin = createAdminClient();
+
+    // Snapshot the task BEFORE the update so we can tell whether this PATCH
+    // is the actual pending→done transition (vs a no-op or any other field
+    // change on an already-done task). Cheap single-row lookup; if it
+    // fails we still proceed with the update — push is best-effort, not
+    // a correctness gate.
+    let previousStatus: string | null = null;
+    let previousAssignee: string | null = null;
+    let taskPropertyId: string | null = null;
+    let previousDescription: string | null = null;
+    try {
+      const { data: existing } = await admin
+        .from("tasks")
+        .select("status, assignee, property_id, description")
+        .eq("id", id)
+        .in("property_id", ownedIds)
+        .maybeSingle();
+      if (existing) {
+        previousStatus = (existing.status as string) ?? null;
+        previousAssignee = (existing.assignee as string) ?? null;
+        taskPropertyId = (existing.property_id as string) ?? null;
+        previousDescription = (existing.description as string) ?? null;
+      }
+    } catch (lookupErr) {
+      console.error("[api/tasks PATCH] pre-update snapshot failed:", lookupErr);
+    }
+
     const { error } = await admin
       .from("tasks")
       .update(updates)
       .eq("id", id)
       .in("property_id", ownedIds);
     if (error) return dbErrorResponse(error, "tasks");
+
+    // Fire host notification when a collaborator marks an assigned task as
+    // done. Filters:
+    //   1. status actually transitioned (skip no-op done→done re-saves)
+    //   2. task had an assignee (unassigned task closing is owner housekeeping)
+    //   3. caller is NOT the property owner (owners closing their own tasks
+    //      don't need to notify themselves)
+    // Best-effort, fire-and-forget — must not block PATCH response.
+    if (
+      previousStatus !== "done" &&
+      updates.status === "done" &&
+      previousAssignee &&
+      taskPropertyId
+    ) {
+      try {
+        const { data: prop } = await admin
+          .from("properties")
+          .select("owner_user_id, settings")
+          .eq("id", taskPropertyId)
+          .maybeSingle();
+        const ownerId =
+          (prop?.owner_user_id as string | null) ||
+          ((prop?.settings as Record<string, unknown> | null)?.owner_user_id as string | undefined) ||
+          null;
+        if (ownerId && ownerId !== auth.user.id) {
+          // Prefer the description from the same PATCH (renames + close in
+          // one round-trip are rare but valid); fall back to the snapshot.
+          const description =
+            (typeof (updates as { description?: unknown }).description === "string" &&
+              ((updates as { description?: string }).description as string)) ||
+            previousDescription ||
+            "(task)";
+          notifyHostTaskCompleted(taskPropertyId, {
+            taskDescription: description,
+            assigneeName: previousAssignee,
+            taskId: id,
+          });
+        }
+      } catch (notifyErr) {
+        console.error("[api/tasks PATCH] task-completed notify failed:", notifyErr);
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("[api/tasks PATCH]", err);
