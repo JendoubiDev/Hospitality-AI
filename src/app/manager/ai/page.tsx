@@ -202,7 +202,7 @@ export default function AIPage() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 -mx-4 lg:-mx-8 -mt-4 lg:-mt-8 lg:-mb-8">
+    <div className="flex flex-col flex-1 min-h-0 lg:-mx-8 lg:-mt-8 lg:-mb-8">
       {/* Messages area */}
       <div
         ref={scrollRef}
