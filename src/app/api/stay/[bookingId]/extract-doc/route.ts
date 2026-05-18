@@ -18,7 +18,7 @@ const LEGACY_DOC_TYPE: Record<string, "passport" | "id_card" | "driving_license"
 };
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -87,21 +87,49 @@ export async function POST(
 
   let selfieBuf: Buffer | null = null;
   let selfieBase64: string | null = null;
-  if (selfie && ALLOWED_MIME.has(selfie.type) && selfie.size <= MAX_FILE_SIZE) {
+  if (selfie) {
+    if (!ALLOWED_MIME.has(selfie.type)) {
+      return NextResponse.json({ error: "Selfie must be JPEG, PNG, WebP, or HEIC" }, { status: 415 });
+    }
+    if (selfie.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: "Selfie must be under 5 MB" }, { status: 413 });
+    }
     selfieBuf = Buffer.from(await selfie.arrayBuffer());
     selfieBase64 = `data:${selfie.type};base64,${selfieBuf.toString("base64")}`;
   }
 
   const admin = createAdminClient();
 
-  // Verify the booking exists before touching storage
+  // Verify the booking exists and is not locked before touching storage.
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, guest_id")
+    .select("id, guest_id, checkin_status")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  // Reject doc re-upload after compliance has been successfully submitted —
+  // mutating data post-registration is not legal under TULPS/Alloggiati rules.
+  const { count: lockCount } = await admin
+    .from("compliance_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", bookingId)
+    .eq("success", true);
+  if ((lockCount ?? 0) > 0) {
+    return NextResponse.json(
+      { error: "Compliance already submitted — contact your host to make changes" },
+      { status: 409 },
+    );
+  }
+
+  // guest_documents requires guest_id NOT NULL. Check early before uploading
+  // to avoid orphaned storage objects on error.
+  const guestIdForDoc = booking.guest_id as string | null;
+  if (!guestIdForDoc) {
+    console.error("[extract-doc] Could not resolve guest_id for booking", bookingId);
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 
   const timestamp = Date.now();
@@ -143,14 +171,6 @@ export async function POST(
   const faceMatch = selfieBase64
     ? await compareFaceWithDocument(frontBase64, selfieBase64)
     : null;
-
-  // guest_documents requires guest_id NOT NULL. Resolve via the booking's
-  // primary CRM guest (same fallback pattern as guest-doc/[token]/route.ts).
-  const guestIdForDoc = booking.guest_id as string | null;
-  if (!guestIdForDoc) {
-    console.error("[extract-doc] Could not resolve guest_id for booking", bookingId);
-    return NextResponse.json({ error: "Internal error" }, { status: 500 });
-  }
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
@@ -196,12 +216,16 @@ export async function POST(
     const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
       update.face_match_score = faceMatch.score;
+      // face_verified_by="ai" records WHICH system ran the check, not whether
+      // it passed. Combined with face_verified_at it lets the dashboard
+      // distinguish: null=no selfie ever submitted, false=AI ran+rejected,
+      // true=AI ran+approved. Migration 081 CHECK allows "ai"|"host" for both
+      // outcomes — "ai" here means "AI attempted this check", not "AI approved".
+      update.face_verified_by = "ai";
+      update.face_verified_at = new Date().toISOString();
       if (faceMatch.verdict === "pass") {
         update.face_verified = true;
-        update.face_verified_by = "ai";
-        update.face_verified_at = new Date().toISOString();
       } else {
-        // "fail" or "review" — block, await host approval.
         update.face_verified = false;
       }
     }
