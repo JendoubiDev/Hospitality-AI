@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import StatusBadge from "@/components/manager/StatusBadge";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
+import { archiveBooking, unarchiveBooking } from "@/lib/actions/booking";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,6 +47,7 @@ type BookingDetail = {
   adults?: number;
   children?: number;
   children_under_age_count?: number;
+  archived_at?: string | null;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
   rooms: {
@@ -73,6 +75,7 @@ export default function BookingDetailPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [checkinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [reconciling, setReconciling] = useState(false);
 
   useEffect(() => {
@@ -448,6 +451,22 @@ export default function BookingDetailPage() {
             {acting ? "..." : t("bookingDetail.cancelBooking")}
           </Button>
         )}
+        {/* Archive / Restore — soft-delete entry point on the detail page.
+            Visible only when the booking is cancelled (eligible for archiving)
+            or already archived (eligible for restoring). Active bookings are
+            intentionally not archivable. */}
+        {(booking.status === "cancelled" || booking.archived_at) && (
+          <Button
+            variant="outline"
+            disabled={acting}
+            onClick={() => setArchiveDialogOpen(true)}
+            className="flex-1 sm:flex-none"
+          >
+            {booking.archived_at
+              ? t("bookings.actions.unarchive")
+              : t("bookings.actions.archive")}
+          </Button>
+        )}
           </div>
         </CardContent>
       </Card>
@@ -527,6 +546,64 @@ export default function BookingDetailPage() {
               }}
             >
               {t("bookingDetail.checkOutGuest")}
+            </Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+
+      {/* Archive / Restore confirmation dialog. On success: toast + redirect
+          back to /manager/bookings — the row is gone from the active list,
+          so staying here is disorienting. */}
+      <ResponsiveDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
+              {booking.archived_at
+                ? t("bookings.unarchive.confirmTitle")
+                : t("bookings.archive.confirmTitle")}
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {booking.archived_at
+                ? t("bookings.unarchive.confirmBody")
+                : t("bookings.archive.confirmBody")}
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setArchiveDialogOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              disabled={acting}
+              onClick={async () => {
+                if (!booking) return;
+                setArchiveDialogOpen(false);
+                setActing(true);
+                try {
+                  const result = booking.archived_at
+                    ? await unarchiveBooking(booking.id)
+                    : await archiveBooking(booking.id);
+                  if (!result.ok) {
+                    toast.error(
+                      booking.archived_at
+                        ? t("bookings.unarchive.toastError")
+                        : t("bookings.archive.toastError"),
+                    );
+                    return;
+                  }
+                  toast.success(
+                    booking.archived_at
+                      ? t("bookings.unarchive.toastSuccess")
+                      : t("bookings.archive.toastSuccess"),
+                  );
+                  router.push("/manager/bookings");
+                } finally {
+                  setActing(false);
+                }
+              }}
+            >
+              {booking.archived_at
+                ? t("bookings.actions.unarchive")
+                : t("bookings.actions.archive")}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

@@ -364,6 +364,26 @@ const translations = {
   "filter.checkedOut": { en: "Checked-out", it: "Partiti", de: "Ausgecheckt", fr: "Parti" },
   "filter.pending": { en: "Pending", it: "In attesa", de: "Ausstehend", fr: "En attente" },
   "filter.cancelled": { en: "Cancelled", it: "Annullate", de: "Storniert", fr: "Annulées" },
+  "filter.archived": { en: "Archived", it: "Archiviate", de: "Archiviert", fr: "Archivées" },
+
+  // Bookings — archive (soft delete). Keep DB row for audit / Alloggiati / ROS / Stripe.
+  "bookings.actions.archive": { en: "Archive", it: "Archivia", de: "Archivieren", fr: "Archiver" },
+  "bookings.actions.unarchive": { en: "Restore", it: "Ripristina", de: "Wiederherstellen", fr: "Restaurer" },
+  "bookings.actions.menuLabel": { en: "Actions", it: "Azioni", de: "Aktionen", fr: "Actions" },
+  "bookings.bulk.selectedCount": { en: "{count} selected", it: "{count} selezionate", de: "{count} ausgewählt", fr: "{count} sélectionnées" },
+  "bookings.bulk.deselectAll": { en: "Deselect all", it: "Deseleziona tutto", de: "Auswahl aufheben", fr: "Tout désélectionner" },
+  "bookings.bulk.selectRowAria": { en: "Select booking", it: "Seleziona prenotazione", de: "Buchung auswählen", fr: "Sélectionner la réservation" },
+  "bookings.archive.confirmTitle": { en: "Archive booking?", it: "Archiviare prenotazione?", de: "Buchung archivieren?", fr: "Archiver la réservation ?" },
+  "bookings.archive.confirmBody": { en: "It will be removed from the active list and visible under 'Archived'. No data is deleted from the database.", it: "Sarà rimossa dalla lista attiva e visibile in 'Archiviate'. Nessun dato cancellato dal database.", de: "Sie wird aus der aktiven Liste entfernt und unter 'Archiviert' sichtbar. Es werden keine Daten aus der Datenbank gelöscht.", fr: "Elle sera retirée de la liste active et visible dans 'Archivées'. Aucune donnée n'est supprimée de la base de données." },
+  "bookings.archive.confirmTitleBulk": { en: "Archive {count} bookings?", it: "Archiviare {count} prenotazioni?", de: "{count} Buchungen archivieren?", fr: "Archiver {count} réservations ?" },
+  "bookings.archive.confirmBodyBulk": { en: "They will be removed from the active list. You can find them under the 'Archived' filter.", it: "Saranno rimosse dalla lista attiva. Le potrai ritrovare nel filtro 'Archiviate'.", de: "Sie werden aus der aktiven Liste entfernt. Sie finden sie unter dem Filter 'Archiviert'.", fr: "Elles seront retirées de la liste active. Vous pourrez les retrouver dans le filtre 'Archivées'." },
+  "bookings.archive.toastSuccess": { en: "Booking archived", it: "Prenotazione archiviata", de: "Buchung archiviert", fr: "Réservation archivée" },
+  "bookings.archive.toastSuccessBulk": { en: "{count} bookings archived", it: "{count} prenotazioni archiviate", de: "{count} Buchungen archiviert", fr: "{count} réservations archivées" },
+  "bookings.archive.toastError": { en: "Couldn't archive — please try again.", it: "Impossibile archiviare — riprova.", de: "Archivierung fehlgeschlagen — bitte erneut versuchen.", fr: "Impossible d'archiver — veuillez réessayer." },
+  "bookings.unarchive.confirmTitle": { en: "Restore booking?", it: "Ripristinare prenotazione?", de: "Buchung wiederherstellen?", fr: "Restaurer la réservation ?" },
+  "bookings.unarchive.confirmBody": { en: "It will return to the active bookings list.", it: "Tornerà nella lista delle prenotazioni attive.", de: "Sie kehrt in die aktive Buchungsliste zurück.", fr: "Elle réapparaîtra dans la liste des réservations actives." },
+  "bookings.unarchive.toastSuccess": { en: "Booking restored", it: "Prenotazione ripristinata", de: "Buchung wiederhergestellt", fr: "Réservation restaurée" },
+  "bookings.unarchive.toastError": { en: "Couldn't restore — please try again.", it: "Impossibile ripristinare — riprova.", de: "Wiederherstellen fehlgeschlagen — bitte erneut versuchen.", fr: "Impossible de restaurer — veuillez réessayer." },
 
   // Guests
   "guests.title": { en: "Guests", it: "Ospiti", de: "Gäste", fr: "Clients" },

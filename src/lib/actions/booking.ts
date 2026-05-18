@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
 import { findOrCreateGuest } from "@/lib/data/guests";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -423,4 +425,116 @@ export async function submitBooking(data: {
   });
 
   return { bookingRef: bookingRef, bookingId: bookingId };
+}
+
+// ---------------------------------------------------------------------------
+// Soft-delete (archive) — hosts hide cancelled bookings from their main list
+// while keeping the row for audit / Alloggiati / ROS / Stripe traceability.
+// Never hard-deletes. RLS-scoped via @/lib/supabase/server: the bookings_update
+// policy (migration 005 / 024) restricts UPDATEs to rooms in properties the
+// caller owns, so an attacker passing someone else's booking id simply
+// updates zero rows — which we detect via the post-update `.select("id")`.
+// ---------------------------------------------------------------------------
+
+const BULK_ARCHIVE_MAX = 100;
+
+type ArchiveResult = { ok: true } | { ok: false; error: string };
+// Bulk results carry the IDs that were actually written (not just a count) so
+// the UI can drive its optimistic update off the server's truth — otherwise
+// rows the RLS policy silently dropped would still vanish from the list.
+type BulkArchiveResult =
+  | { ok: true; archivedCount: number; archivedIds: string[] }
+  | { ok: false; error: string };
+type BulkUnarchiveResult =
+  | { ok: true; unarchivedCount: number; unarchivedIds: string[] }
+  | { ok: false; error: string };
+
+export async function archiveBooking(bookingId: string): Promise<ArchiveResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  if (!data || data.length === 0) {
+    return { ok: false, error: "Booking not found or you don't have access to it." };
+  }
+
+  revalidatePath("/manager/bookings");
+  return { ok: true };
+}
+
+export async function unarchiveBooking(bookingId: string): Promise<ArchiveResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ archived_at: null })
+    .eq("id", bookingId)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  if (!data || data.length === 0) {
+    return { ok: false, error: "Booking not found or you don't have access to it." };
+  }
+
+  revalidatePath("/manager/bookings");
+  return { ok: true };
+}
+
+export async function archiveBookingsBulk(bookingIds: string[]): Promise<BulkArchiveResult> {
+  if (!Array.isArray(bookingIds) || bookingIds.length === 0) {
+    return { ok: false, error: "No bookings selected." };
+  }
+  if (bookingIds.length > BULK_ARCHIVE_MAX) {
+    return { ok: false, error: `Too many bookings (max ${BULK_ARCHIVE_MAX} at a time).` };
+  }
+
+  const supabase = await createClient();
+  // Single atomic UPDATE — RLS filters out any row the caller doesn't own,
+  // and the returned `data` count reflects what was actually written.
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ archived_at: new Date().toISOString() })
+    .in("id", bookingIds)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const archivedIds = (data ?? []).map((r) => r.id as string);
+  revalidatePath("/manager/bookings");
+  return { ok: true, archivedCount: archivedIds.length, archivedIds };
+}
+
+export async function unarchiveBookingsBulk(bookingIds: string[]): Promise<BulkUnarchiveResult> {
+  if (!Array.isArray(bookingIds) || bookingIds.length === 0) {
+    return { ok: false, error: "No bookings selected." };
+  }
+  if (bookingIds.length > BULK_ARCHIVE_MAX) {
+    return { ok: false, error: `Too many bookings (max ${BULK_ARCHIVE_MAX} at a time).` };
+  }
+
+  const supabase = await createClient();
+  // Single atomic UPDATE — RLS filters out any row the caller doesn't own,
+  // mirror of archiveBookingsBulk so the failure modes line up.
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ archived_at: null })
+    .in("id", bookingIds)
+    .select("id");
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const unarchivedIds = (data ?? []).map((r) => r.id as string);
+  revalidatePath("/manager/bookings");
+  return { ok: true, unarchivedCount: unarchivedIds.length, unarchivedIds };
 }

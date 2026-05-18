@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
@@ -28,8 +28,25 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { BookingStatus } from "@/lib/supabase/types";
-import { BookOpen, Plus, Download, List, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, Download, List, CalendarDays, ChevronLeft, ChevronRight, MoreVertical, Archive, ArchiveRestore } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -42,6 +59,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  archiveBooking,
+  archiveBookingsBulk,
+  unarchiveBooking,
+  unarchiveBookingsBulk,
+} from "@/lib/actions/booking";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -62,6 +85,7 @@ type BookingRow = {
   channel: string;
   adults?: number;
   children?: number;
+  archived_at?: string | null;
   rooms:
     | {
         name: string;
@@ -75,13 +99,18 @@ type BookingRow = {
   guests: { name: string; email: string; phone: string } | null;
 };
 
-const filters: { labelKey: string; value: BookingStatus | "all" }[] = [
+// "archived" lives on its own — it's a SOFT-DELETE flag, not a status.
+// The API filters by archived_at; the other six filters are status values.
+type FilterValue = BookingStatus | "all" | "archived";
+
+const filters: { labelKey: string; value: FilterValue }[] = [
   { labelKey: "filter.all", value: "all" },
   { labelKey: "filter.confirmed", value: "confirmed" },
   { labelKey: "filter.checkedIn", value: "checked-in" },
   { labelKey: "filter.checkedOut", value: "checked-out" },
   { labelKey: "filter.pending", value: "pending" },
   { labelKey: "filter.cancelled", value: "cancelled" },
+  { labelKey: "filter.archived", value: "archived" },
 ];
 
 function getInitials(name: string | undefined) {
@@ -100,14 +129,30 @@ export default function BookingsPage() {
   const { has } = usePlan();
   const isMulti = has("multi_property");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
+  // Archived rows live in a separate bucket so the "Archived" tab can show
+  // them without polluting the default counts/badges. We load them lazily —
+  // most hosts never click into archived, so saving the round-trip matters.
+  const [archivedBookings, setArchivedBookings] = useState<BookingRow[]>([]);
+  const [archivedLoaded, setArchivedLoaded] = useState(false);
+  const [archivedLoading, setArchivedLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [propertyFilter, setPropertyFilter] = useState<string>("all");
+  const [activeFilter, setActiveFilter] = useState<FilterValue>("all");
   const router = useRouter();
 
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "calendar">("list");
   const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
+  // Bulk-select state. Cleared whenever the filter changes (constraint: the
+  // checkbox column only appears on cancelled/archived tabs, so a stale
+  // selection from a previous tab would silently leak into the next bulk op).
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [singleActionRow, setSingleActionRow] = useState<{
+    id: string;
+    kind: "archive" | "unarchive";
+  } | null>(null);
   const [weekStart, setWeekStart] = useState(() => {
     const d = new Date();
     const day = d.getDay();
@@ -119,6 +164,7 @@ export default function BookingsPage() {
   useEffect(() => {
     Promise.all([
       // API caps server-side; ask for the max so client-side pagination has the full list.
+      // Default archived=false → main list excludes soft-deleted rows.
       fetch("/api/bookings-list?limit=100").then((r) => r.json()),
       fetch("/api/rooms?all=true").then((r) => r.json()),
     ]).then(([b, r]) => {
@@ -130,10 +176,31 @@ export default function BookingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Lazy-load archived rows the first time the host clicks the Archived tab.
+  useEffect(() => {
+    if (activeFilter !== "archived" || archivedLoaded || archivedLoading) return;
+    setArchivedLoading(true);
+    fetch("/api/bookings-list?limit=100&archived=true")
+      .then((r) => r.json())
+      .then((b) => {
+        setArchivedBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
+        setArchivedLoaded(true);
+      })
+      .catch(() => {})
+      .finally(() => setArchivedLoading(false));
+  }, [activeFilter, archivedLoaded, archivedLoading]);
+
+  // Clear selection whenever the filter changes — the checkbox column is
+  // only rendered on cancelled/archived, so a leftover selection from a
+  // previous view would be invisible and dangerous.
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [activeFilter, propertyFilter]);
+
   // Unique properties present in the loaded bookings — drives the filter
   // dropdown options. Auto-empty for single-property hosts so the dropdown
   // self-hides via the propertyOptions.length > 1 guard at render.
-  const propertyOptions = (() => {
+  const propertyOptions = useMemo(() => {
     const map = new Map<string, string>();
     for (const b of bookings) {
       const id = b.rooms?.properties?.id;
@@ -141,13 +208,106 @@ export default function BookingsPage() {
       if (id && name) map.set(id, name);
     }
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  })();
+  }, [bookings]);
 
-  // Property scope happens before status tabs so e.g. selecting Villa Test +
-  // "Pending" still narrows correctly.
+  // Source list depends on whether we're on the Archived tab — they live in
+  // a separate state bucket. Property scope happens BEFORE status filtering
+  // so e.g. Villa Test + "Pending" narrows correctly.
+  const sourceBookings = activeFilter === "archived" ? archivedBookings : bookings;
   const propertyScopedBookings = propertyFilter === "all"
-    ? bookings
-    : bookings.filter((b) => b.rooms?.properties?.id === propertyFilter);
+    ? sourceBookings
+    : sourceBookings.filter((b) => b.rooms?.properties?.id === propertyFilter);
+
+  // The checkbox column / bulk toolbar only render for cancelled & archived —
+  // bookings in active state should not be archivable in bulk (UX constraint).
+  const canBulkSelect = activeFilter === "cancelled" || activeFilter === "archived";
+  const bulkMode: "archive" | "unarchive" = activeFilter === "archived" ? "unarchive" : "archive";
+
+  async function performArchive(bookingId: string) {
+    const result = await archiveBooking(bookingId);
+    if (!result.ok) {
+      toast.error(t("bookings.archive.toastError"));
+      return false;
+    }
+    // Optimistic: drop from main list, push into archived bucket (if loaded).
+    const archived = bookings.find((b) => b.id === bookingId);
+    setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    if (archived && archivedLoaded) {
+      setArchivedBookings((prev) => [
+        { ...archived, archived_at: new Date().toISOString() },
+        ...prev,
+      ]);
+    }
+    toast.success(t("bookings.archive.toastSuccess"));
+    return true;
+  }
+
+  async function performUnarchive(bookingId: string) {
+    const result = await unarchiveBooking(bookingId);
+    if (!result.ok) {
+      toast.error(t("bookings.unarchive.toastError"));
+      return false;
+    }
+    const restored = archivedBookings.find((b) => b.id === bookingId);
+    setArchivedBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    if (restored) {
+      setBookings((prev) => [{ ...restored, archived_at: null }, ...prev]);
+    }
+    toast.success(t("bookings.unarchive.toastSuccess"));
+    return true;
+  }
+
+  async function performBulkArchive(ids: string[]) {
+    if (bulkMode === "archive") {
+      const result = await archiveBookingsBulk(ids);
+      if (!result.ok) {
+        toast.error(t("bookings.archive.toastError"));
+        return;
+      }
+      // Drive the optimistic update off the IDs the server actually
+      // archived — rows that RLS silently dropped stay visible so the
+      // host can retry instead of having them vanish into the void.
+      const archivedSet = new Set(result.archivedIds);
+      setBookings((prev) => prev.filter((b) => !archivedSet.has(b.id)));
+      setArchivedLoaded(false); // force refetch on next click into Archived tab
+      toast.success(
+        t("bookings.archive.toastSuccessBulk").replace("{count}", String(result.archivedCount)),
+      );
+    } else {
+      // Bulk unarchive — single atomic UPDATE via the server action so the
+      // 100-id cap, RLS scoping, and revalidation match archiveBookingsBulk.
+      const result = await unarchiveBookingsBulk(ids);
+      if (!result.ok) {
+        toast.error(t("bookings.unarchive.toastError"));
+        return;
+      }
+      // Same server-truth pattern as the archive branch above.
+      const unarchivedSet = new Set(result.unarchivedIds);
+      setArchivedBookings((prev) => prev.filter((b) => !unarchivedSet.has(b.id)));
+      // Force a refetch of the active list so the restored rows actually
+      // appear in their right place (status-ordered) rather than us
+      // guessing client-side.
+      try {
+        const refetched = await fetch("/api/bookings-list?limit=100").then((r) => r.json());
+        setBookings(
+          Array.isArray(refetched?.data) ? refetched.data : Array.isArray(refetched) ? refetched : [],
+        );
+      } catch {
+        // Refetch failure is non-fatal — the next mount will reconcile.
+      }
+      toast.success(t("bookings.unarchive.toastSuccess"));
+    }
+    setSelectedIds(new Set());
+  }
+
+  function toggleSelect(id: string, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   async function handleStatusAction(e: React.MouseEvent, bookingId: string, newStatus: BookingStatus, label: string) {
     e.stopPropagation();
@@ -213,6 +373,7 @@ export default function BookingsPage() {
         <Table>
           <TableHeader>
             <TableRow>
+              {canBulkSelect && <TableHead className="w-10" />}
               <TableHead className="w-16">{t("common.date")}</TableHead>
               <TableHead className="w-px p-0" />
               <TableHead>{t("common.guest")}</TableHead>
@@ -230,6 +391,9 @@ export default function BookingsPage() {
               const checkInDate = new Date(b.check_in);
               const isToday = b.check_in === todayStr;
               const isPast = checkInDate < new Date();
+              const isCancelled = b.status === "cancelled";
+              const isArchived = !!b.archived_at;
+              const showKebab = isCancelled || isArchived;
 
               return (
                 <TableRow
@@ -237,6 +401,20 @@ export default function BookingsPage() {
                   className={cn("cursor-pointer hover:bg-primary/5", i % 2 === 1 && "bg-muted/30")}
                   onClick={() => router.push(`/manager/bookings/${b.id}`)}
                 >
+                  {canBulkSelect && (
+                    <TableCell
+                      className="w-10"
+                      // Stop row click from firing when the host taps the
+                      // checkbox cell — they intend to select, not navigate.
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Checkbox
+                        checked={selectedIds.has(b.id)}
+                        onCheckedChange={(c) => toggleSelect(b.id, c === true)}
+                        aria-label={t("bookings.bulk.selectRowAria")}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className={cn(
                     "text-center",
                     isToday && "text-primary",
@@ -278,16 +456,61 @@ export default function BookingsPage() {
                   </TableCell>
 
                   <TableCell className="hidden lg:table-cell text-right">
-                    {STATUS_TRANSITIONS[b.status] && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={actionLoading === b.id}
-                        onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0]))}
-                      >
-                        {actionLoading === b.id ? "..." : t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0])}
-                      </Button>
-                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      {STATUS_TRANSITIONS[b.status] && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={actionLoading === b.id}
+                          onClick={(e) => handleStatusAction(e, b.id, STATUS_TRANSITIONS[b.status]!.next, t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0]))}
+                        >
+                          {actionLoading === b.id ? "..." : t(STATUS_TRANSITIONS[b.status]!.labelKey as Parameters<typeof t>[0])}
+                        </Button>
+                      )}
+                      {showKebab && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            {/* DS Button's only icon size is h-12 w-12 which
+                                is too big for an inline row action next to a
+                                regular sm button; h-8 w-8 matches the 32px
+                                kebab we use elsewhere in the manager surface
+                                until the DS exposes a smaller icon variant. */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label={t("bookings.actions.menuLabel")}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical size={16} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                            {isArchived ? (
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSingleActionRow({ id: b.id, kind: "unarchive" });
+                                }}
+                              >
+                                <ArchiveRestore size={14} className="mr-2" />
+                                {t("bookings.actions.unarchive")}
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSingleActionRow({ id: b.id, kind: "archive" });
+                                }}
+                              >
+                                <Archive size={14} className="mr-2" />
+                                {t("bookings.actions.archive")}
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               );
@@ -304,6 +527,9 @@ export default function BookingsPage() {
           );
           const checkInDate = new Date(b.check_in);
           const isToday = b.check_in === todayStr;
+          const isCancelled = b.status === "cancelled";
+          const isArchived = !!b.archived_at;
+          const showKebab = isCancelled || isArchived;
 
           return (
             <div
@@ -311,6 +537,18 @@ export default function BookingsPage() {
               className={cn("flex items-start gap-4 py-6 px-5 cursor-pointer active:bg-muted/50", i > 0 && "border-t border-border")}
               onClick={() => router.push(`/manager/bookings/${b.id}`)}
             >
+              {canBulkSelect && (
+                <div
+                  className="pt-0.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Checkbox
+                    checked={selectedIds.has(b.id)}
+                    onCheckedChange={(c) => toggleSelect(b.id, c === true)}
+                    aria-label={t("bookings.bulk.selectRowAria")}
+                  />
+                </div>
+              )}
               {/* Date */}
               <div className={cn("text-center shrink-0 w-10 pt-0.5", isToday && "text-primary")}>
                 <div className="text-lg font-bold leading-none">{checkInDate.getDate()}</div>
@@ -329,9 +567,52 @@ export default function BookingsPage() {
                 </div>
               </div>
 
-              {/* Amount */}
-              <div className="text-right shrink-0 pt-0.5">
+              {/* Amount + kebab */}
+              <div className="text-right shrink-0 pt-0.5 flex items-start gap-1">
                 <div className="font-bold text-foreground">&euro;{Number(b.total)}</div>
+                {showKebab && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      {/* Mobile card kebab: 28px button with negative margin
+                          to align flush with the card edge. DS Button's icon
+                          size (48px) overwhelms a compact card row; the
+                          override is intentional until the DS adds a small
+                          icon variant. */}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 -mr-2"
+                        aria-label={t("bookings.actions.menuLabel")}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MoreVertical size={14} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                      {isArchived ? (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSingleActionRow({ id: b.id, kind: "unarchive" });
+                          }}
+                        >
+                          <ArchiveRestore size={14} className="mr-2" />
+                          {t("bookings.actions.unarchive")}
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSingleActionRow({ id: b.id, kind: "archive" });
+                          }}
+                        >
+                          <Archive size={14} className="mr-2" />
+                          {t("bookings.actions.archive")}
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
             </div>
           );
@@ -379,7 +660,13 @@ export default function BookingsPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
-      <Tabs defaultValue="all" onValueChange={() => setCurrentPage(1)}>
+      <Tabs
+        value={activeFilter}
+        onValueChange={(v) => {
+          setActiveFilter(v as FilterValue);
+          setCurrentPage(1);
+        }}
+      >
         {/* Header */}
         <PageHeader
           icon={BookOpen}
@@ -454,7 +741,42 @@ export default function BookingsPage() {
               )}
             </div>
 
-            {loading ? (
+            {/* Bulk action toolbar — sticky banner that appears when ≥1 row
+                is checked on the cancelled or archived tabs. Per the UX
+                constraint, the checkbox column doesn't render on other
+                tabs, so this toolbar can't appear there. */}
+            {canBulkSelect && selectedIds.size > 0 && (
+              <div className="sticky top-0 z-10 mt-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-background/95 backdrop-blur px-4 py-3 shadow-sm">
+                <div className="text-sm font-medium text-foreground">
+                  {t("bookings.bulk.selectedCount").replace("{count}", String(selectedIds.size))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    {t("bookings.bulk.deselectAll")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setBulkDialogOpen(true)}
+                  >
+                    {bulkMode === "archive" ? (
+                      <>
+                        <Archive size={14} className="mr-1" /> {t("bookings.actions.archive")}
+                      </>
+                    ) : (
+                      <>
+                        <ArchiveRestore size={14} className="mr-1" /> {t("bookings.actions.unarchive")}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {loading || (activeFilter === "archived" && archivedLoading && !archivedLoaded) ? (
               <Card className="mt-4">
                 <CardContent className="p-0">
                   <div className="divide-y divide-border">
@@ -479,7 +801,9 @@ export default function BookingsPage() {
                       {renderTable(
                         f.value === "all"
                           ? propertyScopedBookings
-                          : propertyScopedBookings.filter((b) => b.status === f.value)
+                          : f.value === "archived"
+                            ? propertyScopedBookings
+                            : propertyScopedBookings.filter((b) => b.status === f.value)
                       )}
                     </CardContent>
                   </Card>
@@ -498,6 +822,81 @@ export default function BookingsPage() {
           />
         )}
       </Tabs>
+
+      {/* Per-row archive / unarchive confirmation. Single AlertDialog
+          driven by singleActionRow — the row's kebab menu items just
+          set the state and let this render. */}
+      <AlertDialog
+        open={singleActionRow !== null}
+        onOpenChange={(o) => {
+          if (!o) setSingleActionRow(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {singleActionRow?.kind === "unarchive"
+                ? t("bookings.unarchive.confirmTitle")
+                : t("bookings.archive.confirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {singleActionRow?.kind === "unarchive"
+                ? t("bookings.unarchive.confirmBody")
+                : t("bookings.archive.confirmBody")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!singleActionRow) return;
+                const { id, kind } = singleActionRow;
+                setSingleActionRow(null);
+                if (kind === "unarchive") {
+                  await performUnarchive(id);
+                } else {
+                  await performArchive(id);
+                }
+              }}
+            >
+              {singleActionRow?.kind === "unarchive"
+                ? t("bookings.actions.unarchive")
+                : t("bookings.actions.archive")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk archive / unarchive confirmation, driven by the sticky toolbar. */}
+      <AlertDialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {bulkMode === "unarchive"
+                ? t("bookings.unarchive.confirmTitle")
+                : t("bookings.archive.confirmTitleBulk").replace("{count}", String(selectedIds.size))}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {bulkMode === "unarchive"
+                ? t("bookings.unarchive.confirmBody")
+                : t("bookings.archive.confirmBodyBulk")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                setBulkDialogOpen(false);
+                await performBulkArchive(Array.from(selectedIds));
+              }}
+            >
+              {bulkMode === "unarchive"
+                ? t("bookings.actions.unarchive")
+                : t("bookings.actions.archive")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
