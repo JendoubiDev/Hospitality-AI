@@ -9,11 +9,23 @@ import { requireFeature } from "@/lib/plans/server";
 import { getPrimaryAIModel } from "@/lib/ai/provider-manager";
 import { AIUsageLogger, estimateTokens } from "@/lib/ai/usage-logger";
 
+// AI SDK v6 ships UI messages with `parts: [{type, text?}, ...]` instead of
+// the legacy `content: string`. The previous schema (locked in #f50a2d8 for
+// audit C4) rejected every request after the v6 upgrade — Bedly AI returned
+// 400 silently and the page just hung. Keep the same security envelope
+// (≤50 messages, ≤4kB text per part) on the new shape.
+const messagePartSchema = z.object({
+  type: z.string().max(64),
+  text: z.string().max(4096).optional(),
+}).passthrough();
+
 const assistantRequestSchema = z.object({
-  messages: z.array(z.object({
-    role: z.enum(["user", "assistant"]),
-    content: z.string().max(4096),
-  })).max(50),
+  messages: z.array(
+    z.object({
+      role: z.enum(["user", "assistant"]),
+      parts: z.array(messagePartSchema).max(20),
+    }).passthrough()
+  ).max(50),
 });
 
 export const maxDuration = 30;
