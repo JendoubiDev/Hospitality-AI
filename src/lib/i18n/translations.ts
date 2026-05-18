@@ -1726,6 +1726,51 @@ const translations = {
   "widget.common.goBack":        { en: "Go back",           it: "Torna indietro",    de: "Zurück",            fr: "Retour" },
   "widget.common.edit":          { en: "Edit",              it: "Modifica",          de: "Bearbeiten",        fr: "Modifier" },
   "widget.common.retry":         { en: "Retry",             it: "Riprova",           de: "Erneut versuchen",  fr: "Réessayer" },
+  "widget.common.close":         { en: "Close",             it: "Chiudi",            de: "Schließen",         fr: "Fermer" },
+  "widget.common.fullyBooked":   { en: "Fully booked",      it: "Tutto prenotato",   de: "Ausgebucht",        fr: "Complet" },
+
+  // Widget — Dialog shell (SheetTitle per step) and a11y description.
+  // The dialog title is rendered inside <VisuallyHidden> so radix-ui has
+  // an accessible name; the visible heading lives in each step's body to
+  // avoid two competing H1-ish headings (audit G2-005). The description
+  // mirrors the title in plain language so screen-reader users get the
+  // context — fixes the "Missing 'Description' or 'aria-describedby'"
+  // console warning radix-ui emits when DialogContent has no description
+  // (audit G2-001).
+  "widget.dialog.dates":         { en: "Select dates",      it: "Seleziona le date", de: "Daten auswählen",   fr: "Sélectionner les dates" },
+  "widget.dialog.rooms":         { en: "Choose a room",     it: "Scegli una camera", de: "Zimmer wählen",     fr: "Choisir une chambre" },
+  "widget.dialog.extras":        { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
+  "widget.dialog.arrivalTime":   { en: "Arrival time",      it: "Orario di arrivo",  de: "Ankunftszeit",      fr: "Heure d'arrivée" },
+  "widget.dialog.guestInfo":     { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
+  "widget.dialog.guestList":     { en: "Guest manifest",    it: "Anagrafica ospiti", de: "Gästeliste",        fr: "Liste des clients" },
+  "widget.dialog.review":        { en: "Review & Pay",      it: "Rivedi e paga",     de: "Prüfen und zahlen", fr: "Vérifier et payer" },
+  "widget.dialog.confirmation":  { en: "Confirmed!",        it: "Confermato!",       de: "Bestätigt!",        fr: "Confirmé !" },
+  "widget.dialog.description":   { en: "Book your stay in a few quick steps — choose your dates, pick a room, and confirm.", it: "Prenota il tuo soggiorno in pochi semplici passi: scegli le date, una camera e conferma.", de: "Buchen Sie Ihren Aufenthalt in wenigen Schritten — Daten wählen, Zimmer auswählen und bestätigen.", fr: "Réservez votre séjour en quelques étapes — choisissez vos dates, une chambre et confirmez." },
+
+  // Widget — Progress bar (step indicator + step labels). Replaces the
+  // hardcoded "Step X of Y" / "Dates" / "Room" labels surfaced by the
+  // audit (G1-001). `widget.progress.stepIndicator` uses {current}/{total}
+  // placeholders so each locale can re-order the numbers naturally.
+  "widget.progress.stepIndicator":   { en: "Step {current} of {total}", it: "Passo {current} di {total}", de: "Schritt {current} von {total}", fr: "Étape {current} sur {total}" },
+  "widget.progress.step.dates":      { en: "Dates",   it: "Date",     de: "Daten",    fr: "Dates" },
+  "widget.progress.step.rooms":      { en: "Room",    it: "Camera",   de: "Zimmer",   fr: "Chambre" },
+  "widget.progress.step.extras":     { en: "Extras",  it: "Extra",    de: "Extras",   fr: "Extras" },
+  "widget.progress.step.arrivalTime":{ en: "Arrival", it: "Arrivo",   de: "Ankunft",  fr: "Arrivée" },
+  "widget.progress.step.guestInfo":  { en: "Details", it: "Dati",     de: "Daten",    fr: "Coordonnées" },
+  "widget.progress.step.guestList":  { en: "Guests",  it: "Ospiti",   de: "Gäste",    fr: "Clients" },
+  "widget.progress.step.review":     { en: "Review",  it: "Riepilogo",de: "Übersicht",fr: "Récap" },
+
+  // Widget — GuestCount counter aria-labels. Pre-fix these were template-
+  // strings like `Decrease ${label}` which concatenated the EN verb with
+  // the locale-correct noun ("Decrease Adulti") — mixed-language for
+  // screen-reader users. Now each verb is paired with its locale-correct
+  // noun in a single key.
+  "widget.guests.decreaseAdults":               { en: "Decrease adults",               it: "Diminuisci adulti",                de: "Erwachsene verringern",                  fr: "Diminuer adultes" },
+  "widget.guests.increaseAdults":               { en: "Increase adults",               it: "Aumenta adulti",                   de: "Erwachsene erhöhen",                     fr: "Augmenter adultes" },
+  "widget.guests.decreaseChildren":             { en: "Decrease children",             it: "Diminuisci bambini",               de: "Kinder verringern",                      fr: "Diminuer enfants" },
+  "widget.guests.increaseChildren":             { en: "Increase children",             it: "Aumenta bambini",                  de: "Kinder erhöhen",                         fr: "Augmenter enfants" },
+  "widget.guests.decreaseChildrenUnderAge":     { en: "Decrease free children count",  it: "Diminuisci bambini gratuiti",      de: "Anzahl kostenfreier Kinder verringern",  fr: "Diminuer enfants gratuits" },
+  "widget.guests.increaseChildrenUnderAge":     { en: "Increase free children count",  it: "Aumenta bambini gratuiti",         de: "Anzahl kostenfreier Kinder erhöhen",     fr: "Augmenter enfants gratuits" },
 
   // Widget — DateStep
   "widget.date.title":           { en: "Select your dates", it: "Seleziona le date", de: "Wählen Sie Ihre Daten", fr: "Sélectionnez vos dates" },

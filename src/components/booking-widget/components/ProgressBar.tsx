@@ -3,22 +3,38 @@
 import { useBookingStore, type Step } from "../store";
 import { useWidgetData } from "../WidgetDataProvider";
 import { cn } from "@/lib/utils";
+import { t as translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
 
-const BASE_STEPS: { key: Step; label: string }[] = [
-  { key: "dates", label: "Dates" },
-  { key: "rooms", label: "Room" },
-  { key: "extras", label: "Extras" },
-  { key: "guest-info", label: "Details" },
-  { key: "review", label: "Review" },
+// Step → translation-key map. The progress bar previously held English
+// labels inline; routing them through the widget i18n layer closes part
+// of audit G1-001 ("Step 1 of 6" / "Dates" / "Room" rendered in EN even
+// when the rest of the widget was in IT).
+const STEP_LABEL_KEY: Record<Step, TranslationKey> = {
+  dates: "widget.progress.step.dates",
+  rooms: "widget.progress.step.rooms",
+  extras: "widget.progress.step.extras",
+  "arrival-time": "widget.progress.step.arrivalTime",
+  "guest-info": "widget.progress.step.guestInfo",
+  "guest-list": "widget.progress.step.guestList",
+  review: "widget.progress.step.review",
+  confirmation: "widget.progress.step.review",
+};
+
+const BASE_STEPS: { key: Step }[] = [
+  { key: "dates" },
+  { key: "rooms" },
+  { key: "extras" },
+  { key: "guest-info" },
+  { key: "review" },
 ];
 
-const STEPS_WITH_ARRIVAL: { key: Step; label: string }[] = [
-  { key: "dates", label: "Dates" },
-  { key: "rooms", label: "Room" },
-  { key: "extras", label: "Extras" },
-  { key: "arrival-time", label: "Arrival" },
-  { key: "guest-info", label: "Details" },
-  { key: "review", label: "Review" },
+const STEPS_WITH_ARRIVAL: { key: Step }[] = [
+  { key: "dates" },
+  { key: "rooms" },
+  { key: "extras" },
+  { key: "arrival-time" },
+  { key: "guest-info" },
+  { key: "review" },
 ];
 
 export default function ProgressBar() {
@@ -27,6 +43,14 @@ export default function ProgressBar() {
   const adults = useBookingStore((s) => s.adults);
   const children = useBookingStore((s) => s.children);
   const { rooms } = useWidgetData();
+
+  const locale: Locale = (() => {
+    if (typeof window === "undefined") return "en";
+    const saved = localStorage.getItem("locale") as Locale | null;
+    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
+  })();
+  const tt = (key: TranslationKey) => translate(key, locale);
+
   if (step === "confirmation") return null;
 
   // Pick the right step list based on late check-in tiers, then filter out
@@ -39,7 +63,7 @@ export default function ProgressBar() {
     partySize > 1
       ? [
           ...allSteps.slice(0, -1),
-          { key: "guest-list" as Step, label: "Guests" },
+          { key: "guest-list" as Step },
           allSteps[allSteps.length - 1],
         ]
       : allSteps;
@@ -55,10 +79,12 @@ export default function ProgressBar() {
       {/* Step counter */}
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold text-primary">
-          Step {safeIdx + 1} of {STEPS.length}
+          {tt("widget.progress.stepIndicator")
+            .replace("{current}", String(safeIdx + 1))
+            .replace("{total}", String(STEPS.length))}
         </span>
         <span className="text-xs font-medium text-muted-foreground">
-          {STEPS[safeIdx]?.label}
+          {STEPS[safeIdx] ? tt(STEP_LABEL_KEY[STEPS[safeIdx].key]) : ""}
         </span>
       </div>
 

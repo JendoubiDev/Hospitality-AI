@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, DM_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import CookieBanner from "@/components/CookieBanner";
+import { createClient } from "@/lib/supabase/server";
+import {
+  isSupportedLang,
+  resolveHtmlLang,
+  type SupportedLang,
+} from "@/lib/i18n/resolve-html-lang";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -94,14 +101,43 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Audit M1-003 (WCAG 3.1.1): pick <html lang> per-request.
+  //
+  // Manager dashboard renders in the host's chosen language (it/de/fr per
+  // user_metadata.locale on the Supabase session); marketing surfaces are
+  // English-only. Middleware sets x-pathname on every response so this RSC
+  // can read the current route without usePathname (client-only).
+  const requestHeaders = await headers();
+  const pathname = requestHeaders.get("x-pathname") ?? "/";
+
+  let userLanguage: SupportedLang | undefined;
+  // Skip the auth lookup on non-Manager routes — saves ~60-150ms of
+  // Supabase round-trip on every marketing page render. The pure resolver
+  // would return "en" anyway, so the user language is irrelevant there.
+  if (pathname.startsWith("/manager")) {
+    try {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      const metaLocale = user?.user_metadata?.locale;
+      if (isSupportedLang(metaLocale)) {
+        userLanguage = metaLocale;
+      }
+    } catch {
+      // Auth failures degrade gracefully to the "en" fallback inside
+      // resolveHtmlLang — never block the page render on a lang lookup.
+    }
+  }
+
+  const htmlLang = resolveHtmlLang({ pathname, userLanguage });
+
   return (
     <html
-      lang="en"
+      lang={htmlLang}
       data-theme="airbnb"
       className={`${dmSans.variable} ${dmMono.variable} h-full antialiased scroll-smooth`}
     >

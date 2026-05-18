@@ -10,9 +10,25 @@ interface CounterRowProps {
   onChange: (n: number) => void;
   min: number;
   max: number;
+  /** Fully-localized aria-labels for the -/+ buttons. Pre-fix this was
+   *  computed inline as `Decrease ${label}` which concatenated an English
+   *  verb with a locale-correct noun ("Decrease Adulti") — mixed-language
+   *  for screen-reader users (audit G1-001). Callers now pass complete
+   *  localized strings. */
+  decreaseLabel: string;
+  increaseLabel: string;
 }
 
-function CounterRow({ label, hint, value, onChange, min, max }: CounterRowProps) {
+function CounterRow({
+  label,
+  hint,
+  value,
+  onChange,
+  min,
+  max,
+  decreaseLabel,
+  increaseLabel,
+}: CounterRowProps) {
   return (
     <div className="flex items-center justify-between py-3">
       <div>
@@ -26,7 +42,7 @@ function CounterRow({ label, hint, value, onChange, min, max }: CounterRowProps)
           className="h-9 w-9"
           disabled={value <= min}
           onClick={() => onChange(value - 1)}
-          aria-label={`Decrease ${label}`}
+          aria-label={decreaseLabel}
         >
           <Minus size={14} />
         </Button>
@@ -39,7 +55,7 @@ function CounterRow({ label, hint, value, onChange, min, max }: CounterRowProps)
           className="h-9 w-9"
           disabled={value >= max}
           onClick={() => onChange(value + 1)}
-          aria-label={`Increase ${label}`}
+          aria-label={increaseLabel}
         >
           <Plus size={14} />
         </Button>
@@ -72,6 +88,15 @@ interface GuestCountProps {
     maxGuestsLabel?: string;
     childrenUnderAge?: string;       // "Of which under {age} years (free)"
     childrenUnderAgeHint?: string;   // small caption underneath
+    /** Pre-localized aria-labels for each counter's +/- buttons. Required
+     *  to keep screen-reader announcements in the active locale (audit
+     *  G1-001 caught "Decrease Adulti" — EN verb + IT noun). */
+    decreaseAdults: string;
+    increaseAdults: string;
+    decreaseChildren: string;
+    increaseChildren: string;
+    decreaseChildrenUnderAge?: string;
+    increaseChildrenUnderAge?: string;
   };
 }
 
@@ -106,6 +131,8 @@ export default function GuestCount({
           onChange={onAdults}
           min={1}
           max={adultsMax}
+          decreaseLabel={labels.decreaseAdults}
+          increaseLabel={labels.increaseAdults}
         />
         <CounterRow
           label={labels.children}
@@ -114,6 +141,8 @@ export default function GuestCount({
           onChange={onChildren}
           min={0}
           max={childrenMax}
+          decreaseLabel={labels.decreaseChildren}
+          increaseLabel={labels.increaseChildren}
         />
         {showFreeChildrenSubCounter && (
           <CounterRow
@@ -126,6 +155,8 @@ export default function GuestCount({
             onChange={onChildrenUnderAgeCount!}
             min={0}
             max={childrenCount}
+            decreaseLabel={labels.decreaseChildrenUnderAge ?? labels.decreaseChildren}
+            increaseLabel={labels.increaseChildrenUnderAge ?? labels.increaseChildren}
           />
         )}
       </div>

@@ -33,7 +33,7 @@ export default function ComingSoonPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Content */}
-      <div className="flex-1 flex items-center justify-center px-6">
+      <main className="flex-1 flex items-center justify-center px-6">
         <div className="max-w-lg w-full text-center space-y-8">
           <LogoFull className="mx-auto" />
 
@@ -81,7 +81,7 @@ export default function ComingSoonPage() {
             <span>Zero commissions</span>
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Footer */}
       <footer className="px-6 py-6 text-center">

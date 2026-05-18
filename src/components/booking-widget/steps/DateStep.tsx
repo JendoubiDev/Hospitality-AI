@@ -180,6 +180,15 @@ export default function DateStep() {
                 String(soleRoomThreshold ?? 0)
               ),
               childrenUnderAgeHint: tt("widget.review.ofWhichUnderAgeHint"),
+              // Pre-localized aria-labels — keep verb+noun in the same
+              // language so screen-readers don't announce e.g.
+              // "Decrease Adulti" (audit G1-001).
+              decreaseAdults: tt("widget.guests.decreaseAdults"),
+              increaseAdults: tt("widget.guests.increaseAdults"),
+              decreaseChildren: tt("widget.guests.decreaseChildren"),
+              increaseChildren: tt("widget.guests.increaseChildren"),
+              decreaseChildrenUnderAge: tt("widget.guests.decreaseChildrenUnderAge"),
+              increaseChildrenUnderAge: tt("widget.guests.increaseChildrenUnderAge"),
             }}
           />
         </div>

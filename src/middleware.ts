@@ -242,6 +242,11 @@ export async function middleware(request: NextRequest) {
 
   let nonce: string | undefined;
   const requestHeaders = new Headers(request.headers);
+  // x-pathname: the root layout (RSC) reads this to pick <html lang> per
+  // route. usePathname is client-only and Next 16 doesn't expose the
+  // current URL to server components, so middleware injects it. Audit
+  // M1-003 (WCAG 3.1.1).
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
   if (!isApiPath) {
     const nonceBytes = new Uint8Array(16);
     crypto.getRandomValues(nonceBytes);
