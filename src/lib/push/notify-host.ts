@@ -111,6 +111,24 @@ export function notifyHostNewReview(
   })());
 }
 
+export function notifyTaskAssigned(
+  assigneeUserId: string,
+  args: { description: string; propertyName: string; taskId: string; dueDate: string | null; priority: string | null }
+): void {
+  fireAndForget((async () => {
+    const trimmedDesc = args.description.trim() || "New task";
+    const body = trimmedDesc.length > 80 ? trimmedDesc.slice(0, 77) + "..." : trimmedDesc;
+    const dueLine = args.dueDate ? ` · due ${args.dueDate}` : "";
+    await sendPushToUser(assigneeUserId, {
+      category: "task_assigned",
+      title: args.priority === "high" ? "Urgent task assigned" : "New task assigned",
+      body: `${body} · ${args.propertyName}${dueLine}`,
+      url: "/manager/tasks",
+      tag: `task-${args.taskId}`,
+    });
+  })());
+}
+
 export function notifyHostPaymentReceived(
   propertyId: string,
   args: { guestName: string | null; amount: number; bookingRef: string; bookingId: string; isRefund?: boolean }

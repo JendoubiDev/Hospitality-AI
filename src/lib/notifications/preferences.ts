@@ -8,6 +8,7 @@ export type NotificationCategory =
   | "new_message"
   | "new_review"
   | "task_due"
+  | "task_assigned"
   | "payment_received"
   | "weekly_summary";
 
@@ -24,6 +25,7 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   new_message:      { push: true,  email: false },
   new_review:       { push: true,  email: true },
   task_due:         { push: true,  email: false },
+  task_assigned:    { push: true,  email: false },
   payment_received: { push: false, email: true },
   weekly_summary:   { push: false, email: true },
 };
@@ -36,6 +38,7 @@ export const CATEGORY_LABELS: Record<NotificationCategory, Record<string, string
   new_message:      { en: "New message", it: "Nuovo messaggio", de: "Neue Nachricht", fr: "Nouveau message" },
   new_review:       { en: "New review", it: "Nuova recensione", de: "Neue Bewertung", fr: "Nouvel avis" },
   task_due:         { en: "Task due", it: "Attività in scadenza", de: "Aufgabe fällig", fr: "Tâche due" },
+  task_assigned:    { en: "Task assigned", it: "Attività assegnata", de: "Aufgabe zugewiesen", fr: "Tâche assignée" },
   payment_received: { en: "Payment received", it: "Pagamento ricevuto", de: "Zahlung erhalten", fr: "Paiement reçu" },
   weekly_summary:   { en: "Weekly summary", it: "Riepilogo settimanale", de: "Wochenbericht", fr: "Résumé hebdomadaire" },
 };
@@ -48,6 +51,7 @@ export const CATEGORY_DESCRIPTIONS: Record<NotificationCategory, Record<string, 
   new_message:      { en: "When a guest sends a message", it: "Quando un ospite invia un messaggio", de: "Wenn ein Gast eine Nachricht sendet", fr: "Quand un client envoie un message" },
   new_review:       { en: "When a guest leaves a review", it: "Quando un ospite lascia una recensione", de: "Wenn ein Gast eine Bewertung hinterlässt", fr: "Quand un client laisse un avis" },
   task_due:         { en: "When a task is due or overdue", it: "Quando un'attività è in scadenza", de: "Wenn eine Aufgabe fällig ist", fr: "Quand une tâche est due" },
+  task_assigned:    { en: "When a task is assigned to you", it: "Quando ti viene assegnata un'attività", de: "Wenn dir eine Aufgabe zugewiesen wird", fr: "Quand une tâche vous est assignée" },
   payment_received: { en: "When a payment is processed", it: "Quando un pagamento è elaborato", de: "Wenn eine Zahlung eingeht", fr: "Quand un paiement est traité" },
   weekly_summary:   { en: "Weekly performance report", it: "Report settimanale", de: "Wöchentlicher Leistungsbericht", fr: "Rapport hebdomadaire" },
 };

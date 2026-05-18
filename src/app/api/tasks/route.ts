@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
 import { dbErrorResponse } from "@/lib/api-error";
+import { notifyTaskAssigned } from "@/lib/push/notify-host";
 
 export async function GET(request: NextRequest) {
   try {
@@ -109,6 +110,44 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return dbErrorResponse(error, "tasks");
+
+    // Fire-and-forget push to the collaborator if the task is assigned to a
+    // team member. assignee is currently a NAME string (legacy schema) so we
+    // look it up against team_members for this property. Owners don't appear
+    // in team_members for their own properties, so a unique-name match within
+    // the property is the assignee; ambiguous matches (rare) are skipped to
+    // avoid notifying the wrong person. Schema-proper assignee_user_id would
+    // be a cleaner future refactor.
+    if (data?.assignee && typeof data.assignee === "string" && data.assignee.trim()) {
+      try {
+        const admin = createAdminClient();
+        const { data: members } = await admin
+          .from("team_members")
+          .select("auth_user_id")
+          .eq("property_id", targetPropertyId)
+          .eq("name", data.assignee)
+          .eq("active", true)
+          .not("auth_user_id", "is", null);
+        if (members && members.length === 1 && members[0].auth_user_id) {
+          const { data: prop } = await admin
+            .from("properties")
+            .select("name")
+            .eq("id", targetPropertyId)
+            .single();
+          notifyTaskAssigned(members[0].auth_user_id as string, {
+            description: (data.description as string) || "",
+            propertyName: (prop?.name as string) || "",
+            taskId: data.id as string,
+            dueDate: (data.due_date as string) || null,
+            priority: (data.priority as string) || null,
+          });
+        }
+      } catch (pushErr) {
+        // Push must never block task creation
+        console.error("[tasks POST push]", pushErr);
+      }
+    }
+
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/tasks POST]", err);
