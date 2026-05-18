@@ -2006,6 +2006,8 @@ const translations = {
   "wizard.selfie.processing":{ en: "Verifying…",                 it: "Verifica in corso…",            de: "Wird überprüft…",               fr: "Vérification…" },
   "wizard.selfie.failed":    { en: "We couldn't process your selfie. Please retake or try again.", it: "Non siamo riusciti a elaborare il selfie. Riprova.", de: "Wir konnten Ihr Selfie nicht verarbeiten. Bitte erneut versuchen.", fr: "Nous n'avons pas pu traiter votre selfie. Veuillez réessayer." },
   "wizard.selfie.legalHint": { en: "Required by Italian law (TULPS Art. 109).", it: "Richiesto dalla legge italiana (TULPS Art. 109).", de: "Vorgeschrieben durch italienisches Recht (TULPS Art. 109).", fr: "Exigé par la loi italienne (TULPS Art. 109)." },
+  "wizard.selfie.cameraNotReady": { en: "Camera not ready yet — please wait a moment.", it: "Fotocamera non pronta — attendi un momento.", de: "Kamera noch nicht bereit — bitte warte einen Moment.", fr: "La caméra n'est pas encore prête — veuillez patienter." },
+  "wizard.selfie.captureError": { en: "Capture failed. Please try again or upload a photo.", it: "Acquisizione fallita. Riprova o carica una foto.", de: "Aufnahme fehlgeschlagen. Erneut versuchen oder Foto hochladen.", fr: "Échec de la capture. Réessayez ou téléversez une photo." },
 
   // Step 2 — Verify extracted
   "wizard.step2.title":      { en: "Verify your details",       it: "Verifica i tuoi dati",          de: "Überprüfen Sie Ihre Daten",     fr: "Vérifiez vos informations" },

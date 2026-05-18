@@ -15,34 +15,11 @@ import {
 } from "@/components/ui/select";
 import { Sparkles } from "lucide-react";
 import type { Locale } from "@/lib/i18n/translations";
+import { COUNTRIES } from "@/lib/countries";
 import {
   type WizardGuest,
   isGuestComplete,
 } from "../types";
-
-// Country list mirrors the manifest form. Identifier in DB stays English,
-// label is the country name + flag. Could be extracted to a shared util
-// in a follow-up.
-const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
-  { code: "IT", name: "Italy", flag: "🇮🇹" },
-  { code: "CH", name: "Switzerland", flag: "🇨🇭" },
-  { code: "DE", name: "Germany", flag: "🇩🇪" },
-  { code: "FR", name: "France", flag: "🇫🇷" },
-  { code: "AT", name: "Austria", flag: "🇦🇹" },
-  { code: "ES", name: "Spain", flag: "🇪🇸" },
-  { code: "GB", name: "United Kingdom", flag: "🇬🇧" },
-  { code: "NL", name: "Netherlands", flag: "🇳🇱" },
-  { code: "BE", name: "Belgium", flag: "🇧🇪" },
-  { code: "PT", name: "Portugal", flag: "🇵🇹" },
-  { code: "IE", name: "Ireland", flag: "🇮🇪" },
-  { code: "DK", name: "Denmark", flag: "🇩🇰" },
-  { code: "SE", name: "Sweden", flag: "🇸🇪" },
-  { code: "NO", name: "Norway", flag: "🇳🇴" },
-  { code: "FI", name: "Finland", flag: "🇫🇮" },
-  { code: "PL", name: "Poland", flag: "🇵🇱" },
-  { code: "US", name: "United States", flag: "🇺🇸" },
-  { code: "CA", name: "Canada", flag: "🇨🇦" },
-];
 
 const DOC_TYPES = [
   { value: "passport", labelKey: "manifest.docPassport" },

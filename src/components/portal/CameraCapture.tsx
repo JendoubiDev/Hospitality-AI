@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Camera, Upload, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
 import type { Locale } from "@/lib/i18n/translations";
 
 interface CameraCaptureProps {
@@ -112,6 +113,10 @@ export function CameraCapture({
   const capture = () => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) return;
+    if (!video.videoWidth || !video.videoHeight) {
+      toast.error(tt("wizard.selfie.cameraNotReady"));
+      return;
+    }
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -120,7 +125,10 @@ export function CameraCapture({
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
+        if (!blob) {
+          toast.error(tt("wizard.selfie.captureError"));
+          return;
+        }
         const file = new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" });
         onCapture(file);
       },
@@ -138,7 +146,7 @@ export function CameraCapture({
     <input
       ref={fileInputRef}
       type="file"
-      accept="image/jpeg,image/png,image/webp,image/heic"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
       capture={facingMode}
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}

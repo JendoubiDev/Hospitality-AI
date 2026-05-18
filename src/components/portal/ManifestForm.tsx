@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Users, CheckCircle2, Copy, Check, Link2 } from "lucide-react";
 import { toast } from "sonner";
+import { COUNTRIES } from "@/lib/countries";
 
 /**
  * Manifest collection form rendered on the stay portal page.
@@ -38,27 +39,6 @@ const LOCALE_BCP47: Record<Locale, string> = {
   de: "de-DE",
   fr: "fr-FR",
 };
-
-const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
-  { code: "IT", name: "Italy", flag: "🇮🇹" },
-  { code: "CH", name: "Switzerland", flag: "🇨🇭" },
-  { code: "DE", name: "Germany", flag: "🇩🇪" },
-  { code: "FR", name: "France", flag: "🇫🇷" },
-  { code: "AT", name: "Austria", flag: "🇦🇹" },
-  { code: "ES", name: "Spain", flag: "🇪🇸" },
-  { code: "GB", name: "United Kingdom", flag: "🇬🇧" },
-  { code: "NL", name: "Netherlands", flag: "🇳🇱" },
-  { code: "BE", name: "Belgium", flag: "🇧🇪" },
-  { code: "PT", name: "Portugal", flag: "🇵🇹" },
-  { code: "IE", name: "Ireland", flag: "🇮🇪" },
-  { code: "DK", name: "Denmark", flag: "🇩🇰" },
-  { code: "SE", name: "Sweden", flag: "🇸🇪" },
-  { code: "NO", name: "Norway", flag: "🇳🇴" },
-  { code: "FI", name: "Finland", flag: "🇫🇮" },
-  { code: "PL", name: "Poland", flag: "🇵🇱" },
-  { code: "US", name: "United States", flag: "🇺🇸" },
-  { code: "CA", name: "Canada", flag: "🇨🇦" },
-];
 
 const DOC_TYPES = [
   { value: "passport", labelKey: "manifest.docPassport" },
