@@ -48,17 +48,46 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const propertyId = await getPropertyId();
 
-    // Create Supabase auth user. Auth is OTP-based (passwordless), so we
-    // pre-confirm the email and skip password — sign-in goes through the
-    // /login → /verify (6-digit code) flow.
-    const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
-      email,
-      email_confirm: true,
-    });
+    // Multi-property handling: if this email is already a team_member of
+    // ANOTHER property the same owner manages (or, in principle, anywhere
+    // in the system), reuse the existing auth account instead of trying
+    // to createUser — which would fail with "email already registered"
+    // and surface as a generic 500 to the host. Same person across
+    // multiple properties is intentional.
+    const { data: existingMembers } = await supabase
+      .from("team_members")
+      .select("auth_user_id, property_id")
+      .eq("email", email)
+      .not("auth_user_id", "is", null);
 
-    if (authError) {
-      console.error("[POST /api/team] createUser", authError.message);
-      return NextResponse.json({ error: "Failed to create user account" }, { status: 500 });
+    if (existingMembers?.some((m) => m.property_id === propertyId)) {
+      return NextResponse.json(
+        { error: "A member with this email already exists for this property." },
+        { status: 409 }
+      );
+    }
+
+    let authUserId: string;
+    let createdAuthUser = false;
+    const reusableAuthUserId = existingMembers?.[0]?.auth_user_id ?? null;
+
+    if (reusableAuthUserId) {
+      authUserId = reusableAuthUserId;
+    } else {
+      // Create Supabase auth user. Auth is OTP-based (passwordless), so we
+      // pre-confirm the email and skip password — sign-in goes through the
+      // /login → /verify (6-digit code) flow.
+      const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        email_confirm: true,
+      });
+
+      if (authError) {
+        console.error("[POST /api/team] createUser", authError.message);
+        return NextResponse.json({ error: "Failed to create user account" }, { status: 500 });
+      }
+      authUserId = authUser.user.id;
+      createdAuthUser = true;
     }
 
     // Create team member
@@ -71,14 +100,18 @@ export async function POST(request: NextRequest) {
         phone: phone || null,
         role: role || "collaborator",
         permissions: role === "manager" ? ["tasks", "bookings", "rooms", "guests", "inbox", "stats", "settings"] : ["tasks"],
-        auth_user_id: authUser.user.id,
+        auth_user_id: authUserId,
       })
       .select()
       .single();
 
     if (memberError) {
-      // Clean up auth user
-      await supabase.auth.admin.deleteUser(authUser.user.id);
+      // Only clean up the auth user if we created it ourselves on this
+      // request — never delete a user that already has access to another
+      // property managed elsewhere.
+      if (createdAuthUser) {
+        await supabase.auth.admin.deleteUser(authUserId);
+      }
       return dbErrorResponse(memberError, "POST /api/team insert");
     }
 
