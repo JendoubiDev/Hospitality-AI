@@ -1,4 +1,5 @@
 import { aiProviderManager } from "./provider-manager";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface DocumentExtractionResult {
   firstName: string | null;
@@ -84,28 +85,55 @@ Rules:
       ],
     });
 
+    // DIAG #279: dump raw response + parse outcome to ai_debug_extractions so
+    // we can read what Claude actually returned (Vercel logs aren't capturing
+    // console.warn from this file). Wrapped in try/catch so test env without
+    // SUPABASE_SERVICE_ROLE_KEY doesn't break extraction. Remove this block
+    // + drop the table once root cause identified.
+    async function debugInsert(row: Record<string, unknown>) {
+      try {
+        const debug = createAdminClient();
+        await debug.from("ai_debug_extractions").insert(row);
+      } catch { /* debug-only, never fail the extraction */ }
+    }
+
     if (!result.text) {
-      console.warn("[extract-doc] AI returned empty text — finishReason:", result.finishReason, "usage:", result.usage);
+      await debugInsert({
+        raw_text: null,
+        parse_error: `empty text — finishReason=${result.finishReason}`,
+        regex_matched: false,
+      });
       return nullResult;
     }
-    // DIAG: log raw AI response so we can see what Claude actually returned
-    // when the form arrives empty. Remove once root cause is identified.
-    console.warn("[extract-doc DIAG] raw result.text:", result.text);
     const jsonMatch = result.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      console.warn("[extract-doc DIAG] regex match failed — no JSON object found in text");
+      await debugInsert({
+        raw_text: result.text,
+        regex_matched: false,
+        parse_error: "no JSON object in text",
+      });
       return nullResult;
     }
-    console.warn("[extract-doc DIAG] matched JSON:", jsonMatch[0]);
 
     let p;
     try {
       p = JSON.parse(jsonMatch[0]);
     } catch (parseErr) {
-      console.warn("[extract-doc DIAG] JSON.parse failed:", parseErr instanceof Error ? parseErr.message : parseErr);
+      await debugInsert({
+        raw_text: result.text,
+        regex_matched: true,
+        parse_error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+      });
       return nullResult;
     }
-    console.warn("[extract-doc DIAG] parsed object keys:", Object.keys(p), "values sample:", { firstName: p.firstName, docNumber: p.docNumber, nationality: p.nationality, docType: p.docType });
+
+    await debugInsert({
+      raw_text: result.text,
+      regex_matched: true,
+      parsed_keys: Object.keys(p),
+      first_name: typeof p.firstName === "string" ? p.firstName : null,
+      doc_number: typeof p.docNumber === "string" ? p.docNumber : null,
+    });
     // Bail ONLY if Claude explicitly said no document was visible. A missing
     // `documentDetected` field (Sonnet 4 sometimes omits booleans it
     // considers self-evident) is NOT a bail signal — we still trust the
