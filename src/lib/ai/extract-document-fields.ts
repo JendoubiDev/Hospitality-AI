@@ -98,10 +98,26 @@ Rules:
     }
 
     if (!result.text) {
+      // Capture the full result shape so we can see what Claude returned in
+      // place of text (content blocks, warnings, response body, etc).
+      let shape: Record<string, unknown> = {};
+      try {
+        const r = result as Record<string, unknown>;
+        shape = {
+          finishReason: r.finishReason ?? null,
+          usage: r.usage ?? null,
+          content: r.content ?? null,
+          response: r.response ? Object.keys(r.response as object) : null,
+          warnings: r.warnings ?? null,
+          steps: Array.isArray(r.steps) ? r.steps.length : null,
+        };
+      } catch { /* swallow — debug only */ }
       await debugInsert({
         raw_text: null,
         parse_error: `empty text — finishReason=${result.finishReason}`,
         regex_matched: false,
+        result_keys: Object.keys(result as object),
+        result_shape: shape,
       });
       return nullResult;
     }
