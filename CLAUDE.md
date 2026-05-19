@@ -370,6 +370,7 @@ All UI must use components from `src/components/ui/*` — no custom alternatives
 - `supabase/migrations/` — 11 migration files (schema, guest_documents, messages, team_members, RLS, audit_logs, partners, website_orders, waitlist, stripe_webhook_logs)
 - `public/manifest.json` — PWA manifest
 - `public/sw.js` — Service worker
+- `docs/architecture.html` — Interactive architecture map (routes, APIs, components, flows). **Keep this file updated** whenever you ship: a new page route, a new `/api/*` endpoint, a new cron, a new Supabase table or major schema change, or a meaningful new component family. Open it locally to verify the rendered output before committing. The file is self-contained HTML (no build step) — edit the inline JSON node arrays + connection edges + any inline copy that references the change. When in doubt, ask the user to confirm the new entry's position in the layered overview.
 - FigJam board: https://www.figma.com/file/9F2rmTDshAUi6jESI4C6sn/Booking-system
 
 ## Database Tables
