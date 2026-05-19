@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -13,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sparkles } from "lucide-react";
+import { Sparkles, AlertTriangle } from "lucide-react";
 import type { Locale } from "@/lib/i18n/translations";
 import { COUNTRIES } from "@/lib/countries";
 import {
@@ -72,6 +73,15 @@ export function Step2Verify({
             <Sparkles size={12} />
             {tt("wizard.step2.extractedBadge")}
           </Badge>
+        )}
+
+        {!hasExtraction && (
+          <Alert variant="warning">
+            <AlertTriangle size={14} />
+            <AlertDescription className="text-xs">
+              {tt("wizard.step2.manualEntry")}
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* Name */}

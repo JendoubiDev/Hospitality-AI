@@ -121,7 +121,8 @@ Rules:
         : "low";
 
     return extracted;
-  } catch {
+  } catch (err) {
+    console.error("[extract-doc] AI extraction failed:", err);
     return nullResult;
   }
 }

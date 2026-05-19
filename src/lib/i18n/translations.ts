@@ -2026,6 +2026,9 @@ const translations = {
   "wizard.step3.allReady":   { en: "All guests are ready to be submitted.", it: "Tutti gli ospiti sono pronti per essere inviati.", de: "Alle Gäste sind bereit zur Übermittlung.", fr: "Tous les clients sont prêts à être soumis." },
   "wizard.step3.alone":      { en: "You're traveling alone",    it: "Stai viaggiando da solo",       de: "Sie reisen alleine",            fr: "Vous voyagez seul(e)" },
   "wizard.step3.skipToConfirm":{en: "Skip to confirmation",     it: "Vai alla conferma",             de: "Zur Bestätigung",               fr: "Aller à la confirmation" },
+  "wizard.step3.guestOf":      { en: "Guest {n} of {total}",   it: "Ospite {n} di {total}",         de: "Gast {n} von {total}",          fr: "Voyageur {n} sur {total}" },
+  "wizard.step3.guestDone":    { en: "Guest {n} done! Now upload Guest {next}'s document.", it: "Ospite {n} completato! Carica ora il documento dell'ospite {next}.", de: "Gast {n} fertig! Laden Sie jetzt das Dokument von Gast {next} hoch.", fr: "Voyageur {n} enregistré ! Téléchargez maintenant le document du voyageur {next}." },
+  "wizard.step2.manualEntry":  { en: "We couldn't read the document automatically. Please fill in all fields below.", it: "Non abbiamo potuto leggere il documento automaticamente. Compila tutti i campi qui sotto.", de: "Wir konnten das Dokument nicht automatisch lesen. Bitte alle Felder unten ausfüllen.", fr: "Nous n'avons pas pu lire le document automatiquement. Veuillez remplir tous les champs ci-dessous." },
 
   // Step 4 — Consent
   "wizard.step4.title":      { en: "Review and confirm",        it: "Rivedi e conferma",             de: "Überprüfen und bestätigen",     fr: "Vérifier et confirmer" },

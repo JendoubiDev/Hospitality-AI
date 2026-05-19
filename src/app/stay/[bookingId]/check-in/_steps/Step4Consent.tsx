@@ -40,8 +40,7 @@ export function Step4Consent({
       // and the user-validated columns land in one round-trip.
       const payload = {
         // `final: true` tells the manifest endpoint this is the wizard's
-        // "Submit" step (not an autosave keystroke). The BE stamps
-        // bookings.precheckin_completed_at and fires the host push once.
+        // final submission — stamps precheckin_completed_at + fires host push.
         final: true,
         guests: guests.map((g) => ({
           id: g.id,

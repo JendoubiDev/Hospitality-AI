@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Lock, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
@@ -209,11 +210,20 @@ export default function CheckInWizardPage() {
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
         {/* Progress */}
         <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">
-            {tt("wizard.progress")
-              .replace("{n}", String(stepIndex + 1))
-              .replace("{total}", String(STEP_ORDER.length))}
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              {tt("wizard.progress")
+                .replace("{n}", String(stepIndex + 1))
+                .replace("{total}", String(STEP_ORDER.length))}
+            </p>
+            {(data.expectedHeadcount ?? 1) > 1 && (step === "upload" || step === "selfie" || step === "verify") && (
+              <p className="text-xs font-medium text-primary">
+                {tt("wizard.step3.guestOf")
+                  .replace("{n}", String(currentGuestIndex + 1))
+                  .replace("{total}", String(data.expectedHeadcount ?? 1))}
+              </p>
+            )}
+          </div>
           <Progress value={progressPercent} />
         </div>
 
@@ -290,6 +300,11 @@ export default function CheckInWizardPage() {
               if (currentGuestIndex + 1 < totalGuests) {
                 // Cycle to the next guest: clear docFiles, increment
                 // index, jump back to Step 1 for the next guest's doc.
+                toast.info(
+                  tt("wizard.step3.guestDone")
+                    .replace("{n}", String(currentGuestIndex + 1))
+                    .replace("{next}", String(currentGuestIndex + 2)),
+                );
                 setDocFiles(null);
                 setCurrentGuestIndex((i) => i + 1);
                 goToStep("upload");
