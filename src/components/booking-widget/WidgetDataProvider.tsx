@@ -2,7 +2,15 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
+import type { Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
+
+const SUPPORTED_LOCALES: readonly Locale[] = ["en", "it", "de", "fr"] as const;
+
+function asLocale(v: unknown): Locale | null {
+  if (typeof v !== "string") return null;
+  return (SUPPORTED_LOCALES as readonly string[]).includes(v) ? (v as Locale) : null;
+}
 
 export interface WidgetRoom {
   id: string;
@@ -84,6 +92,11 @@ interface WidgetDataContextType {
   /** Property's configured check-in / check-out times (HH:MM, 24h). */
   checkInTime: string;
   checkOutTime: string;
+  /** Host-configured default language for guests (`settings.language`),
+   *  surfaced as a Locale so useWidgetLocale can use it in the auto-
+   *  detect fallback chain. Null when the host hasn't set one OR the
+   *  value isn't one of our 4 supported locales. */
+  propertyLocale: Locale | null;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
@@ -111,6 +124,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   checkinType: "self",
   checkInTime: "15:00",
   checkOutTime: "11:00",
+  propertyLocale: null,
 });
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
@@ -136,6 +150,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [checkInTime, setCheckInTime] = useState<string>("15:00");
   const [checkOutTime, setCheckOutTime] = useState<string>("11:00");
   const [brandColor, setBrandColor] = useState<string | null>(null);
+  const [propertyLocale, setPropertyLocale] = useState<Locale | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -186,7 +201,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -211,6 +226,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
         setCheckOutTime(prop.check_out_time);
       }
       setBrandColor(typeof prop?.brand_color === "string" ? prop.brand_color : null);
+      setPropertyLocale(asLocale(prop?.default_language));
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
       if (Array.isArray(availData?.days)) {
@@ -228,7 +244,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}

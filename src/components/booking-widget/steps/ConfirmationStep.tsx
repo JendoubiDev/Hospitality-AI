@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MessageCircle, CalendarPlus, Copy, Check as CheckIcon } from "lucide-react";
 import { buildTimeline, buildWhatsAppShareText } from "./timeline";
+import { useWidgetLocale } from "../use-widget-locale";
 
 const LOCALE_TO_BCP47: Record<Locale, string> = {
   en: "en-GB",
@@ -47,11 +48,7 @@ export default function ConfirmationStep() {
     useBookingStore();
   const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime } = useWidgetData();
   const [copied, setCopied] = useState(false);
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;

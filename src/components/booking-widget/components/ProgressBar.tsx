@@ -4,6 +4,7 @@ import { useBookingStore, type Step } from "../store";
 import { useWidgetData } from "../WidgetDataProvider";
 import { cn } from "@/lib/utils";
 import { t as translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
+import { useWidgetLocale } from "../use-widget-locale";
 
 // Step → translation-key map. The progress bar previously held English
 // labels inline; routing them through the widget i18n layer closes part
@@ -44,11 +45,7 @@ export default function ProgressBar() {
   const children = useBookingStore((s) => s.children);
   const { rooms } = useWidgetData();
 
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: TranslationKey) => translate(key, locale);
 
   if (step === "confirmation") return null;

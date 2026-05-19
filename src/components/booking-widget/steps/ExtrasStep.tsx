@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
+import { useWidgetLocale } from "../use-widget-locale";
 
 function calcExtraPrice(extra: WidgetExtra, nights: number): number {
   switch (extra.unit) {
@@ -37,11 +38,7 @@ function unitLabel(unit: WidgetExtra["unit"]): string {
 export default function ExtrasStep() {
   const { selectedExtras, toggleExtra, nights, next } = useBookingStore();
   const { extras: EXTRAS } = useWidgetData();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const extrasTotal = EXTRAS.filter((e) => selectedExtras.includes(e.id)).reduce(

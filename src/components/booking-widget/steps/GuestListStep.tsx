@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Users } from "lucide-react";
 import { COUNTRIES } from "@/lib/countries";
+import { useWidgetLocale } from "../use-widget-locale";
 
 const DOC_TYPES = [
   { value: "passport", label: "Passport" },
@@ -60,11 +61,7 @@ export default function GuestListStep() {
     next,
     checkIn,
   } = useBookingStore();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Booker is one of the adults already; the manifest beyond them is

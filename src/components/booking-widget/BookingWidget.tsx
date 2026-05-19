@@ -14,6 +14,7 @@ import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
 import { analytics } from "@/lib/analytics/events";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale, resolveWidgetLocale } from "./use-widget-locale";
 import {
   Sheet,
   SheetContent,
@@ -61,11 +62,11 @@ export function resolveBookingGateState({
 }
 
 function BookingLinkUnavailable() {
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // This branch renders when the property failed to load, so the
+  // WidgetDataProvider has propertyLocale=null. useWidgetLocale still
+  // resolves URL → localStorage → browser → "en" correctly — the
+  // property-default step is just skipped.
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   return (
@@ -132,11 +133,17 @@ function StepContent() {
 
 export default function BookingWidget({ propertyId, demoMode = false }: { propertyId?: string; demoMode?: boolean }) {
   const { isOpen, close, step, back } = useBookingStore();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // This component is the PARENT of WidgetDataProvider in the tree —
+  // calling useWidgetLocale() here would read the default (empty)
+  // context, skipping the host-default step. So derive locale purely
+  // from URL + localStorage + browser + "en" using the pure helper.
+  // Step components rendered as the provider's children below DO use
+  // useWidgetLocale() and get the full 5-step chain.
+  const locale: Locale = resolveWidgetLocale({
+    urlLang: typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lang") : null,
+    savedLang: typeof window !== "undefined" ? window.localStorage.getItem("locale") : null,
+    browserLang: typeof navigator !== "undefined" ? navigator.language : null,
+  });
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const canGoBack = step !== "dates" && step !== "confirmation";

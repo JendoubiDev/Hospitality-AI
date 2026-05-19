@@ -12,6 +12,7 @@ import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { useWidgetLocale } from "../use-widget-locale";
 
 function formatDate(d: Date | null): string {
   if (!d) return "Select date";
@@ -38,18 +39,11 @@ export default function DateStep() {
     setChildrenUnderAgeCount,
   } = useBookingStore();
 
-  // Widget is anonymous (no user session) so it doesn't sit under the
-  // manager I18nProvider. Locale picker for the widget is a separate task;
-  // for #85 we read it from the same localStorage slot the manager uses
-  // (set by the user when they previously visited the dashboard) and fall
-  // back to "en". On a host's bare /book/[propertyId] hit by a fresh guest,
-  // counters render in EN but the rest of the widget is also EN today —
-  // this stays consistent.
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // Auto-detects locale via the 5-step fallback chain (URL ?lang →
+  // localStorage → property default → browser → "en"). Fixes the bug
+  // where Italian guests landing on a host's /book/[id] would see EN
+  // by default; the host's own settings.language now seeds the widget.
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const handleSelect = useCallback(

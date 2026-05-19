@@ -72,6 +72,18 @@ export async function GET(request: NextRequest) {
     checkin_type: data.checkin_type === "concierge" ? "concierge" : "self",
     check_in_time: typeof settings.checkInTime === "string" ? settings.checkInTime : "15:00",
     check_out_time: typeof settings.checkOutTime === "string" ? settings.checkOutTime : "11:00",
+    // Host-configured default guest language (settings.language). The
+    // widget uses this as step 3 of the auto-detect fallback chain
+    // (URL ?lang → localStorage → property default → browser → "en"),
+    // so an Italian B&B serves Italian by default to first-time visitors
+    // who don't have a language preference yet.
+    //
+    // NOTE: there is no `default_language` COLUMN on `properties` — the
+    // value lives at `settings.language` (JSONB) and is set via the
+    // manager Settings → Account language switcher. If we ever promote
+    // this to a column, the API contract here (`default_language`) and
+    // the widget client stay unchanged.
+    default_language: typeof settings.language === "string" ? settings.language : null,
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );

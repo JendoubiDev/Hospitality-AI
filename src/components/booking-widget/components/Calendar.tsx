@@ -8,6 +8,7 @@ import { localISODate } from "@/lib/utils/local-date";
 import { maxCheckInDate } from "@/lib/booking-window";
 import { cn } from "@/lib/utils";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale } from "../use-widget-locale";
 
 // Maps the widget locale (en/it/de/fr) to the corresponding date-fns
 // Locale object react-day-picker expects. Wiring this prop is the single
@@ -42,14 +43,10 @@ export default function Calendar({
   dayPrices,
   maxBookingWindowDays,
 }: CalendarProps) {
-  // Read the widget locale from localStorage the same way every other
-  // widget component does. Anonymous guests with no prior visit fall
-  // back to "en". See DateStep.tsx for the longer rationale.
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // Auto-detects locale via the shared 5-step fallback chain:
+  // URL ?lang → localStorage → property default → browser → "en".
+  // See use-widget-locale.ts for the rationale.
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
   const dfnsLocale = LOCALE_MAP[locale] ?? enUS;
   const today = useMemo(() => new Date(), []);

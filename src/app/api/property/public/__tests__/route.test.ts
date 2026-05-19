@@ -118,6 +118,28 @@ describe("GET /api/property/public — payment channel flags", () => {
     expect(JSON.stringify(body)).not.toContain("TESTITMM");
   });
 
+  it("surfaces the host's default_language from settings.language for widget auto-detect", async () => {
+    propertyFetchMock.mockResolvedValue({
+      data: propertyWith({ settings: { language: "it" } }),
+      error: null,
+    });
+
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ default_language: "it" });
+  });
+
+  it("returns null default_language when the host hasn't set one", async () => {
+    propertyFetchMock.mockResolvedValue({
+      data: propertyWith(),
+      error: null,
+    });
+
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ default_language: null });
+  });
+
   it("marks a valid property with no payment channels as loaded but not chargeable", async () => {
     propertyFetchMock.mockResolvedValue({
       data: propertyWith(),

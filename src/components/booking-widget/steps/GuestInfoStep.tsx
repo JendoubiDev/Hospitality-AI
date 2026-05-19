@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useWidgetData } from "../WidgetDataProvider";
 import { analytics } from "@/lib/analytics/events";
+import { useWidgetLocale } from "../use-widget-locale";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -63,11 +64,7 @@ export default function GuestInfoStep() {
   const { propertyName, marketingConsentEnabled, phoneVerificationRequired } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Phone OTP state

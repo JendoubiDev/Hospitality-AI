@@ -16,6 +16,7 @@ import { useWidgetData } from "../WidgetDataProvider";
 import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
+import { useWidgetLocale } from "../use-widget-locale";
 
 const ROOM_IMAGES: Record<string, string> = {
   "Olive Suite": "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&q=80&auto=format&fit=crop",
@@ -187,11 +188,7 @@ export default function RoomStep() {
     adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
   const { propertyId } = useWidgetData();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Helper: per-night total + flag-if-surcharge for a single room at the
