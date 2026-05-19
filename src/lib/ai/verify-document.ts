@@ -91,6 +91,7 @@ Be strict: if the image is blurry, not a real document, or suspicious, set image
       ],
     });
 
+    if (!result.text) throw new Error("AI returned empty response");
     const jsonMatch = result.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in response");
 

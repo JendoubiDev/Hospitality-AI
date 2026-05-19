@@ -177,7 +177,7 @@ NEVER DO:
       maxOutputTokens: 800,
     });
 
-    return NextResponse.json({ reply: result.text.trim() || "I'm sorry, I couldn't process your request. Please contact your host." });
+    return NextResponse.json({ reply: result.text?.trim() || "I'm sorry, I couldn't process your request. Please contact your host." });
   } catch {
     return NextResponse.json({ reply: "I'm sorry, the concierge is temporarily unavailable. Please contact your host directly." });
   }

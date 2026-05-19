@@ -47,6 +47,7 @@ export async function extractDocumentFields(
     const result = await aiProviderManager.generateText({
       feature: "document-extraction",
       context: { imageCount: images.length },
+      maxOutputTokens: 512,
       messages: [
         {
           role: "user",
@@ -83,6 +84,10 @@ Rules:
       ],
     });
 
+    if (!result.text) {
+      console.warn("[extract-doc] AI returned empty text — finishReason:", result.finishReason, "usage:", result.usage);
+      return nullResult;
+    }
     const jsonMatch = result.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return nullResult;
 
