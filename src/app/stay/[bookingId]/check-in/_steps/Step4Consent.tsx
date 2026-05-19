@@ -39,6 +39,9 @@ export function Step4Consent({
       // extractedFields + documentId in the same payload so the AI snapshot
       // and the user-validated columns land in one round-trip.
       const payload = {
+        // `final: true` tells the manifest endpoint this is the wizard's
+        // final submission — stamps precheckin_completed_at + fires host push.
+        final: true,
         guests: guests.map((g) => ({
           id: g.id,
           isMinor: g.isMinor,

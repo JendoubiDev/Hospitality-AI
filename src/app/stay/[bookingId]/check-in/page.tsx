@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Lock, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
@@ -68,13 +69,20 @@ export default function CheckInWizardPage() {
     typeof window === "undefined" ? "en" : resolveInitialLocale(bookingId),
   );
 
-  // Wizard form state — booker is always guests[0], additional guests follow.
+  // Wizard form state — guests[0] is the booker, guests[1..N] are
+  // additional guests filled in the same session.
   const [guests, setGuests] = useState<WizardGuest[]>([emptyGuest()]);
+
+  // Which guest the current Step1/1b/2 cycle is about. Starts at 0
+  // (booker), increments after each Step2 "Continue" when the booking
+  // expects more guests. Step3Others then becomes a summary screen
+  // before final consent.
+  const [currentGuestIndex, setCurrentGuestIndex] = useState(0);
 
   // Doc photos collected in Step 1, consumed by Step 1b (selfie) which is
   // the one that actually POSTs to extract-doc. Kept in-memory only — no
   // upload until the selfie is in hand, so we can guarantee the de visu
-  // check happens before any data hits Storage.
+  // check happens before any data hits Storage. Reset between guest cycles.
   const [docFiles, setDocFiles] = useState<DocFiles | null>(null);
 
   // URL state machine
@@ -202,11 +210,20 @@ export default function CheckInWizardPage() {
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
         {/* Progress */}
         <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">
-            {tt("wizard.progress")
-              .replace("{n}", String(stepIndex + 1))
-              .replace("{total}", String(STEP_ORDER.length))}
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              {tt("wizard.progress")
+                .replace("{n}", String(stepIndex + 1))
+                .replace("{total}", String(STEP_ORDER.length))}
+            </p>
+            {(data.expectedHeadcount ?? 1) > 1 && (step === "upload" || step === "selfie" || step === "verify") && (
+              <p className="text-xs font-medium text-primary">
+                {tt("wizard.step3.guestOf")
+                  .replace("{n}", String(currentGuestIndex + 1))
+                  .replace("{total}", String(data.expectedHeadcount ?? 1))}
+              </p>
+            )}
+          </div>
           <Progress value={progressPercent} />
         </div>
 
@@ -233,25 +250,19 @@ export default function CheckInWizardPage() {
               locale={locale}
               tt={tt}
               docFiles={docFiles}
-              guestId={guests[0]?.id}
+              guestId={guests[currentGuestIndex]?.id}
               onBack={() => goToStep("upload")}
               onCompleted={(guest, faceVerdict) => {
                 setGuests((curr) => {
                   const next = [...curr];
-                  next[0] = guest;
+                  next[currentGuestIndex] = guest;
                   return next;
                 });
-                if (faceVerdict === "fail") {
-                  // Hard mismatch — surface to the user; they can retake or
-                  // contact the host. Don't auto-advance, but allow manual
-                  // continue from the toast.
-                  // (Toast already fired by Step1bSelfie on errored=false +
-                  // non-pass verdict in a future revision; for now just
-                  // continue to verify and let the host see face_verified=false.)
-                  goToStep("verify");
-                } else {
-                  goToStep("verify");
-                }
+                // faceVerdict "fail" leaves face_verified=false server-side;
+                // the host can manually approve from the dashboard. We
+                // advance to verify in either case so the guest can edit.
+                void faceVerdict;
+                goToStep("verify");
               }}
             />
           ) : (
@@ -275,11 +286,29 @@ export default function CheckInWizardPage() {
           <Step2Verify
             locale={locale}
             tt={tt}
-            guest={guests[0] ?? emptyGuest()}
-            onChange={(g) => setGuests((curr) => [g, ...curr.slice(1)])}
+            guest={guests[currentGuestIndex] ?? emptyGuest()}
+            onChange={(g) =>
+              setGuests((curr) => {
+                const next = [...curr];
+                next[currentGuestIndex] = g;
+                return next;
+              })
+            }
             onBack={() => goToStep(docFiles ? "selfie" : "upload")}
             onContinue={() => {
-              if ((data.expectedHeadcount ?? 1) > 1) {
+              const totalGuests = data.expectedHeadcount ?? 1;
+              if (currentGuestIndex + 1 < totalGuests) {
+                // Cycle to the next guest: clear docFiles, increment
+                // index, jump back to Step 1 for the next guest's doc.
+                toast.info(
+                  tt("wizard.step3.guestDone")
+                    .replace("{n}", String(currentGuestIndex + 1))
+                    .replace("{next}", String(currentGuestIndex + 2)),
+                );
+                setDocFiles(null);
+                setCurrentGuestIndex((i) => i + 1);
+                goToStep("upload");
+              } else if (totalGuests > 1) {
                 goToStep("others");
               } else {
                 goToStep("consent");
@@ -290,13 +319,13 @@ export default function CheckInWizardPage() {
 
         {step === "others" && (
           <Step3Others
-            bookingId={bookingId}
-            token={token}
-            locale={locale}
             tt={tt}
             guests={guests}
-            setGuests={setGuests}
-            expectedHeadcount={data.expectedHeadcount}
+            expectedHeadcount={data.expectedHeadcount ?? 1}
+            onEditGuest={(idx) => {
+              setCurrentGuestIndex(idx);
+              goToStep("verify");
+            }}
             onBack={() => goToStep("verify")}
             onContinue={() => goToStep("consent")}
           />

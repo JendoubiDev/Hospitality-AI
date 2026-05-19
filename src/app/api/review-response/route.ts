@@ -78,7 +78,7 @@ RULES:
 Return ONLY the response text, nothing else.`,
     });
 
-    return NextResponse.json({ response: result.text.trim() });
+    return NextResponse.json({ response: result.text?.trim() ?? "" });
   } catch (err) {
     console.error("[api/review-response]", err);
     return NextResponse.json({ error: "Failed to generate response" }, { status: 500 });

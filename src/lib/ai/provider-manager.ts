@@ -34,7 +34,7 @@ interface AIProvider {
   getModel(): LanguageModel;
 }
 
-const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-6";
 const DEFAULT_GATEWAY_FALLBACK_MODEL = "openai/gpt-5.4-mini";
 
 class ClaudeProvider implements AIProvider {

@@ -83,10 +83,12 @@ export async function GET(request: NextRequest) {
 
   const bookingIds = bookings.map((b) => b.id);
 
-  // Fetch booking_guests for these bookings in a single query
+  // Fetch booking_guests for these bookings in a single query.
+  // Select both face_verified (checkin-v2) and ai_verification_status (legacy v1)
+  // so the verified count is correct for both cohorts.
   const { data: bookingGuests, error: guestsError } = await admin
     .from("booking_guests")
-    .select("booking_id, is_minor, ai_verification_status")
+    .select("booking_id, is_minor, ai_verification_status, face_verified")
     .in("booking_id", bookingIds);
 
   if (guestsError) {
@@ -95,16 +97,21 @@ export async function GET(request: NextRequest) {
   }
 
   // Index booking_guests by booking_id
-  const guestsByBooking = new Map<string, Array<{ is_minor: boolean; ai_verification_status: string | null }>>();
+  const guestsByBooking = new Map<string, Array<{ is_minor: boolean; ai_verification_status: string | null; face_verified: boolean | null }>>();
   for (const g of bookingGuests ?? []) {
     if (!guestsByBooking.has(g.booking_id)) guestsByBooking.set(g.booking_id, []);
     guestsByBooking.get(g.booking_id)!.push({
       is_minor: g.is_minor ?? false,
       ai_verification_status: g.ai_verification_status,
+      face_verified: g.face_verified as boolean | null,
     });
   }
 
-  const VERIFIED_STATUSES = new Set(["verified", "manual_uploaded"]);
+  const LEGACY_VERIFIED = new Set(["verified", "manual_uploaded"]);
+
+  function isGuestVerified(g: { ai_verification_status: string | null; face_verified: boolean | null }): boolean {
+    return g.face_verified === true || LEGACY_VERIFIED.has(g.ai_verification_status ?? "");
+  }
 
   function deriveManifestStatus(bookingId: string, adultCount: number): ManifestStatus {
     const guests = guestsByBooking.get(bookingId);
@@ -112,7 +119,7 @@ export async function GET(request: NextRequest) {
     const adults = guests.filter((g) => !g.is_minor);
     if (adults.length === 0) return "partial";
     const totalAdults = adultCount > 0 ? adultCount : adults.length;
-    const verifiedAdults = adults.filter((g) => VERIFIED_STATUSES.has(g.ai_verification_status ?? "")).length;
+    const verifiedAdults = adults.filter(isGuestVerified).length;
     if (verifiedAdults >= totalAdults) return "complete";
     return "partial";
   }
@@ -125,9 +132,7 @@ export async function GET(request: NextRequest) {
     );
     const adultCount = (b.adults as number | null) ?? 1;
     const guests = guestsByBooking.get(b.id) ?? [];
-    const verifiedCount = guests.filter(
-      (g) => VERIFIED_STATUSES.has(g.ai_verification_status ?? "")
-    ).length;
+    const verifiedCount = guests.filter(isGuestVerified).length;
 
     const guestName = (b.guests as { name?: string } | null)?.name ?? "Guest";
     const guestEmail = (b.guests as { email?: string } | null)?.email ?? "";

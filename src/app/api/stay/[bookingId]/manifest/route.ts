@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
+import { rateLimit } from "@/lib/rate-limit";
+import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
 
 /**
  * Guest-facing manifest endpoint.
@@ -17,6 +19,12 @@ import { validateGuideToken } from "@/lib/guide-token";
  *
  * This replaces collection at booking time (the old `guest-list` step in
  *   the booking widget) — see epic #216.
+ *
+ * Security: face_verified is server-only. It is written exclusively by
+ *   /api/stay/[bookingId]/extract-doc after running AWS Rekognition +
+ *   Claude Vision. The manifest PATCH never touches face_verified —
+ *   accepting client-supplied verdicts would be compliance fraud against
+ *   TULPS Art. 109.
  */
 
 // All fields optional so the portal can autosave on every keystroke
@@ -35,7 +43,12 @@ const guestRowSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD")
     .or(z.literal(""))
     .optional(),
-  nationality: z.string().max(2).optional(),
+  // Require exactly 2 uppercase letters when present — rejects 1-char values
+  // that would fail the DB CHECK constraint and cause 500s on autosave.
+  nationality: z
+    .string()
+    .regex(/^[A-Z]{2}$|^$/, "nationality must be ISO-2 country code")
+    .optional(),
   sex: z.enum(["M", "F", ""]).optional(),
   birthPlaceCountry: z.string().max(2).optional(),
   residenceCountry: z.string().max(2).optional(),
@@ -46,10 +59,18 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
+  // NOTE: faceMatchScore and faceMatchVerdict are intentionally NOT accepted
+  // here. face_verified is written server-side only by /extract-doc after
+  // running the actual biometric check — never from the client.
 });
 
 const bodySchema = z.object({
   guests: z.array(guestRowSchema).min(1).max(20),
+  // Step 4 consent sends final=true exactly once when the guest hits
+  // "Submit". Autosave keystrokes omit it. This is the signal we use
+  // to fire the "pre-check-in complete" host push (and stamp
+  // bookings.precheckin_completed_at so we never double-fire).
+  final: z.boolean().optional(),
 });
 
 export async function PATCH(
@@ -65,6 +86,13 @@ export async function PATCH(
         { error: "Invalid or expired stay portal link" },
         { status: 401 },
       );
+    }
+
+    // 60 writes per minute per booking — enough for autosave UX without
+    // allowing bulk data harvest.
+    const rl = await rateLimit(`manifest:${bookingId}`, 60, 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
 
     const raw = await request.json();
@@ -89,7 +117,9 @@ export async function PATCH(
     // make sense (no point letting a guest edit a done/cancelled stay).
     const { data: booking, error: bookingErr } = await admin
       .from("bookings")
-      .select("id, checkin_status, adults, children")
+      .select(
+        "id, booking_ref, checkin_status, adults, children, precheckin_completed_at, guests(name), rooms(property_id)",
+      )
       .eq("id", bookingId)
       .single();
     if (bookingErr || !booking) {
@@ -119,6 +149,19 @@ export async function PATCH(
       );
     }
 
+    // Cap headcount to prevent a malicious guest from inflating the compliance
+    // submission with phantom rows. Cap is exact (= booking headcount), with a
+    // floor of 1 so legacy bookings where adults is null can still submit the
+    // primary guest's row.
+    const expectedHeadcount = (booking.adults as number ?? 1) + (booking.children as number ?? 0);
+    const maxAllowed = Math.max(expectedHeadcount, 1);
+    if (parsed.data.guests.length > maxAllowed) {
+      return NextResponse.json(
+        { error: `Too many guests — booking is for ${maxAllowed}` },
+        { status: 400 },
+      );
+    }
+
     // Pre-load existing rows so we know which submitted ids are valid and
     // which we'd be creating fresh. Anything submitted with an id that
     // doesn't belong to this booking is rejected — protects against a
@@ -134,6 +177,10 @@ export async function PATCH(
     // be inserted once those are populated. Existing rows accept partial
     // updates (only the keys we send move). Totally-empty new rows
     // (every editable field blank) are silently skipped.
+    //
+    // Autosave guard: only write a field to the patch when the submitted
+    // value is a non-empty string. This prevents autosave sending firstName=""
+    // from overwriting a valid AI-extracted first_name with null.
     type RowPatch = Record<string, unknown> & { booking_id: string };
     const inserts: RowPatch[] = [];
     const updates: { id: string; patch: Record<string, unknown> }[] = [];
@@ -149,24 +196,29 @@ export async function PATCH(
       const patch: Record<string, unknown> = {
         is_minor: g.isMinor,
       };
-      if (g.firstName !== undefined) patch.first_name = g.firstName || null;
-      if (g.lastName !== undefined) patch.last_name = g.lastName || null;
-      if (g.firstName !== undefined || g.lastName !== undefined) {
-        patch.full_name = `${g.firstName ?? ""} ${g.lastName ?? ""}`.trim() || null;
+      // Only overwrite text fields when the submitted value is non-empty —
+      // prevents autosave blanks from nulling out AI-extracted data.
+      if (g.firstName) patch.first_name = g.firstName;
+      if (g.lastName) patch.last_name = g.lastName;
+      if (g.firstName || g.lastName) {
+        const fullName = `${g.firstName ?? ""} ${g.lastName ?? ""}`.trim();
+        if (fullName) patch.full_name = fullName;
       }
-      if (g.birthDate !== undefined) patch.birth_date = g.birthDate || null;
-      if (g.nationality !== undefined) patch.nationality = g.nationality ? g.nationality.toUpperCase() : null;
+      if (g.birthDate) patch.birth_date = g.birthDate;
+      if (g.nationality) patch.nationality = g.nationality.toUpperCase();
       if (g.email !== undefined) patch.email = g.isMinor ? null : (g.email || null);
-      if (g.sex !== undefined) patch.sex = g.isMinor ? null : (g.sex || null);
-      if (g.birthPlaceCountry !== undefined) patch.birth_place_country = g.isMinor ? null : (g.birthPlaceCountry?.toUpperCase() || null);
-      if (g.residenceCountry !== undefined) patch.residence_country = g.isMinor ? null : (g.residenceCountry?.toUpperCase() || null);
-      if (g.docType !== undefined) patch.doc_type = g.isMinor ? null : (g.docType || null);
-      if (g.docNumber !== undefined) patch.doc_number = g.isMinor ? null : (g.docNumber || null);
-      if (g.docIssuingCountry !== undefined) patch.doc_issuing_country = g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null);
+      if (g.sex) patch.sex = g.isMinor ? null : g.sex;
+      if (g.birthPlaceCountry) patch.birth_place_country = g.isMinor ? null : g.birthPlaceCountry.toUpperCase();
+      if (g.residenceCountry) patch.residence_country = g.isMinor ? null : g.residenceCountry.toUpperCase();
+      if (g.docType) patch.doc_type = g.isMinor ? null : g.docType;
+      if (g.docNumber) patch.doc_number = g.isMinor ? null : g.docNumber;
+      if (g.docIssuingCountry) patch.doc_issuing_country = g.isMinor ? null : g.docIssuingCountry.toUpperCase();
       // Wizard v2: persist AI extraction snapshot + document link in the same
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
       if (g.documentId !== undefined) patch.document_id = g.documentId;
+      // face_verified columns are intentionally NOT written here —
+      // they are set exclusively by /extract-doc after server-side biometric check.
 
       if (g.id) {
         updates.push({ id: g.id, patch });
@@ -219,6 +271,42 @@ export async function PATCH(
         return NextResponse.json({ error: "Save failed" }, { status: 500 });
       }
       insertedCount = inserts.length;
+    }
+
+    // Pre-check-in finalization: Step 4 consent sends `final: true` once.
+    // First time we see it (precheckin_completed_at is NULL) we stamp the
+    // booking and fire a single host push. Subsequent calls (refresh,
+    // re-submit) are no-ops at the DB level so the host never gets a
+    // duplicate notification.
+    if (parsed.data.final === true && !booking.precheckin_completed_at) {
+      const stampedAt = new Date().toISOString();
+      const { data: updatedBooking, error: stampErr } = await admin
+        .from("bookings")
+        .update({ precheckin_completed_at: stampedAt })
+        .eq("id", bookingId)
+        .is("precheckin_completed_at", null)
+        .select("id")
+        .maybeSingle();
+      // Update raced with another finalize? Then updatedBooking is null
+      // and we skip the push — the winning request already fired.
+      if (stampErr) {
+        console.error("[stay/manifest PATCH] precheckin stamp failed:", stampErr);
+      } else if (updatedBooking) {
+        const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+        const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
+        const propertyId = (room as { property_id?: string } | null)?.property_id;
+        const totalGuests =
+          ((booking.adults as number | null) ?? 0) +
+          ((booking.children as number | null) ?? 0);
+        if (propertyId) {
+          notifyHostGuestPreCheckinComplete(propertyId, {
+            guestName: (guest as { name?: string | null } | null)?.name ?? null,
+            bookingRef: booking.booking_ref as string,
+            bookingId,
+            totalGuests: totalGuests > 0 ? totalGuests : parsed.data.guests.length,
+          });
+        }
+      }
     }
 
     return NextResponse.json({ ok: true, updated: updatedCount, inserted: insertedCount });

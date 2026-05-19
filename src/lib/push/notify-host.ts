@@ -111,6 +111,97 @@ export function notifyHostNewReview(
   })());
 }
 
+export function notifyTaskAssigned(
+  assigneeUserId: string,
+  args: { description: string; propertyName: string; taskId: string; dueDate: string | null; priority: string | null }
+): void {
+  fireAndForget((async () => {
+    const trimmedDesc = args.description.trim() || "New task";
+    const body = trimmedDesc.length > 80 ? trimmedDesc.slice(0, 77) + "..." : trimmedDesc;
+    const dueLine = args.dueDate ? ` · due ${args.dueDate}` : "";
+    await sendPushToUser(assigneeUserId, {
+      category: "task_assigned",
+      title: args.priority === "high" ? "Urgent task assigned" : "New task assigned",
+      body: `${body} · ${args.propertyName}${dueLine}`,
+      url: "/manager/tasks",
+      tag: `task-${args.taskId}`,
+    });
+  })());
+}
+
+export function notifyHostCheckIn(
+  propertyId: string,
+  args: { guestName: string | null; roomName: string | null; bookingRef: string; bookingId: string }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    await sendPushToUser(userId, {
+      category: "check_in",
+      title: `Check-in: ${safeName(args.guestName)}`,
+      body: `${args.roomName || "Room"} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `checkin-${args.bookingId}`,
+    });
+  })());
+}
+
+export function notifyHostCheckOut(
+  propertyId: string,
+  args: { guestName: string | null; roomName: string | null; bookingRef: string; bookingId: string }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    await sendPushToUser(userId, {
+      category: "check_out",
+      title: `Check-out: ${safeName(args.guestName)}`,
+      body: `${args.roomName || "Room"} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `checkout-${args.bookingId}`,
+    });
+  })());
+}
+
+export function notifyHostGuestPreCheckinComplete(
+  propertyId: string,
+  args: { guestName: string | null; bookingRef: string; bookingId: string; totalGuests: number }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    const noun = args.totalGuests === 1 ? "guest" : "guests";
+    await sendPushToUser(userId, {
+      category: "guest_precheckin_complete",
+      title: "Pre-check-in complete",
+      body: `${safeName(args.guestName)} completed pre-check-in for ${args.totalGuests} ${noun} · #${args.bookingRef}`,
+      url: `/manager/bookings/${args.bookingId}`,
+      tag: `precheckin-${args.bookingId}`,
+    });
+  })());
+}
+
+export function notifyHostTaskCompleted(
+  propertyId: string,
+  args: { taskDescription: string; assigneeName: string | null; taskId: string }
+): void {
+  fireAndForget((async () => {
+    const userId = await resolveOwnerUserId(propertyId);
+    if (!userId) return;
+    const who = (args.assigneeName && args.assigneeName.trim()) || "Someone";
+    const desc = args.taskDescription.length > 80
+      ? args.taskDescription.slice(0, 77) + "..."
+      : args.taskDescription;
+    await sendPushToUser(userId, {
+      category: "task_completed",
+      title: "Task completed",
+      body: `${who} · ${desc}`,
+      url: "/manager/tasks",
+      tag: `task-done-${args.taskId}`,
+    });
+  })());
+}
+
 export function notifyHostPaymentReceived(
   propertyId: string,
   args: { guestName: string | null; amount: number; bookingRef: string; bookingId: string; isRefund?: boolean }

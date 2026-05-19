@@ -14,14 +14,32 @@ import ReviewStep from "./steps/ReviewStep";
 import ConfirmationStep from "./steps/ConfirmationStep";
 import { analytics } from "@/lib/analytics/events";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale, resolveWidgetLocale } from "./use-widget-locale";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, ChevronLeft, X } from "lucide-react";
+
+// Maps the current widget step to its localized dialog-title key. The
+// title is rendered inside an `sr-only` SheetTitle so Radix's DialogContent
+// has an accessible name (Radix throws a console warning without one),
+// while each step renders its own visible heading in the body — closes
+// audit G2-005 (two competing headings) and G2-001 (missing description).
+const DIALOG_TITLE_KEY = {
+  dates: "widget.dialog.dates",
+  rooms: "widget.dialog.rooms",
+  extras: "widget.dialog.extras",
+  "arrival-time": "widget.dialog.arrivalTime",
+  "guest-info": "widget.dialog.guestInfo",
+  "guest-list": "widget.dialog.guestList",
+  review: "widget.dialog.review",
+  confirmation: "widget.dialog.confirmation",
+} as const satisfies Record<string, Parameters<typeof translate>[0]>;
 
 export type BookingGateState = "loading" | "ready" | "unavailable" | "not_accepting";
 
@@ -44,11 +62,11 @@ export function resolveBookingGateState({
 }
 
 function BookingLinkUnavailable() {
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // This branch renders when the property failed to load, so the
+  // WidgetDataProvider has propertyLocale=null. useWidgetLocale still
+  // resolves URL → localStorage → browser → "en" correctly — the
+  // property-default step is just skipped.
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   return (
@@ -115,11 +133,17 @@ function StepContent() {
 
 export default function BookingWidget({ propertyId, demoMode = false }: { propertyId?: string; demoMode?: boolean }) {
   const { isOpen, close, step, back } = useBookingStore();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  // This component is the PARENT of WidgetDataProvider in the tree —
+  // calling useWidgetLocale() here would read the default (empty)
+  // context, skipping the host-default step. So derive locale purely
+  // from URL + localStorage + browser + "en" using the pure helper.
+  // Step components rendered as the provider's children below DO use
+  // useWidgetLocale() and get the full 5-step chain.
+  const locale: Locale = resolveWidgetLocale({
+    urlLang: typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lang") : null,
+    savedLang: typeof window !== "undefined" ? window.localStorage.getItem("locale") : null,
+    browserLang: typeof navigator !== "undefined" ? navigator.language : null,
+  });
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const canGoBack = step !== "dates" && step !== "confirmation";
@@ -147,22 +171,27 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
             <div className="w-9" />
           )}
 
-          <SheetTitle className="text-base font-semibold text-foreground">
-            {step === "dates" && "Select dates"}
-            {step === "rooms" && "Choose a room"}
-            {step === "extras" && "Add extras"}
-            {step === "arrival-time" && "Arrival time"}
-            {step === "guest-info" && "Your details"}
-            {step === "review" && "Review & Pay"}
-            {step === "confirmation" && "Confirmed!"}
+          {/* Radix DialogContent requires an accessible name + description.
+              Both are present here for screen readers but visually hidden
+              (`sr-only`) so they don't compete with each step's body
+              heading — pre-fix the dialog showed BOTH a chrome title
+              ("Select dates") AND a body heading ("Seleziona le date"),
+              often in different languages (audit G1-001 + G2-005). The
+              SheetDescription closes Radix's "Missing 'Description'"
+              console warning (audit G2-001). */}
+          <SheetTitle className="sr-only">
+            {tt(DIALOG_TITLE_KEY[step as keyof typeof DIALOG_TITLE_KEY] ?? "widget.dialog.dates")}
           </SheetTitle>
+          <SheetDescription className="sr-only">
+            {tt("widget.dialog.description")}
+          </SheetDescription>
 
           {!demoMode ? (
             <Button
               variant="ghost"
               size="icon"
               onClick={close}
-              aria-label="Close"
+              aria-label={tt("widget.common.close")}
               className="rounded-full"
             >
               <X className="h-4 w-4" />

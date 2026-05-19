@@ -519,7 +519,7 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
   const [currency] = useState<Currency>(() => getCurrency());
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="min-h-screen bg-background">
       {/* JSON-LD */}
       <script
         type="application/ld+json"
@@ -764,6 +764,6 @@ export function PricingContent({ locale = "en" }: { locale?: Locale }) {
       />
 
       <MarketingFooter locale={locale} />
-    </div>
+    </main>
   );
 }

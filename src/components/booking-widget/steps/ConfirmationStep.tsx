@@ -9,10 +9,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MessageCircle, CalendarPlus, Copy, Check as CheckIcon } from "lucide-react";
+import { buildTimeline, buildWhatsAppShareText } from "./timeline";
+import { useWidgetLocale } from "../use-widget-locale";
 
-function formatDate(d: Date | null): string {
+const LOCALE_TO_BCP47: Record<Locale, string> = {
+  en: "en-GB",
+  it: "it-IT",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+function formatDate(d: Date | null, locale: Locale): string {
   if (!d) return "---";
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString(LOCALE_TO_BCP47[locale], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -33,15 +42,13 @@ function calcExtraPrice(extra: WidgetExtra, nights: number): number {
 }
 
 export default function ConfirmationStep() {
-  const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, guestInfo, reset, close } =
+  // guestInfo intentionally not destructured here — the confirmation screen
+  // shows the booking-id and room summary, not the booker's personal fields.
+  const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, reset, close } =
     useBookingStore();
-  const { extras: EXTRAS, propertyName } = useWidgetData();
+  const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime } = useWidgetData();
   const [copied, setCopied] = useState(false);
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
@@ -52,17 +59,27 @@ export default function ConfirmationStep() {
   );
   const grandTotal = roomTotal + extrasTotal;
 
+  // Localized WhatsApp share text. The share button is a guest-initiated
+  // affordance (we're not sending the message ourselves), so the text just
+  // needs to be in the guest's language.
   const whatsappText = encodeURIComponent(
-    `Hi! I just booked ${selectedRoom?.name ?? "a room"} (${bookingId}) for ${formatDate(checkIn)} - ${formatDate(checkOut)}. Looking forward to my stay!`
+    buildWhatsAppShareText({
+      roomName: selectedRoom?.name ?? "a room",
+      bookingId: bookingId ?? "",
+      checkInFormatted: formatDate(checkIn, locale),
+      checkOutFormatted: formatDate(checkOut, locale),
+      locale,
+    })
   );
 
-  const timeline = [
-    { label: "Confirmation email sent", detail: "Check your inbox" },
-    { label: "3 days before", detail: "Digital guide with Wi-Fi, house rules & local tips" },
-    { label: "1 day before", detail: "Smart lock code sent via WhatsApp" },
-    { label: "Check-in day", detail: "Self check-in from 3:00 PM" },
-    { label: "Check-out", detail: "Leave by 11:00 AM (or 2:00 PM with late checkout)" },
-  ];
+  // Adaptive timeline — drops the smart-lock/WhatsApp lie that was hardcoded
+  // pre-fix. See ./timeline.ts for the pure function + its tests.
+  const timeline = buildTimeline({
+    checkinType,
+    checkInTime,
+    checkOutTime,
+    locale,
+  });
 
   return (
     <div className="flex flex-col h-full">
@@ -126,13 +143,13 @@ export default function ConfirmationStep() {
               <div className="flex justify-between text-base">
                 <span className="text-muted-foreground">{tt("widget.confirmation.checkIn")}</span>
                 <span className="text-foreground font-medium">
-                  {formatDate(checkIn)} &middot; 3:00 PM
+                  {formatDate(checkIn, locale)} &middot; {checkInTime}
                 </span>
               </div>
               <div className="flex justify-between text-base">
                 <span className="text-muted-foreground">{tt("widget.confirmation.checkOut")}</span>
                 <span className="text-foreground font-medium">
-                  {formatDate(checkOut)} &middot; 11:00 AM
+                  {formatDate(checkOut, locale)} &middot; {checkOutTime}
                 </span>
               </div>
               <div className="flex justify-between text-base">

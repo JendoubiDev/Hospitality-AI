@@ -364,6 +364,26 @@ const translations = {
   "filter.checkedOut": { en: "Checked-out", it: "Partiti", de: "Ausgecheckt", fr: "Parti" },
   "filter.pending": { en: "Pending", it: "In attesa", de: "Ausstehend", fr: "En attente" },
   "filter.cancelled": { en: "Cancelled", it: "Annullate", de: "Storniert", fr: "Annulées" },
+  "filter.archived": { en: "Archived", it: "Archiviate", de: "Archiviert", fr: "Archivées" },
+
+  // Bookings — archive (soft delete). Keep DB row for audit / Alloggiati / ROS / Stripe.
+  "bookings.actions.archive": { en: "Archive", it: "Archivia", de: "Archivieren", fr: "Archiver" },
+  "bookings.actions.unarchive": { en: "Restore", it: "Ripristina", de: "Wiederherstellen", fr: "Restaurer" },
+  "bookings.actions.menuLabel": { en: "Actions", it: "Azioni", de: "Aktionen", fr: "Actions" },
+  "bookings.bulk.selectedCount": { en: "{count} selected", it: "{count} selezionate", de: "{count} ausgewählt", fr: "{count} sélectionnées" },
+  "bookings.bulk.deselectAll": { en: "Deselect all", it: "Deseleziona tutto", de: "Auswahl aufheben", fr: "Tout désélectionner" },
+  "bookings.bulk.selectRowAria": { en: "Select booking", it: "Seleziona prenotazione", de: "Buchung auswählen", fr: "Sélectionner la réservation" },
+  "bookings.archive.confirmTitle": { en: "Archive booking?", it: "Archiviare prenotazione?", de: "Buchung archivieren?", fr: "Archiver la réservation ?" },
+  "bookings.archive.confirmBody": { en: "It will be removed from the active list and visible under 'Archived'. No data is deleted from the database.", it: "Sarà rimossa dalla lista attiva e visibile in 'Archiviate'. Nessun dato cancellato dal database.", de: "Sie wird aus der aktiven Liste entfernt und unter 'Archiviert' sichtbar. Es werden keine Daten aus der Datenbank gelöscht.", fr: "Elle sera retirée de la liste active et visible dans 'Archivées'. Aucune donnée n'est supprimée de la base de données." },
+  "bookings.archive.confirmTitleBulk": { en: "Archive {count} bookings?", it: "Archiviare {count} prenotazioni?", de: "{count} Buchungen archivieren?", fr: "Archiver {count} réservations ?" },
+  "bookings.archive.confirmBodyBulk": { en: "They will be removed from the active list. You can find them under the 'Archived' filter.", it: "Saranno rimosse dalla lista attiva. Le potrai ritrovare nel filtro 'Archiviate'.", de: "Sie werden aus der aktiven Liste entfernt. Sie finden sie unter dem Filter 'Archiviert'.", fr: "Elles seront retirées de la liste active. Vous pourrez les retrouver dans le filtre 'Archivées'." },
+  "bookings.archive.toastSuccess": { en: "Booking archived", it: "Prenotazione archiviata", de: "Buchung archiviert", fr: "Réservation archivée" },
+  "bookings.archive.toastSuccessBulk": { en: "{count} bookings archived", it: "{count} prenotazioni archiviate", de: "{count} Buchungen archiviert", fr: "{count} réservations archivées" },
+  "bookings.archive.toastError": { en: "Couldn't archive — please try again.", it: "Impossibile archiviare — riprova.", de: "Archivierung fehlgeschlagen — bitte erneut versuchen.", fr: "Impossible d'archiver — veuillez réessayer." },
+  "bookings.unarchive.confirmTitle": { en: "Restore booking?", it: "Ripristinare prenotazione?", de: "Buchung wiederherstellen?", fr: "Restaurer la réservation ?" },
+  "bookings.unarchive.confirmBody": { en: "It will return to the active bookings list.", it: "Tornerà nella lista delle prenotazioni attive.", de: "Sie kehrt in die aktive Buchungsliste zurück.", fr: "Elle réapparaîtra dans la liste des réservations actives." },
+  "bookings.unarchive.toastSuccess": { en: "Booking restored", it: "Prenotazione ripristinata", de: "Buchung wiederhergestellt", fr: "Réservation restaurée" },
+  "bookings.unarchive.toastError": { en: "Couldn't restore — please try again.", it: "Impossibile ripristinare — riprova.", de: "Wiederherstellen fehlgeschlagen — bitte erneut versuchen.", fr: "Impossible de restaurer — veuillez réessayer." },
 
   // Guests
   "guests.title": { en: "Guests", it: "Ospiti", de: "Gäste", fr: "Clients" },
@@ -1726,6 +1746,51 @@ const translations = {
   "widget.common.goBack":        { en: "Go back",           it: "Torna indietro",    de: "Zurück",            fr: "Retour" },
   "widget.common.edit":          { en: "Edit",              it: "Modifica",          de: "Bearbeiten",        fr: "Modifier" },
   "widget.common.retry":         { en: "Retry",             it: "Riprova",           de: "Erneut versuchen",  fr: "Réessayer" },
+  "widget.common.close":         { en: "Close",             it: "Chiudi",            de: "Schließen",         fr: "Fermer" },
+  "widget.common.fullyBooked":   { en: "Fully booked",      it: "Tutto prenotato",   de: "Ausgebucht",        fr: "Complet" },
+
+  // Widget — Dialog shell (SheetTitle per step) and a11y description.
+  // The dialog title is rendered inside <VisuallyHidden> so radix-ui has
+  // an accessible name; the visible heading lives in each step's body to
+  // avoid two competing H1-ish headings (audit G2-005). The description
+  // mirrors the title in plain language so screen-reader users get the
+  // context — fixes the "Missing 'Description' or 'aria-describedby'"
+  // console warning radix-ui emits when DialogContent has no description
+  // (audit G2-001).
+  "widget.dialog.dates":         { en: "Select dates",      it: "Seleziona le date", de: "Daten auswählen",   fr: "Sélectionner les dates" },
+  "widget.dialog.rooms":         { en: "Choose a room",     it: "Scegli una camera", de: "Zimmer wählen",     fr: "Choisir une chambre" },
+  "widget.dialog.extras":        { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
+  "widget.dialog.arrivalTime":   { en: "Arrival time",      it: "Orario di arrivo",  de: "Ankunftszeit",      fr: "Heure d'arrivée" },
+  "widget.dialog.guestInfo":     { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
+  "widget.dialog.guestList":     { en: "Guest manifest",    it: "Anagrafica ospiti", de: "Gästeliste",        fr: "Liste des clients" },
+  "widget.dialog.review":        { en: "Review & Pay",      it: "Rivedi e paga",     de: "Prüfen und zahlen", fr: "Vérifier et payer" },
+  "widget.dialog.confirmation":  { en: "Confirmed!",        it: "Confermato!",       de: "Bestätigt!",        fr: "Confirmé !" },
+  "widget.dialog.description":   { en: "Book your stay in a few quick steps — choose your dates, pick a room, and confirm.", it: "Prenota il tuo soggiorno in pochi semplici passi: scegli le date, una camera e conferma.", de: "Buchen Sie Ihren Aufenthalt in wenigen Schritten — Daten wählen, Zimmer auswählen und bestätigen.", fr: "Réservez votre séjour en quelques étapes — choisissez vos dates, une chambre et confirmez." },
+
+  // Widget — Progress bar (step indicator + step labels). Replaces the
+  // hardcoded "Step X of Y" / "Dates" / "Room" labels surfaced by the
+  // audit (G1-001). `widget.progress.stepIndicator` uses {current}/{total}
+  // placeholders so each locale can re-order the numbers naturally.
+  "widget.progress.stepIndicator":   { en: "Step {current} of {total}", it: "Passo {current} di {total}", de: "Schritt {current} von {total}", fr: "Étape {current} sur {total}" },
+  "widget.progress.step.dates":      { en: "Dates",   it: "Date",     de: "Daten",    fr: "Dates" },
+  "widget.progress.step.rooms":      { en: "Room",    it: "Camera",   de: "Zimmer",   fr: "Chambre" },
+  "widget.progress.step.extras":     { en: "Extras",  it: "Extra",    de: "Extras",   fr: "Extras" },
+  "widget.progress.step.arrivalTime":{ en: "Arrival", it: "Arrivo",   de: "Ankunft",  fr: "Arrivée" },
+  "widget.progress.step.guestInfo":  { en: "Details", it: "Dati",     de: "Daten",    fr: "Coordonnées" },
+  "widget.progress.step.guestList":  { en: "Guests",  it: "Ospiti",   de: "Gäste",    fr: "Clients" },
+  "widget.progress.step.review":     { en: "Review",  it: "Riepilogo",de: "Übersicht",fr: "Récap" },
+
+  // Widget — GuestCount counter aria-labels. Pre-fix these were template-
+  // strings like `Decrease ${label}` which concatenated the EN verb with
+  // the locale-correct noun ("Decrease Adulti") — mixed-language for
+  // screen-reader users. Now each verb is paired with its locale-correct
+  // noun in a single key.
+  "widget.guests.decreaseAdults":               { en: "Decrease adults",               it: "Diminuisci adulti",                de: "Erwachsene verringern",                  fr: "Diminuer adultes" },
+  "widget.guests.increaseAdults":               { en: "Increase adults",               it: "Aumenta adulti",                   de: "Erwachsene erhöhen",                     fr: "Augmenter adultes" },
+  "widget.guests.decreaseChildren":             { en: "Decrease children",             it: "Diminuisci bambini",               de: "Kinder verringern",                      fr: "Diminuer enfants" },
+  "widget.guests.increaseChildren":             { en: "Increase children",             it: "Aumenta bambini",                  de: "Kinder erhöhen",                         fr: "Augmenter enfants" },
+  "widget.guests.decreaseChildrenUnderAge":     { en: "Decrease free children count",  it: "Diminuisci bambini gratuiti",      de: "Anzahl kostenfreier Kinder verringern",  fr: "Diminuer enfants gratuits" },
+  "widget.guests.increaseChildrenUnderAge":     { en: "Increase free children count",  it: "Aumenta bambini gratuiti",         de: "Anzahl kostenfreier Kinder erhöhen",     fr: "Augmenter enfants gratuits" },
 
   // Widget — DateStep
   "widget.date.title":           { en: "Select your dates", it: "Seleziona le date", de: "Wählen Sie Ihre Daten", fr: "Sélectionnez vos dates" },
@@ -1935,11 +2000,14 @@ const translations = {
   "wizard.selfie.capture":   { en: "Capture",                    it: "Scatta",                        de: "Aufnehmen",                     fr: "Capturer" },
   "wizard.selfie.uploadInstead":{ en: "Upload a photo instead",  it: "Carica una foto",               de: "Foto hochladen",                fr: "Téléverser une photo" },
   "wizard.selfie.cameraDenied":{ en: "Camera access denied. You can still upload a photo from your device.", it: "Accesso alla fotocamera negato. Puoi caricare una foto dal dispositivo.", de: "Kamerazugriff verweigert. Sie können trotzdem ein Foto vom Gerät hochladen.", fr: "Accès à la caméra refusé. Vous pouvez quand même téléverser une photo depuis votre appareil." },
+  "wizard.selfie.cameraEnableHint":{ en: "To enable the camera, click the icon at the left of the address bar, set Camera to Allow, then reload this page.", it: "Per abilitarla, clicca l'icona a sinistra della barra degli indirizzi, imposta Fotocamera su Consenti e ricarica la pagina.", de: "Um die Kamera zu aktivieren, klicken Sie auf das Symbol links neben der Adressleiste, setzen Sie Kamera auf „Zulassen“ und laden Sie diese Seite neu.", fr: "Pour activer la caméra, cliquez sur l'icône à gauche de la barre d'adresse, réglez Caméra sur « Autoriser », puis rechargez la page." },
   "wizard.selfie.retake":    { en: "Retake",                     it: "Rifai",                         de: "Erneut aufnehmen",              fr: "Reprendre" },
   "wizard.selfie.previewAlt":{ en: "Selfie preview",             it: "Anteprima selfie",              de: "Selfie-Vorschau",               fr: "Aperçu du selfie" },
   "wizard.selfie.processing":{ en: "Verifying…",                 it: "Verifica in corso…",            de: "Wird überprüft…",               fr: "Vérification…" },
   "wizard.selfie.failed":    { en: "We couldn't process your selfie. Please retake or try again.", it: "Non siamo riusciti a elaborare il selfie. Riprova.", de: "Wir konnten Ihr Selfie nicht verarbeiten. Bitte erneut versuchen.", fr: "Nous n'avons pas pu traiter votre selfie. Veuillez réessayer." },
   "wizard.selfie.legalHint": { en: "Required by Italian law (TULPS Art. 109).", it: "Richiesto dalla legge italiana (TULPS Art. 109).", de: "Vorgeschrieben durch italienisches Recht (TULPS Art. 109).", fr: "Exigé par la loi italienne (TULPS Art. 109)." },
+  "wizard.selfie.cameraNotReady": { en: "Camera not ready yet — please wait a moment.", it: "Fotocamera non pronta — attendi un momento.", de: "Kamera noch nicht bereit — bitte warte einen Moment.", fr: "La caméra n'est pas encore prête — veuillez patienter." },
+  "wizard.selfie.captureError": { en: "Capture failed. Please try again or upload a photo.", it: "Acquisizione fallita. Riprova o carica una foto.", de: "Aufnahme fehlgeschlagen. Erneut versuchen oder Foto hochladen.", fr: "Échec de la capture. Réessayez ou téléversez une photo." },
 
   // Step 2 — Verify extracted
   "wizard.step2.title":      { en: "Verify your details",       it: "Verifica i tuoi dati",          de: "Überprüfen Sie Ihre Daten",     fr: "Vérifiez vos informations" },
@@ -1949,13 +2017,18 @@ const translations = {
   "wizard.step2.retake":     { en: "Re-take photo",             it: "Rifai la foto",                 de: "Foto neu aufnehmen",            fr: "Reprendre la photo" },
 
   // Step 3 — Others
-  "wizard.step3.title":      { en: "Anyone else with you?",     it: "Altri ospiti con te?",          de: "Andere Gäste bei Ihnen?",       fr: "D'autres clients avec vous ?" },
+  "wizard.step3.title":      { en: "Review all guests",         it: "Rivedi tutti gli ospiti",       de: "Alle Gäste überprüfen",         fr: "Revoir tous les clients" },
   "wizard.step3.subtitle":   { en: "Your booking is for {n} guests. {remaining} more to register.", it: "La tua prenotazione è per {n} ospiti. Mancano ancora {remaining}.", de: "Ihre Buchung ist für {n} Gäste. Es fehlen noch {remaining}.", fr: "Votre réservation est pour {n} clients. Il en manque {remaining}." },
-  "wizard.step3.addInline":  { en: "Add their details here",    it: "Aggiungi i loro dati qui",      de: "Ihre Daten hier hinzufügen",    fr: "Ajouter leurs informations ici" },
-  "wizard.step3.shareLink":  { en: "Send them the link",        it: "Invia loro il link",            de: "Sende ihnen den Link",          fr: "Leur envoyer le lien" },
-  "wizard.step3.shareLinkHelp":{en: "They'll get the same wizard and fill in their own details.", it: "Avranno lo stesso wizard e compileranno i propri dati.", de: "Sie bekommen denselben Wizard und füllen ihre eigenen Daten aus.", fr: "Ils auront le même assistant et rempliront leurs propres informations." },
+  "wizard.step3.summarySubtitle":{ en: "{filled} of {total} guests registered. Tap a card to edit.", it: "{filled} di {total} ospiti registrati. Tocca una card per modificare.", de: "{filled} von {total} Gästen registriert. Tippen Sie eine Karte zum Bearbeiten an.", fr: "{filled} sur {total} clients enregistrés. Touchez une carte pour modifier." },
+  "wizard.step3.guestEmpty": { en: "Not yet registered",        it: "Non ancora registrato",         de: "Noch nicht registriert",        fr: "Pas encore enregistré" },
+  "wizard.step3.editGuest":  { en: "Edit",                      it: "Modifica",                      de: "Bearbeiten",                    fr: "Modifier" },
+  "wizard.step3.addGuest":   { en: "Add",                       it: "Aggiungi",                      de: "Hinzufügen",                    fr: "Ajouter" },
+  "wizard.step3.allReady":   { en: "All guests are ready to be submitted.", it: "Tutti gli ospiti sono pronti per essere inviati.", de: "Alle Gäste sind bereit zur Übermittlung.", fr: "Tous les clients sont prêts à être soumis." },
   "wizard.step3.alone":      { en: "You're traveling alone",    it: "Stai viaggiando da solo",       de: "Sie reisen alleine",            fr: "Vous voyagez seul(e)" },
   "wizard.step3.skipToConfirm":{en: "Skip to confirmation",     it: "Vai alla conferma",             de: "Zur Bestätigung",               fr: "Aller à la confirmation" },
+  "wizard.step3.guestOf":      { en: "Guest {n} of {total}",   it: "Ospite {n} di {total}",         de: "Gast {n} von {total}",          fr: "Voyageur {n} sur {total}" },
+  "wizard.step3.guestDone":    { en: "Guest {n} done! Now upload Guest {next}'s document.", it: "Ospite {n} completato! Carica ora il documento dell'ospite {next}.", de: "Gast {n} fertig! Laden Sie jetzt das Dokument von Gast {next} hoch.", fr: "Voyageur {n} enregistré ! Téléchargez maintenant le document du voyageur {next}." },
+  "wizard.step2.manualEntry":  { en: "We couldn't read the document automatically. Please fill in all fields below.", it: "Non abbiamo potuto leggere il documento automaticamente. Compila tutti i campi qui sotto.", de: "Wir konnten das Dokument nicht automatisch lesen. Bitte alle Felder unten ausfüllen.", fr: "Nous n'avons pas pu lire le document automatiquement. Veuillez remplir tous les champs ci-dessous." },
 
   // Step 4 — Consent
   "wizard.step4.title":      { en: "Review and confirm",        it: "Rivedi e conferma",             de: "Überprüfen und bestätigen",     fr: "Vérifier et confirmer" },

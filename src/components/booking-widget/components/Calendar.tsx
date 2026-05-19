@@ -3,9 +3,20 @@
 import { useMemo } from "react";
 import { Calendar as DSCalendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
+import { de, enUS, fr, it } from "date-fns/locale";
 import { localISODate } from "@/lib/utils/local-date";
 import { maxCheckInDate } from "@/lib/booking-window";
 import { cn } from "@/lib/utils";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale } from "../use-widget-locale";
+
+// Maps the widget locale (en/it/de/fr) to the corresponding date-fns
+// Locale object react-day-picker expects. Wiring this prop is the single
+// biggest fix for audit G1-001: it localizes every weekday header
+// ("Sun/Mon/..." → "Dom/Lun/...") and every day-cell aria-label
+// ("Sunday, April 26th, 2026" → "domenica 26 aprile 2026") with no other
+// code changes. Falls back to en-US for any unrecognized locale.
+const LOCALE_MAP = { en: enUS, it, de, fr } as const;
 
 interface CalendarProps {
   checkIn: Date | null;
@@ -32,6 +43,12 @@ export default function Calendar({
   dayPrices,
   maxBookingWindowDays,
 }: CalendarProps) {
+  // Auto-detects locale via the shared 5-step fallback chain:
+  // URL ?lang → localStorage → property default → browser → "en".
+  // See use-widget-locale.ts for the rationale.
+  const locale: Locale = useWidgetLocale();
+  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+  const dfnsLocale = LOCALE_MAP[locale] ?? enUS;
   const today = useMemo(() => new Date(), []);
   const maxDate = useMemo(
     () => maxCheckInDate(today, maxBookingWindowDays),
@@ -58,6 +75,7 @@ export default function Calendar({
   return (
     <DSCalendar
       mode="range"
+      locale={dfnsLocale}
       selected={selected}
       onSelect={(range) => {
         if (!range) return;
@@ -115,10 +133,10 @@ export default function Calendar({
               )}
               aria-label={
                 isBooked
-                  ? `${day.date.toDateString()} — fully booked`
+                  ? `${props["aria-label"] ?? day.date.toDateString()} — ${tt("widget.common.fullyBooked")}`
                   : props["aria-label"]
               }
-              title={isBooked ? "Fully booked" : undefined}
+              title={isBooked ? tt("widget.common.fullyBooked") : undefined}
             >
               <span className="text-sm">{day.date.getDate()}</span>
               {showPrice && (

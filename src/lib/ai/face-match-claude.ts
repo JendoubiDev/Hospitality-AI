@@ -73,6 +73,7 @@ Rules:
       ],
     });
 
+    if (!result.text) return NULL_RESULT;
     const jsonMatch = result.text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return NULL_RESULT;
     const p = JSON.parse(jsonMatch[0]);

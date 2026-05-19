@@ -148,26 +148,30 @@ export default function TasksPage() {
 
   useEffect(() => {
     // Build the assignee dropdown: own name first (labelled "Me"), then every
-    // active team member, deduped on name. Failures are silent — the form
-    // still works with the empty list (assignee defaults to Unassigned).
+    // active team member. Dedup on EMAIL — name-based dedup was hiding team
+    // members that happen to share a first/last name with the owner (real
+    // case: a host hiring a same-named relative as collaborator). Failures
+    // are silent — the form still works with the empty list.
     Promise.all([
       fetch("/api/auth/role").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch("/api/team").then((r) => (r.ok ? r.json() : [])).catch(() => []),
     ]).then(([role, team]) => {
       const list: { name: string; label: string }[] = [];
-      const seen = new Set<string>();
+      const seenEmails = new Set<string>();
       const ownerName = (role?.name as string | undefined)?.trim();
+      const ownerEmail = (role?.email as string | undefined)?.trim().toLowerCase();
       if (ownerName) {
         list.push({ name: ownerName, label: `${ownerName} (${t("tasks.assigneeMe")})` });
-        seen.add(ownerName.toLowerCase());
+        if (ownerEmail) seenEmails.add(ownerEmail);
       }
       if (Array.isArray(team)) {
-        for (const m of team as { name?: string; active?: boolean }[]) {
+        for (const m of team as { name?: string; email?: string; active?: boolean }[]) {
           const n = m.name?.trim();
           if (!n || m.active === false) continue;
-          if (seen.has(n.toLowerCase())) continue;
+          const e = m.email?.trim().toLowerCase();
+          if (e && seenEmails.has(e)) continue;
           list.push({ name: n, label: n });
-          seen.add(n.toLowerCase());
+          if (e) seenEmails.add(e);
         }
       }
       setAssignees(list);

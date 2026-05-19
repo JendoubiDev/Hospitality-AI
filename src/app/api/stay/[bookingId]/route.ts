@@ -129,7 +129,7 @@ export async function GET(
     //   in_review = ≥1 document uploaded; compliance not yet fully submitted
     //   complete  = compliance_submissions.success=true (already fetched as complianceLocked)
     const expectedHeadcount =
-      (booking.adults as number) + ((booking.children as number) ?? 0);
+      ((booking.adults as number) ?? 1) + ((booking.children as number) ?? 0);
     const uploadedCount = manifestGuests.filter((g) => !!g.documentId).length;
     if (complianceLocked) {
       manifestStatus = "complete";
@@ -153,7 +153,7 @@ export async function GET(
     const checkedIn = checkIn <= today;
 
     return NextResponse.json({
-      bookingRef: booking.booking_ref,
+      bookingRef: booking.booking_ref ?? (bookingId as string).slice(0, 8).toUpperCase(),
       checkIn,
       checkOut,
       nights,

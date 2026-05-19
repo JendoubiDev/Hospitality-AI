@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Camera, Upload, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
 import type { Locale } from "@/lib/i18n/translations";
 
 interface CameraCaptureProps {
@@ -71,13 +72,10 @@ export function CameraCapture({
           return;
         }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {
-            // Safari sometimes requires a user gesture — the capture
-            // button still works (most browsers autoplay muted video).
-          });
-        }
+        // Status flip first — the <video> element only renders in the
+        // "live" branch, so it isn't in the DOM yet at this point.
+        // A second useEffect below attaches the stream once the element
+        // mounts (see srcObject attach effect).
         setStatus("live");
       } catch {
         if (!cancelled) setStatus("denied");
@@ -93,9 +91,32 @@ export function CameraCapture({
     };
   }, [facingMode]);
 
+  // Attach the MediaStream to the <video> element AFTER the live-branch
+  // render mounts it. Doing this inside the getUserMedia effect doesn't
+  // work because `videoRef.current` is null while we're still in the
+  // "starting" branch (no <video> in the DOM). React re-runs this effect
+  // after status flips to "live", at which point the ref is populated.
+  useEffect(() => {
+    if (status !== "live") return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    void video.play().catch(() => {
+      // Safari sometimes requires a user gesture — the capture button
+      // still works (most browsers autoplay muted video).
+    });
+  }, [status]);
+
   const capture = () => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) return;
+    if (!video.videoWidth || !video.videoHeight) {
+      toast.error(tt("wizard.selfie.cameraNotReady"));
+      return;
+    }
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -104,7 +125,10 @@ export function CameraCapture({
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
+        if (!blob) {
+          toast.error(tt("wizard.selfie.captureError"));
+          return;
+        }
         const file = new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" });
         onCapture(file);
       },
@@ -122,7 +146,7 @@ export function CameraCapture({
     <input
       ref={fileInputRef}
       type="file"
-      accept="image/jpeg,image/png,image/webp,image/heic"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
       capture={facingMode}
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}
@@ -151,8 +175,9 @@ export function CameraCapture({
         {status === "denied" && (
           <Alert variant="warning">
             <AlertTriangle size={16} />
-            <AlertDescription className="text-xs">
-              {tt("wizard.selfie.cameraDenied")}
+            <AlertDescription className="text-xs space-y-1.5">
+              <p>{tt("wizard.selfie.cameraDenied")}</p>
+              <p className="text-muted-foreground">{tt("wizard.selfie.cameraEnableHint")}</p>
             </AlertDescription>
           </Alert>
         )}

@@ -244,3 +244,221 @@ describe("calculateRoomTotalAmount — sugar", () => {
     expect(total).toBe(120);
   });
 });
+
+// ────────────────────────────────────────────────────────────────────────
+// Seasonal pricing (migration 082 / issue #257)
+// ────────────────────────────────────────────────────────────────────────
+
+describe("calculateRoomTotal — seasonal rate periods", () => {
+  it("legacy behaviour preserved when rate_periods is empty", () => {
+    const r = calculateRoomTotal(
+      { price: 100, rate_periods: [] },
+      { adults: 2, children: 0 },
+      2,
+      { checkIn: "2026-07-15", checkOut: "2026-07-17" }
+    );
+    expect(r.total).toBe(200);
+  });
+
+  it("applies a matching non-recurring period to every covered night", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      3,
+      { checkIn: "2026-07-15", checkOut: "2026-07-18" }
+    );
+    // 3 nights × 180 = 540 (period replaces base entirely)
+    expect(r.total).toBe(540);
+  });
+
+  it("falls back to base price for nights outside the period", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      3,
+      // Straddles the boundary: Aug 30, Aug 31 inside, Sep 1 outside
+      { checkIn: "2026-08-30", checkOut: "2026-09-02" }
+    );
+    // 2 nights × 180 + 1 night × 100 = 460
+    expect(r.total).toBe(460);
+  });
+
+  it("period's weekend_price applies on weekend days inside the period", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        weekend_price: 120, // room-level weekend NOT used inside a period
+        weekend_days: [5, 6],
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+            weekend_price: 220,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      4,
+      // Wed → Sun: 3 weekday nights (Wed/Thu/Sun is dow=0=Sun: weekday by default) + ... let me reckon
+      // 2026-07-15 is Wed (dow=3). Nights: Wed, Thu, Fri, Sat. Fri+Sat are weekend.
+      { checkIn: "2026-07-15", checkOut: "2026-07-19" }
+    );
+    // 2 weekday × 180 + 2 weekend × 220 = 360 + 440 = 800
+    expect(r.total).toBe(800);
+    expect(r.weekend_nights).toBe(2);
+    expect(r.weekday_nights).toBe(2);
+  });
+
+  it("period is atomic: room.weekend_price does NOT compose with period.nightly_price", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        weekend_price: 130, // would normally bump weekend nights
+        weekend_days: [5, 6],
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+            // no period.weekend_price → flat 180 every night of period
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      4,
+      { checkIn: "2026-07-15", checkOut: "2026-07-19" }
+    );
+    // 4 × 180 = 720 (room.weekend_price ignored inside the period)
+    expect(r.total).toBe(720);
+  });
+
+  it("narrower range wins when periods overlap", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          // Broad: whole winter, low rate
+          {
+            start_date: "2026-11-01",
+            end_date: "2027-03-31",
+            nightly_price: 80,
+          },
+          // Narrow: Christmas week, high rate — should win on overlap
+          {
+            start_date: "2026-12-22",
+            end_date: "2027-01-06",
+            nightly_price: 220,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      3,
+      { checkIn: "2026-12-25", checkOut: "2026-12-28" }
+    );
+    expect(r.total).toBe(660); // 3 × 220 (Christmas overrides winter)
+  });
+
+  it("recurring_yearly matches the same dates next year without re-entering", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+            recurring_yearly: true,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      2,
+      // Stay in 2028 — outside the literal start/end years
+      { checkIn: "2028-07-15", checkOut: "2028-07-17" }
+    );
+    expect(r.total).toBe(360);
+  });
+
+  it("recurring_yearly supports cross-year ranges (Dec 22 → Jan 6)", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          {
+            start_date: "2026-12-22",
+            end_date: "2027-01-06",
+            nightly_price: 220,
+            recurring_yearly: true,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      4,
+      // Jan 3-7 in some later year: Jan 3, 4, 5 inside; Jan 6 inside; Jan 7 outside
+      // Nights are check-in inclusive, check-out exclusive → Jan 3, 4, 5, 6
+      { checkIn: "2029-01-03", checkOut: "2029-01-07" }
+    );
+    expect(r.total).toBe(880); // 4 × 220
+  });
+
+  it("non-recurring period from a different year does NOT match", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+            recurring_yearly: false,
+          },
+        ],
+      },
+      { adults: 2, children: 0 },
+      2,
+      { checkIn: "2028-07-15", checkOut: "2028-07-17" }
+    );
+    expect(r.total).toBe(200); // legacy base × 2
+  });
+
+  it("composes with tiered occupancy surcharges", () => {
+    const r = calculateRoomTotal(
+      {
+        price: 100,
+        base_guests: 2,
+        extra_adult_fee: 30,
+        rate_periods: [
+          {
+            start_date: "2026-07-01",
+            end_date: "2026-08-31",
+            nightly_price: 180,
+          },
+        ],
+      },
+      { adults: 3, children: 0 },
+      2,
+      { checkIn: "2026-07-15", checkOut: "2026-07-17" }
+    );
+    // 2 nights × 180 + 2 nights × 30 extra adult = 420
+    expect(r.total).toBe(420);
+  });
+});

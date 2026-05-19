@@ -36,17 +36,39 @@ export async function GET(request: NextRequest) {
     const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const admin = createAdminClient();
 
-    const { count, error: countError } = await admin
+    // ?archived=true     → only archived (soft-deleted) rows
+    // ?archived=false (default) → hide archived rows from the main list
+    // ?archived=any      → return both (kept as an escape hatch; not yet used in UI)
+    // Anything else (typos like ?archived=yes) is a 400 so a buggy caller
+    // doesn't silently get the default and miss rows it expected.
+    const rawArchived = searchParams.get("archived");
+    let archivedFilter: "only" | "exclude" | "any" = "exclude";
+    if (rawArchived !== null) {
+      const v = rawArchived.toLowerCase();
+      if (v === "true") archivedFilter = "only";
+      else if (v === "false") archivedFilter = "exclude";
+      else if (v === "any") archivedFilter = "any";
+      else return NextResponse.json({ error: "Invalid archived param" }, { status: 400 });
+    }
+
+    let countQuery = admin
       .from("bookings")
       .select("id, rooms!inner(property_id)", { count: "exact", head: true })
       .in("rooms.property_id", targetIds);
+    if (archivedFilter === "exclude") countQuery = countQuery.is("archived_at", null);
+    else if (archivedFilter === "only") countQuery = countQuery.not("archived_at", "is", null);
 
+    const { count, error: countError } = await countQuery;
     if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
 
-    const { data, error } = await admin
+    let dataQuery = admin
       .from("bookings")
       .select("*, rooms!inner(name, emoji, type, property_id, properties(id, name)), guests(name, email, phone)")
-      .in("rooms.property_id", targetIds)
+      .in("rooms.property_id", targetIds);
+    if (archivedFilter === "exclude") dataQuery = dataQuery.is("archived_at", null);
+    else if (archivedFilter === "only") dataQuery = dataQuery.not("archived_at", "is", null);
+
+    const { data, error } = await dataQuery
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
 

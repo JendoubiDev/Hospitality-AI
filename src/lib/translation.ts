@@ -67,7 +67,7 @@ export async function translateText(text: string, target: Locale, context: Trans
 Text:
 ${text}`,
     });
-    return result.text.trim();
+    return result.text?.trim() ?? null;
   } catch {
     return null;
   }

@@ -76,6 +76,8 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     stripe_payouts_enabled: boolean;
     stripe_onboarding_status: string;
     stripe_account_id: string | null;
+    /** Migration 073 — "self" (lockbox/keypad) or "concierge" (front-desk). */
+    checkin_type: "self" | "concierge";
   }) | null
 > {
   const admin = createAdminClient();
@@ -89,7 +91,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   const { data: prop } = await admin
     .from("properties")
     .select(
-      "id, name, address, settings, owner_user_id, max_booking_window_days, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id"
+      "id, name, address, settings, owner_user_id, max_booking_window_days, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id, checkin_type"
     )
     .eq("id", room.property_id)
     .maybeSingle();
@@ -100,6 +102,10 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   // (booking submit, payment intent, etc.) routes to the right pilot
   // Slack channel via /api/sentry/webhook.
   setHostContext({ ownerId: prop.owner_user_id, propertyId: prop.id });
+  const checkinType: "self" | "concierge" =
+    (prop as { checkin_type?: string | null }).checkin_type === "concierge"
+      ? "concierge"
+      : "self";
   return {
     id: prop.id,
     name: prop.name || "Your Property",
@@ -112,6 +118,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     stripe_payouts_enabled: prop.stripe_payouts_enabled ?? false,
     stripe_onboarding_status: prop.stripe_onboarding_status ?? "not_started",
     stripe_account_id: prop.stripe_account_id ?? null,
+    checkin_type: checkinType,
   };
 }
 

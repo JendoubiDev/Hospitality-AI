@@ -16,6 +16,28 @@
  * Layer 3: child fee + free-under-age threshold (rooms.child_fee × nights × paying_children).
  */
 
+/**
+ * Seasonal rate override (migration 082). Applies inside [start_date, end_date]
+ * inclusive. When `recurring_yearly` is true, the match ignores the year and
+ * compares (month, day) — supports cross-year ranges (Dec 22 → Jan 6).
+ *
+ * Resolution rule when multiple periods cover the same night: the NARROWER
+ * range wins (smaller end - start span). "Natale 22 dic – 6 gen" beats
+ * "Bassa stagione nov – mar".
+ *
+ * A matching period is ATOMIC: room.weekend_price is NOT applied on top.
+ * The period defines its own weekend rate via period.weekend_price (NULL =
+ * nightly_price every night of the period).
+ */
+export interface RatePeriod {
+  id?: string;
+  start_date: string; // YYYY-MM-DD
+  end_date: string;   // YYYY-MM-DD inclusive
+  nightly_price: number;
+  weekend_price?: number | null;
+  recurring_yearly?: boolean;
+}
+
 export interface RoomPricing {
   /** Flat per-night base price. ALWAYS the starting point. */
   price: number;
@@ -23,6 +45,8 @@ export interface RoomPricing {
   weekend_price?: number | null;
   /** 0=Sunday ... 6=Saturday. Default Fri+Sat. */
   weekend_days?: number[] | null;
+  /** Seasonal overrides (migration 082). Empty/undefined = legacy behaviour. */
+  rate_periods?: RatePeriod[] | null;
   /** Adults included in the base price (default 2 when null). */
   base_guests?: number | null;
   /** Surcharge per adult above base_guests, per night. NULL = no surcharge. */
@@ -143,8 +167,25 @@ function computeNightlyBase(
   opts: { checkIn?: string; checkOut?: string; timezone?: string }
 ) {
   const weekendDays = room.weekend_days ?? [5, 6];
+  const periods = room.rate_periods ?? [];
   const hasWeekendRate = room.weekend_price != null && weekendDays.length > 0;
-  if (!hasWeekendRate || !opts.checkIn || !opts.checkOut) {
+  const hasPeriods = periods.length > 0;
+
+  // Fast path: no seasonal periods and no weekend differentiation. Flat
+  // price × nights — same shape as the legacy formula.
+  if (!hasPeriods && !hasWeekendRate) {
+    return {
+      total: room.price * nights,
+      weekdayNights: nights,
+      weekendNights: 0,
+      weekdayTotal: room.price * nights,
+      weekendTotal: 0,
+    };
+  }
+
+  // We don't know per-night dates without check-in/check-out. Fall back
+  // to flat × nights (legacy callers without dates get legacy behaviour).
+  if (!opts.checkIn || !opts.checkOut) {
     return {
       total: room.price * nights,
       weekdayNights: nights,
@@ -162,12 +203,14 @@ function computeNightlyBase(
 
   for (const date of eachDate(opts.checkIn, opts.checkOut)) {
     const dow = dayOfWeek(date, timezone);
-    if (weekendDays.includes(dow)) {
+    const isWeekend = weekendDays.includes(dow);
+    const rate = resolveNightlyRate(room, date, periods, isWeekend);
+    if (isWeekend) {
       weekendNights++;
-      weekendTotal += room.weekend_price ?? room.price;
+      weekendTotal += rate;
     } else {
       weekdayNights++;
-      weekdayTotal += room.price;
+      weekdayTotal += rate;
     }
   }
 
@@ -178,6 +221,76 @@ function computeNightlyBase(
     weekdayTotal: roundMoney(weekdayTotal),
     weekendTotal: roundMoney(weekendTotal),
   };
+}
+
+/**
+ * Resolve the nightly rate for a single date. Walks the seasonal periods
+ * first (narrower range wins), then falls back to room.weekend_price /
+ * room.price (legacy). Inside a winning period weekend_price is used when
+ * available and the night is a weekend day per room.weekend_days.
+ */
+function resolveNightlyRate(
+  room: RoomPricing,
+  date: Date,
+  periods: RatePeriod[],
+  isWeekend: boolean,
+): number {
+  // YYYY-MM-DD in UTC — same encoding eachDate() emits.
+  const y = date.getUTCFullYear();
+  const m = date.getUTCMonth() + 1;
+  const d = date.getUTCDate();
+
+  let winner: RatePeriod | null = null;
+  let winnerSpan = Number.POSITIVE_INFINITY;
+  for (const p of periods) {
+    if (!periodCovers(p, y, m, d)) continue;
+    const span = periodSpanDays(p);
+    if (span < winnerSpan) {
+      winner = p;
+      winnerSpan = span;
+    }
+  }
+
+  if (winner) {
+    return isWeekend && winner.weekend_price != null
+      ? winner.weekend_price
+      : winner.nightly_price;
+  }
+
+  return isWeekend && room.weekend_price != null
+    ? room.weekend_price
+    : room.price;
+}
+
+function periodCovers(p: RatePeriod, y: number, m: number, d: number): boolean {
+  const [sy, sm, sd] = p.start_date.split("-").map(Number);
+  const [ey, em, ed] = p.end_date.split("-").map(Number);
+
+  if (!p.recurring_yearly) {
+    const cur = Date.UTC(y, m - 1, d);
+    return cur >= Date.UTC(sy, sm - 1, sd) && cur <= Date.UTC(ey, em - 1, ed);
+  }
+
+  // Recurring: compare (month, day) only. Cross-year ranges (start > end
+  // in month/day order, e.g. Dec 22 → Jan 6) match dates >= start OR <= end.
+  const cur = m * 100 + d;
+  const start = sm * 100 + sd;
+  const end = em * 100 + ed;
+  return start <= end ? cur >= start && cur <= end : cur >= start || cur <= end;
+}
+
+function periodSpanDays(p: RatePeriod): number {
+  const [sy, sm, sd] = p.start_date.split("-").map(Number);
+  const [ey, em, ed] = p.end_date.split("-").map(Number);
+  // For recurring periods we compute span in calendar days the same way —
+  // a Dec 22 → Jan 6 entry has span ~15 even if start_date.year < end_date.year
+  // is not enforced. Hosts setting recurring cross-year typically use the
+  // same year on both sides; the diff is correct either way as long as the
+  // entry was created with start <= end (enforced by CHECK constraint).
+  return Math.max(
+    0,
+    (Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86_400_000,
+  );
 }
 
 function* eachDate(checkIn: string, checkOut: string) {

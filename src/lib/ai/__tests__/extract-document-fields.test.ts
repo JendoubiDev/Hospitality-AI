@@ -194,6 +194,14 @@ describe("extractDocumentFields", () => {
     expect(res.confidence).toBe("low");
   });
 
+  it("AI returns undefined text → all-null result (soft-fail, no TypeError)", async () => {
+    generateTextMock.mockResolvedValueOnce({ text: undefined, finishReason: "stop", usage: {} });
+
+    const res = await extractDocumentFields(PASSPORT_PHOTO, null);
+    expect(res.firstName).toBeNull();
+    expect(res.confidence).toBe("low");
+  });
+
   it("no images → returns null result without calling AI", async () => {
     const res = await extractDocumentFields("", null);
     expect(generateTextMock).not.toHaveBeenCalled();

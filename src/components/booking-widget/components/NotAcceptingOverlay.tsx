@@ -2,6 +2,7 @@
 
 import { CalendarX } from "lucide-react";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale } from "../use-widget-locale";
 
 /**
  * Shown inside the booking widget when the property has no way to collect
@@ -12,11 +13,7 @@ import { t as translate, type Locale } from "@/lib/i18n/translations";
  * See QA P0-6 (PR #57 BE, this PR FE).
  */
 export default function NotAcceptingOverlay({ propertyName }: { propertyName?: string }) {
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">

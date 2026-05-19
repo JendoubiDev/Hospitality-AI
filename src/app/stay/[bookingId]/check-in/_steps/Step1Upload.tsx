@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ interface Step1UploadProps {
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 const TWO_SIDED: Set<DocType> = new Set(["identity_card", "residence_permit"]);
 
@@ -166,16 +166,32 @@ interface DocSlotProps {
  */
 function DocSlot({ tt, locale, label, hint, file, onCapture, onRemove }: DocSlotProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Track the file we built the current ObjectURL from so we don't rebuild
+  // on every render and don't call createObjectURL during render (side effect).
+  const previewFileRef = useRef<File | null>(null);
 
-  // Build preview URL lazily so we don't waste an ObjectURL when the
-  // slot was filled from `initial` (preview will be rebuilt on next set).
-  if (file && !previewUrl) {
-    setPreviewUrl(URL.createObjectURL(file));
-  }
+  useEffect(() => {
+    if (file && file !== previewFileRef.current) {
+      if (previewFileRef.current) URL.revokeObjectURL(previewUrl ?? "");
+      previewFileRef.current = file;
+      setPreviewUrl(URL.createObjectURL(file));
+    } else if (!file) {
+      if (previewFileRef.current) URL.revokeObjectURL(previewUrl ?? "");
+      previewFileRef.current = null;
+      setPreviewUrl(null);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const remove = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
     onRemove();
   };
 

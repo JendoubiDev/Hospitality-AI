@@ -17,30 +17,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Users } from "lucide-react";
-
-// Reuse the same country list as the phone prefix selector to avoid
-// shipping yet another locale dataset. Covers EU + IT + nearby — fine
-// for the pilot host (Italian agriturismo); we'll widen post-launch.
-const COUNTRIES: Array<{ code: string; name: string; flag: string }> = [
-  { code: "IT", name: "Italy", flag: "🇮🇹" },
-  { code: "CH", name: "Switzerland", flag: "🇨🇭" },
-  { code: "DE", name: "Germany", flag: "🇩🇪" },
-  { code: "FR", name: "France", flag: "🇫🇷" },
-  { code: "AT", name: "Austria", flag: "🇦🇹" },
-  { code: "ES", name: "Spain", flag: "🇪🇸" },
-  { code: "GB", name: "United Kingdom", flag: "🇬🇧" },
-  { code: "NL", name: "Netherlands", flag: "🇳🇱" },
-  { code: "BE", name: "Belgium", flag: "🇧🇪" },
-  { code: "PT", name: "Portugal", flag: "🇵🇹" },
-  { code: "IE", name: "Ireland", flag: "🇮🇪" },
-  { code: "DK", name: "Denmark", flag: "🇩🇰" },
-  { code: "SE", name: "Sweden", flag: "🇸🇪" },
-  { code: "NO", name: "Norway", flag: "🇳🇴" },
-  { code: "FI", name: "Finland", flag: "🇫🇮" },
-  { code: "PL", name: "Poland", flag: "🇵🇱" },
-  { code: "US", name: "United States", flag: "🇺🇸" },
-  { code: "CA", name: "Canada", flag: "🇨🇦" },
-];
+import { COUNTRIES } from "@/lib/countries";
+import { useWidgetLocale } from "../use-widget-locale";
 
 const DOC_TYPES = [
   { value: "passport", label: "Passport" },
@@ -83,11 +61,7 @@ export default function GuestListStep() {
     next,
     checkIn,
   } = useBookingStore();
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    return saved && ["en", "it", "de", "fr"].includes(saved) ? saved : "en";
-  })();
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   // Booker is one of the adults already; the manifest beyond them is

@@ -12,6 +12,7 @@ import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { useWidgetLocale } from "../use-widget-locale";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -55,15 +56,9 @@ export default function ReviewStep() {
 
   const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
 
-  // Widget uses the same locale resolution as DateStep (reads localStorage,
-  // falls back to browser lang, then "en"). No hook — avoids SSR mismatch.
-  const locale: Locale = (() => {
-    if (typeof window === "undefined") return "en";
-    const saved = localStorage.getItem("locale") as Locale | null;
-    if (saved && ["en", "it", "de", "fr"].includes(saved)) return saved;
-    const browser = navigator.language.slice(0, 2) as Locale;
-    return ["en", "it", "de", "fr"].includes(browser) ? browser : "en";
-  })();
+  // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
+  // → localStorage → property default → browser → "en"). SSR-safe.
+  const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
   const [isProcessing, setIsProcessing] = useState(false);
