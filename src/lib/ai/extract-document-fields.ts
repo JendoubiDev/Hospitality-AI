@@ -102,7 +102,7 @@ Rules:
       // place of text (content blocks, warnings, response body, etc).
       let shape: Record<string, unknown> = {};
       try {
-        const r = result as Record<string, unknown>;
+        const r = result as unknown as Record<string, unknown>;
         shape = {
           finishReason: r.finishReason ?? null,
           usage: r.usage ?? null,
@@ -116,7 +116,7 @@ Rules:
         raw_text: null,
         parse_error: `empty text — finishReason=${result.finishReason}`,
         regex_matched: false,
-        result_keys: Object.keys(result as object),
+        result_keys: Object.keys(result as unknown as object),
         result_shape: shape,
       });
       return nullResult;
