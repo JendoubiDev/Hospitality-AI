@@ -5,6 +5,11 @@ import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { extractDocumentFields } from "@/lib/ai/extract-document-fields";
 import { compareFaceWithDocument } from "@/lib/ai/face-match";
+import { checkLiveness } from "@/lib/ai/liveness-didit";
+
+// AI chain (extraction + face-match + liveness) can hit ~12-15 s on cold start.
+export const maxDuration = 60;
+export const runtime = "nodejs";
 
 // guest_documents.doc_type has a CHECK constraint allowing only the legacy
 // enum values. Map the wizard's wider docType set down to what the column
@@ -165,13 +170,14 @@ export async function POST(
   // Run AI extraction. Always returns a result (soft-fail on error).
   const extraction = await extractDocumentFields(frontBase64, backBase64);
 
-  // De visu face match (#248). Required by IT ministerial circular
-  // 2024-11-18. Only runs when a selfie is provided — the FE wizard
-  // collects it in Step 1b. Soft-fails to verdict="review" so the host
-  // can manually approve from the dashboard.
-  const faceMatch = selfieBase64
-    ? await compareFaceWithDocument(frontBase64, selfieBase64)
-    : null;
+  // De visu face match + liveness run in parallel when a selfie is present.
+  // Both soft-fail to "review" so the host queue catches any provider outage.
+  const [faceMatchResult, livenessResult] = await Promise.allSettled([
+    selfieBase64 ? compareFaceWithDocument(frontBase64, selfieBase64) : Promise.resolve(null),
+    selfieBase64 ? checkLiveness(selfieBase64) : Promise.resolve(null),
+  ]);
+  const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
+  const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
@@ -211,9 +217,11 @@ export async function POST(
     // extraction so we have ground truth for threshold tuning and audit.
     // Lives in the JSON blob to avoid a schema migration in the pilot
     // window (#252).
-    const extractedForRow = faceMatch
-      ? { ...extraction, face_providers: faceMatch.providers }
-      : extraction;
+    const extractedForRow = {
+      ...extraction,
+      ...(faceMatch ? { face_providers: faceMatch.providers } : {}),
+      ...(liveness ? { liveness } : {}),
+    };
     const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
       update.face_match_score = faceMatch.score;
@@ -224,11 +232,12 @@ export async function POST(
       // outcomes — "ai" here means "AI attempted this check", not "AI approved".
       update.face_verified_by = "ai";
       update.face_verified_at = new Date().toISOString();
-      if (faceMatch.verdict === "pass") {
-        update.face_verified = true;
-      } else {
-        update.face_verified = false;
-      }
+      // Both face match AND liveness must pass for auto-approval.
+      // liveness null = no selfie → don't auto-approve; host must verify.
+      // A "review" or "fail" on either sends to the host review queue.
+      const facePass = faceMatch.verdict === "pass";
+      const livenessPass = liveness !== null && liveness.verdict === "pass";
+      update.face_verified = facePass && livenessPass;
     }
     const { error: bgErr } = await admin
       .from("booking_guests")
@@ -247,5 +256,6 @@ export async function POST(
     confidence,
     documentId: doc?.id ?? null,
     faceMatch,
+    liveness,
   });
 }

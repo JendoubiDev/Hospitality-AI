@@ -8,7 +8,6 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Lock, AlertCircle } from "lucide-react";
-import { toast } from "sonner";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
@@ -16,6 +15,7 @@ import { Step1Upload } from "./_steps/Step1Upload";
 import { Step1bSelfie } from "./_steps/Step1bSelfie";
 import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
+import { StepShare } from "./_steps/StepShare";
 import { Step4Consent } from "./_steps/Step4Consent";
 import { Step5Success } from "./_steps/Step5Success";
 import {
@@ -297,23 +297,24 @@ export default function CheckInWizardPage() {
             onBack={() => goToStep(docFiles ? "selfie" : "upload")}
             onContinue={() => {
               const totalGuests = data.expectedHeadcount ?? 1;
-              if (currentGuestIndex + 1 < totalGuests) {
-                // Cycle to the next guest: clear docFiles, increment
-                // index, jump back to Step 1 for the next guest's doc.
-                toast.info(
-                  tt("wizard.step3.guestDone")
-                    .replace("{n}", String(currentGuestIndex + 1))
-                    .replace("{next}", String(currentGuestIndex + 2)),
-                );
-                setDocFiles(null);
-                setCurrentGuestIndex((i) => i + 1);
-                goToStep("upload");
-              } else if (totalGuests > 1) {
-                goToStep("others");
+              // Booker completes their own doc then goes to the share screen
+              // (if multi-guest). Additional guests submit independently via
+              // their own /guest-doc/[token] link — no more cycling here.
+              if (totalGuests > 1) {
+                goToStep("share");
               } else {
                 goToStep("consent");
               }
             }}
+          />
+        )}
+
+        {step === "share" && (
+          <StepShare
+            bookingId={bookingId}
+            token={token}
+            tt={tt}
+            onContinue={() => goToStep("consent")}
           />
         )}
 
@@ -338,7 +339,7 @@ export default function CheckInWizardPage() {
             tt={tt}
             guests={guests}
             onBack={() =>
-              goToStep((data.expectedHeadcount ?? 1) > 1 ? "others" : "verify")
+              goToStep((data.expectedHeadcount ?? 1) > 1 ? "share" : "verify")
             }
             onSubmitted={() => goToStep("success")}
           />

@@ -279,6 +279,22 @@ export async function PATCH(
     // re-submit) are no-ops at the DB level so the host never gets a
     // duplicate notification.
     if (parsed.data.final === true && !booking.precheckin_completed_at) {
+      // TULPS Art. 109 gate: every non-minor adult must have uploaded their
+      // document before we stamp completion. Companions submit independently
+      // via /guest-doc/[token] — booker can't finalise until all docs are in.
+      const { count: missingDocs } = await admin
+        .from("booking_guests")
+        .select("id", { count: "exact", head: true })
+        .eq("booking_id", bookingId)
+        .eq("is_minor", false)
+        .is("document_id", null);
+      if ((missingDocs ?? 0) > 0) {
+        return NextResponse.json(
+          { error: "All guests must upload their document before finalising check-in" },
+          { status: 422 },
+        );
+      }
+
       const stampedAt = new Date().toISOString();
       const { data: updatedBooking, error: stampErr } = await admin
         .from("bookings")

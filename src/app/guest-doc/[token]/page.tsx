@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 import {
   ShieldCheck,
   Camera,
@@ -13,88 +15,147 @@ import {
   Check,
   X,
   AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import { LogoFull } from "@/components/Logo";
+import { CameraCapture } from "@/components/portal/CameraCapture";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
+
+// ── Locale resolution (same pattern as check-in wizard) ──────────────────────
+const VALID_LOCALES = ["en", "it", "de", "fr"] as const;
+function isLocale(x: unknown): x is Locale {
+  return typeof x === "string" && (VALID_LOCALES as readonly string[]).includes(x);
+}
+function resolveLocale(): Locale {
+  if (typeof window === "undefined") return "en";
+  const param = new URLSearchParams(window.location.search).get("lang");
+  if (isLocale(param)) return param;
+  const browser = (navigator.language || "en").toLowerCase().split("-")[0];
+  return isLocale(browser) ? browser : "en";
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+type WizStep = "doc" | "selfie" | "review" | "done" | "already" | "error";
 
 interface GuestDocInfo {
-  guestName: string;
+  guestName: string | null;
   propertyName: string;
-  checkIn: string | null;
-  checkOut: string | null;
-  status: "pending" | "verified" | "rejected" | "manual_review" | "manual_uploaded";
+  status: string;
   alreadyUploaded: boolean;
 }
+
+interface ExtractedFields {
+  firstName: string | null;
+  lastName: string | null;
+  sex: string | null;
+  birthDate: string | null;
+  nationality: string | null;
+  birthPlaceCountry: string | null;
+  docType: string | null;
+  docNumber: string | null;
+  docIssuingCountry: string | null;
+}
+
+interface ExtractResult {
+  extracted: ExtractedFields;
+  confidence: "high" | "medium" | "low";
+  documentId: string | null;
+}
+
+const ACTIVE_STEPS: WizStep[] = ["doc", "selfie", "review"];
 
 export default function GuestDocPage() {
   const params = useParams();
   const token = params.token as string;
+  const [locale] = useState<Locale>(() => resolveLocale());
+  const tt = useMemo(
+    () => (key: Parameters<typeof translate>[0]) => translate(key, locale),
+    [locale],
+  );
+
   const [info, setInfo] = useState<GuestDocInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [step, setStep] = useState<WizStep>("doc");
+
+  // Step 1 — doc files
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
+
+  // Step 2 — selfie + extraction
+  const [selfie, setSelfie] = useState<File | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
+  const [extractResult, setExtractResult] = useState<ExtractResult | null>(null);
+
+  // Step 3 — consent + submit
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submittedStatus, setSubmittedStatus] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/guest-doc/${encodeURIComponent(token)}`)
       .then(async (r) => {
-        const json = await r.json();
-        if (!r.ok) throw new Error(json.error || "Failed to load");
+        const json = await r.json() as GuestDocInfo & { error?: string };
+        if (!r.ok) throw new Error(json.error ?? "Failed to load");
         setInfo(json);
+        if (json.alreadyUploaded) setStep("already");
       })
-      .catch((err) => setLoadError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) =>
+        setLoadError(err instanceof Error ? err.message : "Failed to load"),
+      );
   }, [token]);
 
-  const handleSubmit = async () => {
-    if (!front) {
-      setSubmitError("Please upload the front of your document");
-      return;
-    }
-    if (!consent) {
-      setSubmitError("Please confirm you consent to data processing");
-      return;
-    }
-    setSubmitting(true);
-    setSubmitError(null);
+  const handleDocContinue = () => {
+    if (!front) return;
+    setStep("selfie");
+  };
+
+  const handleSelfieCapture = async (file: File) => {
+    setSelfie(file);
+    setExtractError(null);
+    setExtracting(true);
     try {
       const fd = new FormData();
-      fd.append("file", front);
+      fd.append("file", front!);
       if (back) fd.append("back", back);
-      fd.append("consent", "true");
-      const res = await fetch(`/api/guest-doc/${encodeURIComponent(token)}`, {
+      fd.append("selfie", file);
+      const res = await fetch(`/api/guest-doc/${encodeURIComponent(token)}/extract`, {
         method: "POST",
         body: fd,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Upload failed");
-      setSubmittedStatus(json.status);
+      const json = await res.json() as ExtractResult & { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Extraction failed");
+      setExtractResult(json);
+      setStep("review");
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Upload failed");
+      setExtractError(err instanceof Error ? err.message : tt("guestDoc.extractError"));
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!consent) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch(`/api/guest-doc/${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consent: true }),
+      });
+      const json = await res.json() as { status?: string; error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Submission failed");
+      setStep("done");
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : tt("guestDoc.submitError"));
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loadError) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <Card className="max-w-md w-full">
-          <CardContent className="text-center space-y-3 py-8">
-            <AlertTriangle className="mx-auto text-destructive" />
-            <h1 className="text-xl font-bold text-foreground">Link unavailable</h1>
-            <p className="text-sm text-muted-foreground">{loadError}</p>
-            <p className="text-xs text-muted-foreground">
-              If you think this is wrong, contact your host directly.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!info) {
+  // ── Loading ──────────────────────────────────────────────────────────────────
+  if (!info && !loadError) {
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="mx-auto max-w-md space-y-4">
@@ -106,139 +167,316 @@ export default function GuestDocPage() {
     );
   }
 
-  if (submittedStatus) {
+  // ── Load error ───────────────────────────────────────────────────────────────
+  if (loadError) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <PageShell>
         <Card className="max-w-md w-full">
-          <CardContent className="text-center space-y-4 py-10">
-            <div className="mx-auto h-16 w-16 rounded-full bg-success-foreground flex items-center justify-center">
-              <Check className="text-white" />
-            </div>
+          <CardContent className="text-center space-y-3 py-8">
+            <AlertTriangle className="mx-auto text-destructive" size={40} />
             <h1 className="text-xl font-bold text-foreground">
-              {submittedStatus === "verified"
-                ? "Document verified"
-                : submittedStatus === "manual_review"
-                  ? "Document received"
-                  : "Document submitted"}
+              {tt("guestDoc.unavailableTitle")}
             </h1>
-            <p className="text-sm text-muted-foreground">
-              {submittedStatus === "verified"
-                ? "Your document was verified successfully. You're all set for your stay."
-                : submittedStatus === "manual_review"
-                  ? "Your host will take a quick look and confirm before check-in."
-                  : "Your host has been notified. They'll be in touch if anything is needed."}
-            </p>
+            <p className="text-sm text-muted-foreground">{loadError}</p>
             <p className="text-xs text-muted-foreground">
-              Property: {info.propertyName}
+              {tt("guestDoc.unavailableBody")}
             </p>
           </CardContent>
         </Card>
-      </div>
+      </PageShell>
     );
   }
 
-  if (info.alreadyUploaded) {
+  // ── Already submitted ────────────────────────────────────────────────────────
+  if (step === "already") {
+    const firstName = info?.guestName?.split(" ")[0];
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <PageShell>
         <Card className="max-w-md w-full">
-          <CardContent className="text-center space-y-3 py-8">
-            <ShieldCheck className="mx-auto text-primary" />
-            <h1 className="text-xl font-bold text-foreground">Already submitted</h1>
+          <CardContent className="text-center space-y-3 py-10">
+            <ShieldCheck className="mx-auto text-primary" size={40} />
+            <h1 className="text-xl font-bold text-foreground">
+              {tt("guestDoc.alreadyTitle")}
+            </h1>
             <p className="text-sm text-muted-foreground">
-              Thanks {info.guestName.split(" ")[0]}! Your document is on file.
+              {firstName
+                ? tt("guestDoc.alreadyBody").replace("{name}", firstName)
+                : tt("guestDoc.alreadyBodyAnon")}
             </p>
             <p className="text-xs text-muted-foreground">
-              Status: {info.status.replace("_", " ")}. If you need to re-upload,
-              ask your host to issue a new link.
+              {tt("guestDoc.alreadyHint")}
             </p>
           </CardContent>
         </Card>
-      </div>
+      </PageShell>
     );
   }
+
+  // ── Done ─────────────────────────────────────────────────────────────────────
+  if (step === "done") {
+    return (
+      <PageShell>
+        <Card className="max-w-md w-full">
+          <CardContent className="text-center space-y-4 py-10">
+            <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+              <Check className="text-primary" size={32} />
+            </div>
+            <h1 className="text-xl font-bold text-foreground">
+              {tt("guestDoc.doneTitle")}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {tt("guestDoc.doneBody")}
+            </p>
+            {info?.propertyName && (
+              <p className="text-xs text-muted-foreground">
+                {tt("guestDoc.property").replace("{name}", info.propertyName)}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </PageShell>
+    );
+  }
+
+  // ── Wizard ───────────────────────────────────────────────────────────────────
+  const firstName = info?.guestName?.split(" ")[0];
+  const stepIndex = ACTIVE_STEPS.indexOf(step as WizStep);
+  const progress = ((stepIndex + 1) / ACTIVE_STEPS.length) * 100;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="px-6 py-4 border-b border-border">
-        <div className="mx-auto max-w-md flex items-center justify-between">
+        <div className="mx-auto max-w-md">
           <LogoFull />
         </div>
       </header>
 
       <main className="flex-1 px-6 py-6">
         <div className="mx-auto max-w-md space-y-5">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Hi {info.guestName.split(" ")[0]} 👋
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {info.propertyName} needs to register your stay with the
-              authorities (Italian law). Upload a photo of your ID or
-              passport — takes 30 seconds.
+          {/* Progress */}
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              {tt("guestDoc.stepLabel")
+                .replace("{n}", String(stepIndex + 1))
+                .replace("{total}", String(ACTIVE_STEPS.length))}
             </p>
+            <Progress value={progress} />
           </div>
 
-          <Card>
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  ID / Passport — front
-                </label>
-                <FilePicker
-                  file={front}
-                  onChange={setFront}
-                  label="Take photo or upload"
-                />
+          {/* Step 1 — Document upload */}
+          {step === "doc" && (
+            <>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {firstName
+                    ? tt("guestDoc.greeting").replace("{name}", firstName)
+                    : tt("guestDoc.greetingAnon")}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {tt("guestDoc.subtitle").replace("{property}", info?.propertyName ?? "")}
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Back side <span className="text-muted-foreground">(if any)</span>
+              <Card>
+                <CardContent className="space-y-4 py-5">
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-foreground">
+                      {tt("guestDoc.frontLabel")}
+                    </label>
+                    <FilePicker file={front} onChange={setFront} tt={tt} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-foreground">
+                      {tt("guestDoc.backLabel")}{" "}
+                      <span className="text-muted-foreground font-normal">
+                        ({tt("guestDoc.backHint")})
+                      </span>
+                    </label>
+                    <FilePicker file={back} onChange={setBack} tt={tt} />
+                  </div>
+
+                  <Button className="w-full" disabled={!front} onClick={handleDocContinue}>
+                    {tt("wizard.continue")}
+                  </Button>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {/* Step 2 — Selfie */}
+          {step === "selfie" && (
+            <Card>
+              <CardContent className="space-y-4 py-5">
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {tt("guestDoc.selfieTitle")}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {tt("guestDoc.selfieSubtitle")}
+                  </p>
+                </div>
+
+                {extracting ? (
+                  <div className="flex flex-col items-center gap-3 py-8">
+                    <Loader2 className="animate-spin text-primary" size={32} />
+                    <p className="text-sm text-muted-foreground">
+                      {tt("guestDoc.reviewing")}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {selfie ? (
+                      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-4">
+                        <Check className="text-primary shrink-0" size={20} />
+                        <span className="text-sm font-medium text-foreground flex-1 truncate">
+                          {selfie.name}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setSelfie(null)}
+                          aria-label="Remove selfie"
+                        >
+                          <X size={16} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <CameraCapture
+                        tt={tt}
+                        locale={locale}
+                        facingMode="user"
+                        aspect="selfie"
+                        onCapture={(file) => void handleSelfieCapture(file)}
+                      />
+                    )}
+                  </>
+                )}
+
+                {extractError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle size={16} />
+                    <AlertTitle>{tt("guestDoc.extractError")}</AlertTitle>
+                    <AlertDescription>{extractError}</AlertDescription>
+                  </Alert>
+                )}
+
+                {!extracting && (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => { setStep("doc"); setSelfie(null); setExtractError(null); }}
+                  >
+                    {tt("wizard.back")}
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Step 3 — Review + consent */}
+          {step === "review" && extractResult && (
+            <Card>
+              <CardContent className="space-y-5 py-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {tt("guestDoc.reviewTitle")}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {tt("guestDoc.reviewSubtitle")}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/30 divide-y divide-border text-sm">
+                  {extractResult.confidence !== "high" && (
+                    <div className="px-4 py-3">
+                      <Badge variant="outline" className="text-xs gap-1">
+                        <AlertTriangle size={11} />
+                        {tt("guestDoc.lowConfidence")}
+                      </Badge>
+                    </div>
+                  )}
+                  <FieldRow
+                    label={tt("guestDoc.fieldName")}
+                    value={[extractResult.extracted.firstName, extractResult.extracted.lastName]
+                      .filter(Boolean).join(" ")}
+                    notDetected={tt("guestDoc.fieldNotDetected")}
+                  />
+                  <FieldRow label={tt("manifest.dob")} value={extractResult.extracted.birthDate} notDetected={tt("guestDoc.fieldNotDetected")} />
+                  <FieldRow label={tt("manifest.nationality")} value={extractResult.extracted.nationality} notDetected={tt("guestDoc.fieldNotDetected")} />
+                  <FieldRow label={tt("manifest.docType")} value={extractResult.extracted.docType?.replace(/_/g, " ")} notDetected={tt("guestDoc.fieldNotDetected")} />
+                  <FieldRow label={tt("manifest.docNumber")} value={extractResult.extracted.docNumber} notDetected={tt("guestDoc.fieldNotDetected")} />
+                  <FieldRow label={tt("manifest.docIssuingCountry")} value={extractResult.extracted.docIssuingCountry} notDetected={tt("guestDoc.fieldNotDetected")} />
+                </div>
+
+                <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 shrink-0"
+                  />
+                  <span>{tt("guestDoc.consentText")}</span>
                 </label>
-                <FilePicker
-                  file={back}
-                  onChange={setBack}
-                  label="Take photo or upload"
-                />
-              </div>
 
-              <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  I consent to my document being processed for the sole purpose
-                  of guest registration with Italian authorities (TULPS Art. 109).
-                  Data is encrypted, retained 6 months, then deleted.
-                </span>
-              </label>
+                {submitError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle size={16} />
+                    <AlertTitle>{tt("guestDoc.submitError")}</AlertTitle>
+                    <AlertDescription>{submitError}</AlertDescription>
+                  </Alert>
+                )}
 
-              {submitError && (
-                <Alert variant="destructive">
-                  <AlertTriangle />
-                  <AlertTitle>Couldn&apos;t submit</AlertTitle>
-                  <AlertDescription>{submitError}</AlertDescription>
-                </Alert>
-              )}
+                <Button
+                  className="w-full"
+                  disabled={!consent || submitting}
+                  onClick={() => void handleConfirm()}
+                >
+                  {submitting ? (
+                    <><Loader2 className="animate-spin mr-2" size={16} />{tt("guestDoc.submitting")}</>
+                  ) : (
+                    tt("guestDoc.confirmSubmit")
+                  )}
+                </Button>
 
-              <Button
-                onClick={handleSubmit}
-                disabled={submitting || !front || !consent}
-                className="w-full"
-              >
-                {submitting ? "Uploading…" : "Submit document"}
-              </Button>
-            </CardContent>
-          </Card>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => { setStep("selfie"); setSelfie(null); }}
+                  disabled={submitting}
+                >
+                  {tt("wizard.back")}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
-          <p className="text-xs text-muted-foreground text-center">
-            🔒 Encrypted. Visible only to {info.propertyName}.
-          </p>
+          {/* Privacy footnote */}
+          {(step === "doc" || step === "selfie") && (
+            <Alert>
+              <AlertTitle className="text-xs font-medium uppercase tracking-wider">
+                {tt("guestDoc.privacyTitle")}
+              </AlertTitle>
+              <AlertDescription className="text-xs">
+                {tt("guestDoc.privacyBody")}
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
       </main>
+    </div>
+  );
+}
+
+function PageShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="px-6 py-4 border-b border-border">
+        <div className="mx-auto max-w-md">
+          <LogoFull />
+        </div>
+      </header>
+      <main className="flex-1 flex items-center justify-center p-6">{children}</main>
     </div>
   );
 }
@@ -246,42 +484,60 @@ export default function GuestDocPage() {
 function FilePicker({
   file,
   onChange,
-  label,
+  tt,
 }: {
   file: File | null;
   onChange: (f: File | null) => void;
+  tt: (key: Parameters<typeof translate>[0]) => string;
+}) {
+  if (file) {
+    return (
+      <Card className="bg-muted/30 shadow-none">
+        <CardContent className="flex items-center justify-between py-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <Check className="text-primary shrink-0" size={18} />
+            <span className="text-sm font-medium text-foreground truncate">{file.name}</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => onChange(null)} aria-label="Remove">
+            <X size={16} />
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+  return (
+    <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border p-4 cursor-pointer hover:bg-muted/30 transition-colors">
+      <Camera className="text-muted-foreground shrink-0" size={20} />
+      <span className="text-sm text-muted-foreground flex-1">
+        {tt("guestDoc.filePicker")}
+      </span>
+      <Upload className="text-muted-foreground shrink-0" size={18} />
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        capture="environment"
+        className="sr-only"
+        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+      />
+    </label>
+  );
+}
+
+function FieldRow({
+  label,
+  value,
+  notDetected,
+}: {
   label: string;
+  value: string | null | undefined;
+  notDetected: string;
 }) {
   return (
-    <div>
-      {file ? (
-        <Card className="bg-muted/30 shadow-none">
-          <CardContent className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Check className="text-success-foreground shrink-0" />
-              <span className="text-sm font-medium text-foreground truncate">
-                {file.name}
-              </span>
-            </div>
-            <Button variant="ghost" size="icon" onClick={() => onChange(null)} aria-label="Remove">
-              <X />
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border p-4 cursor-pointer hover:bg-muted/30 transition-colors">
-          <Camera className="text-muted-foreground" />
-          <span className="text-sm text-muted-foreground flex-1">{label}</span>
-          <Upload className="text-muted-foreground" />
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
-            capture="environment"
-            className="sr-only"
-            onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-          />
-        </label>
-      )}
+    <div className="flex items-center justify-between px-4 py-3 gap-4">
+      <span className="text-muted-foreground shrink-0">{label}</span>
+      <span className="font-medium text-foreground text-right">
+        {value || <span className="text-muted-foreground italic">{notDetected}</span>}
+      </span>
     </div>
   );
 }

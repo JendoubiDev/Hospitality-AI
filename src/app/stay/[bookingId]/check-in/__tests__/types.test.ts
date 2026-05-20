@@ -22,7 +22,7 @@ describe("STEP_ORDER", () => {
       "upload",
       "selfie",
       "verify",
-      "others",
+      "share",
       "consent",
       "success",
     ]);
