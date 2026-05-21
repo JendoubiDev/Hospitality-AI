@@ -183,12 +183,22 @@ export function Step2Verify({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="rc">{tt("manifest.residence")}</Label>
+                <Label htmlFor="rc" className={!guest.residenceCountry ? "text-destructive" : ""}>
+                  {tt("manifest.residence")}
+                  {!guest.residenceCountry && (
+                    <>
+                      {" "}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        ({tt("manifest.notOnDocument")})
+                      </span>
+                    </>
+                  )}
+                </Label>
                 <Select
                   value={guest.residenceCountry || ""}
                   onValueChange={(v) => update({ residenceCountry: v })}
                 >
-                  <SelectTrigger id="rc">
+                  <SelectTrigger id="rc" className={!guest.residenceCountry ? "border-destructive" : ""}>
                     <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
                   </SelectTrigger>
                   <SelectContent position="popper" sideOffset={4}>

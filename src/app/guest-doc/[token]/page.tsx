@@ -83,6 +83,7 @@ export default function GuestDocPage() {
 
   // Step 2 — selfie + extraction
   const [selfie, setSelfie] = useState<File | null>(null);
+  const [selfieUrl, setSelfieUrl] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
   const [extractResult, setExtractResult] = useState<ExtractResult | null>(null);
@@ -91,6 +92,13 @@ export default function GuestDocPage() {
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selfie) { setSelfieUrl(null); return; }
+    const url = URL.createObjectURL(selfie);
+    setSelfieUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selfie]);
 
   useEffect(() => {
     fetch(`/api/guest-doc/${encodeURIComponent(token)}`)
@@ -110,8 +118,14 @@ export default function GuestDocPage() {
     setStep("selfie");
   };
 
-  const handleSelfieCapture = async (file: File) => {
+  // Phase 1: capture → preview (no network call yet)
+  const handleSelfieCapture = (file: File) => {
     setSelfie(file);
+    setExtractError(null);
+  };
+
+  // Phase 2: user confirms selfie → run extraction
+  const runExtraction = async (file: File) => {
     setExtractError(null);
     setExtracting(true);
     try {
@@ -324,33 +338,52 @@ export default function GuestDocPage() {
                       {tt("guestDoc.reviewing")}
                     </p>
                   </div>
+                ) : selfie ? (
+                  // Preview — let user retake before we burn an extraction call
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-foreground">
+                        {tt("guestDoc.selfiePreviewTitle")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {tt("guestDoc.selfiePreviewHint")}
+                      </p>
+                    </div>
+                    {/* Thumbnail preview */}
+                    <div className="relative rounded-xl overflow-hidden bg-muted h-64 flex items-center justify-center">
+                      {selfieUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={selfieUrl}
+                          alt="Selfie preview"
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => setSelfie(null)}
+                      >
+                        {tt("guestDoc.selfieRetake")}
+                      </Button>
+                      <Button
+                        className="flex-1"
+                        onClick={() => void runExtraction(selfie)}
+                      >
+                        {tt("guestDoc.selfieConfirm")}
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
-                  <>
-                    {selfie ? (
-                      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-4">
-                        <Check className="text-primary shrink-0" size={20} />
-                        <span className="text-sm font-medium text-foreground flex-1 truncate">
-                          {selfie.name}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setSelfie(null)}
-                          aria-label="Remove selfie"
-                        >
-                          <X size={16} />
-                        </Button>
-                      </div>
-                    ) : (
-                      <CameraCapture
-                        tt={tt}
-                        locale={locale}
-                        facingMode="user"
-                        aspect="selfie"
-                        onCapture={(file) => void handleSelfieCapture(file)}
-                      />
-                    )}
-                  </>
+                  <CameraCapture
+                    tt={tt}
+                    locale={locale}
+                    facingMode="user"
+                    aspect="selfie"
+                    onCapture={handleSelfieCapture}
+                  />
                 )}
 
                 {extractError && (

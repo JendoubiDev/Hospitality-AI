@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,6 +28,7 @@ export function Step4Consent({
   onBack,
   onSubmitted,
 }: Step4ConsentProps) {
+  const completedGuests = useMemo(() => guests.filter((g) => g.firstName !== ""), [guests]);
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -38,11 +39,14 @@ export function Step4Consent({
       // Map wizard guests onto the manifest PATCH contract. The BE accepts
       // extractedFields + documentId in the same payload so the AI snapshot
       // and the user-validated columns land in one round-trip.
+      // Only send guests the booker completed in the wizard. Companions submit
+      // their own data via /guest-doc/[token] — sending empty slots here would
+      // create phantom compliance records.
       const payload = {
         // `final: true` tells the manifest endpoint this is the wizard's
         // final submission — stamps precheckin_completed_at + fires host push.
         final: true,
-        guests: guests.map((g) => ({
+        guests: completedGuests.map((g) => ({
           id: g.id,
           isMinor: g.isMinor,
           firstName: g.firstName,
@@ -70,7 +74,13 @@ export function Step4Consent({
       );
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        toast.error(body.error ?? tt("manifest.toastSaveFailed"));
+        // 422 = companions haven't uploaded yet (manifest gate). Show a
+        // specific message so the booker knows what to do next.
+        if (res.status === 422) {
+          toast.error(tt("wizard.step4.companionsPending"), { duration: 8000 });
+        } else {
+          toast.error(body.error ?? tt("manifest.toastSaveFailed"));
+        }
         return;
       }
       toast.success(tt("manifest.toastConfirmed"));
@@ -96,11 +106,11 @@ export function Step4Consent({
             {tt("wizard.step4.summary")}
           </div>
           <p className="text-sm text-muted-foreground">
-            {tt("wizard.step4.guestsCount").replace("{n}", String(guests.length))}
+            {tt("wizard.step4.guestsCount").replace("{n}", String(completedGuests.length))}
           </p>
           <ul className="text-sm text-foreground space-y-1 pt-1">
-            {guests.map((g, i) => (
-              <li key={i} className="flex items-center gap-2">
+            {completedGuests.map((g, i) => (
+              <li key={g.id} className="flex items-center gap-2">
                 <span className="text-muted-foreground">{i + 1}.</span>
                 <span>
                   {g.firstName} {g.lastName}

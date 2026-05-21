@@ -5,7 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Copy, Share2, CheckCircle2, Clock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Copy, Share2, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 interface GuestLink {
@@ -157,6 +158,20 @@ export function StepShare({ bookingId, token, tt, onContinue }: StepShareProps) 
               </li>
             ))}
           </ul>
+        )}
+
+        {/* Pending warning — shown when any companion hasn't uploaded yet.
+            Non-blocking (booker can proceed) but explains the manifest gate. */}
+        {!loading && guests.some((g) => !g.alreadyUploaded) && (
+          <Alert variant="warning">
+            <AlertTriangle size={16} />
+            <AlertDescription className="text-xs">
+              {tt("wizard.share.pendingWarning").replace(
+                "{n}",
+                String(guests.filter((g) => !g.alreadyUploaded).length),
+              )}
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* Footer note */}
