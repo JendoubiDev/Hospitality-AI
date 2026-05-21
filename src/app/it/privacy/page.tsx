@@ -89,15 +89,15 @@ export default function PrivacyPageIT() {
               <li>Rispondere alle domande degli ospiti tramite il concierge IA (Anthropic Claude)</li>
               <li>Generare descrizioni delle strutture e traduzioni (Anthropic Claude)</li>
               <li>Estrarre i campi di conformit&agrave; dai documenti di identit&agrave; al check-in (Anthropic Claude Vision)</li>
-              <li>Confrontare il selfie dell&apos;ospite con la foto sul documento di identit&agrave; per la verifica de visu prevista dalla legge &mdash; art. 109 TULPS (AWS Rekognition + Anthropic Claude Vision)</li>
+              <li>Confrontare il selfie dell&apos;ospite con la foto sul documento di identit&agrave; per la verifica de visu prevista dalla legge &mdash; art. 109 TULPS (Didit face-compare + Anthropic Claude Vision)</li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Il trattamento tramite IA avviene lato server. I dati inviati ai fornitori di IA
               non vengono utilizzati per addestrare i loro modelli. Abbiamo stipulato Accordi
-              per il Trattamento dei Dati sia con Anthropic che con Amazon Web Services (AWS)
+              per il Trattamento dei Dati sia con Anthropic che con Didit
               che garantiscono la conformit&agrave; al GDPR. Le foto del documento di identit&agrave;
               e il selfie utilizzati per il riconoscimento facciale sono trattati nella regione
-              UE (Francoforte) e cancellati dal fornitore IA dopo la risposta (Bedly li conserva
+              UE e cancellati dal fornitore IA dopo la risposta (Bedly li conserva
               solo per gli obblighi di conformit&agrave;, cifrati a riposo).
             </p>
           </section>
@@ -120,7 +120,7 @@ export default function PrivacyPageIT() {
                   <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Elaborazione pagamenti</td><td className="px-4 py-3">UE/USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">Email transazionali</td><td className="px-4 py-3">USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">Funzionalit&agrave; IA (messaggi, concierge, estrazione dati documenti, riconoscimento facciale)</td><td className="px-4 py-3">USA</td></tr>
-                  <tr><td className="px-4 py-3">Amazon Web Services (AWS)</td><td className="px-4 py-3">Riconoscimento facciale per la verifica di identit&agrave; al check-in (Rekognition)</td><td className="px-4 py-3">UE (Francoforte)</td></tr>
+                  <tr><td className="px-4 py-3">Didit</td><td className="px-4 py-3">Riconoscimento facciale e rilevamento liveness per la verifica di identit&agrave; al check-in (art. 109 TULPS)</td><td className="px-4 py-3">UE</td></tr>
                 </tbody>
               </table>
             </div>

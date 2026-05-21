@@ -213,7 +213,7 @@ export async function POST(
   // "review" / "fail" leave face_verified=false to gate the access code
   // release until the host manually approves.
   if (guestId) {
-    // Persist raw per-provider scores (Rekognition + Claude) alongside the
+    // Persist raw per-provider scores (Didit + Claude) alongside the
     // extraction so we have ground truth for threshold tuning and audit.
     // Lives in the JSON blob to avoid a schema migration in the pilot
     // window (#252).

@@ -1,14 +1,10 @@
 import { compareWithClaude, type ClaudeFaceMatchRaw } from "./face-match-claude";
-import {
-  compareWithRekognition,
-  rekognitionAvailable,
-  type RekognitionFaceMatchRaw,
-} from "./face-match-rekognition";
+import { compareWithDidit, type DiditFaceMatchRaw } from "./face-match-didit";
 
 export interface FaceMatchResult {
-  /** 0.0 – 1.0 — final similarity score the host sees. In hybrid mode this
-   *  is Rekognition's score (purpose-built CNN); falls back to Claude's
-   *  guess when Rekognition is unavailable. */
+  /** 0.0 – 1.0 — final similarity score the host sees. In didit mode this
+   *  is Didit's score (purpose-built CNN); falls back to Claude's
+   *  estimate when Didit is unavailable. */
   score: number;
   /**
    * pass    — combined verdict is a confident match
@@ -21,7 +17,7 @@ export interface FaceMatchResult {
   /** Raw per-provider scores for audit + threshold tuning. Persisted on
    *  `booking_guests.extracted_fields.face_providers`. */
   providers: {
-    rek: RekognitionFaceMatchRaw | null;
+    didit: DiditFaceMatchRaw | null;
     claude: ClaudeFaceMatchRaw | null;
   };
 }
@@ -30,49 +26,39 @@ const NULL_RESULT: FaceMatchResult = {
   score: 0,
   verdict: "review",
   notes: null,
-  providers: { rek: null, claude: null },
+  providers: { didit: null, claude: null },
 };
 
-// Rekognition similarity is taken at face value — purpose-built CNNs are
-// far more reliable than LLM vision. The pass bar is intentionally higher
-// (0.85) than Claude's (0.75) because we want the auto-approve path to be
-// conservative; borderline matches fall to "review" and the host decides.
-// Read at call time (not module load) so ops can adjust without redeploy
-// and tests can override per-case.
-function rekPassThreshold(): number {
-  const v = Number(process.env.FACE_MATCH_REK_PASS_THRESHOLD);
+// Read at call time so ops can adjust without redeploy and tests can override.
+function diditPassThreshold(): number {
+  const v = Number(process.env.DIDIT_FACE_PASS_THRESHOLD);
   return Number.isFinite(v) && v > 0 && v <= 1 ? v : 0.85;
 }
-const REK_FAIL_THRESHOLD = 0.4;
-// Claude thresholds preserved from the pre-hybrid version so claude-only
+const DIDIT_FAIL_THRESHOLD = 0.4;
+// Claude thresholds preserved from the pre-Didit version so claude-only
 // mode reproduces legacy behaviour byte-for-byte.
 const CLAUDE_PASS_THRESHOLD = 0.75;
 const CLAUDE_FAIL_THRESHOLD = 0.4;
 
-type Mode = "hybrid" | "claude";
+type Mode = "didit" | "claude";
 function resolveMode(): Mode {
-  const env = process.env.FACE_MATCH_PROVIDER?.toLowerCase();
-  if (env === "claude") return "claude";
-  if (env === "hybrid") return "hybrid";
-  // Default: hybrid when AWS creds are present, claude otherwise. This
-  // keeps local dev working without AWS keys, and makes prod hybrid
-  // automatically once the keys are set on Vercel.
-  return rekognitionAvailable() ? "hybrid" : "claude";
+  if (process.env.FACE_MATCH_PROVIDER?.toLowerCase() === "claude") return "claude";
+  return "didit";
 }
 
 /**
  * Compare the face on the selfie with the face printed on the document.
  *
- * In hybrid mode runs AWS Rekognition + Claude in parallel and combines:
- *   pass   only if rek.score ≥ 0.85 AND claude.verdict !== "fail"
- *   fail   if rek.score ≤ 0.40 OR claude.verdict === "fail"
+ * In didit mode runs Didit face-compare + Claude in parallel and combines:
+ *   pass   only if didit.score ≥ 0.85 AND claude.verdict !== "fail"
+ *   fail   if didit.score ≤ 0.40 OR claude.verdict === "fail"
  *   review otherwise
  *
- * In claude-only mode (back-compat / emergency rollback) reproduces the
- * pre-hybrid logic exactly.
+ * In claude-only mode (emergency rollback via FACE_MATCH_PROVIDER=claude)
+ * reproduces the pre-Didit logic exactly.
  *
- * Soft-fail: any provider error degrades to a "review" verdict so the
- * release-access cron defers to the host instead of 5xx-ing.
+ * Soft-fail: Didit down (raw absent → credentials missing or API error) →
+ * falls through to Claude alone so the wizard keeps working.
  *
  * Required by IT ministerial circular 2024-11-18 (TULPS Art. 109).
  */
@@ -91,37 +77,33 @@ export async function compareFaceWithDocument(
     return combineClaudeOnly(claude);
   }
 
-  const [rekSettled, claudeSettled] = await Promise.allSettled([
-    compareWithRekognition(docFrontBase64, selfieBase64),
+  const [diditSettled, claudeSettled] = await Promise.allSettled([
+    compareWithDidit(docFrontBase64, selfieBase64),
     compareWithClaude(docFrontBase64, selfieBase64),
   ]);
-  const rek = rekSettled.status === "fulfilled" ? rekSettled.value : null;
+  const didit = diditSettled.status === "fulfilled" ? diditSettled.value : null;
   const claude = claudeSettled.status === "fulfilled" ? claudeSettled.value : null;
 
-  // If Rekognition has no signal (creds missing, no face found, AWS error),
-  // fall through to Claude alone — keeps the wizard working instead of
-  // degrading the whole flow because one vendor is down.
-  if (!rek) return combineClaudeOnly(claude, rek);
+  // `raw` is absent only on the soft-fail null result (credentials missing
+  // or API error). Treat as provider down → fall through to Claude alone.
+  if (!didit?.raw) return combineClaudeOnly(claude);
 
-  const score = rek.score;
+  const score = didit.score;
   let verdict: FaceMatchResult["verdict"];
-  if (score >= rekPassThreshold() && claude?.verdict !== "fail") verdict = "pass";
-  else if (score <= REK_FAIL_THRESHOLD || claude?.verdict === "fail") verdict = "fail";
+  if (score >= diditPassThreshold() && claude?.verdict !== "fail") verdict = "pass";
+  else if (score <= DIDIT_FAIL_THRESHOLD || claude?.verdict === "fail") verdict = "fail";
   else verdict = "review";
 
   return {
     score,
     verdict,
     notes: claude?.notes ?? null,
-    providers: { rek, claude },
+    providers: { didit, claude },
   };
 }
 
-function combineClaudeOnly(
-  claude: ClaudeFaceMatchRaw | null,
-  rek: RekognitionFaceMatchRaw | null = null,
-): FaceMatchResult {
-  if (!claude) return { ...NULL_RESULT, providers: { rek, claude: null } };
+function combineClaudeOnly(claude: ClaudeFaceMatchRaw | null): FaceMatchResult {
+  if (!claude) return NULL_RESULT;
 
   let verdict: FaceMatchResult["verdict"];
   if (claude.verdict === "pass" && claude.score >= CLAUDE_PASS_THRESHOLD) verdict = "pass";
@@ -132,6 +114,6 @@ function combineClaudeOnly(
     score: claude.score,
     verdict,
     notes: claude.notes,
-    providers: { rek, claude },
+    providers: { didit: null, claude },
   };
 }

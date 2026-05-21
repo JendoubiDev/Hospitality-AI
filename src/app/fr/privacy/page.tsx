@@ -89,15 +89,15 @@ export default function PrivacyPageFR() {
               <li>R&eacute;pondre aux questions des h&ocirc;tes via le concierge IA (Anthropic Claude)</li>
               <li>G&eacute;n&eacute;rer des descriptions d&apos;h&eacute;bergements et des traductions (Anthropic Claude)</li>
               <li>Extraire les champs de conformit&eacute; depuis les documents d&apos;identit&eacute; lors du check-in (Anthropic Claude Vision)</li>
-              <li>Comparer le selfie de l&apos;h&ocirc;te avec la photo du document d&apos;identit&eacute; pour la v&eacute;rification de visu pr&eacute;vue par la loi &mdash; art. 109 TULPS italien (AWS Rekognition + Anthropic Claude Vision)</li>
+              <li>Comparer le selfie de l&apos;h&ocirc;te avec la photo du document d&apos;identit&eacute; pour la v&eacute;rification de visu pr&eacute;vue par la loi &mdash; art. 109 TULPS italien (Didit face-compare + Anthropic Claude Vision)</li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Le traitement par IA est effectu&eacute; c&ocirc;t&eacute; serveur. Les donn&eacute;es envoy&eacute;es aux
               fournisseurs d&apos;IA ne sont pas utilis&eacute;es pour entra&icirc;ner leurs mod&egrave;les. Nous avons
-              conclu des Accords de Traitement des Donn&eacute;es avec Anthropic et Amazon Web
-              Services (AWS) garantissant la conformit&eacute; au RGPD. Les photos de document
+              conclu des Accords de Traitement des Donn&eacute;es avec Anthropic et Didit
+              garantissant la conformit&eacute; au RGPD. Les photos de document
               d&apos;identit&eacute; et les selfies utilis&eacute;s pour la reconnaissance faciale sont trait&eacute;s
-              dans la r&eacute;gion UE (Francfort) et supprim&eacute;s par le fournisseur d&apos;IA apr&egrave;s la
+              dans la r&eacute;gion UE et supprim&eacute;s par le fournisseur d&apos;IA apr&egrave;s la
               r&eacute;ponse (Bedly les conserve uniquement aux fins d&apos;audit de conformit&eacute;, chiffr&eacute;s au repos).
             </p>
           </section>
@@ -120,7 +120,7 @@ export default function PrivacyPageFR() {
                   <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Traitement des paiements</td><td className="px-4 py-3">UE/USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">E-mails transactionnels</td><td className="px-4 py-3">USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">Fonctionnalit&eacute;s IA (messagerie, concierge, extraction des donn&eacute;es des documents, reconnaissance faciale)</td><td className="px-4 py-3">USA</td></tr>
-                  <tr><td className="px-4 py-3">Amazon Web Services (AWS)</td><td className="px-4 py-3">Reconnaissance faciale pour la v&eacute;rification d&apos;identit&eacute; au check-in (Rekognition)</td><td className="px-4 py-3">UE (Francfort)</td></tr>
+                  <tr><td className="px-4 py-3">Didit</td><td className="px-4 py-3">Reconnaissance faciale et d&eacute;tection liveness pour la v&eacute;rification d&apos;identit&eacute; au check-in (art. 109 TULPS)</td><td className="px-4 py-3">UE</td></tr>
                 </tbody>
               </table>
             </div>
