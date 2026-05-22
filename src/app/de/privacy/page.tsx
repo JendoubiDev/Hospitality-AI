@@ -88,15 +88,15 @@ export default function PrivacyPageDE() {
               <li>Beantwortung von G&auml;stefragen &uuml;ber den KI-Concierge (Anthropic Claude)</li>
               <li>Erstellung von Unterkunftsbeschreibungen und &Uuml;bersetzungen (Anthropic Claude)</li>
               <li>Extraktion von Compliance-Feldern aus Ausweisdokumenten beim Check-in (Anthropic Claude Vision)</li>
-              <li>Abgleich des Selfies des Gastes mit dem Foto auf dem Ausweisdokument zur gesetzlichen De-visu-Identit&auml;tspr&uuml;fung &mdash; italienisches TULPS Art. 109 (AWS Rekognition + Anthropic Claude Vision)</li>
+              <li>Abgleich des Selfies des Gastes mit dem Foto auf dem Ausweisdokument zur gesetzlichen De-visu-Identit&auml;tspr&uuml;fung &mdash; italienisches TULPS Art. 109 (Didit face-compare + Anthropic Claude Vision)</li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Die KI-Verarbeitung erfolgt serverseitig. An KI-Anbieter &uuml;bermittelte Daten
               werden nicht zum Training ihrer Modelle verwendet. Wir haben
-              Auftragsverarbeitungsvertr&auml;ge sowohl mit Anthropic als auch mit Amazon Web
-              Services (AWS) abgeschlossen, die die DSGVO-Konformit&auml;t sicherstellen.
+              Auftragsverarbeitungsvertr&auml;ge sowohl mit Anthropic als auch mit Didit
+              abgeschlossen, die die DSGVO-Konformit&auml;t sicherstellen.
               Ausweisfotos und Selfies, die f&uuml;r den Gesichtsabgleich verwendet werden,
-              werden in der EU-Region (Frankfurt) verarbeitet und nach der R&uuml;ckmeldung
+              werden in der EU verarbeitet und nach der R&uuml;ckmeldung
               vom KI-Anbieter gel&ouml;scht (Bedly speichert sie ausschliesslich zu
               Compliance-Pr&uuml;fzwecken verschl&uuml;sselt).
             </p>
@@ -120,7 +120,7 @@ export default function PrivacyPageDE() {
                   <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Zahlungsabwicklung</td><td className="px-4 py-3">EU/USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">Transaktionale E-Mails</td><td className="px-4 py-3">USA</td></tr>
                   <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">KI-Funktionen (Nachrichten, Concierge, Dokumentenfeld-Extraktion, Gesichtsabgleich)</td><td className="px-4 py-3">USA</td></tr>
-                  <tr><td className="px-4 py-3">Amazon Web Services (AWS)</td><td className="px-4 py-3">Gesichtsabgleich f&uuml;r die gesetzliche Identit&auml;tspr&uuml;fung beim Check-in (Rekognition)</td><td className="px-4 py-3">EU (Frankfurt)</td></tr>
+                  <tr><td className="px-4 py-3">Didit</td><td className="px-4 py-3">Gesichtsabgleich und Liveness-Erkennung zur gesetzlichen Identit&auml;tspr&uuml;fung beim Check-in (TULPS Art. 109)</td><td className="px-4 py-3">EU</td></tr>
                 </tbody>
               </table>
             </div>

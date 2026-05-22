@@ -84,28 +84,17 @@ Rules:
       ],
     });
 
-    if (!result.text) {
-      console.warn("[extract-doc] AI returned empty text — finishReason:", result.finishReason, "usage:", result.usage);
-      return nullResult;
-    }
-    // DIAG: log raw AI response so we can see what Claude actually returned
-    // when the form arrives empty. Remove once root cause is identified.
-    console.warn("[extract-doc DIAG] raw result.text:", result.text);
+    if (!result.text) return nullResult;
     const jsonMatch = result.text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      console.warn("[extract-doc DIAG] regex match failed — no JSON object found in text");
-      return nullResult;
-    }
-    console.warn("[extract-doc DIAG] matched JSON:", jsonMatch[0]);
+    if (!jsonMatch) return nullResult;
 
     let p;
     try {
       p = JSON.parse(jsonMatch[0]);
-    } catch (parseErr) {
-      console.warn("[extract-doc DIAG] JSON.parse failed:", parseErr instanceof Error ? parseErr.message : parseErr);
+    } catch {
       return nullResult;
     }
-    console.warn("[extract-doc DIAG] parsed object keys:", Object.keys(p), "values sample:", { firstName: p.firstName, docNumber: p.docNumber, nationality: p.nationality, docType: p.docType });
+
     // Bail ONLY if Claude explicitly said no document was visible. A missing
     // `documentDetected` field (Sonnet 4 sometimes omits booleans it
     // considers self-evident) is NOT a bail signal — we still trust the

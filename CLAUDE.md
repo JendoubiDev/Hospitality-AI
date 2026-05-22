@@ -255,16 +255,28 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **GitHub ↔ Vercel integration** — Auto-deploy on push
 - [x] **Collaboration workflow** — Documented on Notion, branch naming conventions, PR-based workflow
 
+### Session 6 — completed (20 May 2026)
+- [x] **Mobile UI audit** — 41 findings across both manager + guest surfaces; 3 Sev1 fixes shipped (HTML `lang` on manager routes, widget locale mixing, missing `<main>` landmarks). Spec + plan in `docs/superpowers/`
+- [x] **Archive bookings** — soft-delete with `archived_at` column (migration 083)
+- [x] **Widget locale auto-detection (#276)** — replaced 14 IIFE blocks with `useWidgetLocale()` hook backed by 5-step fallback (URL `?lang=` → localStorage → property.default_language → navigator.language → "en")
+- [x] **Notification gap-closing (#274, #275)** — task_assigned push to collaborators, check-in/check-out auto-fire from cron, task_completed push to host, guest pre-check-in complete push
+- [x] **Architecture map** — `docs/architecture.html` self-contained interactive map (routes, APIs, components, flows); CLAUDE.md updated with maintenance rule
+- [x] **AI provider-manager getter bug fixed (#282 — CRITICAL)** — `{ ...result, providerId }` spread silently dropped every prototype getter on AI SDK v6's `DefaultGenerateTextResult` (text, content, finishReason, usage). Every AI feature in prod was returning fallback strings: concierge "I'm sorry…", ai-reply "", ai-generate "", face-match NULL_RESULT, extract-doc all-null. Fix: `Object.assign(result, {...})` mutates instance, keeps prototype chain. Diagnosed via 3 progressive diag PRs (#279/#280/#281 → reverted by #286 after root cause)
+- [x] **Didit passive liveness + per-guest shareable links (#283)** — Ali's two-phase guest-doc flow: booker uses main wizard with new StepShare step listing per-guest tokens, companions use `/guest-doc/[token]` mini-wizard with `POST /extract` (file+AI+liveness) → `POST /` (consent confirm). `face_verified = facePass && livenessPass`. Both reviews caught 6 blockers (all fixed before merge): i18n on guest-doc page, Cache-Control on guest-links, STEP_ORDER test, `final:true` manifest gate counting unfilled companions, confirm POST trusting client documentId, re-extract orphan state
+- [x] **Open follow-ups from #283 verification** — Issue #284 (Didit null fail-path doesn't distinguish "no selfie" from "API outage", floods manual review on Didit downtime), Issue #285 (booker manifest PATCH still trusts client-supplied documentId — parallel hole to the B5 fix)
+
 ### Pilot Phase — May 2026 (3 hosts onboarded: Nadia, Andrea, Oscar)
 **Target launch:** 1 June 2026 (public). Pilot is private — bedly.io marketing site stays behind coming-soon until pilot validates.
 
-**Pilot infra status (as of 2026-05-14)**
+**Pilot infra status (as of 2026-05-21)**
 - ✅ Per-host Slack routing live in prod (`#pilot-nadia`, `#pilot-andrea`, `#pilot-oscar`); registry in `src/lib/pilot-hosts.ts`, env vars on Vercel
 - ✅ Sentry SDK serverside fixed via `src/instrumentation.ts` (was silently dead — discovered + fixed during smoke test)
 - ✅ PR #213 Phase 1 Automated Check-in shipped to prod (`7ace4d3`); migrations 073+074 applied to staging+production
 - ✅ E2E smoke test on prod cron→portal validated (DB+curl); UI save validated after 4 cascading bug fixes (`c469b09`, `0997bc8`, `ed90b0b`)
+- ✅ Production on `b7542d6` (20 May promote) — includes AI provider-manager fix (#282) + Didit liveness + per-guest links (#283). Wizard is inert on prod (all 7 properties `checkin_type=concierge`) but ready for pilot toggle
 - ⚠️ All 7 pilot properties set to `manifest_strict=true` as workaround until issue #216 ships (the auto-send flow at T-24h would otherwise release access codes before manifest is verified — wrong for IT TULPS)
-- 🟡 Open issues: #215 (per-room access_info for boutique hotels), #216 (epic — move manifest to portal + Alloggiati/ROS auto-submit, ~1.5-2 weeks)
+- ⚠️ DIDIT_CLIENT_ID + DIDIT_CLIENT_SECRET still need to be set on Vercel (Preview + Production) before liveness is functional — currently soft-fails to "review" everywhere, which combined with `manifest_strict=true` floods host review queue (issue #284)
+- 🟡 Open issues: #215 (per-room access_info for boutique hotels), #216 (epic — move manifest to portal + Alloggiati/ROS auto-submit, ~1.5-2 weeks), #284 (Didit null vs outage), #285 (booker manifest documentId trust)
 
 #### 🔴 Pre-pilot blockers (must close by Friday 2 May)
 - [ ] **PR #91 audit fixes merged** to `main` (approved 29/04, awaiting Ali)

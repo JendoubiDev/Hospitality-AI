@@ -169,7 +169,19 @@ export class AIProviderManager {
             requestStartedAt: startedAt,
           });
 
-          return { ...result, providerId: provider.id, modelName: provider.modelName, fallbackUsed };
+          // Mutate result instead of spreading — AI SDK v6's GenerateTextResult
+          // exposes `text`, `content`, `finishReason`, `usage` as prototype
+          // getters, NOT own properties. `{...result}` would silently drop them
+          // and every caller (.text access) would receive undefined. Bug found
+          // via #279/#280/#281 diagnostic chain: ai_debug_extractions row
+          // showed result_keys = ["steps","_output","totalUsage", ...] with no
+          // text/content/finishReason.
+          Object.assign(result as object, {
+            providerId: provider.id,
+            modelName: provider.modelName,
+            fallbackUsed,
+          });
+          return result as AITextResult;
         } catch (err) {
           lastError = err;
           const status: AIUsageStatus = providerIndex > 0 ? "fallback_used" : "failed";

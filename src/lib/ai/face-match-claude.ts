@@ -3,7 +3,7 @@ import { aiProviderManager } from "./provider-manager";
 export interface ClaudeFaceMatchRaw {
   /** 0.0 – 1.0 — Claude's own similarity guess. */
   score: number;
-  /** Claude's verdict before being combined with Rekognition. */
+  /** Claude's verdict before being combined with Didit. */
   verdict: "pass" | "fail" | "review";
   /** Free-text reason — surfaced to the host on the review card. */
   notes: string | null;
@@ -20,9 +20,9 @@ function buildImagePart(base64: string) {
 /**
  * Claude Vision face-match. Returns a structured verdict + score + notes.
  *
- * In hybrid mode the orchestrator uses Claude primarily for the qualitative
+ * In didit mode the orchestrator uses Claude primarily for the qualitative
  * `notes` (liveness, occlusion, lighting) — the authoritative score comes
- * from Rekognition. In claude-only mode this is the sole signal.
+ * from Didit. In claude-only mode this is the sole signal.
  *
  * Soft-fail: any error returns NULL_RESULT (verdict "review", score 0)
  * so the caller never has to handle a thrown exception.

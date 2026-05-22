@@ -168,7 +168,7 @@ export async function PATCH(
     // tampered payload that targets another booking's rows.
     const { data: existingRows } = await admin
       .from("booking_guests")
-      .select("id")
+      .select("id, full_name, birth_date")
       .eq("booking_id", bookingId);
     const validIds = new Set((existingRows ?? []).map((r) => r.id as string));
 
@@ -219,6 +219,19 @@ export async function PATCH(
       if (g.documentId !== undefined) patch.document_id = g.documentId;
       // face_verified columns are intentionally NOT written here —
       // they are set exclusively by /extract-doc after server-side biometric check.
+
+      // Wizard retry / page-refresh: guest submitted without an id but a row
+      // already exists. Match by full_name + birth_date and promote to UPDATE
+      // so we never hit the unique constraint on (booking_id, lower(full_name), birth_date).
+      if (!g.id && g.firstName && g.lastName && g.birthDate) {
+        const needle = `${g.firstName} ${g.lastName}`.trim().toLowerCase();
+        const match = (existingRows ?? []).find(
+          (r) =>
+            r.birth_date === g.birthDate &&
+            (r.full_name as string | null)?.toLowerCase() === needle,
+        );
+        if (match) g.id = match.id as string;
+      }
 
       if (g.id) {
         updates.push({ id: g.id, patch });
@@ -279,6 +292,22 @@ export async function PATCH(
     // re-submit) are no-ops at the DB level so the host never gets a
     // duplicate notification.
     if (parsed.data.final === true && !booking.precheckin_completed_at) {
+      // TULPS Art. 109 gate: every non-minor adult must have uploaded their
+      // document before we stamp completion. Companions submit independently
+      // via /guest-doc/[token] — booker can't finalise until all docs are in.
+      const { count: missingDocs } = await admin
+        .from("booking_guests")
+        .select("id", { count: "exact", head: true })
+        .eq("booking_id", bookingId)
+        .eq("is_minor", false)
+        .is("document_id", null);
+      if ((missingDocs ?? 0) > 0) {
+        return NextResponse.json(
+          { error: "All guests must upload their document before finalising check-in" },
+          { status: 422 },
+        );
+      }
+
       const stampedAt = new Date().toISOString();
       const { data: updatedBooking, error: stampErr } = await admin
         .from("bookings")
