@@ -168,7 +168,7 @@ export async function PATCH(
     // tampered payload that targets another booking's rows.
     const { data: existingRows } = await admin
       .from("booking_guests")
-      .select("id")
+      .select("id, full_name, birth_date")
       .eq("booking_id", bookingId);
     const validIds = new Set((existingRows ?? []).map((r) => r.id as string));
 
@@ -219,6 +219,19 @@ export async function PATCH(
       if (g.documentId !== undefined) patch.document_id = g.documentId;
       // face_verified columns are intentionally NOT written here —
       // they are set exclusively by /extract-doc after server-side biometric check.
+
+      // Wizard retry / page-refresh: guest submitted without an id but a row
+      // already exists. Match by full_name + birth_date and promote to UPDATE
+      // so we never hit the unique constraint on (booking_id, lower(full_name), birth_date).
+      if (!g.id && g.firstName && g.lastName && g.birthDate) {
+        const needle = `${g.firstName} ${g.lastName}`.trim().toLowerCase();
+        const match = (existingRows ?? []).find(
+          (r) =>
+            r.birth_date === g.birthDate &&
+            (r.full_name as string | null)?.toLowerCase() === needle,
+        );
+        if (match) g.id = match.id as string;
+      }
 
       if (g.id) {
         updates.push({ id: g.id, patch });
