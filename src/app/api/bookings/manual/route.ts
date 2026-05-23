@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { manualBookingSchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import { readPolicy } from "@/lib/cancellation-policy";
@@ -44,10 +44,10 @@ export async function POST(request: NextRequest) {
   // property.
   const admin = createAdminClient();
 
-  let callerPropertyId: string;
-  try {
-    callerPropertyId = await getPropertyId();
-  } catch {
+  // Multi-property safe: caller may own/collaborate on multiple properties;
+  // accept a manual booking on any room belonging to one of them.
+  const ownedIds = await getOwnedPropertyIds(user.id);
+  if (ownedIds.length === 0) {
     return NextResponse.json({ error: "No property associated with this account" }, { status: 403 });
   }
 
@@ -60,9 +60,11 @@ export async function POST(request: NextRequest) {
   if (!room) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
-  if (room.property_id !== callerPropertyId) {
+  if (!room.property_id || !ownedIds.includes(room.property_id as string)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  // Snapshot uses the room's actual property, not the cookie-active one.
+  const callerPropertyId = room.property_id as string;
 
   // #85 — server-enforce party size against the room's max_guests so a
   // tampered client can't overbook (Zod only caps each counter at 20).

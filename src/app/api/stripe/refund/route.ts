@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { z } from "zod";
@@ -30,14 +30,17 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = createAdminClient();
-    const propertyId = await getPropertyId();
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
 
-    // Verify booking belongs to this property
+    // Verify booking belongs to ANY property the user owns or collaborates on
     const { data: bookingCheck } = await supabase
       .from("bookings")
       .select("id, stripe_account_id, rooms!inner(property_id)")
       .eq("id", parsed.data.bookingId)
-      .eq("rooms.property_id", propertyId)
+      .in("rooms.property_id", ownedIds)
       .single();
     if (!bookingCheck) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });

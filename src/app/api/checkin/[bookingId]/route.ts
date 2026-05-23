@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNotification } from "@/lib/notifications/send";
 import { generateGuideToken } from "@/lib/guide-token";
@@ -53,18 +53,18 @@ export async function PATCH(
 
   const { action } = parsed.data;
 
-  // Resolve property owned by or accessible to the current user
-  let propertyId: string;
-  try {
-    propertyId = await getPropertyId();
-  } catch {
+  // Resolve all properties the user owns or collaborates on. Multi-property
+  // safe (was using getPropertyId() singular and 404'ing for bookings on
+  // non-active properties).
+  const ownedIds = await getOwnedPropertyIds(auth.user.id);
+  if (ownedIds.length === 0) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
   }
 
   const admin = createAdminClient();
 
-  // Ownership check: verify the booking belongs to the user's property,
-  // and fetch all fields needed for notification in a single query.
+  // Ownership check: verify the booking belongs to ANY of the user's
+  // properties, and fetch all fields needed for notification in a single query.
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select(`
@@ -82,7 +82,7 @@ export async function PATCH(
       )
     `)
     .eq("id", bookingId)
-    .eq("rooms.property_id", propertyId)
+    .in("rooms.property_id", ownedIds)
     .maybeSingle();
 
   if (bookingError) {
