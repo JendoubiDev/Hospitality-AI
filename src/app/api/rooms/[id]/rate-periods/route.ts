@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 const periodSchema = z.object({
   name: z.string().min(1).max(80),
@@ -13,13 +13,18 @@ const periodSchema = z.object({
   recurring_yearly: z.boolean().optional(),
 });
 
-async function assertRoomOwnership(roomId: string, propertyId: string): Promise<boolean> {
+// Check the room belongs to ANY property the user owns or collaborates on
+// (multi-property hosts like Andrea have 3 properties; `getPropertyId()`
+// singular would falsely 404 when editing rooms outside the active property).
+async function assertRoomOwnership(roomId: string, userId: string): Promise<boolean> {
+  const ownedIds = await getOwnedPropertyIds(userId);
+  if (ownedIds.length === 0) return false;
   const admin = createAdminClient();
   const { data } = await admin
     .from("rooms")
     .select("id")
     .eq("id", roomId)
-    .eq("property_id", propertyId)
+    .in("property_id", ownedIds)
     .maybeSingle();
   return !!data;
 }
@@ -32,8 +37,7 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { id: roomId } = await params;
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomOwnership(roomId, propertyId))) {
+  if (!(await assertRoomOwnership(roomId, auth.user.id))) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
@@ -56,8 +60,7 @@ export async function POST(
   if (auth.error) return auth.error;
 
   const { id: roomId } = await params;
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomOwnership(roomId, propertyId))) {
+  if (!(await assertRoomOwnership(roomId, auth.user.id))) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
@@ -90,8 +93,7 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id: roomId } = await params;
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomOwnership(roomId, propertyId))) {
+  if (!(await assertRoomOwnership(roomId, auth.user.id))) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
@@ -129,8 +131,7 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id: roomId } = await params;
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomOwnership(roomId, propertyId))) {
+  if (!(await assertRoomOwnership(roomId, auth.user.id))) {
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
