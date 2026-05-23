@@ -48,6 +48,16 @@ function mapRoom(r: Record<string, unknown>): Room {
     childFreeUnderAge: num(r.child_free_under_age),
     weekendPrice: num(r.weekend_price),
     weekendDays: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
+    ratePeriods: Array.isArray(r.room_rate_periods)
+      ? (r.room_rate_periods as Array<Record<string, unknown>>).map((p) => ({
+          id: p.id as string,
+          start_date: p.start_date as string,
+          end_date: p.end_date as string,
+          nightly_price: Number(p.nightly_price),
+          weekend_price: p.weekend_price != null ? Number(p.weekend_price) : null,
+          recurring_yearly: Boolean(p.recurring_yearly),
+        }))
+      : null,
   };
 }
 

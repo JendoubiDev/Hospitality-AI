@@ -5,7 +5,7 @@ export async function getRooms(propertyId?: string) {
   const supabase = await createClient();
   let query = supabase
     .from("rooms")
-    .select("*")
+    .select("*, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")
     .eq("active", true)
     .order("price");
   if (propertyId) {
@@ -31,7 +31,7 @@ export async function getAvailableRooms(checkIn: string, checkOut: string, prope
   const supabase = createAdminClient();
   let roomsQuery = supabase
     .from("rooms")
-    .select("*")
+    .select("*, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")
     .eq("active", true)
     .order("price");
   if (propertyId) {

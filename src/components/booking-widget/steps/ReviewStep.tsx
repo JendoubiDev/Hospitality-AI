@@ -82,6 +82,7 @@ export default function ReviewStep() {
         child_free_under_age: r.childFreeUnderAge,
         weekend_price: r.weekendPrice,
         weekend_days: r.weekendDays,
+        rate_periods: r.ratePeriods ?? undefined,
       },
       // Apply party size only to the first room. Other rooms charge base only.
       idx === 0

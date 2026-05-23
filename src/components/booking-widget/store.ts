@@ -374,6 +374,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           child_free_under_age: room.childFreeUnderAge,
           weekend_price: room.weekendPrice,
           weekend_days: room.weekendDays,
+          rate_periods: room.ratePeriods ?? undefined,
         },
         { adults: s.adults, children: s.children, children_under_age_count: s.childrenUnderAgeCount },
         s.nights,
