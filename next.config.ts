@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  // node-ical → rrule-temporal calls BigInt() at module-level init.
+  // When webpack bundles it the module context doesn't expose BigInt as a global
+  // (minified as s.BigInt → TypeError). Marking it external forces native require()
+  // where BigInt is always available.
+  serverExternalPackages: ["node-ical", "rrule-temporal", "temporal-polyfill"],
   experimental: {
     viewTransition: true,
   },
