@@ -214,6 +214,9 @@ export default function RoomStep() {
         child_free_under_age: room.childFreeUnderAge,
         weekend_price: room.weekendPrice,
         weekend_days: room.weekendDays,
+        // Pass rate_periods so the card preview matches what ReviewStep
+        // ultimately charges (seasonal periods apply to the per-night total).
+        rate_periods: room.ratePeriods ?? undefined,
       },
       { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
       nights || 1,

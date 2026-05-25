@@ -42,15 +42,31 @@ export async function getAvailableRooms(checkIn: string, checkOut: string, prope
   if (!allRooms || allRooms.length === 0) return [];
 
   const roomIds = allRooms.map((r) => r.id);
-  const { data: conflicting, error: bookingsError } = await supabase
-    .from("bookings")
-    .select("room_id")
-    .in("room_id", roomIds)
-    .in("status", ["confirmed", "checked-in"])
-    .lt("check_in", checkOut)
-    .gt("check_out", checkIn);
-  if (bookingsError) throw bookingsError;
 
-  const blockedIds = new Set((conflicting || []).map((b) => b.room_id));
+  // Two sources of "this room is taken" — direct bookings + OTA-imported
+  // iCal blocks (Booking.com, Airbnb, ...). The widget must respect both,
+  // otherwise it can sell dates already reserved on Booking.com and
+  // double-book the host.
+  const [bookingsRes, blocksRes] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select("room_id")
+      .in("room_id", roomIds)
+      .in("status", ["confirmed", "checked-in"])
+      .lt("check_in", checkOut)
+      .gt("check_out", checkIn),
+    supabase
+      .from("ical_blocks")
+      .select("room_id")
+      .in("room_id", roomIds)
+      .lt("check_in", checkOut)
+      .gt("check_out", checkIn),
+  ]);
+  if (bookingsRes.error) throw bookingsRes.error;
+  if (blocksRes.error) throw blocksRes.error;
+
+  const blockedIds = new Set<string>();
+  for (const b of bookingsRes.data ?? []) blockedIds.add(b.room_id as string);
+  for (const b of blocksRes.data ?? []) blockedIds.add(b.room_id as string);
   return allRooms.filter((r) => !blockedIds.has(r.id));
 }
