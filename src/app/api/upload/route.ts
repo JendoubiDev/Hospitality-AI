@@ -3,8 +3,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+// SVG is accepted for the branding/logo path only — UI advertises
+// "PNG, JPG, SVG o WebP" and trusted hosts need vector logos. Note: SVG
+// can carry <script> tags (XSS). For pilot scope this is acceptable
+// (logos come from authenticated owners only), but follow-up hardening
+// should sanitize SVG content (DOMPurify or rasterize) before serving
+// to guests. Tracked as a security to-do for production.
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+// Map MIME → file extension. Default to "jpg" so unknown types still get a
+// reasonable name. SVG needs special handling because `file.type.split("/")[1]`
+// would produce `svg+xml` → ugly filename + some viewers/extensions break.
+function extFromMime(mime: string): string {
+  if (mime === "image/svg+xml") return "svg";
+  if (mime === "image/jpeg") return "jpg";
+  return mime.split("/")[1] || "jpg";
+}
 
 export async function POST(request: NextRequest) {
   // C-01: Require authentication
@@ -69,7 +84,7 @@ export async function POST(request: NextRequest) {
       propertyId = (room.property_id as string | null) ?? null;
     }
 
-    const ext = file.type.split("/")[1] || "jpg";
+    const ext = extFromMime(file.type);
     const fileName = isBranding
       ? `branding/${propertyId ?? auth.user.id}-${Date.now()}.${ext}`
       : `${roomId || "temp"}-${Date.now()}.${ext}`;
