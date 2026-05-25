@@ -450,6 +450,7 @@ const translations = {
   "calendar.week": { en: "Week", it: "Settimana", de: "Woche", fr: "Semaine" },
   "calendar.month": { en: "Month", it: "Mese", de: "Monat", fr: "Mois" },
   "calendar.booked": { en: "Booked", it: "Prenotato", de: "Gebucht", fr: "R\u00e9serv\u00e9" },
+  "calendar.otaBlocked": { en: "OTA reservation", it: "Prenotazione OTA", de: "OTA-Reservierung", fr: "R\u00e9servation OTA" },
   "calendar.available": { en: "Available", it: "Disponibile", de: "Verf\u00fcgbar", fr: "Disponible" },
   "calendar.today": { en: "Today", it: "Oggi", de: "Heute", fr: "Aujourd\u2019hui" },
   "calendar.viewDetails": { en: "View details", it: "Vedi dettagli", de: "Details anzeigen", fr: "Voir d\u00e9tails" },
