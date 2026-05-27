@@ -18,14 +18,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 
 type Room = {
   id: string;
@@ -191,6 +186,7 @@ export default function CalendarPage() {
   const { t, locale } = useI18n();
   const { has } = usePlan();
   const isMulti = has("multi_property");
+  const { scope } = useScope();
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
@@ -206,7 +202,6 @@ export default function CalendarPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
 
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
@@ -258,32 +253,16 @@ export default function CalendarPage() {
       setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
       setBlocks(Array.isArray(bl) ? bl : []);
     }).finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   const days = getWeekDays(weekStart);
   const todayStr = localISODate(new Date());
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
 
-  // Multi-property: derive the unique property list from rooms (each room
-  // carries the parent property via the API join), then narrow rooms +
-  // bookings client-side. Single-property hosts see no extra UI.
-  const propertyOptions = (() => {
-    const map = new Map<string, string>();
-    for (const r of rooms) {
-      if (r.properties?.id && r.properties.name) map.set(r.properties.id, r.properties.name);
-    }
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  })();
-  const displayedRooms = propertyFilter === "all"
-    ? rooms
-    : rooms.filter((r) => r.property_id === propertyFilter || r.properties?.id === propertyFilter);
-  const visibleRoomIds = new Set(displayedRooms.map((r) => r.id));
-  const displayedBookings = propertyFilter === "all"
-    ? bookings
-    : bookings.filter((b) => visibleRoomIds.has(b.room_id));
-  const displayedBlocks = propertyFilter === "all"
-    ? blocks
-    : blocks.filter((b) => visibleRoomIds.has(b.room_id));
+  // Data is server-filtered via scope cookie — use raw fetched arrays directly.
+  const displayedRooms = rooms;
+  const displayedBookings = bookings;
+  const displayedBlocks = blocks;
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
     const room = rooms.find((r) => r.id === roomId);
@@ -370,19 +349,6 @@ export default function CalendarPage() {
         <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
         <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
-            {isMulti && propertyOptions.length > 1 && (
-              <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-                <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
-                  <SelectValue placeholder={t("rooms.filterProperty")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-                  {propertyOptions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -433,8 +399,8 @@ export default function CalendarPage() {
                     <div key={room.id} className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                       <div className="flex flex-col justify-center text-xs sm:text-sm font-medium text-card-foreground pr-1 min-w-0">
                         <span className="truncate">{room.name}</span>
-                        {isMulti && room.properties?.name && (
-                          <span className="text-[10px] text-muted-foreground truncate">{room.properties.name}</span>
+                        {isMulti && scope === "all" && room.properties?.id && (
+                          <PropertyBadge size="sm" propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-0.5" />
                         )}
                       </div>
                       {days.map((d, i) => {
