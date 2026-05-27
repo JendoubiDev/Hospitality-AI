@@ -4,15 +4,25 @@ import { PropertyScopeProvider, useScope } from "../context";
 
 const fetchMock = vi.fn();
 const refreshMock = vi.fn();
+const toastErrorMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
+}));
+
+vi.mock("sonner", () => ({
+  toast: { error: (...args: unknown[]) => toastErrorMock(...args) },
+}));
+
+vi.mock("@/lib/i18n/context", () => ({
+  useI18n: () => ({ t: (k: string) => k }),
 }));
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   refreshMock.mockReset();
+  toastErrorMock.mockReset();
 });
 
 function Probe() {
@@ -99,5 +109,62 @@ describe("PropertyScopeProvider", () => {
         body: JSON.stringify({ property_id: null }),
       })
     );
+  });
+
+  // Regression for the 27 May 2026 prod bug: if the POST fails (CSRF block,
+  // expired session, network error) the client used to update local state
+  // anyway, leaving the banner saying "viewing only X" while every API call
+  // still returned all properties. setScope must now surface the failure
+  // and leave scope/router untouched.
+  it("setScope keeps scope unchanged and toasts when POST returns non-ok", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: "Forbidden" }) });
+
+    const setScopeRef: { current: ((s: string) => Promise<void>) | null } = { current: null };
+    function Capture() {
+      const { setScope, scope } = useScope();
+      // eslint-disable-next-line react-hooks/immutability -- test-only capture of the hook value
+      setScopeRef.current = setScope;
+      return <span data-testid="scope">{scope}</span>;
+    }
+
+    render(
+      <PropertyScopeProvider initialScope="all" initialProperties={[{ id: "a", name: "A" }]}>
+        <Capture />
+      </PropertyScopeProvider>
+    );
+
+    await act(async () => {
+      await setScopeRef.current!("a");
+    });
+
+    expect(toastErrorMock).toHaveBeenCalledWith("scope.switchFailed");
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("scope")).toHaveTextContent("all");
+  });
+
+  it("setScope keeps scope unchanged and toasts when fetch throws", async () => {
+    fetchMock.mockRejectedValue(new Error("network"));
+
+    const setScopeRef: { current: ((s: string) => Promise<void>) | null } = { current: null };
+    function Capture() {
+      const { setScope, scope } = useScope();
+      // eslint-disable-next-line react-hooks/immutability -- test-only capture of the hook value
+      setScopeRef.current = setScope;
+      return <span data-testid="scope">{scope}</span>;
+    }
+
+    render(
+      <PropertyScopeProvider initialScope="all" initialProperties={[{ id: "a", name: "A" }]}>
+        <Capture />
+      </PropertyScopeProvider>
+    );
+
+    await act(async () => {
+      await setScopeRef.current!("a");
+    });
+
+    expect(toastErrorMock).toHaveBeenCalledWith("scope.switchFailed");
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("scope")).toHaveTextContent("all");
   });
 });

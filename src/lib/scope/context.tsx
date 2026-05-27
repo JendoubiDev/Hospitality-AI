@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
 
 export type Scope = "all" | string;
 export type PropertyOption = { id: string; name: string };
@@ -29,6 +31,7 @@ interface ProviderProps {
  */
 export function PropertyScopeProvider({ children, initialScope, initialProperties }: ProviderProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [scope, setScopeState] = useState<Scope>(initialScope);
   const [properties] = useState<PropertyOption[]>(initialProperties);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,18 +43,30 @@ export function PropertyScopeProvider({ children, initialScope, initialPropertie
         const body = JSON.stringify({
           property_id: next === "all" ? null : next,
         });
-        await fetch("/api/properties/switch", {
+        // If the POST fails (CSRF block, auth expired, network error), the
+        // server cookie is NOT written. Updating local state anyway would
+        // leave the host with a banner showing "viewing only X" while the
+        // server keeps returning all properties — exactly the symptom we
+        // shipped to prod on 27 May 2026. Check the response and surface a
+        // toast so the host knows the action didn't take.
+        const res = await fetch("/api/properties/switch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body,
         });
+        if (!res.ok) {
+          toast.error(t("scope.switchFailed"));
+          return;
+        }
         setScopeState(next);
         router.refresh();
+      } catch {
+        toast.error(t("scope.switchFailed"));
       } finally {
         setIsLoading(false);
       }
     },
-    [router]
+    [router, t]
   );
 
   const value = useMemo<ScopeContext>(
