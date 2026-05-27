@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createRoom, updateRoom } from "@/lib/actions/rooms";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +24,8 @@ import { PhotoUpload } from "@/components/ui/photo-upload";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
 import { Building2 } from "lucide-react";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
+import { StickySaveBar } from "@/components/manager/StickySaveBar";
 
 type RoomData = {
   id?: string;
@@ -52,22 +54,70 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const { has, propertyId: activePropertyId } = usePlan();
   const isEdit = !!room?.id;
   const isMulti = has("multi_property");
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Controlled field state (was uncontrolled defaultValue)
+  const [name, setName] = useState(room?.name ?? "");
+  const [price, setPrice] = useState(room?.price?.toString() ?? "");
+  const [maxGuests, setMaxGuests] = useState((room?.max_guests ?? 2).toString());
+  const [sizeSqm, setSizeSqm] = useState(room?.size_sqm?.toString() ?? "");
+  const [description, setDescription] = useState(room?.description ?? "");
+  const [baseGuests, setBaseGuests] = useState(room?.base_guests?.toString() ?? "");
+  const [extraAdultFee, setExtraAdultFee] = useState(room?.extra_adult_fee?.toString() ?? "");
+  const [childFee, setChildFee] = useState(room?.child_fee?.toString() ?? "");
+  const [childFreeUnderAge, setChildFreeUnderAge] = useState(room?.child_free_under_age?.toString() ?? "");
+  const [weekendPrice, setWeekendPrice] = useState(room?.weekend_price?.toString() ?? "");
+
+  // Already-controlled state
   const [roomType, setRoomType] = useState(room?.type || "Double");
   const [photos, setPhotos] = useState<string[]>(room?.photos || []);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
   const [weekendEnabled, setWeekendEnabled] = useState(room?.weekend_price != null);
   const [weekendDays, setWeekendDays] = useState<number[]>(room?.weekend_days || [5, 6]);
   const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
-  // For new rooms in multi-property the host needs an explicit picker.
-  // Stored as a user-override only — the rendered value falls back to the
-  // active-cookie property until they change it. This avoids a useEffect
-  // that would call setState synchronously after the async PlanProvider
-  // hydrates activePropertyId (eslint react-hooks rule blocks that pattern).
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
   const effectiveTargetId = pickedPropertyId || activePropertyId;
+
+  // Dirty-form tracking
+  const [formBaseline, setFormBaseline] = useState("");
+
+  const currentSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        name,
+        price,
+        maxGuests,
+        sizeSqm,
+        description,
+        baseGuests,
+        extraAdultFee,
+        childFee,
+        childFreeUnderAge,
+        weekendPrice,
+        roomType,
+        photos,
+        selectedAmenities,
+        weekendEnabled,
+        weekendDays,
+        pickedPropertyId,
+      }),
+    [
+      name, price, maxGuests, sizeSqm, description, baseGuests,
+      extraAdultFee, childFee, childFreeUnderAge, weekendPrice,
+      roomType, photos, selectedAmenities, weekendEnabled, weekendDays, pickedPropertyId,
+    ],
+  );
+
+  // Capture baseline once on mount (after initial state is set)
+  useEffect(() => {
+    setFormBaseline(currentSnapshot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const isDirty = useDirtyForm(currentSnapshot, formBaseline);
 
   useEffect(() => {
     if (!isMulti) return;
@@ -108,6 +158,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     }
 
     setLoading(false);
+    // Re-baseline so isDirty flips to false after a successful save
+    setFormBaseline(currentSnapshot);
     toast.success(isEdit ? t("rooms.toastUpdated") : t("rooms.toastCreated"));
     if (onSuccess) {
       onSuccess();
@@ -117,10 +169,19 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     }
   };
 
+  const handleCancel = () => {
+    if (isDirty && !window.confirm(t("common.unsavedDiscard"))) return;
+    if (onSuccess) {
+      onSuccess();
+    } else {
+      router.back();
+    }
+  };
+
   return (
     <Card className={cn(onSuccess && "border-0 shadow-none")}>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id="room-form-el" ref={formRef} onSubmit={handleSubmit} className="space-y-4">
           {showPropertyPicker ? (
             <div className="flex flex-col gap-1.5 px-3 py-3 rounded-lg border border-primary/20 bg-primary/5">
               <Label htmlFor="room-target-property" className="flex items-center gap-2 text-sm">
@@ -162,7 +223,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
             <Input
               id="name"
               name="name"
-              defaultValue={room?.name}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder={t("rooms.formNamePlaceholder")}
               required
             />
@@ -192,7 +254,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 type="number"
                 min="1"
                 step="0.01"
-                defaultValue={room?.price}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
                 placeholder="89"
                 required
               />
@@ -208,7 +271,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 type="number"
                 min="1"
                 max="10"
-                defaultValue={room?.max_guests || 2}
+                value={maxGuests}
+                onChange={(e) => setMaxGuests(e.target.value)}
                 required
               />
             </div>
@@ -219,7 +283,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 name="size_sqm"
                 type="number"
                 min="1"
-                defaultValue={room?.size_sqm ?? ""}
+                value={sizeSqm}
+                onChange={(e) => setSizeSqm(e.target.value)}
                 placeholder="28"
               />
             </div>
@@ -262,7 +327,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
             <Textarea
               id="description"
               name="description"
-              defaultValue={room?.description ?? ""}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
               placeholder={t("rooms.formDescriptionPlaceholder")}
               rows={5}
               className="rounded-xl"
@@ -290,7 +356,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   type="number"
                   min="1"
                   max="50"
-                  defaultValue={room?.base_guests ?? ""}
+                  value={baseGuests}
+                  onChange={(e) => setBaseGuests(e.target.value)}
                   placeholder="2"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -305,7 +372,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   type="number"
                   min="0"
                   step="0.01"
-                  defaultValue={room?.extra_adult_fee ?? ""}
+                  value={extraAdultFee}
+                  onChange={(e) => setExtraAdultFee(e.target.value)}
                   placeholder="25"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -323,7 +391,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   type="number"
                   min="0"
                   step="0.01"
-                  defaultValue={room?.child_fee ?? ""}
+                  value={childFee}
+                  onChange={(e) => setChildFee(e.target.value)}
                   placeholder="15"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -340,7 +409,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   type="number"
                   min="0"
                   max="18"
-                  defaultValue={room?.child_free_under_age ?? ""}
+                  value={childFreeUnderAge}
+                  onChange={(e) => setChildFreeUnderAge(e.target.value)}
                   placeholder="3"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -380,7 +450,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                     type="number"
                     min="0"
                     step="0.01"
-                    defaultValue={room?.weekend_price ?? ""}
+                    value={weekendPrice}
+                    onChange={(e) => setWeekendPrice(e.target.value)}
                     placeholder="120"
                     required={weekendEnabled}
                   />
@@ -435,20 +506,23 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
             </Alert>
           )}
 
-          <div className="flex gap-3 pt-2">
+          <div className="pt-2">
             <Button
               type="button"
               variant="outline"
-              className="flex-1"
-              onClick={() => onSuccess ? onSuccess() : router.back()}
+              className="w-full"
+              onClick={handleCancel}
             >
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={loading} className="flex-1">
-              {loading ? t("common.saving") : isEdit ? t("rooms.updateButton") : t("rooms.createButton")}
-            </Button>
           </div>
         </form>
+
+        <StickySaveBar
+          visible={isDirty}
+          saving={loading}
+          onSave={() => formRef.current?.requestSubmit()}
+        />
       </CardContent>
     </Card>
   );
