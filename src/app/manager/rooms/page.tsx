@@ -247,7 +247,7 @@ export default function RoomsPage() {
               <Link href={`/manager/rooms/${room.id}`} className="block">
                 <PhotoCarousel photos={room.photos || []} alt={room.name} height="h-40" showArrows={false} />
               </Link>
-              <CardContent className="flex-1 flex flex-col">
+              <CardContent className="flex-1 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <Link href={`/manager/rooms/${room.id}`} className="font-semibold text-card-foreground truncate hover:text-primary transition-colors">
                     {room.name}
@@ -257,16 +257,16 @@ export default function RoomsPage() {
                   </div>
                 </div>
                 {isMulti && room.properties?.id && (
-                  <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-1" />
+                  <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} />
                 )}
-                <div className="text-sm text-muted-foreground mt-1">
+                <div className="text-sm text-muted-foreground">
                   {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                 </div>
-                <div className="text-lg font-bold text-primary mt-1">
+                <div className="text-lg font-bold text-primary">
                   &euro;{room.price}
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="flex flex-wrap gap-1.5">
                   {room.amenities?.slice(0, 5).map((a: string) => {
                     const Icon = getAmenityIcon(a);
                     return (
