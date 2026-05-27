@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getOwnedPropertyIds, getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
@@ -12,17 +12,12 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
 
-    // Multi-property aware: aggregate every task across every property the
-    // host owns; optional ?property_id= narrows. Admin client for the same
-    // RLS reason as the rest of the manager surfaces (single-property scope
-    // through get_my_property_ids() would drop the second property's rows).
-    const ownedIds = await getOwnedPropertyIds(auth.user.id);
-    if (ownedIds.length === 0) return NextResponse.json([]);
-    const filterId = request.nextUrl.searchParams.get("property_id");
-    if (filterId && !ownedIds.includes(filterId)) {
-      return NextResponse.json([]);
-    }
-    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    // Scope-aware: respect the active-property cookie so single-property
+    // scope filters correctly; getScopedPropertyIds returns all owned IDs
+    // when no scope cookie is set (or scope = "all").
+    const scopedIds = await getScopedPropertyIds(auth.user.id);
+    if (scopedIds.length === 0) return NextResponse.json([]);
+    const targetIds = scopedIds;
     const admin = createAdminClient();
 
     const { data, error } = await admin

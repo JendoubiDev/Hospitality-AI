@@ -35,6 +35,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/manager/FeatureGate";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 
 type Task = {
   id: string;
@@ -71,6 +73,7 @@ export default function TasksPage() {
   const { t, locale } = useI18n();
   const { has, propertyId: activePropertyId } = usePlan();
   const isMulti = has("multi_property");
+  const { scope, properties: scopeProperties } = useScope();
   const { pushUndo } = useUndo();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,8 +83,6 @@ export default function TasksPage() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [saving, setSaving] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
-  const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
   // Assignee dropdown options. We keep storing the name string in tasks.assignee
   // (no backend migration), but the UI is now a Select sourced from /api/team
@@ -114,37 +115,14 @@ export default function TasksPage() {
   });
 
   const fetchTasks = () => {
-    const url = propertyFilter === "all"
-      ? "/api/tasks"
-      : `/api/tasks?property_id=${propertyFilter}`;
-    fetch(url)
+    fetch("/api/tasks")
       .then((r) => r.json())
       .then((data) => setTasks(Array.isArray(data) ? data : []))
       .catch(() => toast.error(t("toast.loadFailed")))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchTasks(); }, [propertyFilter]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Property options for the filter dropdown + the create form picker.
-  // Sourced from /api/rooms?all=true because it already aggregates owned
-  // properties via the join, so we don't add a second endpoint round-trip.
-  useEffect(() => {
-    if (!isMulti) return;
-    fetch("/api/rooms?all=true")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rooms) => {
-        if (!Array.isArray(rooms)) return;
-        const map = new Map<string, string>();
-        for (const r of rooms as Array<{ properties?: { id: string; name: string } | null }>) {
-          if (r.properties?.id && r.properties.name) {
-            map.set(r.properties.id, r.properties.name);
-          }
-        }
-        setPropertyOptions(Array.from(map.entries()).map(([id, name]) => ({ id, name })));
-      })
-      .catch(() => {});
-  }, [isMulti]);
+  useEffect(() => { fetchTasks(); }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     // Build the assignee dropdown: own name first (labelled "Me"), then every
@@ -316,10 +294,8 @@ export default function TasksPage() {
               {typeBadgeLabel[task.type] || task.type}
             </Badge>
           )}
-          {isMulti && task.properties?.name && (
-            <Badge variant="outline" className="text-xs font-normal">
-              {task.properties.name}
-            </Badge>
+          {isMulti && task.property_id && task.properties?.id && (
+            <PropertyBadge propertyId={task.properties.id} propertyName={task.properties.name ?? undefined} />
           )}
           {task.assignee && (
             <span className="text-xs text-muted-foreground">{task.assignee}</span>
@@ -389,19 +365,6 @@ export default function TasksPage() {
         trailing={<Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>}
       />
       <div className="flex justify-end items-center gap-2 -mt-4 mb-4">
-        {isMulti && propertyOptions.length > 1 && (
-          <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-            <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
-              <SelectValue placeholder={t("rooms.filterProperty")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-              {propertyOptions.map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
         <Button size="sm" onClick={openNewDialog}>
           <Plus size={16} className="mr-1" /> {t("tasks.newTask")}
         </Button>
@@ -450,7 +413,7 @@ export default function TasksPage() {
             <ResponsiveDialogTitle>{editingTask ? t("tasks.editTask") : t("tasks.newTask")}</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <div className="space-y-4">
-            {isMulti && propertyOptions.length > 1 && !editingTask && (
+            {isMulti && scopeProperties.length > 1 && !editingTask && (
               <div className="space-y-2">
                 <Label>{t("rooms.targetProperty")}</Label>
                 <Select
@@ -459,7 +422,7 @@ export default function TasksPage() {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {propertyOptions.map((p) => (
+                    {scopeProperties.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                     ))}
                   </SelectContent>
