@@ -379,7 +379,11 @@ export default function PropertySettingsPage() {
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
           manifest_strict: manifestStrict,
-          access_info: (accessCode || accessInstructions) ? { code: accessCode, instructions: accessInstructions } : null,
+          // access_info is self-checkin-only — force null in concierge mode
+          // even if the state still holds stale values from a previous toggle.
+          access_info: checkinType === "self" && (accessCode || accessInstructions)
+            ? { code: accessCode, instructions: accessInstructions }
+            : null,
           max_booking_window_days: maxBookingWindowDays,
           // Alloggiati Web credentials (only save user; password only sent if changed)
           alloggiati_ws_user: alloggiatiUser || null,
@@ -815,6 +819,38 @@ export default function PropertySettingsPage() {
 
             <Separator />
 
+            {/* Booking window — how far ahead guests may book.
+                Lives under Operativo (not Check-in) because it's a
+                booking-time policy, not an arrival mechanism. */}
+            <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
+              <Label htmlFor="booking-window-days">
+                {t("property.bookingWindow")}
+              </Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="booking-window-days"
+                  type="number"
+                  min={30}
+                  max={540}
+                  step={1}
+                  value={maxBookingWindowDays}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    if (Number.isFinite(n)) setMaxBookingWindowDays(n);
+                  }}
+                  className="w-32"
+                />
+                <span className="text-xs text-muted-foreground">
+                  ≈ {Math.round(maxBookingWindowDays / 30)} months
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Max 540 (~18 months). Lower this if you don&apos;t want guests booking far ahead — e.g. 180 for 6 months.
+              </p>
+            </div>
+
+            <Separator />
+
             {/* Cancellation */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
@@ -1104,31 +1140,39 @@ export default function PropertySettingsPage() {
               </RadioGroup>
             </div>
 
-            <Separator />
-
-            {/* B. Access info defaults */}
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
-                <Input
-                  id="access-code"
-                  value={accessCode}
-                  onChange={(e) => setAccessCode(e.target.value)}
-                  placeholder="e.g. 1234"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
-                <Textarea
-                  id="access-instructions"
-                  rows={3}
-                  value={accessInstructions}
-                  onChange={(e) => setAccessInstructions(e.target.value)}
-                  placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
-            </div>
+            {/* B. Access info defaults — self check-in only. The fields hold
+                no meaning in concierge mode (the host meets the guest in
+                person, no lockbox code is shared via email). Hiding (rather
+                than disabling) keeps the form scannable and matches the
+                helper text below the textarea which explicitly says
+                "Inviato 24h prima per gli ospiti con self check-in". */}
+            {checkinType === "self" && (
+              <>
+                <Separator />
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
+                    <Input
+                      id="access-code"
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value)}
+                      placeholder="e.g. 1234"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
+                    <Textarea
+                      id="access-instructions"
+                      rows={3}
+                      value={accessInstructions}
+                      onChange={(e) => setAccessInstructions(e.target.value)}
+                      placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
+                </div>
+              </>
+            )}
 
             {/* C. manifest_strict — self check-in only */}
             <div className={cn("space-y-4 transition-opacity", checkinType === "concierge" && "opacity-40 pointer-events-none")}>
@@ -1147,36 +1191,6 @@ export default function PropertySettingsPage() {
                 />
               </div>
             </div>
-
-            {/* D. Booking window cap — independent of self/concierge */}
-            <Separator />
-            <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
-              <Label htmlFor="booking-window-days">
-                {t("property.bookingWindow")}
-              </Label>
-              <div className="flex items-center gap-3">
-                <Input
-                  id="booking-window-days"
-                  type="number"
-                  min={30}
-                  max={540}
-                  step={1}
-                  value={maxBookingWindowDays}
-                  onChange={(e) => {
-                    const n = parseInt(e.target.value, 10);
-                    if (Number.isFinite(n)) setMaxBookingWindowDays(n);
-                  }}
-                  className="w-32"
-                />
-                <span className="text-xs text-muted-foreground">
-                  ≈ {Math.round(maxBookingWindowDays / 30)} months
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Max 540 (~18 months). Lower this if you don&apos;t want guests booking far ahead — e.g. 180 for 6 months.
-              </p>
-            </div>
-
 
           </CardContent>
           </details>
