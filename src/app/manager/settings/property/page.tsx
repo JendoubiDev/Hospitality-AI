@@ -1240,35 +1240,39 @@ export default function PropertySettingsPage() {
               </div>
             </div>
 
-            {alloggiatiUser && (
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={alloggiatiTestStatus === "testing" || !alloggiatiPassword}
-                  onClick={async () => {
-                    setAlloggiatiTestStatus("testing");
-                    try {
-                      const res = await fetch("/api/settings/alloggiati/test", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
-                      });
-                      setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
-                    } catch {
-                      setAlloggiatiTestStatus("fail");
-                    }
-                  }}
-                >
-                  {alloggiatiTestStatus === "testing" ? (
-                    <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
-                  ) : t("alloggiati.testConnection")}
-                </Button>
-                {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-                {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              </div>
-            )}
+            {/* Always render the test button so hosts discover the feature
+                even before they've typed anything. Disabled until both user
+                and password are present. */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword}
+                onClick={async () => {
+                  setAlloggiatiTestStatus("testing");
+                  try {
+                    const res = await fetch("/api/settings/alloggiati/test", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
+                    });
+                    setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
+                  } catch {
+                    setAlloggiatiTestStatus("fail");
+                  }
+                }}
+              >
+                {alloggiatiTestStatus === "testing" ? (
+                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
+                ) : t("alloggiati.testConnection")}
+              </Button>
+              {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
+              {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
+              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword) && (
+                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
+              )}
+            </div>
 
             {alloggiatiSubmittedAt && (
               <div className="text-sm text-muted-foreground">
@@ -1336,35 +1340,36 @@ export default function PropertySettingsPage() {
               />
             </div>
 
-            {ros1000User && (
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={ros1000TestStatus === "testing" || !ros1000Password}
-                  onClick={async () => {
-                    setRos1000TestStatus("testing");
-                    try {
-                      const res = await fetch("/api/settings/ros1000/test", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
-                      });
-                      setRos1000TestStatus(res.ok ? "ok" : "fail");
-                    } catch {
-                      setRos1000TestStatus("fail");
-                    }
-                  }}
-                >
-                  {ros1000TestStatus === "testing" ? (
-                    <><Loader2 size={14} className="animate-spin mr-1.5" /> Testing…</>
-                  ) : "Test connection"}
-                </Button>
-                {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ Connected</span>}
-                {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ Invalid credentials</span>}
-              </div>
-            )}
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={ros1000TestStatus === "testing" || !ros1000User || !ros1000Password}
+                onClick={async () => {
+                  setRos1000TestStatus("testing");
+                  try {
+                    const res = await fetch("/api/settings/ros1000/test", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
+                    });
+                    setRos1000TestStatus(res.ok ? "ok" : "fail");
+                  } catch {
+                    setRos1000TestStatus("fail");
+                  }
+                }}
+              >
+                {ros1000TestStatus === "testing" ? (
+                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
+                ) : t("alloggiati.testConnection")}
+              </Button>
+              {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
+              {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
+              {ros1000TestStatus === "idle" && (!ros1000User || !ros1000Password) && (
+                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
+              )}
+            </div>
           </CardContent>
           </details>
         </Card>

@@ -614,6 +614,7 @@ const translations = {
   "alloggiati.testConnection": { en: "Test connection",      it: "Verifica connessione",   de: "Verbindung testen",    fr: "Tester la connexion" },
   "alloggiati.connected":      { en: "Connected",            it: "Connesso",               de: "Verbunden",            fr: "Connect\u00e9" },
   "alloggiati.invalid":        { en: "Invalid credentials",  it: "Credenziali non valide", de: "Ung\u00fcltige Zugangsdaten", fr: "Identifiants invalides" },
+  "alloggiati.testHint":       { en: "Enter username and password to test the connection", it: "Inserisci nome utente e password per verificare la connessione", de: "Geben Sie Benutzername und Passwort ein, um die Verbindung zu testen", fr: "Saisissez l'identifiant et le mot de passe pour tester la connexion" },
   "alloggiati.lastSubmission": { en: "Last submission",      it: "Ultima trasmissione",    de: "Letzte \u00dcbermittlung",  fr: "Dernier envoi" },
 
   // ROS 1000 (Tuscany regional compliance)
