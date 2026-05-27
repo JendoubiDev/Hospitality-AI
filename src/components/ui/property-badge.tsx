@@ -28,7 +28,12 @@ export function PropertyBadge({
     <span
       aria-label={`Property: ${accessibleName}`}
       className={cn(
-        "inline-flex items-center font-semibold tracking-wide rounded-full ring-1 ring-inset",
+        // w-fit + self-start prevent the badge from stretching when its
+        // parent is a flex column (the default align-items: stretch on
+        // flex-col would otherwise expand inline-flex children to fill the
+        // cross axis — observed on /manager/rooms cards). w-fit is the
+        // safety on flex-row parents; self-start on flex-col parents.
+        "inline-flex items-center w-fit self-start font-semibold tracking-wide rounded-full ring-1 ring-inset",
         color.bg,
         color.fg,
         color.ring,
