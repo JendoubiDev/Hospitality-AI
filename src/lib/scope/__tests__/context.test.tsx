@@ -44,10 +44,11 @@ describe("PropertyScopeProvider", () => {
   it("setScope POSTs to /api/properties/switch then refreshes router", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
 
-    let setScopeRef: ((s: string) => Promise<void>) | null = null;
+    const setScopeRef: { current: ((s: string) => Promise<void>) | null } = { current: null };
     function Capture() {
       const { setScope } = useScope();
-      setScopeRef = setScope;
+      // eslint-disable-next-line react-hooks/immutability -- test-only capture of the hook value
+      setScopeRef.current = setScope;
       return null;
     }
 
@@ -58,7 +59,7 @@ describe("PropertyScopeProvider", () => {
     );
 
     await act(async () => {
-      await setScopeRef!("a");
+      await setScopeRef.current!("a");
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -74,10 +75,11 @@ describe("PropertyScopeProvider", () => {
   it("setScope('all') POSTs null to /api/properties/switch", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
 
-    let setScopeRef: ((s: string) => Promise<void>) | null = null;
+    const setScopeRef: { current: ((s: string) => Promise<void>) | null } = { current: null };
     function Capture() {
       const { setScope } = useScope();
-      setScopeRef = setScope;
+      // eslint-disable-next-line react-hooks/immutability -- test-only capture of the hook value
+      setScopeRef.current = setScope;
       return null;
     }
 
@@ -88,7 +90,7 @@ describe("PropertyScopeProvider", () => {
     );
 
     await act(async () => {
-      await setScopeRef!("all");
+      await setScopeRef.current!("all");
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
