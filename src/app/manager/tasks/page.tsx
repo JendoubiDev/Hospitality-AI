@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { localISODate } from "@/lib/utils/local-date";
 import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
@@ -113,6 +114,9 @@ export default function TasksPage() {
     due_date: "",
     priority: "medium",
   });
+  const [formBaseline, setFormBaseline] = useState("");
+  const currentForm = useMemo(() => JSON.stringify(form), [form]);
+  const isDirty = useDirtyForm(currentForm, formBaseline);
 
   const fetchTasks = () => {
     fetch("/api/tasks")
@@ -168,21 +172,33 @@ export default function TasksPage() {
   const noDate = tasks.filter((t) => t.status !== "done" && !t.due_date);
   const completed = tasks.filter((t) => t.status === "done").slice(0, 10);
 
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open && isDirty) {
+      if (!window.confirm(t("common.unsavedDiscard"))) return;
+    }
+    setDialogOpen(open);
+    if (!open) setFormBaseline("");
+  };
+
   const openNewDialog = () => {
     setEditingTask(null);
-    setForm({ description: "", type: "custom", assignee: "", due_date: todayStr, priority: "medium" });
+    const initial = { description: "", type: "custom", assignee: "", due_date: todayStr, priority: "medium" };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
   };
 
   const openEditDialog = (task: Task) => {
     setEditingTask(task);
-    setForm({
+    const initial = {
       description: task.description,
       type: task.type || "custom",
       assignee: task.assignee || "",
       due_date: task.due_date || "",
       priority: task.priority,
-    });
+    };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
   };
 
@@ -407,7 +423,7 @@ export default function TasksPage() {
       )}
 
       {/* New/Edit Dialog */}
-      <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <ResponsiveDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{editingTask ? t("tasks.editTask") : t("tasks.newTask")}</ResponsiveDialogTitle>
@@ -488,8 +504,8 @@ export default function TasksPage() {
             </div>
           </div>
           <ResponsiveDialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
-            <Button onClick={handleSave} disabled={saving || !form.description.trim()}>
+            <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>{t("common.cancel")}</Button>
+            <Button onClick={handleSave} disabled={saving || !form.description.trim() || !isDirty}>
               {saving ? t("tasks.saving") : editingTask ? t("tasks.update") : t("tasks.create")}
             </Button>
           </ResponsiveDialogFooter>
