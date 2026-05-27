@@ -163,6 +163,30 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
   return ids;
 }
 
+/**
+ * Returns the array of property IDs in scope for the current request.
+ *
+ * Source of truth: `bedly-active-property` cookie.
+ * - Cookie absent or empty → returns ALL owned property IDs (scope = "all")
+ * - Cookie = valid owned UUID → returns [that UUID] (scope = that property)
+ * - Cookie = stale/unowned UUID → returns ALL owned (safe fallback; the
+ *   client will heal the cookie on next switch)
+ */
+export async function getScopedPropertyIds(
+  userId: string,
+  /** For testing: skip the DB call and use this list instead. */
+  _ownedIds?: string[]
+): Promise<string[]> {
+  const ownedIds = _ownedIds ?? (await getOwnedPropertyIds(userId));
+  if (ownedIds.length === 0) return [];
+
+  const cookieStore = await cookies();
+  const scope = cookieStore.get(ACTIVE_PROPERTY_COOKIE)?.value;
+
+  if (!scope) return ownedIds;
+  return ownedIds.includes(scope) ? [scope] : ownedIds;
+}
+
 export async function getPropertyId(): Promise<string> {
   try {
     const cookieStore = await cookies();

@@ -18,14 +18,9 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 
 type Room = {
   id: string;
@@ -43,6 +38,14 @@ type Booking = {
   check_out: string;
   status: string;
   guests: { name: string } | null;
+};
+type Block = {
+  id: string;
+  room_id: string;
+  check_in: string;
+  check_out: string;
+  channel: string;
+  summary: string | null;
 };
 
 function getWeekDays(startDate: Date) {
@@ -87,6 +90,31 @@ function getBookingsForDay(date: Date, bookings: Booking[]) {
   return bookings.filter(
     (b) => b.status !== "cancelled" && dateStr >= b.check_in && dateStr < b.check_out
   );
+}
+
+// Imported OTA blocks (Booking.com/Airbnb iCal). Same date semantics as
+// bookings — half-open [check_in, check_out). Rendered as gray cells with
+// channel label, non-clickable (OTA owns the booking, host can't edit here).
+function getBlockForCell(roomId: string, date: Date, blocks: Block[]) {
+  const dateStr = localISODate(date);
+  return blocks.find(
+    (b) => b.room_id === roomId && dateStr >= b.check_in && dateStr < b.check_out
+  ) ?? null;
+}
+
+function getBlocksForDay(date: Date, blocks: Block[]) {
+  const dateStr = localISODate(date);
+  return blocks.filter((b) => dateStr >= b.check_in && dateStr < b.check_out);
+}
+
+// Short label for OTA channel inside a calendar cell.
+function channelLabel(channel: string): string {
+  const c = (channel || "").toLowerCase();
+  if (c.includes("booking")) return "Booking";
+  if (c.includes("airbnb")) return "Airbnb";
+  if (c.includes("expedia")) return "Expedia";
+  if (c.includes("vrbo")) return "Vrbo";
+  return channel || "OTA";
 }
 
 // ── Navigation component (shared between week and month) ──
@@ -158,6 +186,7 @@ export default function CalendarPage() {
   const { t, locale } = useI18n();
   const { has } = usePlan();
   const isMulti = has("multi_property");
+  const { scope } = useScope();
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
@@ -171,8 +200,8 @@ export default function CalendarPage() {
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
 
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
@@ -183,6 +212,16 @@ export default function CalendarPage() {
   const [extendLoading, setExtendLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
+  async function reloadBlocks() {
+    try {
+      const res = await fetch("/api/ical/blocks");
+      const data = await res.json();
+      setBlocks(Array.isArray(data) ? data : []);
+    } catch {
+      // Soft-fail — the calendar still works without OTA overlay.
+    }
+  }
+
   async function handleSyncNow() {
     setSyncing(true);
     try {
@@ -190,6 +229,7 @@ export default function CalendarPage() {
       const data = await res.json();
       if (res.ok) {
         toast.success(`Synced ${data.synced ?? 0} OTA feeds`);
+        await reloadBlocks();
       } else {
         toast.error(data.error ?? t("calendar.toastSyncFailed"));
       }
@@ -205,35 +245,24 @@ export default function CalendarPage() {
       fetch("/api/rooms?all=true").then((r) => r.json()),
       // API caps server-side; ask for the max so the calendar grid sees every active booking.
       fetch("/api/bookings-list?limit=100").then((r) => r.json()),
-    ]).then(([r, b]) => {
+      fetch("/api/ical/blocks").then((r) => r.json()),
+    ]).then(([r, b, bl]) => {
       setRooms(Array.isArray(r) ? r : []);
       // /api/bookings-list returns { data, total, page, limit } — fall back to bare-array
       // for safety in case the shape is reverted.
       setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
+      setBlocks(Array.isArray(bl) ? bl : []);
     }).finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   const days = getWeekDays(weekStart);
   const todayStr = localISODate(new Date());
   const monthGrid = getMonthGrid(monthYear.year, monthYear.month);
 
-  // Multi-property: derive the unique property list from rooms (each room
-  // carries the parent property via the API join), then narrow rooms +
-  // bookings client-side. Single-property hosts see no extra UI.
-  const propertyOptions = (() => {
-    const map = new Map<string, string>();
-    for (const r of rooms) {
-      if (r.properties?.id && r.properties.name) map.set(r.properties.id, r.properties.name);
-    }
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  })();
-  const displayedRooms = propertyFilter === "all"
-    ? rooms
-    : rooms.filter((r) => r.property_id === propertyFilter || r.properties?.id === propertyFilter);
-  const visibleRoomIds = new Set(displayedRooms.map((r) => r.id));
-  const displayedBookings = propertyFilter === "all"
-    ? bookings
-    : bookings.filter((b) => visibleRoomIds.has(b.room_id));
+  // Data is server-filtered via scope cookie — use raw fetched arrays directly.
+  const displayedRooms = rooms;
+  const displayedBookings = bookings;
+  const displayedBlocks = blocks;
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
     const room = rooms.find((r) => r.id === roomId);
@@ -264,6 +293,10 @@ export default function CalendarPage() {
 
   // ── Shared cell styles ──
   const bookedCellClass = "bg-primary/15 text-primary border border-primary/20 hover:bg-primary/25";
+  // OTA blocks (Booking.com, Airbnb, etc) — distinct from direct bookings.
+  // Diagonal-stripe-ish via muted fill + dashed border so it's clear they're
+  // not editable in Bedly (OTA owns the reservation).
+  const blockedCellClass = "bg-muted text-muted-foreground border border-dashed border-border cursor-default";
   const emptyCellClass = "bg-muted/30 border border-transparent hover:bg-muted/60";
 
   const emptyState = (
@@ -277,10 +310,14 @@ export default function CalendarPage() {
   );
 
   const legend = (
-    <div className="flex gap-4 text-xs text-muted-foreground">
+    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
       <div className="flex items-center gap-1.5">
         <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" />
         {t("calendar.booked")}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <div className="h-3 w-3 rounded bg-muted border border-dashed border-border" />
+        {t("calendar.otaBlocked")}
       </div>
       <div className="flex items-center gap-1.5">
         <div className="h-3 w-3 rounded bg-muted/30" />
@@ -312,19 +349,6 @@ export default function CalendarPage() {
         <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
         <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
-            {isMulti && propertyOptions.length > 1 && (
-              <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-                <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
-                  <SelectValue placeholder={t("rooms.filterProperty")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-                  {propertyOptions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -375,8 +399,8 @@ export default function CalendarPage() {
                     <div key={room.id} className="grid grid-cols-[80px_repeat(7,1fr)] sm:grid-cols-[100px_repeat(7,1fr)] gap-1 mb-1">
                       <div className="flex flex-col justify-center text-xs sm:text-sm font-medium text-card-foreground pr-1 min-w-0">
                         <span className="truncate">{room.name}</span>
-                        {isMulti && room.properties?.name && (
-                          <span className="text-[10px] text-muted-foreground truncate">{room.properties.name}</span>
+                        {isMulti && scope === "all" && room.properties?.id && (
+                          <PropertyBadge size="sm" propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-0.5" />
                         )}
                       </div>
                       {days.map((d, i) => {
@@ -404,6 +428,21 @@ export default function CalendarPage() {
                                 <span className="truncate px-1">{booking.guests?.name?.split(" ")[0]}</span>
                               </button>
                             </BookingPopover>
+                          );
+                        }
+
+                        const block = getBlockForCell(room.id, d, displayedBlocks);
+                        if (block) {
+                          return (
+                            <div
+                              key={i}
+                              role="img"
+                              aria-label={`${channelLabel(block.channel)} reservation, ${block.check_in} to ${block.check_out}`}
+                              title={`${channelLabel(block.channel)} — ${block.check_in} → ${block.check_out}`}
+                              className={cn("rounded-lg h-14 flex items-center justify-center text-xs font-medium transition-colors", blockedCellClass)}
+                            >
+                              <span className="truncate px-1">{channelLabel(block.channel)}</span>
+                            </div>
                           );
                         }
 
@@ -453,7 +492,15 @@ export default function CalendarPage() {
                     const isToday = dateStr === todayStr;
                     const isCurrentMonth = date.getMonth() === monthYear.month;
                     const dayBookings = getBookingsForDay(date, displayedBookings);
+                    const dayBlocks = getBlocksForDay(date, displayedBlocks);
                     const hasBookings = dayBookings.length > 0;
+                    const totalEvents = dayBookings.length + dayBlocks.length;
+                    // Show direct bookings first, then OTA blocks. Cap at 2 visible
+                    // items, "+N" pill for the rest.
+                    const visibleBookings = dayBookings.slice(0, 2);
+                    const remainingSlots = Math.max(0, 2 - visibleBookings.length);
+                    const visibleBlocks = dayBlocks.slice(0, remainingSlots);
+                    const overflow = totalEvents - visibleBookings.length - visibleBlocks.length;
 
                     return (
                       <div
@@ -476,11 +523,11 @@ export default function CalendarPage() {
                         </span>
 
                         {/* Booking pills — click opens popover with extend options */}
-                        {dayBookings.slice(0, 2).map((b, i) => {
+                        {visibleBookings.map((b, i) => {
                           const nights = Math.round((new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / 86400000);
                           return (
                             <BookingPopover
-                              key={i}
+                              key={`b-${i}`}
                               guest={b.guests?.name || "Guest"}
                               checkIn={b.check_in}
                               checkOut={b.check_out}
@@ -501,8 +548,21 @@ export default function CalendarPage() {
                             </BookingPopover>
                           );
                         })}
-                        {dayBookings.length > 2 && (
-                          <span className="text-xs text-muted-foreground">+{dayBookings.length - 2}</span>
+                        {/* OTA blocks — non-clickable, gray pill with channel label */}
+                        {visibleBlocks.map((b, i) => (
+                          <div
+                            key={`bl-${i}`}
+                            onClick={(e) => e.stopPropagation()}
+                            role="img"
+                            aria-label={`${channelLabel(b.channel)} reservation, ${b.check_in} to ${b.check_out}`}
+                            title={`${channelLabel(b.channel)} — ${b.check_in} → ${b.check_out}`}
+                            className={cn("w-full rounded px-1 py-0.5 text-xs font-medium truncate leading-tight", blockedCellClass)}
+                          >
+                            {channelLabel(b.channel)}
+                          </div>
+                        ))}
+                        {overflow > 0 && (
+                          <span className="text-xs text-muted-foreground">+{overflow}</span>
                         )}
                       </div>
                     );

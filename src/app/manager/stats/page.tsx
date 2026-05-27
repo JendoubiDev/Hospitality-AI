@@ -14,13 +14,8 @@ import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 import Link from "next/link";
 import { CountUp } from "@/components/manager/CountUp";
 
@@ -49,7 +44,7 @@ type StatsData = {
   cancellationRate: number;
   totalBookings: number;
   channels: { name: string; pct: number; revenue: number }[];
-  topRooms: { name: string; revenue: number; bookings: number; id: string }[];
+  topRooms: { name: string; revenue: number; bookings: number; id: string; property_id?: string }[];
 };
 
 type Period = 7 | 30 | 90;
@@ -85,37 +80,31 @@ function Sparkline({ data, className }: { data: number[]; className?: string }) 
 
 type RoomWithProperty = {
   id: string;
-  property_id?: string;
-  properties?: { id: string; name: string } | null;
 };
 
 export default function StatsPage() {
   const { t } = useI18n();
   const { has } = usePlan();
   const isMulti = has("multi_property");
+  const { scope } = useScope();
   const router = useRouter();
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(7);
   const [hasRooms, setHasRooms] = useState<boolean>(false);
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
-  const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
 
   useEffect(() => {
     requestAnimationFrame(() => analytics.statsViewed());
     let cancelled = false;
     requestAnimationFrame(() => { if (!cancelled) setLoading(true); });
-    const url = propertyFilter === "all"
-      ? `/api/stats?period=${period}`
-      : `/api/stats?period=${period}&property_id=${propertyFilter}`;
-    fetch(url)
+    fetch(`/api/stats?period=${period}`)
       .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
       .then((json) => { if (!cancelled) { if (json.error) throw new Error(json.error); setData(json); } })
       .catch((err) => { if (!cancelled) setError(err.message ?? "Failed to load"); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [period, propertyFilter]);
+  }, [period, scope]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,13 +113,6 @@ export default function StatsPage() {
       .then((rooms: RoomWithProperty[]) => {
         if (cancelled || !Array.isArray(rooms)) return;
         setHasRooms(rooms.length > 0);
-        const map = new Map<string, string>();
-        for (const r of rooms) {
-          if (r.properties?.id && r.properties.name) {
-            map.set(r.properties.id, r.properties.name);
-          }
-        }
-        setPropertyOptions(Array.from(map.entries()).map(([id, name]) => ({ id, name })));
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -146,19 +128,6 @@ export default function StatsPage() {
 
   const periodSelector = (
     <div className="flex items-center gap-2 flex-wrap">
-      {isMulti && propertyOptions.length > 1 && (
-        <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-          <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
-            <SelectValue placeholder={t("rooms.filterProperty")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-            {propertyOptions.map((p) => (
-              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
       <div className="flex gap-1 bg-muted/50 rounded-full p-0.5">
         {([7, 30, 90] as Period[]).map((p) => (
           <button
@@ -419,7 +388,12 @@ export default function StatsPage() {
                 />
                 <span className="text-sm font-bold text-muted-foreground w-5 relative">{i + 1}</span>
                 <div className="flex-1 min-w-0 relative">
-                  <div className="text-sm font-medium text-foreground">{room.name}</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium text-foreground">{room.name}</span>
+                    {isMulti && room.property_id && (
+                      <PropertyBadge propertyId={room.property_id} propertyName={null} size="sm" />
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">{room.bookings} {room.bookings === 1 ? t("stats.booking") : t("stats.bookings")}</div>
                 </div>
                 <span className="font-bold text-foreground relative">€{room.revenue}</span>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 function getMonthBounds(offset = 0) {
@@ -33,12 +33,12 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
 
-    // Multi-property aware: aggregate every metric across every property the
-    // host owns. Optional ?property_id= narrows the rollup to a single
-    // property when the host engages the filter on the stats page. Admin
-    // client because rooms/bookings RLS is single-property scoped.
-    const ownedIds = await getOwnedPropertyIds(auth.user.id);
-    if (ownedIds.length === 0) {
+    // Scope-aware: getScopedPropertyIds reads the active-property cookie so
+    // the stats page aggregates across all owned properties or narrows to the
+    // one the host selected in the sidebar scope switcher. Admin client because
+    // rooms/bookings RLS is single-property scoped.
+    const targetIds = await getScopedPropertyIds(auth.user.id);
+    if (targetIds.length === 0) {
       return NextResponse.json({
         dailyRevenue: [], dailyLabels: [], sparkRevenue: [],
         periodTotal: 0, prevPeriodTotal: 0, revenueChange: 0,
@@ -47,17 +47,6 @@ export async function GET(request: NextRequest) {
         channels: [], topRooms: [],
       });
     }
-    const filterId = request.nextUrl.searchParams.get("property_id");
-    if (filterId && !ownedIds.includes(filterId)) {
-      return NextResponse.json({
-        dailyRevenue: [], dailyLabels: [], sparkRevenue: [],
-        periodTotal: 0, prevPeriodTotal: 0, revenueChange: 0,
-        totalRevenue: 0, occupancy: 0, occupancyChange: 0,
-        adr: 0, avgStay: 0, cancellationRate: 0, totalBookings: 0,
-        channels: [], topRooms: [],
-      });
-    }
-    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const supabase = createAdminClient();
     const periodParam = request.nextUrl.searchParams.get("period") || "7";
     const periodDays = parseInt(periodParam, 10) || 7;
@@ -80,7 +69,7 @@ export async function GET(request: NextRequest) {
     const rows = (bookings ?? []) as unknown as Array<{
       id: string; total: number; channel: string; check_in: string;
       check_out: string; room_id: string; status: string; created_at: string;
-      rooms: { name: string } | null;
+      rooms: { name: string; property_id: string } | null;
     }>;
 
     // --- Period-based revenue ---
@@ -189,10 +178,11 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.revenue - a.revenue);
 
     // --- Top Rooms ---
-    const roomMap = new Map<string, { name: string; revenue: number; bookings: number; id: string }>();
+    const roomMap = new Map<string, { name: string; revenue: number; bookings: number; id: string; property_id: string }>();
     for (const b of rows) {
       const roomName = b.rooms?.name ?? b.room_id;
-      const existing = roomMap.get(b.room_id) ?? { name: roomName, revenue: 0, bookings: 0, id: b.room_id };
+      const propId = b.rooms?.property_id ?? "";
+      const existing = roomMap.get(b.room_id) ?? { name: roomName, revenue: 0, bookings: 0, id: b.room_id, property_id: propId };
       roomMap.set(b.room_id, { ...existing, revenue: existing.revenue + (b.total ?? 0), bookings: existing.bookings + 1 });
     }
     const topRooms = Array.from(roomMap.values())

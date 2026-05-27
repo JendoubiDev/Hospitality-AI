@@ -1,0 +1,268 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
+import { Plus, Pencil, Trash2, CalendarRange, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
+
+interface RatePeriod {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  nightly_price: number;
+  weekend_price: number | null;
+  recurring_yearly: boolean;
+}
+
+const EMPTY: Omit<RatePeriod, "id"> = {
+  name: "",
+  start_date: "",
+  end_date: "",
+  nightly_price: 0,
+  weekend_price: null,
+  recurring_yearly: false,
+};
+
+function fmt(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+export function SeasonalPricing({ roomId }: { roomId: string }) {
+  const { t } = useI18n();
+  const [periods, setPeriods] = useState<RatePeriod[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<RatePeriod | null>(null);
+  const [form, setForm] = useState<Omit<RatePeriod, "id">>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  const loadPeriods = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/rate-periods`);
+      if (res.ok) setPeriods(await res.json());
+    } catch {}
+    setLoading(false);
+  };
+
+  useEffect(() => { loadPeriods(); }, [roomId]);
+
+  const openAdd = () => {
+    setEditing(null);
+    setForm(EMPTY);
+    setOpen(true);
+  };
+
+  const openEdit = (p: RatePeriod) => {
+    setEditing(p);
+    setForm({ name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly });
+    setOpen(true);
+  };
+
+  const save = async () => {
+    // 0 is a valid nightly_price (blackout/free period); only block missing or negative values.
+    const priceOk = Number.isFinite(form.nightly_price) && form.nightly_price >= 0;
+    if (!form.name || !form.start_date || !form.end_date || !priceOk) {
+      toast.error(t("seasonalPricing.validationRequired"));
+      return;
+    }
+    if (form.start_date > form.end_date) {
+      toast.error(t("seasonalPricing.validationDates"));
+      return;
+    }
+    setSaving(true);
+    try {
+      const url = editing
+        ? `/api/rooms/${roomId}/rate-periods?periodId=${editing.id}`
+        : `/api/rooms/${roomId}/rate-periods`;
+      const method = editing ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, nightly_price: Number(form.nightly_price), weekend_price: form.weekend_price != null ? Number(form.weekend_price) : null }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || t("seasonalPricing.saveFailed"));
+      }
+      toast.success(editing ? t("seasonalPricing.savedEdit") : t("seasonalPricing.savedAdd"));
+      setOpen(false);
+      loadPeriods();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("seasonalPricing.saveFailed"));
+    }
+    setSaving(false);
+  };
+
+  const remove = async (id: string) => {
+    setDeleting(id);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/rate-periods?periodId=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      toast.success(t("seasonalPricing.removed"));
+      setPeriods((prev) => prev.filter((p) => p.id !== id));
+    } catch {
+      toast.error(t("seasonalPricing.removeFailed"));
+    }
+    setDeleting(null);
+  };
+
+  if (loading) return null;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <CalendarRange size={16} className="text-primary" />
+          <h4 className="text-sm font-semibold text-foreground">{t("seasonalPricing.title")}</h4>
+        </div>
+        <Button variant="outline" size="sm" onClick={openAdd}>
+          <Plus size={14} /> {t("seasonalPricing.addPeriod")}
+        </Button>
+      </div>
+
+      {periods.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t("seasonalPricing.empty")}
+        </p>
+      )}
+
+      {periods.length > 0 && (
+        <div className="space-y-2">
+          {periods.map((p) => (
+            <div key={p.id} className="flex items-center gap-2 p-3 rounded-lg border border-border">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium text-foreground truncate">{p.name}</span>
+                  {p.recurring_yearly && (
+                    <Badge variant="secondary" className="text-xs gap-1 shrink-0">
+                      <RefreshCw size={10} /> {t("seasonalPricing.yearly")}
+                    </Badge>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {fmt(p.start_date)} – {fmt(p.end_date)}
+                  <span className="ml-2 font-medium text-foreground">€{p.nightly_price}{t("seasonalPricing.nightSuffix")}</span>
+                  {p.weekend_price != null && (
+                    <span className="ml-1 text-muted-foreground">(€{p.weekend_price} {t("seasonalPricing.weekendsLabel")})</span>
+                  )}
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => openEdit(p)}>
+                <Pencil size={14} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => remove(p.id)}
+                disabled={deleting === p.id}
+              >
+                <Trash2 size={14} className="text-destructive" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{editing ? t("seasonalPricing.editTitle") : t("seasonalPricing.addTitle")}</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="sp-name">{t("seasonalPricing.nameLabel")}</Label>
+              <Input
+                id="sp-name"
+                placeholder={t("seasonalPricing.namePlaceholder")}
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-start">{t("seasonalPricing.startDate")}</Label>
+                <Input
+                  id="sp-start"
+                  type="date"
+                  value={form.start_date}
+                  onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-end">{t("seasonalPricing.endDate")}</Label>
+                <Input
+                  id="sp-end"
+                  type="date"
+                  value={form.end_date}
+                  onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-nightly">{t("seasonalPricing.nightlyPrice")}</Label>
+                <Input
+                  id="sp-nightly"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  value={form.nightly_price || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, nightly_price: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-weekend">{t("seasonalPricing.weekendPrice")}</Label>
+                <Input
+                  id="sp-weekend"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder={t("seasonalPricing.weekendPlaceholder")}
+                  value={form.weekend_price ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, weekend_price: e.target.value === "" ? null : Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Switch
+                id="sp-recurring"
+                checked={form.recurring_yearly}
+                onCheckedChange={(v) => setForm((f) => ({ ...f, recurring_yearly: v }))}
+              />
+              <Label htmlFor="sp-recurring" className="text-sm cursor-pointer">
+                {t("seasonalPricing.repeatYearly")}
+                <span className="block text-xs text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
+              </Label>
+            </div>
+          </div>
+
+          <ResponsiveDialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t("seasonalPricing.cancel")}</Button>
+            <Button onClick={save} disabled={saving}>{saving ? t("seasonalPricing.saving") : t("seasonalPricing.save")}</Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </div>
+  );
+}

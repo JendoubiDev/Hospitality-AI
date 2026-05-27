@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createExtraSchema, updateExtraSchema, deleteExtraSchema } from "@/lib/validations";
 import { requireLimit } from "@/lib/plans/server";
 import { dbErrorResponse } from "@/lib/api-error";
@@ -55,12 +55,15 @@ export async function PUT(request: NextRequest) {
     }
     const { id, ...updates } = parsed.data;
 
-    const propertyId = await getPropertyId();
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     const { data, error } = await supabase
       .from("extras")
       .update(updates)
       .eq("id", id)
-      .eq("property_id", propertyId)
+      .in("property_id", ownedIds)
       .select()
       .single();
 
@@ -83,8 +86,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const propertyId = await getPropertyId();
-    const { error } = await supabase.from("extras").delete().eq("id", parsed.data.id).eq("property_id", propertyId);
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (ownedIds.length === 0) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    const { error } = await supabase.from("extras").delete().eq("id", parsed.data.id).in("property_id", ownedIds);
 
     if (error) return dbErrorResponse(error, "extras/manage");
     return NextResponse.json({ ok: true });

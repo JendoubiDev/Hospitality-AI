@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-let callerPropertyId = "prop_1";
+let callerOwnedIds: string[] = ["prop_1"];
 let documentPropertyId = "prop_1";
 
 vi.mock("@/lib/supabase/auth-guard", () => ({
@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/auth-guard", () => ({
 }));
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
-  getPropertyId: () => Promise.resolve(callerPropertyId),
+  getOwnedPropertyIds: () => Promise.resolve(callerOwnedIds),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -54,7 +54,7 @@ function req(type = "front") {
 }
 
 beforeEach(() => {
-  callerPropertyId = "prop_1";
+  callerOwnedIds = ["prop_1"];
   documentPropertyId = "prop_1";
 });
 
@@ -65,8 +65,14 @@ describe("GET /api/documents/signed-url", () => {
     expect(await res.json()).toEqual({ url: "https://signed.example/front.jpg" });
   });
 
+  it("allows access for documents in any owned property (multi-property)", async () => {
+    callerOwnedIds = ["prop_other", "prop_1"];
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+  });
+
   it("rejects users outside the document property", async () => {
-    callerPropertyId = "prop_other";
+    callerOwnedIds = ["prop_other"];
     const res = await GET(req());
     expect(res.status).toBe(403);
   });

@@ -178,13 +178,18 @@ export async function submitAlloggiatiForBooking(
     return;
   }
 
-  // Fetch compliance data
+  // Fetch compliance data. Pull guests.email so we can identify the booker
+  // semantically (capofamiglia code 16 must go to the actual booker, not the
+  // first row of a non-deterministic sort) and booking_guests.{id,email} so
+  // we can match against the booker and stabilise the sort.
   const { data, error } = await admin
     .from("bookings")
     .select(`
       booking_ref, check_in, check_out,
+      guests(email),
       rooms!inner(properties!inner(name, address)),
       booking_guests(
+        id, email,
         first_name, last_name, full_name, sex, birth_date,
         birth_place_country, nationality, residence_country,
         doc_type, doc_number, doc_issuing_country, is_minor, created_at
@@ -203,8 +208,16 @@ export async function submitAlloggiatiForBooking(
   const propRaw = room?.properties;
   const prop = (Array.isArray(propRaw) ? propRaw[0] : propRaw) as { name: string; address: string } | null;
 
+  // Resolve booker email from the parent guest record so we can match it
+  // against booking_guests below (Polizia capofamiglia code 16 must be the
+  // actual booker — not the first row of a sort that ties on created_at).
+  const bookerRaw = data.guests as unknown;
+  const booker = (Array.isArray(bookerRaw) ? bookerRaw[0] : bookerRaw) as { email?: string | null } | null;
+  const bookerEmail = booker?.email?.toLowerCase() ?? null;
+
   // Block IT-born guests (ISTAT comune not yet collected)
   const guests = (data.booking_guests ?? []) as Array<{
+    id: string; email: string | null;
     first_name: string | null; last_name: string | null; full_name: string;
     sex: "M" | "F" | null; birth_date: string; birth_place_country: string | null;
     nationality: string; residence_country: string | null;
@@ -225,12 +238,25 @@ export async function submitAlloggiatiForBooking(
     (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86_400_000
   );
 
+  // Stable sort: adults before minors, then by created_at, then by id.
+  // The id tie-breaker is essential because createBookingGuests bulk-inserts
+  // adults with the same created_at to the millisecond — without it the
+  // order would shift between runs.
   const sorted = [...guests].sort((a, b) => {
     if (a.is_minor !== b.is_minor) return a.is_minor ? 1 : -1;
-    return a.created_at < b.created_at ? -1 : 1;
+    if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
+    return a.id < b.id ? -1 : 1;
   });
 
-  const complianceGuests: ComplianceGuest[] = sorted.map((g, i) => {
+  // Booker is the manifest row whose email matches the parent guest's email.
+  // Fallback to the first non-minor row when no email match (lone-guest
+  // bookings, or older bookings missing booking_guests.email).
+  const bookerRow = bookerEmail
+    ? sorted.find((g) => (g.email ?? "").toLowerCase() === bookerEmail)
+    : null;
+  const leadGuestId = (bookerRow ?? sorted.find((g) => !g.is_minor) ?? sorted[0])?.id;
+
+  const complianceGuests: ComplianceGuest[] = sorted.map((g) => {
     let firstName = g.first_name ?? "";
     let lastName = g.last_name ?? "";
     if (!firstName && !lastName && g.full_name) {
@@ -249,7 +275,7 @@ export async function submitAlloggiatiForBooking(
       docNumber: g.doc_number ?? "",
       docIssuingCountry: g.doc_issuing_country ?? g.nationality,
       isMinor: g.is_minor,
-      isLeadGuest: i === 0,
+      isLeadGuest: g.id === leadGuestId,
     };
   });
 

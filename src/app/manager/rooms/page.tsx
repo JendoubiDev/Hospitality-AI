@@ -50,6 +50,8 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 
 type Room = {
   id: string;
@@ -78,6 +80,7 @@ export default function RoomsPage() {
   const { t } = useI18n();
   const { canAdd, has } = usePlan();
   const isMulti = has("multi_property");
+  const { scope } = useScope();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +91,6 @@ export default function RoomsPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [currentPage, setCurrentPage] = useState(1);
@@ -106,25 +108,12 @@ export default function RoomsPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchRooms(); }, []);
+  useEffect(() => { fetchRooms(); }, [scope]);
 
   // Get unique room types for filter
   const roomTypes = useMemo(() => {
     const types = new Set(rooms.map((r) => r.type));
     return Array.from(types).sort();
-  }, [rooms]);
-
-  // Unique properties present in the result set, for the property filter
-  // dropdown. Drops to an empty list when the host runs single-property,
-  // so the dropdown self-hides.
-  const propertyOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of rooms) {
-      if (r.properties?.id && r.properties.name) {
-        map.set(r.properties.id, r.properties.name);
-      }
-    }
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [rooms]);
 
   // Filtered + sorted rooms
@@ -141,9 +130,6 @@ export default function RoomsPage() {
     if (statusFilter !== "all") {
       result = result.filter((r) => statusFilter === "active" ? r.active : !r.active);
     }
-    if (propertyFilter !== "all") {
-      result = result.filter((r) => r.property_id === propertyFilter);
-    }
 
     result.sort((a, b) => {
       let cmp = 0;
@@ -154,7 +140,7 @@ export default function RoomsPage() {
     });
 
     return result;
-  }, [rooms, search, typeFilter, statusFilter, propertyFilter, sortKey, sortDir]);
+  }, [rooms, search, typeFilter, statusFilter, sortKey, sortDir]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice(
@@ -165,7 +151,7 @@ export default function RoomsPage() {
   // Reset page when filters change
   useEffect(() => {
     requestAnimationFrame(() => setCurrentPage(1));
-  }, [search, typeFilter, statusFilter, propertyFilter]);
+  }, [search, typeFilter, statusFilter]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -226,19 +212,6 @@ export default function RoomsPage() {
               <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
             </SelectContent>
           </Select>
-          {isMulti && propertyOptions.length > 1 && (
-            <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-              <SelectTrigger className="w-32 sm:w-44 shrink-0">
-                <SelectValue placeholder={t("rooms.filterProperty")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-                {propertyOptions.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
         </div>
       )}
 
@@ -283,10 +256,8 @@ export default function RoomsPage() {
                     <RoomToggle id={room.id} active={room.active} roomName={room.name} />
                   </div>
                 </div>
-                {isMulti && room.properties?.name && (
-                  <Badge variant="outline" className="mt-1 self-start text-xs font-normal">
-                    {room.properties.name}
-                  </Badge>
+                {isMulti && room.properties?.id && (
+                  <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-1" />
                 )}
                 <div className="text-sm text-muted-foreground mt-1">
                   {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
@@ -362,8 +333,8 @@ export default function RoomsPage() {
                     <TableCell>
                       <div className="font-medium text-foreground">{room.name}</div>
                       <div className="text-sm text-muted-foreground sm:hidden">{room.type}</div>
-                      {isMulti && room.properties?.name && (
-                        <div className="text-xs text-muted-foreground">{room.properties.name}</div>
+                      {isMulti && room.properties?.id && (
+                        <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-0.5" />
                       )}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">

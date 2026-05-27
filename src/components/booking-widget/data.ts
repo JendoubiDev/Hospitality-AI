@@ -19,6 +19,14 @@ export interface Room {
   childFreeUnderAge?: number | null;
   weekendPrice?: number | null;
   weekendDays?: number[] | null;
+  ratePeriods?: Array<{
+    id?: string;
+    start_date: string;
+    end_date: string;
+    nightly_price: number;
+    weekend_price?: number | null;
+    recurring_yearly?: boolean;
+  }> | null;
 }
 
 export interface Extra {

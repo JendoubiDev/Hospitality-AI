@@ -107,6 +107,7 @@ export function ChannelSync({ roomId }: { roomId: string }) {
     : null;
 
   const [generating, setGenerating] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const createExportFeed = async () => {
     setGenerating(true);
@@ -173,12 +174,39 @@ export function ChannelSync({ roomId }: { roomId: string }) {
     .sort()
     .at(-1) ?? null;
 
+  const syncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/ical/import");
+      if (res.ok) {
+        const data = (await res.json()) as { synced?: number; errors?: number };
+        const n = data.synced ?? 0;
+        const msg = data.errors
+          ? t("channelSync.syncedWithErrors").replace("{n}", String(n)).replace("{errors}", String(data.errors))
+          : t("channelSync.syncedToast").replace("{n}", String(n));
+        toast.success(msg);
+        fetchFeeds();
+      } else {
+        toast.error(t("toast.icalFailed"));
+      }
+    } catch {
+      toast.error(t("toast.icalFailed"));
+    }
+    setSyncing(false);
+  };
+
   return (
     <div className="space-y-6">
       {importFeeds.length > 0 && (
         <Alert variant="warning">
           <Info className="h-4 w-4" />
-          <AlertTitle>iCal feeds sync every 30 minutes</AlertTitle>
+          <AlertTitle className="flex items-center justify-between">
+            iCal feeds sync every 30 minutes
+            <Button variant="ghost" size="sm" onClick={syncNow} disabled={syncing} className="-my-1 h-7 text-xs">
+              <RefreshCw size={12} className={syncing ? "animate-spin" : ""} />
+              {syncing ? t("channelSync.syncing") : t("channelSync.syncNow")}
+            </Button>
+          </AlertTitle>
           <AlertDescription>
             There may be up to 30 minutes of delay before new OTA bookings appear.
             {lastSyncedAt && (

@@ -5,6 +5,8 @@ import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
 import { ChannelSync } from "@/components/manager/ChannelSync";
+import { SeasonalPricing } from "@/components/manager/SeasonalPricing";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -244,10 +246,18 @@ export default function EditRoomPage() {
         <div className="lg:col-span-3 space-y-6">
           <RoomForm room={room} />
 
+          {/* Seasonal Pricing */}
+          <Card>
+            <CardContent className="space-y-4 pt-5">
+              <SeasonalPricing roomId={params.id as string} />
+            </CardContent>
+          </Card>
+
           {/* Channel Sync */}
           <Card>
             <CardContent className="space-y-4">
               <h3 className="font-semibold text-foreground text-sm">{t("rooms.channelSync")}</h3>
+              <Separator />
               <ChannelSync roomId={params.id as string} />
             </CardContent>
           </Card>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 
@@ -25,15 +25,10 @@ export async function GET(request: NextRequest) {
     // every owned property by default, narrow via ?property_id= when set.
     // Admin client because rooms/bookings RLS is single-property scoped via
     // get_my_property_ids() and would otherwise drop the second property.
-    const ownedIds = await getOwnedPropertyIds(auth.user.id);
-    if (ownedIds.length === 0) {
+    const targetIds = await getScopedPropertyIds(auth.user.id);
+    if (targetIds.length === 0) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
-    const filterId = searchParams.get("property_id");
-    if (filterId && !ownedIds.includes(filterId)) {
-      return NextResponse.json({ data: [], total: 0, page, limit });
-    }
-    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const admin = createAdminClient();
 
     // Map guest -> property names they've stayed at, so the UI can show a
@@ -48,11 +43,14 @@ export async function GET(request: NextRequest) {
     if (bgError) return dbErrorResponse(bgError, "GET /api/guests bookings");
 
     const guestPropertyNames = new Map<string, Set<string>>();
+    // Track the first property ID seen per guest (used by the UI for
+    // color-coded PropertyBadge when scope === "all").
+    const guestPrimaryPropertyId = new Map<string, string>();
     type BookingGuestRow = {
       guest_id: string;
       rooms:
-        | { properties: { id: string; name: string } | { id: string; name: string }[] | null }
-        | { properties: { id: string; name: string } | { id: string; name: string }[] | null }[]
+        | { property_id: string; properties: { id: string; name: string } | { id: string; name: string }[] | null }
+        | { property_id: string; properties: { id: string; name: string } | { id: string; name: string }[] | null }[]
         | null;
     };
     for (const row of (bookingGuests ?? []) as unknown as BookingGuestRow[]) {
@@ -68,6 +66,10 @@ export async function GET(request: NextRequest) {
             guestPropertyNames.set(row.guest_id, new Set());
           }
           guestPropertyNames.get(row.guest_id)!.add(p.name);
+          // Record the first property ID encountered as the primary.
+          if (!guestPrimaryPropertyId.has(row.guest_id)) {
+            guestPrimaryPropertyId.set(row.guest_id, r.property_id);
+          }
         }
       }
     }
@@ -96,6 +98,7 @@ export async function GET(request: NextRequest) {
     const enriched = (data ?? []).map((g) => ({
       ...g,
       property_names: Array.from(guestPropertyNames.get((g as { id: string }).id) ?? []),
+      primary_property_id: guestPrimaryPropertyId.get((g as { id: string }).id) ?? null,
     }));
 
     return NextResponse.json({

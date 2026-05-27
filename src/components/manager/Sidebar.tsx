@@ -244,7 +244,7 @@ export default function Sidebar() {
           user only owns one property, so single-property accounts see no
           extra chrome here. */}
       <div className="px-3 pt-3">
-        <PropertySwitcher currentPropertyId={propertyId || undefined} />
+        <PropertySwitcher />
       </div>
 
       {/* Navigation — only page links, no settings */}

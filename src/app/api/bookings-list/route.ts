@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 
@@ -25,15 +25,11 @@ export async function GET(request: NextRequest) {
     // dropdown. Same pattern as /api/rooms?all=true — admin client because
     // the rooms RLS policy is single-property scoped through
     // get_my_property_ids() and would drop the second property's rows.
-    const ownedIds = await getOwnedPropertyIds(auth.user.id);
-    if (ownedIds.length === 0) {
+    const scopedIds = await getScopedPropertyIds(auth.user.id);
+    if (scopedIds.length === 0) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
-    const filterId = searchParams.get("property_id");
-    if (filterId && !ownedIds.includes(filterId)) {
-      return NextResponse.json({ data: [], total: 0, page, limit });
-    }
-    const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+    const targetIds = scopedIds;
     const admin = createAdminClient();
 
     // ?archived=true     → only archived (soft-deleted) rows

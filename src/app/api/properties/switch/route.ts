@@ -3,13 +3,17 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
 
-const schema = z.object({ property_id: z.string().uuid() });
+// Accept either a UUID (set the cookie) or null (clear the cookie → scope "all").
+const schema = z.object({
+  property_id: z.union([z.string().uuid(), z.null()]),
+});
 
 const COOKIE = "bedly-active-property";
 
 /**
  * POST /api/properties/switch
  * Sets the active property for the current user session.
+ * Pass property_id: null to clear the cookie and restore "all properties" scope.
  * Validates that the user actually owns the target property before setting.
  */
 export async function POST(request: NextRequest) {
@@ -25,6 +29,18 @@ export async function POST(request: NextRequest) {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid property_id" }, { status: 400 });
+    }
+
+    if (parsed.data.property_id === null) {
+      const response = NextResponse.json({ ok: true, property: null });
+      response.cookies.set(COOKIE, "", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 0,
+        path: "/",
+      });
+      return response;
     }
 
     const admin = createAdminClient();

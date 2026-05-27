@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
 /**
  * Generate a short-lived signed URL for a guest document photo.
@@ -36,11 +36,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
-    // Check standard owner/collaborator property access. The admin client is
-    // needed for Storage signing, so do not rely on RLS here.
+    // Check standard owner/collaborator property access across ALL owned
+    // properties (multi-property safe). The admin client is needed for
+    // Storage signing, so do not rely on RLS here.
     const booking = doc.bookings as unknown as { rooms: { property_id?: string } };
-    const callerPropertyId = await getPropertyId();
-    if (!booking?.rooms?.property_id || booking.rooms.property_id !== callerPropertyId) {
+    const ownedIds = await getOwnedPropertyIds(auth.user.id);
+    if (!booking?.rooms?.property_id || !ownedIds.includes(booking.rooms.property_id)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

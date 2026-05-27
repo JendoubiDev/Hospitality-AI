@@ -1,30 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { randomBytes } from "crypto";
 import { assertExternalUrl } from "@/lib/utils/safe-fetch-url";
 
-async function assertRoomInProperty(roomId: string, propertyId: string): Promise<boolean> {
+// Resolve a room's property_id IFF it belongs to one the user owns or
+// collaborates on. Returns null when no such room exists for this user.
+// Multi-property safe (was returning false for rooms outside the
+// cookie-active property — broke Andrea's 3-property setup).
+async function findRoomProperty(roomId: string, userId: string): Promise<string | null> {
+  const ownedIds = await getOwnedPropertyIds(userId);
+  if (ownedIds.length === 0) return null;
   const admin = createAdminClient();
   const { data } = await admin
     .from("rooms")
-    .select("id")
+    .select("property_id")
     .eq("id", roomId)
-    .eq("property_id", propertyId)
+    .in("property_id", ownedIds)
     .maybeSingle();
-  return !!data;
+  return (data?.property_id as string | undefined) ?? null;
 }
 
-async function assertFeedInProperty(feedId: string, propertyId: string): Promise<boolean> {
+async function findFeedProperty(feedId: string, userId: string): Promise<string | null> {
+  const ownedIds = await getOwnedPropertyIds(userId);
+  if (ownedIds.length === 0) return null;
   const admin = createAdminClient();
   const { data } = await admin
     .from("ical_feeds")
-    .select("id")
+    .select("property_id")
     .eq("id", feedId)
-    .eq("property_id", propertyId)
+    .in("property_id", ownedIds)
     .maybeSingle();
-  return !!data;
+  return (data?.property_id as string | undefined) ?? null;
 }
 
 export async function GET(request: NextRequest) {
@@ -36,13 +44,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing roomId" }, { status: 400 });
   }
 
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomInProperty(roomId, propertyId))) {
+  const propertyId = await findRoomProperty(roomId, auth.user.id);
+  if (!propertyId) {
     return NextResponse.json({ error: "Room not found in your property" }, { status: 403 });
   }
 
-  const { supabase } = auth;
-  const { data, error } = await supabase
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("ical_feeds")
     .select("*")
     .eq("room_id", roomId)
@@ -64,8 +72,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing roomId or direction" }, { status: 400 });
   }
 
-  const propertyId = await getPropertyId();
-  if (!(await assertRoomInProperty(roomId, propertyId))) {
+  const propertyId = await findRoomProperty(roomId, auth.user.id);
+  if (!propertyId) {
     return NextResponse.json({ error: "Room not found in your property" }, { status: 403 });
   }
 
@@ -142,8 +150,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Missing feed id" }, { status: 400 });
   }
 
-  const propertyId = await getPropertyId();
-  if (!(await assertFeedInProperty(feedId, propertyId))) {
+  const propertyId = await findFeedProperty(feedId, auth.user.id);
+  if (!propertyId) {
     return NextResponse.json({ error: "Feed not found in your property" }, { status: 403 });
   }
 

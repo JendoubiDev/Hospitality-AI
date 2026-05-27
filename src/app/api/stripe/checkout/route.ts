@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age)")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly))")
       .eq("booking_ref", bookingRef)
       .single();
 
@@ -56,6 +56,9 @@ export async function POST(request: NextRequest) {
       extra_adult_fee: number | null;
       child_fee: number | null;
       child_free_under_age: number | null;
+      weekend_price: number | null;
+      weekend_days: number[] | null;
+      room_rate_periods: Array<{ id: string; start_date: string; end_date: string; nightly_price: number; weekend_price: number | null; recurring_yearly: boolean }> | null;
     };
     const roomData = booking.rooms as RoomShape | RoomShape[] | null;
     const room = Array.isArray(roomData) ? roomData[0] : roomData;
@@ -112,9 +115,13 @@ export async function POST(request: NextRequest) {
         extra_adult_fee: room.extra_adult_fee,
         child_fee: room.child_fee,
         child_free_under_age: room.child_free_under_age,
+        weekend_price: room.weekend_price,
+        weekend_days: room.weekend_days,
+        rate_periods: room.room_rate_periods ?? undefined,
       },
       { adults, children, children_under_age_count: childrenUnderAgeCount },
-      nights
+      nights,
+      { checkIn: booking.check_in, checkOut: booking.check_out }
     );
 
     const lineItems: Array<{

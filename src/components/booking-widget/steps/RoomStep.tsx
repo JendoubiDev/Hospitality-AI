@@ -48,6 +48,16 @@ function mapRoom(r: Record<string, unknown>): Room {
     childFreeUnderAge: num(r.child_free_under_age),
     weekendPrice: num(r.weekend_price),
     weekendDays: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
+    ratePeriods: Array.isArray(r.room_rate_periods)
+      ? (r.room_rate_periods as Array<Record<string, unknown>>).map((p) => ({
+          id: p.id as string,
+          start_date: p.start_date as string,
+          end_date: p.end_date as string,
+          nightly_price: Number(p.nightly_price),
+          weekend_price: p.weekend_price != null ? Number(p.weekend_price) : null,
+          recurring_yearly: Boolean(p.recurring_yearly),
+        }))
+      : null,
   };
 }
 
@@ -204,6 +214,9 @@ export default function RoomStep() {
         child_free_under_age: room.childFreeUnderAge,
         weekend_price: room.weekendPrice,
         weekend_days: room.weekendDays,
+        // Pass rate_periods so the card preview matches what ReviewStep
+        // ultimately charges (seasonal periods apply to the per-night total).
+        rate_periods: room.ratePeriods ?? undefined,
       },
       { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
       nights || 1,

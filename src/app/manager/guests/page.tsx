@@ -31,15 +31,10 @@ import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 
-type GuestRow = Guest & { property_names?: string[] };
+type GuestRow = Guest & { property_names?: string[]; primary_property_id?: string | null };
 
 const ITEMS_PER_PAGE = 10;
 
@@ -64,12 +59,12 @@ function formatDate(dateStr: string | null) {
 export default function GuestsPage() {
   const { t } = useI18n();
   const { has } = usePlan();
+  const { scope } = useScope();
   const isMulti = has("multi_property");
   const [guests, setGuests] = useState<GuestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   const fetchGuests = () => {
@@ -92,36 +87,18 @@ export default function GuestsPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => {
-    requestAnimationFrame(() => fetchGuests());
-  }, []);
-
-  // Unique property names across all loaded guests, sorted, for the
-  // multi-property filter dropdown. Single-property hosts get an empty
-  // list and the dropdown self-hides.
-  const propertyOptions = useMemo(() => {
-    const names = new Set<string>();
-    for (const g of guests) {
-      for (const n of g.property_names ?? []) names.add(n);
-    }
-    return Array.from(names).sort();
-  }, [guests]);
+  // Re-fetch when the active property scope changes (PropertySwitcher).
+  useEffect(() => { requestAnimationFrame(() => fetchGuests()); }, [scope]);
 
   const filtered = useMemo(() => {
-    let result = guests;
-    if (propertyFilter !== "all") {
-      result = result.filter((g) => g.property_names?.includes(propertyFilter));
-    }
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (g) =>
-          g.name.toLowerCase().includes(q) ||
-          g.email.toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [guests, search, propertyFilter]);
+    if (!search.trim()) return guests;
+    const q = search.toLowerCase();
+    return guests.filter(
+      (g) =>
+        g.name.toLowerCase().includes(q) ||
+        g.email.toLowerCase().includes(q)
+    );
+  }, [guests, search]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice(
@@ -129,10 +106,10 @@ export default function GuestsPage() {
     currentPage * ITEMS_PER_PAGE
   );
 
-  // Reset page when filters change
+  // Reset page when search changes
   useEffect(() => {
     requestAnimationFrame(() => setCurrentPage(1));
-  }, [search, propertyFilter]);
+  }, [search]);
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
@@ -178,19 +155,6 @@ export default function GuestsPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        {isMulti && propertyOptions.length > 1 && (
-          <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-            <SelectTrigger className="h-9 w-32 sm:w-44 text-sm">
-              <SelectValue placeholder={t("rooms.filterProperty")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-              {propertyOptions.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
       </div>
 
       {error ? (
@@ -280,12 +244,13 @@ export default function GuestsPage() {
                           <div className="text-sm text-muted-foreground md:hidden">
                             {guest.email}
                           </div>
-                          {isMulti && guest.property_names && guest.property_names.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1">
-                              {guest.property_names.map((n) => (
-                                <Badge key={n} variant="outline" className="text-xs font-normal">{n}</Badge>
-                              ))}
-                            </div>
+                          {isMulti && guest.primary_property_id && (
+                            <PropertyBadge
+                              propertyId={guest.primary_property_id}
+                              propertyName={guest.property_names?.[0]}
+                              size="sm"
+                              className="mt-1"
+                            />
                           )}
                         </div>
                       </div>

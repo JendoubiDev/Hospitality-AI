@@ -137,7 +137,7 @@ export async function submitBooking(data: {
   const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
-    .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age")
+    .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")
     .eq("id", data.room_id)
     .single();
 
@@ -175,9 +175,13 @@ export async function submitBooking(data: {
       extra_adult_fee: room?.extra_adult_fee,
       child_fee: room?.child_fee,
       child_free_under_age: room?.child_free_under_age,
+      weekend_price: (room as Record<string, unknown> | null)?.weekend_price as number | null | undefined,
+      weekend_days: (room as Record<string, unknown> | null)?.weekend_days as number[] | null | undefined,
+      rate_periods: ((room as Record<string, unknown> | null)?.room_rate_periods as Array<{ id: string; start_date: string; end_date: string; nightly_price: number; weekend_price: number | null; recurring_yearly: boolean }> | null) ?? undefined,
     },
     { adults, children, children_under_age_count: childrenUnderAgeCount },
-    nights
+    nights,
+    { checkIn: data.check_in, checkOut: data.check_out }
   );
   const roomTotal = roomBreakdown.total;
 

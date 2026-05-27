@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const getUserMock = vi.fn();
-const getPropertyIdMock = vi.fn();
+const getOwnedPropertyIdsMock = vi.fn();
 
 // Per-table resolvers. Each terminal call (.maybeSingle/.single/.limit) pulls
 // from these. We also distinguish insert-vs-update on guests, and
@@ -22,7 +22,7 @@ vi.mock("@/lib/supabase/api-client", () => ({
 }));
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
-  getPropertyId: () => getPropertyIdMock(),
+  getOwnedPropertyIds: () => getOwnedPropertyIdsMock(),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -106,7 +106,7 @@ const validBody = {
 
 beforeEach(() => {
   getUserMock.mockReset();
-  getPropertyIdMock.mockReset();
+  getOwnedPropertyIdsMock.mockReset();
   roomFetchMock.mockReset();
   bookingOverlapMock.mockReset();
   guestLookupMock.mockReset();
@@ -117,7 +117,7 @@ beforeEach(() => {
 
   // Defaults for the happy path — each test overrides only what differs.
   getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-  getPropertyIdMock.mockResolvedValue(PROPERTY_ID);
+  getOwnedPropertyIdsMock.mockResolvedValue([PROPERTY_ID]);
   roomFetchMock.mockResolvedValue({ data: { property_id: PROPERTY_ID }, error: null });
   bookingOverlapMock.mockResolvedValue({ data: [], error: null });
   guestLookupMock.mockResolvedValue({ data: null, error: null });
@@ -146,7 +146,7 @@ describe("POST /api/bookings/manual", () => {
   });
 
   it("returns 403 when the caller has no property", async () => {
-    getPropertyIdMock.mockRejectedValue(new Error("Property not found for this user"));
+    getOwnedPropertyIdsMock.mockResolvedValue([]);
     const res = await POST(req(validBody));
     expect(res.status).toBe(403);
   });
