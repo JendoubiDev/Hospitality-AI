@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import { useScope } from "@/lib/scope/context";
 import { TaskCheckbox } from "./task-checkbox";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
+import { PropertyBadge } from "@/components/ui/property-badge";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/manager/CountUp";
 import { PageHeader } from "@/components/manager/PageHeader";
@@ -39,7 +41,7 @@ type Booking = {
   status: "pending" | "confirmed" | "checked-in" | "checked-out" | "cancelled";
   total: number;
   guests?: { name: string };
-  rooms?: { name: string; emoji?: string; photos?: string[] };
+  rooms?: { name: string; emoji?: string; photos?: string[]; property_id?: string };
 };
 
 type Room = {
@@ -77,6 +79,8 @@ function formatToday(): string {
 export default function HomePage() {
   const { t } = useI18n();
   const router = useRouter();
+  const { scope, properties } = useScope();
+  const isMulti = scope === "all" && properties.length > 1;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -102,7 +106,7 @@ export default function HomePage() {
     }).catch((err) => {
       console.error("[home] Failed to load dashboard data:", err);
     }).finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   // Derived data
   const todayCheckIns = bookings.filter((b) => b.check_in === todayStr && (b.status === "confirmed" || b.status === "pending"));
@@ -353,7 +357,12 @@ export default function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
-                  <div className="text-sm text-muted-foreground">{b.rooms?.name || "Room"}</div>
+                  <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    {b.rooms?.name || "Room"}
+                    {isMulti && b.rooms?.property_id && (
+                      <PropertyBadge propertyId={b.rooms.property_id} propertyName={properties.find(p => p.id === b.rooms?.property_id)?.name} />
+                    )}
+                  </div>
                 </div>
                 <div className="ml-3">
                   <Badge variant="warning">{t("home.checkOut")}</Badge>
