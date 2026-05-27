@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRooms, getAvailableRooms } from "@/lib/data/rooms";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
@@ -20,14 +20,14 @@ export async function GET(request: NextRequest) {
       // the filter dropdown.
       const auth = await requireAuth();
       if (auth.error) return auth.error;
-      const ownedIds = await getOwnedPropertyIds(auth.user.id);
-      if (ownedIds.length === 0) return NextResponse.json([]);
+      const scopedIds = await getScopedPropertyIds(auth.user.id);
+      if (scopedIds.length === 0) return NextResponse.json([]);
 
       const filterId = request.nextUrl.searchParams.get("property_id");
-      if (filterId && !ownedIds.includes(filterId)) {
+      if (filterId && !scopedIds.includes(filterId)) {
         return NextResponse.json([]);
       }
-      const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
+      const targetIds = filterId && scopedIds.includes(filterId) ? [filterId] : scopedIds;
 
       // Use the admin client + an explicit owner check via getOwnedPropertyIds
       // because RLS on rooms is currently scoped to a single property via
