@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
+import { StickySaveBar } from "@/components/manager/StickySaveBar";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { BookingLinkSection } from "@/components/manager/BookingLinkSection";
 import { Card, CardContent } from "@/components/ui/card";
@@ -314,7 +316,7 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, manifestStrict, accessCode, accessInstructions,
     maxBookingWindowDays]);
-  const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
+  const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
   const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
 
@@ -1610,19 +1612,8 @@ export default function PropertySettingsPage() {
 
       {/* (PreviewGuideButton component — defined below) */}
 
-      {/* ── Sticky Save ── */}
-      {isDirty && (
-        <div className="sticky bottom-4 z-10">
-          <Card className="shadow-lg border-primary/20 bg-background">
-            <CardContent className="p-3 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">{t("property.unsavedChanges")}</p>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? "..." : t("settings.save")}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <StickySaveBar visible={isDirty} saving={saving} onSave={handleSave} />
+
     </div>
   );
 }
