@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
@@ -52,13 +52,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useScope } from "@/lib/scope/context";
+import { PropertyBadge } from "@/components/ui/property-badge";
 import {
   archiveBooking,
   archiveBookingsBulk,
@@ -128,6 +123,7 @@ export default function BookingsPage() {
   const { pushUndo } = useUndo();
   const { has } = usePlan();
   const isMulti = has("multi_property");
+  const { scope } = useScope();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   // Archived rows live in a separate bucket so the "Archived" tab can show
   // them without polluting the default counts/badges. We load them lazily —
@@ -137,7 +133,6 @@ export default function BookingsPage() {
   const [archivedLoading, setArchivedLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [activeFilter, setActiveFilter] = useState<FilterValue>("all");
   const router = useRouter();
 
@@ -174,7 +169,7 @@ export default function BookingsPage() {
       setRooms(Array.isArray(r) ? r : []);
     }).catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   // Lazy-load archived rows the first time the host clicks the Archived tab.
   useEffect(() => {
@@ -195,28 +190,11 @@ export default function BookingsPage() {
   // previous view would be invisible and dangerous.
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [activeFilter, propertyFilter]);
-
-  // Unique properties present in the loaded bookings — drives the filter
-  // dropdown options. Auto-empty for single-property hosts so the dropdown
-  // self-hides via the propertyOptions.length > 1 guard at render.
-  const propertyOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const b of bookings) {
-      const id = b.rooms?.properties?.id;
-      const name = b.rooms?.properties?.name;
-      if (id && name) map.set(id, name);
-    }
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [bookings]);
+  }, [activeFilter]);
 
   // Source list depends on whether we're on the Archived tab — they live in
-  // a separate state bucket. Property scope happens BEFORE status filtering
-  // so e.g. Villa Test + "Pending" narrows correctly.
-  const sourceBookings = activeFilter === "archived" ? archivedBookings : bookings;
-  const propertyScopedBookings = propertyFilter === "all"
-    ? sourceBookings
-    : sourceBookings.filter((b) => b.rooms?.properties?.id === propertyFilter);
+  // a separate state bucket.
+  const propertyScopedBookings = activeFilter === "archived" ? archivedBookings : bookings;
 
   // The checkbox column / bulk toolbar only render for cancelled & archived —
   // bookings in active state should not be archivable in bulk (UX constraint).
@@ -437,8 +415,8 @@ export default function BookingsPage() {
                         <div className="font-medium text-foreground truncate">{b.guests?.name || "Guest"}</div>
                         <div className="text-sm text-muted-foreground truncate">
                           {b.rooms?.name} &middot; {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
-                          {isMulti && b.rooms?.properties?.name && (
-                            <> &middot; <span className="text-foreground">{b.rooms.properties.name}</span></>
+                          {isMulti && b.rooms?.properties?.id && (
+                            <> &middot; <PropertyBadge propertyId={b.rooms.properties.id} propertyName={b.rooms.properties.name ?? undefined} /></>
                           )}
                         </div>
                       </div>
@@ -561,6 +539,9 @@ export default function BookingsPage() {
                 <div className="text-sm text-muted-foreground mt-0.5">
                   {b.rooms?.name} &middot; {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
                 </div>
+                {isMulti && b.rooms?.properties?.id && (
+                  <PropertyBadge propertyId={b.rooms.properties.id} propertyName={b.rooms.properties.name ?? undefined} className="mt-1" />
+                )}
                 <div className="flex items-center gap-2 mt-1.5">
                   <StatusBadge status={b.status} />
                   <span className="text-xs text-muted-foreground capitalize">{b.channel}</span>
@@ -726,19 +707,6 @@ export default function BookingsPage() {
                   </TabsTrigger>
                 ))}
               </TabsList>
-              {isMulti && propertyOptions.length > 1 && (
-                <Select value={propertyFilter} onValueChange={setPropertyFilter}>
-                  <SelectTrigger className="w-32 sm:w-44 ml-auto shrink-0">
-                    <SelectValue placeholder={t("rooms.filterProperty")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("rooms.allProperties")}</SelectItem>
-                    {propertyOptions.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
             </div>
 
             {/* Bulk action toolbar — sticky banner that appears when ≥1 row
