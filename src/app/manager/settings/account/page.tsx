@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { useI18n } from "@/lib/i18n/context";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,15 @@ import { SettingsHeader } from "@/components/manager/SettingsHeader";
 
 const locales: Locale[] = ["en", "it", "de", "fr"];
 
+// Each section on this page is intentionally atomic:
+//   - MFA: discrete actions (enroll / verify / disable) — no save needed
+//   - Change Email: sub-form with own submit
+//   - Language: immediate switcher (correct UX — user wants to SEE the change now)
+//
+// We do NOT want a global "Save changes" sticky bar here: there is no batch
+// state to save. Instead the only place dirty-state matters is the email
+// change sub-form: if the user types new email + password and navigates away,
+// we should warn them so they don't silently lose the input.
 export default function AccountSettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const [newEmail, setNewEmail] = useState("");
@@ -28,6 +38,19 @@ export default function AccountSettingsPage() {
   const [emailSaving, setEmailSaving] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [emailSuccess, setEmailSuccess] = useState(false);
+
+  // Dirty detection scoped to the Change Email sub-form. Triggers a
+  // beforeunload prompt when both fields are partially filled.
+  const emailFormSnapshot = useMemo(
+    () => JSON.stringify({ newEmail, emailPassword }),
+    [newEmail, emailPassword],
+  );
+  const emailFormBaseline = JSON.stringify({ newEmail: "", emailPassword: "" });
+  // Reset baseline once the email change succeeds so the warning stops.
+  const emailFormDirty = useDirtyForm(
+    emailSuccess ? emailFormBaseline : emailFormSnapshot,
+    emailFormBaseline,
+  );
 
   // MFA state
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -200,7 +223,7 @@ export default function AccountSettingsPage() {
                   </div>
                 </div>
                 <Button
-                  disabled={emailSaving || !newEmail || !emailPassword}
+                  disabled={emailSaving || !emailFormDirty || !newEmail || !emailPassword}
                   onClick={async () => {
                     setEmailError("");
                     if (!newEmail.includes("@")) { setEmailError(t("account.invalidEmail")); return; }
