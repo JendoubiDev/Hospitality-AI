@@ -760,6 +760,7 @@ const translations = {
   "common.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "common.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
   "common.close": { en: "Close", it: "Chiudi", de: "Schließen", fr: "Fermer" },
+  "common.unsavedDiscard": { en: "You have unsaved changes. Discard them?", it: "Hai modifiche non salvate. Vuoi scartarle?", de: "Sie haben nicht gespeicherte Änderungen. Verwerfen?", fr: "Vous avez des modifications non enregistrées. Les abandonner ?" },
   "common.delete": { en: "Delete", it: "Elimina", de: "Löschen", fr: "Supprimer" },
   "common.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
   "common.copy": { en: "Copy", it: "Copia",    de: "Kopieren",   fr: "Copier" },
