@@ -178,31 +178,18 @@ export async function POST(
   ]);
   const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
   const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
-  // DIAG (temp, remove once #B2 is root-caused): expose why face/liveness
-  // are coming back null on the stay-portal wizard despite the selfie
-  // reaching the route and being uploaded to storage.
-  console.warn("[extract-doc DIAG]", JSON.stringify({
-    bookingId,
-    selfieBase64Set: !!selfieBase64,
-    selfieBase64Len: selfieBase64?.length ?? 0,
-    selfieBase64Prefix: selfieBase64?.slice(0, 30) ?? null,
-    faceMatchStatus: faceMatchResult.status,
-    faceMatchReason: faceMatchResult.status === "rejected"
-      ? String((faceMatchResult as PromiseRejectedResult).reason)
-      : null,
-    faceMatchValueIsNull: faceMatchResult.status === "fulfilled" && faceMatchResult.value === null,
-    faceMatchVerdict: faceMatchResult.status === "fulfilled" && faceMatchResult.value
-      ? (faceMatchResult.value as { verdict?: string }).verdict ?? null
-      : null,
-    livenessStatus: livenessResult.status,
-    livenessReason: livenessResult.status === "rejected"
-      ? String((livenessResult as PromiseRejectedResult).reason)
-      : null,
-    livenessValueIsNull: livenessResult.status === "fulfilled" && livenessResult.value === null,
-    livenessVerdict: livenessResult.status === "fulfilled" && livenessResult.value
-      ? (livenessResult.value as { verdict?: string }).verdict ?? null
-      : null,
-  }));
+  // DIAG (temp, remove once #B2 is root-caused). Split into multiple short
+  // log lines so Vercel's runtime-logs table (which truncates long Message
+  // columns) shows each field instead of a JSON blob cut off mid-key.
+  const fmReason = faceMatchResult.status === "rejected"
+    ? String((faceMatchResult as PromiseRejectedResult).reason).slice(0, 180)
+    : (faceMatchResult.value === null ? "value=null-literal" : `value=verdict:${(faceMatchResult.value as { verdict?: string }).verdict ?? "?"}`);
+  const lvReason = livenessResult.status === "rejected"
+    ? String((livenessResult as PromiseRejectedResult).reason).slice(0, 180)
+    : (livenessResult.value === null ? "value=null-literal" : `value=verdict:${(livenessResult.value as { verdict?: string }).verdict ?? "?"}`);
+  console.warn(`[DIAG-X] selfieSet=${!!selfieBase64} len=${selfieBase64?.length ?? 0}`);
+  console.warn(`[DIAG-X] face status=${faceMatchResult.status} ${fmReason}`);
+  console.warn(`[DIAG-X] live status=${livenessResult.status} ${lvReason}`);
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
