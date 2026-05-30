@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { RotateCcw, AlertTriangle, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { Locale } from "@/lib/i18n/translations";
-import { CameraCapture } from "@/components/portal/CameraCapture";
+import { VideoSelfieCapture } from "@/components/portal/VideoSelfieCapture";
 import {
   type DocFiles,
   type ExtractDocResponse,
@@ -26,11 +24,17 @@ interface Step1bSelfieProps {
   docFiles: DocFiles;
   guestId: string | undefined;
   onBack: () => void;
-  onCompleted: (guest: WizardGuest, faceVerdict: "pass" | "fail" | "review" | null) => void;
+  /**
+   * Called after successful extract-doc.
+   * videoBlob is the raw 3-second recording — forwarded to the wizard state
+   * so Step5Save can upload it to storage.
+   */
+  onCompleted: (
+    guest: WizardGuest,
+    faceVerdict: "pass" | "fail" | "review" | null,
+    videoBlob: Blob | null,
+  ) => void;
 }
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 export function Step1bSelfie({
   bookingId,
@@ -42,45 +46,28 @@ export function Step1bSelfie({
   onBack,
   onCompleted,
 }: Step1bSelfieProps) {
-  const [selfie, setSelfie] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // frame = JPEG for extract-doc / Didit face match
+  // videoBlob = raw WebM for storage in Step5Save
+  const [frame, setFrame] = useState<File | null>(null);
+  const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errored, setErrored] = useState(false);
 
-  const validate = (file: File): string | null => {
-    if (!ALLOWED_MIME.has(file.type)) return tt("wizard.step1.fileType");
-    if (file.size > MAX_FILE_SIZE) return tt("wizard.step1.fileTooLarge");
-    return null;
-  };
-
-  const handleSelfie = (file: File) => {
-    const err = validate(file);
-    if (err) {
-      toast.error(err);
-      return;
-    }
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelfie(file);
-    setPreviewUrl(URL.createObjectURL(file));
-    setErrored(false);
-  };
-
-  const retake = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelfie(null);
-    setPreviewUrl(null);
+  const handleCapture = (capturedFrame: File, capturedVideo: Blob) => {
+    setFrame(capturedFrame);
+    setVideoBlob(capturedVideo);
     setErrored(false);
   };
 
   const submit = async () => {
-    if (!selfie) return;
+    if (!frame) return;
     setSubmitting(true);
     setErrored(false);
     try {
       const form = new FormData();
       form.append("file", docFiles.front);
       if (docFiles.back) form.append("back", docFiles.back);
-      form.append("selfie", selfie);
+      form.append("selfie", frame);
       if (guestId) form.append("guestId", guestId);
       const res = await fetch(
         `/api/stay/${bookingId}/extract-doc?token=${encodeURIComponent(token)}`,
@@ -96,12 +83,11 @@ export function Step1bSelfie({
         nonNull === 0 && body.confidence === "low"
           ? { ...emptyGuest(), docType: docFiles.docType }
           : guestFromExtraction(body);
-      // If extraction failed to find a docType, fall back to the user's
-      // explicit choice from Step 1 — they know what they uploaded.
+      // Fall back to the user's explicit docType choice if AI couldn't detect it.
       if (!guest.docType && docFiles.docType) {
         guest.docType = docFiles.docType;
       }
-      onCompleted(guest, body.faceMatch?.verdict ?? null);
+      onCompleted(guest, body.faceMatch?.verdict ?? null, videoBlob);
     } catch {
       setErrored(true);
     } finally {
@@ -113,9 +99,11 @@ export function Step1bSelfie({
     <Card>
       <CardContent className="space-y-5 pt-6">
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-foreground">{tt("wizard.selfie.title")}</h2>
+          <h2 className="text-xl font-bold text-foreground">
+            {tt("wizard.selfie.videoTitle")}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {tt("wizard.selfie.subtitle")}
+            {tt("wizard.selfie.videoSubtitle")}
           </p>
         </div>
 
@@ -129,46 +117,26 @@ export function Step1bSelfie({
           </AlertDescription>
         </Alert>
 
-        {!previewUrl && (
+        {!frame && (
           <div className="space-y-3">
             <ul className="space-y-1.5 text-sm text-muted-foreground list-disc list-inside">
               <li>{tt("wizard.selfie.tip1")}</li>
               <li>{tt("wizard.selfie.tip2")}</li>
               <li>{tt("wizard.selfie.tip3")}</li>
             </ul>
-            <CameraCapture
+            <VideoSelfieCapture
               tt={tt}
               locale={locale}
-              facingMode="user"
-              aspect="selfie"
-              disabled={submitting}
-              onCapture={handleSelfie}
+              onCapture={handleCapture}
             />
           </div>
         )}
 
-        {previewUrl && selfie && (
-          <div className="space-y-3">
-            <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-muted">
-              <Image
-                src={previewUrl}
-                alt={tt("wizard.selfie.previewAlt")}
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={retake}
-              disabled={submitting}
-            >
-              <RotateCcw size={14} />
-              {tt("wizard.selfie.retake")}
-            </Button>
+        {/* Once a frame is captured, show the captured indicator + submit button */}
+        {frame && (
+          <div className="rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 flex items-center gap-2">
+            <ShieldCheck size={16} className="shrink-0 text-green-600" />
+            {tt("wizard.selfie.videoReview")}
           </div>
         )}
 
@@ -184,8 +152,8 @@ export function Step1bSelfie({
         <div className="flex flex-col gap-2 pt-1">
           <Button
             className="w-full"
-            disabled={!selfie || submitting}
-            onClick={submit}
+            disabled={!frame || submitting}
+            onClick={() => void submit()}
           >
             {submitting ? (
               <>

@@ -17,13 +17,14 @@ import {
 } from "../types";
 
 describe("STEP_ORDER", () => {
-  it("contains exactly the 6 wizard steps in order", () => {
+  it("contains exactly the 7 wizard steps in order", () => {
     expect(STEP_ORDER).toEqual([
       "upload",
       "selfie",
       "verify",
       "share",
       "consent",
+      "save",
       "success",
     ]);
   });
