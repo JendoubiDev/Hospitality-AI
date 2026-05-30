@@ -56,31 +56,56 @@ export async function POST(
   const ts = Date.now();
   const paths: Record<string, string> = {};
 
+  // Strip MIME parameters before sending Content-Type to Supabase storage.
+  // MediaRecorder produces blobs typed `video/webm;codecs=vp9` (or similar),
+  // which doesn't exact-match the bucket allowlist entry `video/webm` →
+  // storage rejects with a MIME error → entire route returns 500.
+  // Splitting on ';' keeps just the bare type/subtype.
+  function bareMime(mime: string | undefined, fallback: string): string {
+    return (mime || fallback).split(";")[0].trim();
+  }
+
+  // Map a bare MIME to a sensible filename extension. Falls back to "jpg" /
+  // "webm" if the type is unknown so the file is still stored.
+  const MIME_TO_EXT: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/heic": "heic",
+    "image/heif": "heif",
+    "video/webm": "webm",
+    "video/mp4": "mp4",
+  };
+
   async function uploadFile(file: File | Blob, name: string, mimeType: string): Promise<string> {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const path = `booking-docs/${bookingId}/${name}`;
     const { error } = await admin.storage
       .from("documents")
       .upload(path, bytes, { contentType: mimeType, upsert: true });
-    if (error) throw new Error(`Storage upload failed: ${error.message}`);
+    if (error) throw new Error(`Storage upload failed (mime=${mimeType}): ${error.message}`);
     return path;
   }
 
   try {
     // Front document image
-    const frontExt = frontFile.type.includes("png") ? "png" : "jpg";
-    paths.front = await uploadFile(frontFile, `doc-front-${ts}.${frontExt}`, frontFile.type || "image/jpeg");
+    const frontMime = bareMime(frontFile.type, "image/jpeg");
+    const frontExt = MIME_TO_EXT[frontMime] ?? "jpg";
+    paths.front = await uploadFile(frontFile, `doc-front-${ts}.${frontExt}`, frontMime);
 
     // Back document image (optional)
     if (backFile && backFile.size > 0) {
-      const backExt = backFile.type.includes("png") ? "png" : "jpg";
-      paths.back = await uploadFile(backFile, `doc-back-${ts}.${backExt}`, backFile.type || "image/jpeg");
+      const backMime = bareMime(backFile.type, "image/jpeg");
+      const backExt = MIME_TO_EXT[backMime] ?? "jpg";
+      paths.back = await uploadFile(backFile, `doc-back-${ts}.${backExt}`, backMime);
     }
 
-    // Selfie video (optional)
+    // Selfie video (optional). Same MIME-strip rationale as above —
+    // MediaRecorder's codec parameter would otherwise break the upload.
     if (videoFile && videoFile.size > 0) {
-      const videoMime = videoFile instanceof File ? videoFile.type : "video/webm";
-      const videoExt = videoMime.includes("mp4") ? "mp4" : "webm";
+      const rawMime = videoFile instanceof File ? videoFile.type : undefined;
+      const videoMime = bareMime(rawMime, "video/webm");
+      const videoExt = MIME_TO_EXT[videoMime] ?? "webm";
       paths.selfieVideo = await uploadFile(videoFile, `selfie-${ts}.${videoExt}`, videoMime);
     }
   } catch (err) {
