@@ -178,18 +178,28 @@ export async function POST(
   ]);
   const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
   const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
-  // DIAG (temp, remove once #B2 is root-caused). Split into multiple short
-  // log lines so Vercel's runtime-logs table (which truncates long Message
-  // columns) shows each field instead of a JSON blob cut off mid-key.
-  const fmReason = faceMatchResult.status === "rejected"
-    ? String((faceMatchResult as PromiseRejectedResult).reason).slice(0, 180)
-    : (faceMatchResult.value === null ? "value=null-literal" : `value=verdict:${(faceMatchResult.value as { verdict?: string }).verdict ?? "?"}`);
-  const lvReason = livenessResult.status === "rejected"
-    ? String((livenessResult as PromiseRejectedResult).reason).slice(0, 180)
-    : (livenessResult.value === null ? "value=null-literal" : `value=verdict:${(livenessResult.value as { verdict?: string }).verdict ?? "?"}`);
-  console.warn(`[DIAG-X] selfieSet=${!!selfieBase64} len=${selfieBase64?.length ?? 0}`);
-  console.warn(`[DIAG-X] face status=${faceMatchResult.status} ${fmReason}`);
-  console.warn(`[DIAG-X] live status=${livenessResult.status} ${lvReason}`);
+  // DIAG (temp, remove once #B2 is root-caused). Vercel's runtime logs MCP
+  // collapses per-request console.warn into a single summary row, so the
+  // multi-line approach didn't help either. Persisting the diag straight to
+  // `booking_guests.extracted_fields._diag` lets us SQL-query the actual
+  // statuses + rejection reasons without depending on log truncation.
+  const _diag = {
+    ts: new Date().toISOString(),
+    selfieSet: !!selfieBase64,
+    selfieLen: selfieBase64?.length ?? 0,
+    faceStatus: faceMatchResult.status,
+    faceReason: faceMatchResult.status === "rejected"
+      ? String((faceMatchResult as PromiseRejectedResult).reason).slice(0, 500)
+      : faceMatchResult.value === null
+        ? "value=null-literal"
+        : `value=verdict:${(faceMatchResult.value as { verdict?: string }).verdict ?? "?"}`,
+    liveStatus: livenessResult.status,
+    liveReason: livenessResult.status === "rejected"
+      ? String((livenessResult as PromiseRejectedResult).reason).slice(0, 500)
+      : livenessResult.value === null
+        ? "value=null-literal"
+        : `value=verdict:${(livenessResult.value as { verdict?: string }).verdict ?? "?"}`,
+  };
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
@@ -233,6 +243,7 @@ export async function POST(
       ...extraction,
       ...(faceMatch ? { face_providers: faceMatch.providers } : {}),
       ...(liveness ? { liveness } : {}),
+      _diag, // temp, remove with the diag block above once #B2 root-caused
     };
     const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
