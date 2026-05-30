@@ -178,6 +178,31 @@ export async function POST(
   ]);
   const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
   const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
+  // DIAG (temp, remove once #B2 is root-caused): expose why face/liveness
+  // are coming back null on the stay-portal wizard despite the selfie
+  // reaching the route and being uploaded to storage.
+  console.warn("[extract-doc DIAG]", JSON.stringify({
+    bookingId,
+    selfieBase64Set: !!selfieBase64,
+    selfieBase64Len: selfieBase64?.length ?? 0,
+    selfieBase64Prefix: selfieBase64?.slice(0, 30) ?? null,
+    faceMatchStatus: faceMatchResult.status,
+    faceMatchReason: faceMatchResult.status === "rejected"
+      ? String((faceMatchResult as PromiseRejectedResult).reason)
+      : null,
+    faceMatchValueIsNull: faceMatchResult.status === "fulfilled" && faceMatchResult.value === null,
+    faceMatchVerdict: faceMatchResult.status === "fulfilled" && faceMatchResult.value
+      ? (faceMatchResult.value as { verdict?: string }).verdict ?? null
+      : null,
+    livenessStatus: livenessResult.status,
+    livenessReason: livenessResult.status === "rejected"
+      ? String((livenessResult as PromiseRejectedResult).reason)
+      : null,
+    livenessValueIsNull: livenessResult.status === "fulfilled" && livenessResult.value === null,
+    livenessVerdict: livenessResult.status === "fulfilled" && livenessResult.value
+      ? (livenessResult.value as { verdict?: string }).verdict ?? null
+      : null,
+  }));
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
