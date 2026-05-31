@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Copy, Share2, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+import { Copy, Share2, CheckCircle2, Clock, AlertTriangle, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface GuestLink {
@@ -82,6 +82,13 @@ export function StepShare({ bookingId, token, tt, onContinue }: StepShareProps) 
 
   const canShare = typeof navigator !== "undefined" && Boolean(navigator.share);
 
+  const handleWhatsApp = (guestToken: string, fullName: string) => {
+    const link = buildLink(guestToken);
+    const text = tt("wizard.share.shareText").replace("{name}", fullName);
+    const url = `https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <Card>
       <CardContent className="py-6 space-y-6">
@@ -94,6 +101,22 @@ export function StepShare({ bookingId, token, tt, onContinue }: StepShareProps) 
             {tt("wizard.share.subtitle")}
           </p>
         </div>
+
+        {/* How-it-works instructions */}
+        <ol className="space-y-2">
+          {[
+            tt("wizard.share.how1"),
+            tt("wizard.share.how2"),
+            tt("wizard.share.how3"),
+          ].map((text, i) => (
+            <li key={i} className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                {i + 1}
+              </span>
+              <span className="text-sm text-foreground pt-0.5">{text}</span>
+            </li>
+          ))}
+        </ol>
 
         {/* Guest list */}
         {loading ? (
@@ -128,11 +151,21 @@ export function StepShare({ bookingId, token, tt, onContinue }: StepShareProps) 
 
                 {/* Action buttons */}
                 {g.token ? (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-wrap">
+                    {/* WhatsApp — most common way to share in Europe */}
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 gap-1.5"
+                      className="flex-1 gap-1.5 min-w-[120px] text-green-700 border-green-300 hover:bg-green-50"
+                      onClick={() => handleWhatsApp(g.token!, g.fullName)}
+                    >
+                      <MessageCircle size={14} />
+                      {tt("wizard.share.whatsapp")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1 gap-1.5 min-w-[100px]"
                       onClick={() => void handleCopy(g.token!)}
                     >
                       <Copy size={14} />

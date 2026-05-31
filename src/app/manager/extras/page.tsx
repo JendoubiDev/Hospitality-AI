@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { analytics } from "@/lib/analytics/events";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,9 @@ export default function ExtrasPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
+  const [formBaseline, setFormBaseline] = useState("");
+  const currentForm = useMemo(() => JSON.stringify(form), [form]);
+  const isDirty = useDirtyForm(currentForm, formBaseline);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,19 +92,31 @@ export default function ExtrasPage() {
 
   const openAdd = () => {
     setEditingId(null);
-    setForm(emptyForm);
+    const initial = { ...emptyForm };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
   };
 
   const openEdit = (extra: Extra) => {
     setEditingId(extra.id);
-    setForm({
+    const initial: FormData = {
       name: extra.name,
       price: String(extra.price),
       unit: extra.unit,
       icon: extra.icon || "",
-    });
+    };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open && isDirty) {
+      if (!window.confirm(t("common.unsavedDiscard"))) return;
+    }
+    setDialogOpen(open);
+    if (!open) setFormBaseline("");
   };
 
   const handleSave = async () => {
@@ -272,7 +288,7 @@ export default function ExtrasPage() {
       )}
 
       {/* Add / Edit Dialog */}
-      <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <ResponsiveDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent className="max-w-md">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>
@@ -357,13 +373,22 @@ export default function ExtrasPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="flex gap-3 pt-2">
             <Button
-              className="w-full"
+              variant="outline"
+              className="flex-1"
+              onClick={() => handleDialogOpenChange(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              className="flex-1"
               onClick={handleSave}
-              disabled={saving || !form.name || !form.price}
+              disabled={saving || !isDirty || !form.name || !form.price}
             >
               {saving ? t("extras.formSaving") : editingId ? t("extras.formUpdate") : t("extras.formCreate")}
             </Button>
+            </div>
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

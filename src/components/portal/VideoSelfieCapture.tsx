@@ -1,0 +1,401 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import { Video, RotateCcw, CheckCircle, Upload, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
+import type { Locale } from "@/lib/i18n/translations";
+
+// Recording duration in ms (3 seconds of video)
+const RECORD_DURATION_MS = 3_000;
+
+/** Ordered list of MIME types to try for MediaRecorder. Safari supports mp4. */
+function chooseMimeType(): string {
+  for (const mt of [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+    "video/mp4",
+  ]) {
+    if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(mt)) {
+      return mt;
+    }
+  }
+  return "video/webm"; // best-effort fallback
+}
+
+/** Extract a JPEG snapshot from a <video> element via an off-screen canvas. */
+function extractFrame(video: HTMLVideoElement): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      reject(new Error("2d context unavailable"));
+      return;
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("canvas.toBlob returned null"));
+          return;
+        }
+        resolve(new File([blob], `selfie-frame-${Date.now()}.jpg`, { type: "image/jpeg" }));
+      },
+      "image/jpeg",
+      0.92,
+    );
+  });
+}
+
+type CaptureStatus =
+  | "starting"
+  | "live"
+  | "recording"
+  | "review"
+  | "denied"
+  | "unsupported";
+
+interface VideoSelfieCaptureProps {
+  tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
+  locale: Locale;
+  /** Called with a JPEG frame (for Didit API) and the raw video Blob (for storage). */
+  onCapture: (frame: File, videoBlob: Blob) => void;
+}
+
+/**
+ * VideoSelfieCapture — records a 3-second front-camera video for liveness.
+ *
+ * Flow:
+ *   1. Live camera preview
+ *   2. "Start recording" button → 3s MediaRecorder session with progress bar
+ *   3. Shows recorded video for review
+ *   4. "Use this video" → extracts a JPEG frame + emits (frame, videoBlob)
+ *   5. Fallback to file picker if getUserMedia/MediaRecorder unavailable
+ */
+export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);       // live preview
+  const previewRef = useRef<HTMLVideoElement>(null);     // recorded video review
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [status, setStatus] = useState<CaptureStatus>("starting");
+  const [progress, setProgress] = useState(0); // 0-100 during recording
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+
+  // ── Start camera ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+
+    async function start() {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        if (!cancelled) setStatus("unsupported");
+        return;
+      }
+      if (typeof MediaRecorder === "undefined") {
+        if (!cancelled) setStatus("unsupported");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        setStatus("live");
+      } catch {
+        if (!cancelled) setStatus("denied");
+      }
+    }
+
+    void start();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // ── Attach stream to live video element once "live" ────────────────────
+  useEffect(() => {
+    if (status !== "live") return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    video.play().catch(() => {/* autoplay blocked — user gesture required */});
+  }, [status]);
+
+  // ── Clean up on unmount ────────────────────────────────────────────────
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Start recording ───────────────────────────────────────────────────
+  const startRecording = () => {
+    const stream = streamRef.current;
+    if (!stream) return;
+
+    const mimeType = chooseMimeType();
+    const recorder = new MediaRecorder(stream, { mimeType });
+    recorderRef.current = recorder;
+    chunksRef.current = [];
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      setRecordedBlob(blob);
+      setRecordedUrl(url);
+      setStatus("review");
+    };
+
+    recorder.start();
+    setProgress(0);
+    setStatus("recording");
+
+    // Auto-stop after RECORD_DURATION_MS
+    timerRef.current = setTimeout(() => {
+      if (recorder.state === "recording") recorder.stop();
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+      setProgress(100);
+    }, RECORD_DURATION_MS);
+
+    // Progress ticker
+    const start = Date.now();
+    progressTimerRef.current = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const pct = Math.min(100, (elapsed / RECORD_DURATION_MS) * 100);
+      setProgress(pct);
+    }, 50);
+  };
+
+  const stopEarly = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+    recorderRef.current?.stop();
+    setProgress(100);
+  };
+
+  // ── Attach blob URL to review video element ────────────────────────────
+  useEffect(() => {
+    if (status !== "review" || !recordedUrl) return;
+    const pv = previewRef.current;
+    if (!pv) return;
+    pv.src = recordedUrl;
+    pv.load();
+  }, [status, recordedUrl]);
+
+  // ── Confirm — extract frame + call onCapture ──────────────────────────
+  const confirmVideo = async () => {
+    if (!recordedBlob || !previewRef.current) return;
+    try {
+      const frame = await extractFrame(previewRef.current);
+      onCapture(frame, recordedBlob);
+    } catch {
+      toast.error(tt("wizard.selfie.videoFrameError"));
+    }
+  };
+
+  const retake = () => {
+    // Revoke old URL
+    if (recordedUrl) {
+      URL.revokeObjectURL(recordedUrl);
+      setRecordedUrl(null);
+    }
+    setRecordedBlob(null);
+    setProgress(0);
+    // Resume live preview (stream still running)
+    setStatus("live");
+  };
+
+  // ── File picker fallback ──────────────────────────────────────────────
+  const onFileChosen = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    // Convert image → use as frame, no video blob
+    onCapture(file, new Blob([], { type: "image/jpeg" }));
+  };
+
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+      capture="user"
+      className="sr-only"
+      onChange={(e) => onFileChosen(e.target.files)}
+    />
+  );
+
+  // ── States ────────────────────────────────────────────────────────────
+
+  if (status === "starting") {
+    return (
+      <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl bg-muted">
+        <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+          <Spinner className="h-5 w-5" />
+          {tt("wizard.selfie.starting")}
+        </div>
+        {fileInput}
+      </div>
+    );
+  }
+
+  if (status === "denied") {
+    return (
+      <div className="space-y-3">
+        <Alert variant="warning">
+          <AlertTriangle size={16} />
+          <AlertDescription className="text-xs space-y-1.5">
+            <p>{tt("wizard.selfie.cameraDenied")}</p>
+            <p className="text-muted-foreground">{tt("wizard.selfie.cameraEnableHint")}</p>
+          </AlertDescription>
+        </Alert>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-auto py-4 flex-col gap-1.5"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload size={20} />
+          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+        </Button>
+        {fileInput}
+      </div>
+    );
+  }
+
+  if (status === "unsupported") {
+    return (
+      <div className="space-y-3">
+        <Alert variant="warning">
+          <AlertTriangle size={16} />
+          <AlertDescription className="text-xs">
+            {tt("wizard.selfie.videoNoSupport")}
+          </AlertDescription>
+        </Alert>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-auto py-4 flex-col gap-1.5"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload size={20} />
+          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+        </Button>
+        {fileInput}
+      </div>
+    );
+  }
+
+  if (status === "review") {
+    return (
+      <div className="space-y-3">
+        {/* Recorded video preview */}
+        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-black">
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          <video
+            ref={previewRef}
+            className="h-full w-full object-cover"
+            playsInline
+            loop
+            autoPlay
+            muted
+          />
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
+            <div className="flex items-center gap-1.5 rounded-full bg-green-500/90 px-3 py-1.5 text-xs font-medium text-white shadow">
+              <CheckCircle size={12} />
+              {tt("wizard.selfie.videoReview")}
+            </div>
+          </div>
+        </div>
+
+        <Button className="w-full gap-2" onClick={() => void confirmVideo()}>
+          <CheckCircle size={16} />
+          {tt("wizard.selfie.videoUse")}
+        </Button>
+        <Button variant="ghost" className="w-full gap-2" onClick={retake}>
+          <RotateCcw size={14} />
+          {tt("wizard.selfie.videoRetake")}
+        </Button>
+        {fileInput}
+      </div>
+    );
+  }
+
+  // ── Live view (status: live | recording) ────────────────────────────
+  return (
+    <div className="space-y-3">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-black">
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="h-full w-full object-cover scale-x-[-1]" /* mirror for natural selfie feel */
+        />
+        {status === "recording" && (
+          <div className="absolute inset-x-0 bottom-0">
+            <Progress value={progress} className="h-1.5 rounded-none bg-white/20 [&>*]:bg-red-500" />
+          </div>
+        )}
+        {status === "recording" && (
+          <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-red-600/90 px-3 py-1.5 text-xs font-semibold text-white shadow">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+            {tt("wizard.selfie.videoRecording")}
+          </div>
+        )}
+      </div>
+
+      {status === "live" ? (
+        <Button className="w-full gap-2" onClick={startRecording}>
+          <Video size={16} />
+          {tt("wizard.selfie.videoRecord")}
+        </Button>
+      ) : (
+        <Button variant="destructive" className="w-full gap-2" onClick={stopEarly}>
+          {tt("wizard.selfie.videoStop")}
+        </Button>
+      )}
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-full gap-1.5"
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <Upload size={14} />
+        {tt("wizard.selfie.uploadInstead")}
+      </Button>
+      {fileInput}
+    </div>
+  );
+}

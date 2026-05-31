@@ -7,17 +7,18 @@
 // "selfie" sits between "upload" and "verify" to satisfy the IT de visu
 // requirement (ministerial circular 2024-11-18): the host must see the
 // guest's face next to the document before access is granted. Issue #248.
-export type StepId = "upload" | "selfie" | "verify" | "share" | "others" | "consent" | "success";
+// "save" (Step 5) persists doc photos + selfie video to Supabase Storage.
+export type StepId = "upload" | "selfie" | "verify" | "share" | "others" | "consent" | "save" | "success";
 
 // "others" is kept as a valid StepId for URL backward-compat but removed from
-// the active STEP_ORDER — multi-guest bookings now use "share" instead
-// (booker completes their own doc, companions submit independently via link).
+// the active STEP_ORDER — multi-guest bookings now use "share" instead.
 export const STEP_ORDER: StepId[] = [
   "upload",
   "selfie",
   "verify",
   "share",
   "consent",
+  "save",
   "success",
 ];
 

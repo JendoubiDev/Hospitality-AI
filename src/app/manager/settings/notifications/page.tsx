@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Bell, BellRing, Mail, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
+import { StickySaveBar } from "@/components/manager/StickySaveBar";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import {
   DEFAULT_PREFERENCES,
@@ -42,9 +44,12 @@ type PushStatus = "loading" | "unsupported" | "blocked" | "off" | "on";
 export default function NotificationsSettingsPage() {
   const { t, locale } = useI18n();
   const [prefs, setPrefs] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
+  const [savedSnapshot, setSavedSnapshot] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
+
+  const currentSnapshot = useMemo(() => JSON.stringify(prefs), [prefs]);
+  const dirty = useDirtyForm(currentSnapshot, savedSnapshot);
   const [pushStatus, setPushStatus] = useState<PushStatus>("loading");
   const [pushBusy, setPushBusy] = useState(false);
 
@@ -60,7 +65,12 @@ export default function NotificationsSettingsPage() {
     fetch("/api/notification-preferences")
       .then((r) => r.json())
       .then((data) => {
-        if (!data.error) setPrefs(data);
+        if (!data.error) {
+          setPrefs(data);
+          // Capture the loaded state as baseline so dirty detection only
+          // fires for user edits, not for the initial hydration.
+          setSavedSnapshot(JSON.stringify(data));
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -128,6 +138,8 @@ export default function NotificationsSettingsPage() {
     }
   };
 
+  // setDirty calls removed — useDirtyForm derives the boolean from
+  // currentSnapshot vs savedSnapshot on every render.
   const toggle = (category: NotificationCategory, channel: NotificationChannel) => {
     setPrefs((prev) => ({
       ...prev,
@@ -136,7 +148,6 @@ export default function NotificationsSettingsPage() {
         [channel]: !prev[category][channel],
       },
     }));
-    setDirty(true);
   };
 
   const toggleAllChannel = (channel: NotificationChannel) => {
@@ -148,7 +159,6 @@ export default function NotificationsSettingsPage() {
       }
       return updated;
     });
-    setDirty(true);
   };
 
   const handleSave = async () => {
@@ -161,7 +171,8 @@ export default function NotificationsSettingsPage() {
       });
       if (!res.ok) throw new Error();
       toast.success(t("notifications.saved"));
-      setDirty(false);
+      // Re-baseline the saved snapshot so isDirty flips back to false.
+      setSavedSnapshot(JSON.stringify(prefs));
     } catch {
       toast.error(t("notifications.saveFailed"));
     }
@@ -295,19 +306,7 @@ export default function NotificationsSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Sticky Save */}
-      {dirty && (
-        <div className="sticky bottom-4 z-10">
-          <Card className="shadow-lg border-primary/20 bg-background">
-            <CardContent className="p-3 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">{t("property.unsavedChanges")}</p>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? "..." : t("settings.save")}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <StickySaveBar visible={dirty} saving={saving} onSave={handleSave} />
     </div>
   );
 }

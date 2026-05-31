@@ -614,6 +614,7 @@ const translations = {
   "alloggiati.testConnection": { en: "Test connection",      it: "Verifica connessione",   de: "Verbindung testen",    fr: "Tester la connexion" },
   "alloggiati.connected":      { en: "Connected",            it: "Connesso",               de: "Verbunden",            fr: "Connect\u00e9" },
   "alloggiati.invalid":        { en: "Invalid credentials",  it: "Credenziali non valide", de: "Ung\u00fcltige Zugangsdaten", fr: "Identifiants invalides" },
+  "alloggiati.testHint":       { en: "Enter username and password to test the connection", it: "Inserisci nome utente e password per verificare la connessione", de: "Geben Sie Benutzername und Passwort ein, um die Verbindung zu testen", fr: "Saisissez l'identifiant et le mot de passe pour tester la connexion" },
   "alloggiati.lastSubmission": { en: "Last submission",      it: "Ultima trasmissione",    de: "Letzte \u00dcbermittlung",  fr: "Dernier envoi" },
 
   // ROS 1000 (Tuscany regional compliance)
@@ -698,6 +699,7 @@ const translations = {
   // Property switcher (Business plan banner)
   "scope.banner.filtered":  { en: "You're viewing only {name}.",         it: "Stai vedendo solo {name}.",                de: "Sie sehen nur {name}.",              fr: "Vous voyez uniquement {name}." },
   "scope.banner.showAll":   { en: "Show all properties",                 it: "Mostra tutte le proprietà",                de: "Alle Unterkünfte anzeigen",          fr: "Afficher tous les hébergements" },
+  "scope.switchFailed":     { en: "Couldn't switch property. Please try again.", it: "Impossibile cambiare proprietà. Riprova.", de: "Unterkunft konnte nicht gewechselt werden. Bitte erneut versuchen.", fr: "Impossible de changer d'établissement. Réessayez." },
   "propertySwitcher.allProperties": { en: "All properties",              it: "Tutte le proprietà",                       de: "Alle Unterkünfte",                   fr: "Tous les hébergements" },
   "propertySwitcher.multi":      { en: "Multi-property Support",  it: "Supporto multi-struttura",  de: "Multi-Unterkunft-Support", fr: "Support multi-\u00e9tablissements" },
   "propertySwitcher.multiDesc":  { en: "Manage multiple properties from a single account. Upgrade to the Business plan or enter a gift code to activate.", it: "Gestisci pi\u00f9 strutture da un solo account. Passa al piano Business o inserisci un codice gift per attivare.", de: "Verwalten Sie mehrere Unterk\u00fcnfte \u00fcber ein Konto. Upgrade auf Business oder Geschenkcode eingeben, um zu aktivieren.", fr: "G\u00e9rez plusieurs \u00e9tablissements depuis un seul compte. Passez au plan Business ou entrez un code cadeau pour activer." },
@@ -759,6 +761,7 @@ const translations = {
   "common.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "common.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
   "common.close": { en: "Close", it: "Chiudi", de: "Schließen", fr: "Fermer" },
+  "common.unsavedDiscard": { en: "You have unsaved changes. Discard them?", it: "Hai modifiche non salvate. Vuoi scartarle?", de: "Sie haben nicht gespeicherte Änderungen. Verwerfen?", fr: "Vous avez des modifications non enregistrées. Les abandonner ?" },
   "common.delete": { en: "Delete", it: "Elimina", de: "Löschen", fr: "Supprimer" },
   "common.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
   "common.copy": { en: "Copy", it: "Copia",    de: "Kopieren",   fr: "Copier" },
@@ -2047,6 +2050,19 @@ const translations = {
   "wizard.selfie.cameraNotReady": { en: "Camera not ready yet — please wait a moment.", it: "Fotocamera non pronta — attendi un momento.", de: "Kamera noch nicht bereit — bitte warte einen Moment.", fr: "La caméra n'est pas encore prête — veuillez patienter." },
   "wizard.selfie.captureError": { en: "Capture failed. Please try again or upload a photo.", it: "Acquisizione fallita. Riprova o carica una foto.", de: "Aufnahme fehlgeschlagen. Erneut versuchen oder Foto hochladen.", fr: "Échec de la capture. Réessayez ou téléversez une photo." },
 
+  // Video selfie (liveness) keys
+  "wizard.selfie.videoTitle":     { en: "Record a short video selfie",          it: "Registra un breve video selfie",               de: "Kurzes Video-Selfie aufnehmen",             fr: "Enregistrez un court selfie vidéo" },
+  "wizard.selfie.videoSubtitle":  { en: "Look at the camera for 3 seconds. This proves you're really here.", it: "Guarda la telecamera per 3 secondi. Questo conferma la tua presenza.", de: "Schauen Sie 3 Sekunden in die Kamera. So wird bestätigt, dass Sie wirklich hier sind.", fr: "Regardez la caméra pendant 3 secondes. Cela confirme que vous êtes bien présent." },
+  "wizard.selfie.videoRecord":    { en: "Start recording",                       it: "Inizia registrazione",                         de: "Aufnahme starten",                          fr: "Démarrer l'enregistrement" },
+  "wizard.selfie.videoRecording": { en: "Recording…",                            it: "Registrazione in corso…",                      de: "Aufnahme läuft…",                           fr: "Enregistrement…" },
+  "wizard.selfie.videoStop":      { en: "Stop",                                  it: "Stop",                                         de: "Stopp",                                     fr: "Arrêter" },
+  "wizard.selfie.videoReview":    { en: "Looks good? Continue or retake.",       it: "Sembra buono? Continua o rifai.",              de: "Sieht gut aus? Weiter oder nochmal.",        fr: "Ça vous convient ? Continuez ou reprenez." },
+  "wizard.selfie.videoUse":       { en: "Use this video",                        it: "Usa questo video",                             de: "Dieses Video verwenden",                    fr: "Utiliser cette vidéo" },
+  "wizard.selfie.videoRetake":    { en: "Retake",                                it: "Rifai",                                        de: "Erneut aufnehmen",                          fr: "Reprendre" },
+  "wizard.selfie.videoProcessing":{ en: "Processing your video…",                it: "Elaborazione video…",                          de: "Video wird verarbeitet…",                   fr: "Traitement de la vidéo…" },
+  "wizard.selfie.videoNoSupport": { en: "Video recording is not supported on this browser. Please use a photo instead.", it: "Registrazione video non supportata. Usa una foto.", de: "Videoaufnahme wird von diesem Browser nicht unterstützt. Bitte Foto verwenden.", fr: "L'enregistrement vidéo n'est pas pris en charge. Veuillez utiliser une photo." },
+  "wizard.selfie.videoFrameError":{ en: "Couldn't extract a frame from the video. Please retake.", it: "Impossibile estrarre un fotogramma. Riprova.", de: "Frame konnte nicht extrahiert werden. Bitte erneut aufnehmen.", fr: "Impossible d'extraire une image. Veuillez reprendre." },
+
   // Step 2 — Verify extracted
   "wizard.step2.title":      { en: "Verify your details",       it: "Verifica i tuoi dati",          de: "Überprüfen Sie Ihre Daten",     fr: "Vérifiez vos informations" },
   "wizard.step2.subtitle":   { en: "We've pre-filled what we could read from your document. Edit anything that's wrong.", it: "Abbiamo pre-compilato quello che siamo riusciti a leggere. Modifica se qualcosa è sbagliato.", de: "Wir haben ausgefüllt, was wir lesen konnten. Korrigieren Sie alles Falsche.", fr: "Nous avons pré-rempli ce que nous avons pu lire. Corrigez si quelque chose est faux." },
@@ -2082,6 +2098,10 @@ const translations = {
   "wizard.share.shareText":   { en: "Hi {name}, please upload your ID for our check-in.", it: "Ciao {name}, carica il tuo documento per il check-in.", de: "Hallo {name}, bitte laden Sie Ihren Ausweis für den Check-in hoch.", fr: "Bonjour {name}, veuillez télécharger votre pièce d'identité pour le check-in." },
   "wizard.share.loading":     { en: "Loading guest links…",             it: "Caricamento link ospiti…",               de: "Gäste-Links werden geladen…",               fr: "Chargement des liens…" },
   "wizard.share.noToken":     { en: "Link not yet generated. Please contact your host.", it: "Link non ancora generato. Contatta l'host.", de: "Link noch nicht generiert. Bitte kontaktieren Sie Ihren Gastgeber.", fr: "Lien pas encore généré. Contactez votre hôte." },
+  "wizard.share.how1":        { en: "Tap 'Copy link' next to each companion below.", it: "Tocca 'Copia link' accanto a ogni compagno.", de: "Tippen Sie neben jedem Begleiter auf 'Link kopieren'.", fr: "Appuyez sur 'Copier le lien' a cote de chaque compagnon." },
+  "wizard.share.how2":        { en: "Send the link via WhatsApp, SMS, or email — each person gets their own unique link.", it: "Invia il link via WhatsApp, SMS o email — ogni persona ha il proprio link personale.", de: "Senden Sie den Link per WhatsApp, SMS oder E-Mail — jede Person erhält ihren eigenen Link.", fr: "Envoyez le lien par WhatsApp, SMS ou email — chaque personne a son propre lien unique." },
+  "wizard.share.how3":        { en: "They'll upload their ID and take a selfie on their own phone. You'll see their status update here.", it: "Caricheranno il documento e scatteranno un selfie dal loro telefono. Vedrai il loro stato aggiornarsi qui.", de: "Sie laden ihren Ausweis hoch und machen ein Selfie mit ihrem Telefon. Deren Status wird hier aktualisiert.", fr: "Ils téléchargeront leur pièce d'identité et feront un selfie sur leur téléphone. Vous verrez leur statut mis à jour ici." },
+  "wizard.share.whatsapp":    { en: "WhatsApp",                          it: "WhatsApp",                               de: "WhatsApp",                               fr: "WhatsApp" },
 
   // Guest self-service doc upload (/guest-doc/[token])
   "guestDoc.unavailableTitle":  { en: "Link unavailable",            it: "Link non disponibile",             de: "Link nicht verfügbar",              fr: "Lien indisponible" },
@@ -2132,7 +2152,15 @@ const translations = {
   "wizard.step4.submit":     { en: "Confirm & finish check-in", it: "Conferma e completa check-in",  de: "Bestätigen und Check-in abschließen", fr: "Confirmer et terminer le check-in" },
   "wizard.step4.submitting": { en: "Submitting…",               it: "Invio in corso…",               de: "Wird übermittelt…",             fr: "Envoi en cours…" },
 
-  // Step 5 — Success
+  // Step 5 — Save docs + video
+  "wizard.save.title":       { en: "Saving your documents",     it: "Salvataggio documenti",         de: "Dokumente werden gespeichert",  fr: "Sauvegarde des documents" },
+  "wizard.save.subtitle":    { en: "Just a moment while we securely store your document photos and identity video.", it: "Un attimo mentre salviamo in modo sicuro le tue foto e il video d'identità.", de: "Einen Moment, während wir Ihre Dokumentfotos und das Video sicher speichern.", fr: "Un instant pendant que nous sauvegardons vos photos et votre vidéo d'identité de manière sécurisée." },
+  "wizard.save.saving":      { en: "Uploading securely…",       it: "Caricamento sicuro…",           de: "Sicher hochladen…",             fr: "Téléversement sécurisé…" },
+  "wizard.save.done":        { en: "Documents saved securely.", it: "Documenti salvati.",             de: "Dokumente gespeichert.",        fr: "Documents sauvegardés." },
+  "wizard.save.error":       { en: "We couldn't save your documents. You can still continue — the host will contact you.", it: "Impossibile salvare i documenti. Puoi continuare — l'host ti contatterà.", de: "Dokumente konnten nicht gespeichert werden. Sie können trotzdem weitermachen.", fr: "Nous n'avons pas pu sauvegarder vos documents. Vous pouvez continuer — l'hôte vous contactera." },
+  "wizard.save.skip":        { en: "Continue without saving",   it: "Continua senza salvare",        de: "Ohne Speichern fortfahren",     fr: "Continuer sans sauvegarder" },
+
+  // Step 6 — Success
   "wizard.step5.title":      { en: "All set!",                  it: "Tutto pronto!",                 de: "Alles erledigt!",               fr: "Tout est prêt !" },
   "wizard.step5.subtitle":   { en: "Your check-in is complete. We'll send your access info shortly.", it: "Il tuo check-in è completo. Ti invieremo le informazioni di accesso a breve.", de: "Ihr Check-in ist abgeschlossen. Wir senden Ihnen die Zugangsdaten in Kürze.", fr: "Votre check-in est terminé. Nous vous enverrons les infos d'accès sous peu." },
   "wizard.step5.openGuide":  { en: "Open your guide",           it: "Apri la guida",                 de: "Anleitung öffnen",              fr: "Ouvrir le guide" },

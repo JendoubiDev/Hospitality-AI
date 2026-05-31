@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +51,9 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
   const [form, setForm] = useState<Omit<RatePeriod, "id">>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [formBaseline, setFormBaseline] = useState("");
+  const currentForm = useMemo(() => JSON.stringify(form), [form]);
+  const isDirty = useDirtyForm(currentForm, formBaseline);
 
   const loadPeriods = async () => {
     setLoading(true);
@@ -65,13 +69,24 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
   const openAdd = () => {
     setEditing(null);
     setForm(EMPTY);
+    setFormBaseline(JSON.stringify(EMPTY));
     setOpen(true);
   };
 
   const openEdit = (p: RatePeriod) => {
     setEditing(p);
-    setForm({ name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly });
+    const initial = { name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setOpen(true);
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open && isDirty) {
+      if (!window.confirm(t("common.unsavedDiscard"))) return;
+    }
+    setOpen(open);
+    if (!open) setFormBaseline("");
   };
 
   const save = async () => {
@@ -180,7 +195,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
         </div>
       )}
 
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+      <ResponsiveDialog open={open} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{editing ? t("seasonalPricing.editTitle") : t("seasonalPricing.addTitle")}</ResponsiveDialogTitle>
@@ -258,8 +273,8 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
           </div>
 
           <ResponsiveDialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>{t("seasonalPricing.cancel")}</Button>
-            <Button onClick={save} disabled={saving}>{saving ? t("seasonalPricing.saving") : t("seasonalPricing.save")}</Button>
+            <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>{t("seasonalPricing.cancel")}</Button>
+            <Button onClick={save} disabled={saving || !isDirty}>{saving ? t("seasonalPricing.saving") : t("seasonalPricing.save")}</Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

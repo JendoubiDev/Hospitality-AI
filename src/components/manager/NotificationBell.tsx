@@ -121,7 +121,10 @@ export default function NotificationBell() {
     // this property's room IDs. Without this filter, every host receives
     // broadcast events for all tenants (Supabase redacts row data via RLS,
     // but the event itself is still fanned out, wasting Realtime quota).
-    fetch("/api/rooms")
+    // ?all=true is mandatory: the route now rejects requests without either
+    // ?all=true (dashboard branch) or ?propertyId= (booking widget branch)
+    // with 400 — was previously flooding the console with Bad Request.
+    fetch("/api/rooms?all=true")
       .then((r) => r.json())
       .then((data: { id: string }[]) => {
         if (Array.isArray(data)) setRoomIds(data.map((r) => r.id).filter(Boolean));

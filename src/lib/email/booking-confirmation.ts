@@ -268,11 +268,12 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   // The same token also authenticates the stay portal (/stay/[bookingId])
   // which is now the primary guest-facing page for the whole stay.
   let guideUrl = `${baseUrl}/guide/${data.bookingId}`;
-  let stayPortalUrl = `${baseUrl}/stay/${data.bookingId}`;
+  // CTA in the email goes directly to the check-in wizard, not the portal home.
+  let stayPortalUrl = `${baseUrl}/stay/${data.bookingId}/check-in`;
   try {
     const token = generateGuideToken(data.bookingId);
     guideUrl = `${baseUrl}/guide/${data.bookingId}?token=${token}`;
-    stayPortalUrl = `${baseUrl}/stay/${data.bookingId}?token=${token}`;
+    stayPortalUrl = `${baseUrl}/stay/${data.bookingId}/check-in?token=${token}`;
   } catch {
     // GUIDE_TOKEN_SECRET not set — links will require token on arrival
   }

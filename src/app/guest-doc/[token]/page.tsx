@@ -19,6 +19,15 @@ import {
 } from "lucide-react";
 import { LogoFull } from "@/components/Logo";
 import { CameraCapture } from "@/components/portal/CameraCapture";
+import { VideoSelfieCapture } from "@/components/portal/VideoSelfieCapture";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 
 // ── Locale resolution (same pattern as check-in wizard) ──────────────────────
@@ -77,7 +86,10 @@ export default function GuestDocPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<WizStep>("doc");
 
-  // Step 1 — doc files
+  // Step 1 — doc files + type
+  type DocType = "passport" | "identity_card" | "drivers_license" | "residence_permit";
+  const TWO_SIDED: Set<DocType> = new Set(["identity_card", "residence_permit"]);
+  const [docType, setDocType] = useState<DocType | "">("");
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
 
@@ -113,8 +125,11 @@ export default function GuestDocPage() {
       );
   }, [token]);
 
+  const requiresBack = docType && TWO_SIDED.has(docType as DocType);
+  const canContinue = !!docType && !!front && (!requiresBack || !!back);
+
   const handleDocContinue = () => {
-    if (!front) return;
+    if (!canContinue) return;
     setStep("selfie");
   };
 
@@ -133,6 +148,7 @@ export default function GuestDocPage() {
       fd.append("file", front!);
       if (back) fd.append("back", back);
       fd.append("selfie", file);
+      if (docType) fd.append("docType", docType);
       const res = await fetch(`/api/guest-doc/${encodeURIComponent(token)}/extract`, {
         method: "POST",
         body: fd,
@@ -293,24 +309,47 @@ export default function GuestDocPage() {
 
               <Card>
                 <CardContent className="space-y-4 py-5">
+                  {/* Document type selector */}
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">
-                      {tt("guestDoc.frontLabel")}
-                    </label>
-                    <FilePicker file={front} onChange={setFront} tt={tt} />
+                    <Label htmlFor="guestDocType">{tt("manifest.docType")}</Label>
+                    <Select value={docType} onValueChange={(v) => {
+                      setDocType(v as DocType);
+                      // Reset back photo when switching to single-sided doc
+                      if (!TWO_SIDED.has(v as DocType)) setBack(null);
+                    }}>
+                      <SelectTrigger id="guestDocType">
+                        <SelectValue placeholder={tt("manifest.selectPlaceholder")} />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        <SelectItem value="passport">{tt("manifest.docPassport")}</SelectItem>
+                        <SelectItem value="identity_card">{tt("manifest.docIdCard")}</SelectItem>
+                        <SelectItem value="drivers_license">{tt("manifest.docDriversLicense")}</SelectItem>
+                        <SelectItem value="residence_permit">{tt("manifest.docResidencePermit")}</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">
-                      {tt("guestDoc.backLabel")}{" "}
-                      <span className="text-muted-foreground font-normal">
-                        ({tt("guestDoc.backHint")})
-                      </span>
-                    </label>
-                    <FilePicker file={back} onChange={setBack} tt={tt} />
-                  </div>
+                  {/* Front photo — only shown once doc type is selected */}
+                  {docType && (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-foreground">
+                        {tt("guestDoc.frontLabel")}
+                      </label>
+                      <FilePicker file={front} onChange={setFront} tt={tt} />
+                    </div>
+                  )}
 
-                  <Button className="w-full" disabled={!front} onClick={handleDocContinue}>
+                  {/* Back photo — only for two-sided docs */}
+                  {docType && requiresBack && front && (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-foreground">
+                        {tt("guestDoc.backLabel")}
+                      </label>
+                      <FilePicker file={back} onChange={setBack} tt={tt} />
+                    </div>
+                  )}
+
+                  <Button className="w-full" disabled={!canContinue} onClick={handleDocContinue}>
                     {tt("wizard.continue")}
                   </Button>
                 </CardContent>
@@ -377,12 +416,10 @@ export default function GuestDocPage() {
                     </div>
                   </div>
                 ) : (
-                  <CameraCapture
+                  <VideoSelfieCapture
                     tt={tt}
                     locale={locale}
-                    facingMode="user"
-                    aspect="selfie"
-                    onCapture={handleSelfieCapture}
+                    onCapture={(frame) => handleSelfieCapture(frame)}
                   />
                 )}
 

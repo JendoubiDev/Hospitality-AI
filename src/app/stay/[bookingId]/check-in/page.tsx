@@ -17,6 +17,7 @@ import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
 import { StepShare } from "./_steps/StepShare";
 import { Step4Consent } from "./_steps/Step4Consent";
+import { Step5Save } from "./_steps/Step5Save";
 import { Step5Success } from "./_steps/Step5Success";
 import {
   STEP_ORDER,
@@ -84,6 +85,10 @@ export default function CheckInWizardPage() {
   // upload until the selfie is in hand, so we can guarantee the de visu
   // check happens before any data hits Storage. Reset between guest cycles.
   const [docFiles, setDocFiles] = useState<DocFiles | null>(null);
+
+  // Raw video blobs captured during the selfie step — one entry per guest.
+  // Forwarded to Step5Save for upload to Supabase Storage.
+  const [videoBlobs, setVideoBlobs] = useState<Blob[]>([]);
 
   // URL state machine
   const [step, setStep] = useState<StepId>("upload");
@@ -242,44 +247,32 @@ export default function CheckInWizardPage() {
           />
         )}
 
-        {step === "selfie" && (
-          docFiles ? (
-            <Step1bSelfie
-              bookingId={bookingId}
-              token={token}
-              locale={locale}
-              tt={tt}
-              docFiles={docFiles}
-              guestId={guests[currentGuestIndex]?.id}
-              onBack={() => goToStep("upload")}
-              onCompleted={(guest, faceVerdict) => {
-                setGuests((curr) => {
-                  const next = [...curr];
-                  next[currentGuestIndex] = guest;
-                  return next;
-                });
-                // faceVerdict "fail" leaves face_verified=false server-side;
-                // the host can manually approve from the dashboard. We
-                // advance to verify in either case so the guest can edit.
-                void faceVerdict;
-                goToStep("verify");
-              }}
-            />
-          ) : (
-            // Refreshed on selfie step — File handles are gone. Bounce
-            // the user back to upload so they re-pick the document.
-            <Step1Upload
-              bookingId={bookingId}
-              token={token}
-              locale={locale}
-              tt={tt}
-              initial={null}
-              onContinue={(files) => {
-                setDocFiles(files);
-                goToStep("selfie");
-              }}
-            />
-          )
+        {step === "selfie" && docFiles && (
+          // Step1bSelfie: in-app video camera (live preview + 3s recording).
+          // Sends doc photos + extracted JPEG frame to extract-doc (OCR +
+          // Didit passive liveness + face match). Video blob is stored
+          // separately in Step5Save so the wizard can upload it to Storage.
+          <Step1bSelfie
+            bookingId={bookingId}
+            token={token}
+            locale={locale}
+            tt={tt}
+            docFiles={docFiles}
+            guestId={guests[currentGuestIndex]?.id}
+            onBack={() => goToStep("upload")}
+            onCompleted={(guest, faceVerdict, videoBlob) => {
+              setGuests((curr) => {
+                const next = [...curr];
+                next[currentGuestIndex] = guest;
+                return next;
+              });
+              if (videoBlob && videoBlob.size > 0) {
+                setVideoBlobs((curr) => [...curr, videoBlob]);
+              }
+              void faceVerdict;
+              goToStep("verify");
+            }}
+          />
         )}
 
         {step === "verify" && (
@@ -341,7 +334,18 @@ export default function CheckInWizardPage() {
             onBack={() =>
               goToStep((data.expectedHeadcount ?? 1) > 1 ? "share" : "verify")
             }
-            onSubmitted={() => goToStep("success")}
+            onSubmitted={() => goToStep("save")}
+          />
+        )}
+
+        {step === "save" && (
+          <Step5Save
+            bookingId={bookingId}
+            token={token}
+            tt={tt}
+            docFiles={docFiles}
+            videoBlobs={videoBlobs}
+            onCompleted={() => goToStep("success")}
           />
         )}
 

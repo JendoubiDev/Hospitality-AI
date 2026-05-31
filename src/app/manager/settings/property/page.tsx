@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
+import { StickySaveBar } from "@/components/manager/StickySaveBar";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { BookingLinkSection } from "@/components/manager/BookingLinkSection";
 import { Card, CardContent } from "@/components/ui/card";
@@ -314,7 +316,7 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, manifestStrict, accessCode, accessInstructions,
     maxBookingWindowDays]);
-  const isDirty = savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
+  const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
   const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
 
@@ -379,7 +381,11 @@ export default function PropertySettingsPage() {
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
           manifest_strict: manifestStrict,
-          access_info: (accessCode || accessInstructions) ? { code: accessCode, instructions: accessInstructions } : null,
+          // access_info is self-checkin-only — force null in concierge mode
+          // even if the state still holds stale values from a previous toggle.
+          access_info: checkinType === "self" && (accessCode || accessInstructions)
+            ? { code: accessCode, instructions: accessInstructions }
+            : null,
           max_booking_window_days: maxBookingWindowDays,
           // Alloggiati Web credentials (only save user; password only sent if changed)
           alloggiati_ws_user: alloggiatiUser || null,
@@ -815,6 +821,38 @@ export default function PropertySettingsPage() {
 
             <Separator />
 
+            {/* Booking window — how far ahead guests may book.
+                Lives under Operativo (not Check-in) because it's a
+                booking-time policy, not an arrival mechanism. */}
+            <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
+              <Label htmlFor="booking-window-days">
+                {t("property.bookingWindow")}
+              </Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="booking-window-days"
+                  type="number"
+                  min={30}
+                  max={540}
+                  step={1}
+                  value={maxBookingWindowDays}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    if (Number.isFinite(n)) setMaxBookingWindowDays(n);
+                  }}
+                  className="w-32"
+                />
+                <span className="text-xs text-muted-foreground">
+                  ≈ {Math.round(maxBookingWindowDays / 30)} months
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Max 540 (~18 months). Lower this if you don&apos;t want guests booking far ahead — e.g. 180 for 6 months.
+              </p>
+            </div>
+
+            <Separator />
+
             {/* Cancellation */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
@@ -1104,31 +1142,39 @@ export default function PropertySettingsPage() {
               </RadioGroup>
             </div>
 
-            <Separator />
-
-            {/* B. Access info defaults */}
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
-                <Input
-                  id="access-code"
-                  value={accessCode}
-                  onChange={(e) => setAccessCode(e.target.value)}
-                  placeholder="e.g. 1234"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
-                <Textarea
-                  id="access-instructions"
-                  rows={3}
-                  value={accessInstructions}
-                  onChange={(e) => setAccessInstructions(e.target.value)}
-                  placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
-            </div>
+            {/* B. Access info defaults — self check-in only. The fields hold
+                no meaning in concierge mode (the host meets the guest in
+                person, no lockbox code is shared via email). Hiding (rather
+                than disabling) keeps the form scannable and matches the
+                helper text below the textarea which explicitly says
+                "Inviato 24h prima per gli ospiti con self check-in". */}
+            {checkinType === "self" && (
+              <>
+                <Separator />
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
+                    <Input
+                      id="access-code"
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value)}
+                      placeholder="e.g. 1234"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
+                    <Textarea
+                      id="access-instructions"
+                      rows={3}
+                      value={accessInstructions}
+                      onChange={(e) => setAccessInstructions(e.target.value)}
+                      placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
+                </div>
+              </>
+            )}
 
             {/* C. manifest_strict — self check-in only */}
             <div className={cn("space-y-4 transition-opacity", checkinType === "concierge" && "opacity-40 pointer-events-none")}>
@@ -1147,36 +1193,6 @@ export default function PropertySettingsPage() {
                 />
               </div>
             </div>
-
-            {/* D. Booking window cap — independent of self/concierge */}
-            <Separator />
-            <div className="space-y-2 pl-3 border-l-2 border-indigo-500/30">
-              <Label htmlFor="booking-window-days">
-                {t("property.bookingWindow")}
-              </Label>
-              <div className="flex items-center gap-3">
-                <Input
-                  id="booking-window-days"
-                  type="number"
-                  min={30}
-                  max={540}
-                  step={1}
-                  value={maxBookingWindowDays}
-                  onChange={(e) => {
-                    const n = parseInt(e.target.value, 10);
-                    if (Number.isFinite(n)) setMaxBookingWindowDays(n);
-                  }}
-                  className="w-32"
-                />
-                <span className="text-xs text-muted-foreground">
-                  ≈ {Math.round(maxBookingWindowDays / 30)} months
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Max 540 (~18 months). Lower this if you don&apos;t want guests booking far ahead — e.g. 180 for 6 months.
-              </p>
-            </div>
-
 
           </CardContent>
           </details>
@@ -1226,35 +1242,39 @@ export default function PropertySettingsPage() {
               </div>
             </div>
 
-            {alloggiatiUser && (
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={alloggiatiTestStatus === "testing" || !alloggiatiPassword}
-                  onClick={async () => {
-                    setAlloggiatiTestStatus("testing");
-                    try {
-                      const res = await fetch("/api/settings/alloggiati/test", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
-                      });
-                      setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
-                    } catch {
-                      setAlloggiatiTestStatus("fail");
-                    }
-                  }}
-                >
-                  {alloggiatiTestStatus === "testing" ? (
-                    <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
-                  ) : t("alloggiati.testConnection")}
-                </Button>
-                {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-                {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              </div>
-            )}
+            {/* Always render the test button so hosts discover the feature
+                even before they've typed anything. Disabled until both user
+                and password are present. */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword}
+                onClick={async () => {
+                  setAlloggiatiTestStatus("testing");
+                  try {
+                    const res = await fetch("/api/settings/alloggiati/test", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
+                    });
+                    setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
+                  } catch {
+                    setAlloggiatiTestStatus("fail");
+                  }
+                }}
+              >
+                {alloggiatiTestStatus === "testing" ? (
+                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
+                ) : t("alloggiati.testConnection")}
+              </Button>
+              {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
+              {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
+              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword) && (
+                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
+              )}
+            </div>
 
             {alloggiatiSubmittedAt && (
               <div className="text-sm text-muted-foreground">
@@ -1322,35 +1342,36 @@ export default function PropertySettingsPage() {
               />
             </div>
 
-            {ros1000User && (
-              <div className="flex items-center gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={ros1000TestStatus === "testing" || !ros1000Password}
-                  onClick={async () => {
-                    setRos1000TestStatus("testing");
-                    try {
-                      const res = await fetch("/api/settings/ros1000/test", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
-                      });
-                      setRos1000TestStatus(res.ok ? "ok" : "fail");
-                    } catch {
-                      setRos1000TestStatus("fail");
-                    }
-                  }}
-                >
-                  {ros1000TestStatus === "testing" ? (
-                    <><Loader2 size={14} className="animate-spin mr-1.5" /> Testing…</>
-                  ) : "Test connection"}
-                </Button>
-                {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ Connected</span>}
-                {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ Invalid credentials</span>}
-              </div>
-            )}
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={ros1000TestStatus === "testing" || !ros1000User || !ros1000Password}
+                onClick={async () => {
+                  setRos1000TestStatus("testing");
+                  try {
+                    const res = await fetch("/api/settings/ros1000/test", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
+                    });
+                    setRos1000TestStatus(res.ok ? "ok" : "fail");
+                  } catch {
+                    setRos1000TestStatus("fail");
+                  }
+                }}
+              >
+                {ros1000TestStatus === "testing" ? (
+                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
+                ) : t("alloggiati.testConnection")}
+              </Button>
+              {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
+              {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
+              {ros1000TestStatus === "idle" && (!ros1000User || !ros1000Password) && (
+                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
+              )}
+            </div>
           </CardContent>
           </details>
         </Card>
@@ -1591,19 +1612,8 @@ export default function PropertySettingsPage() {
 
       {/* (PreviewGuideButton component — defined below) */}
 
-      {/* ── Sticky Save ── */}
-      {isDirty && (
-        <div className="sticky bottom-4 z-10">
-          <Card className="shadow-lg border-primary/20 bg-background">
-            <CardContent className="p-3 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">{t("property.unsavedChanges")}</p>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? "..." : t("settings.save")}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <StickySaveBar visible={isDirty} saving={saving} onSave={handleSave} />
+
     </div>
   );
 }

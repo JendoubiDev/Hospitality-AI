@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
+import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,11 @@ export default function TeamSettingsPage() {
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", role: "collaborator" });
+  // Snapshot of the form taken when the dialog opens. Compared against the
+  // live form to determine whether the user has any unsaved edits.
+  const [formBaseline, setFormBaseline] = useState("");
+  const currentForm = useMemo(() => JSON.stringify(form), [form]);
+  const isDirty = useDirtyForm(currentForm, formBaseline);
 
   // Confirmation dialogs
   // `removeDialog` powers a combined Deactivate/Delete prompt for active
@@ -57,14 +63,29 @@ export default function TeamSettingsPage() {
 
   const openAdd = () => {
     setEditingMember(null);
-    setForm({ name: "", email: "", phone: "", role: "collaborator" });
+    const initial = { name: "", email: "", phone: "", role: "collaborator" };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
   };
 
   const openEdit = (m: TeamMember) => {
     setEditingMember(m);
-    setForm({ name: m.name, email: m.email, phone: m.phone || "", role: m.role });
+    const initial = { name: m.name, email: m.email, phone: m.phone || "", role: m.role };
+    setForm(initial);
+    setFormBaseline(JSON.stringify(initial));
     setDialogOpen(true);
+  };
+
+  // Close-with-dirty guard: ask the user before discarding changes.
+  // Triggered by ResponsiveDialog onOpenChange when the user clicks the
+  // backdrop, presses Escape, or hits the Cancel button.
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open && isDirty) {
+      if (!window.confirm(t("common.unsavedDiscard"))) return;
+    }
+    setDialogOpen(open);
+    if (!open) setFormBaseline(""); // reset so a stale baseline doesn't leak into next open
   };
 
   const handleSave = async () => {
@@ -211,7 +232,7 @@ export default function TeamSettingsPage() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <ResponsiveDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{editingMember ? t("team.editMember") : t("team.addMember")}</ResponsiveDialogTitle>
@@ -260,8 +281,8 @@ export default function TeamSettingsPage() {
                 </Button>
               ) : <span />}
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
-                <Button onClick={handleSave} disabled={saving || !form.name || !form.email}>
+                <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>{t("common.cancel")}</Button>
+                <Button onClick={handleSave} disabled={saving || !isDirty || !form.name || !form.email}>
                   {saving ? "..." : editingMember ? t("team.update") : t("team.create")}
                 </Button>
               </div>
