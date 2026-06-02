@@ -111,9 +111,15 @@ const bankTransferSchema = z.object({
   account_holder: z.string().max(200).nullish(),
   instructions: z.string().max(1000).nullish(),
 }).passthrough().optional();
+// FAQ items are stored as { q, a } in settings.concierge_faq — matches
+// what the property settings page reads/writes (page.tsx:127) and what the
+// concierge route consumes (api/concierge/route.ts:67). Previously this
+// schema expected { question, answer } and every PUT /api/property hit a
+// 400 the moment any FAQ entry was present. Surfaced during post-promote
+// smoke test on 2 June 2026.
 const conciergeFaqSchema = z.array(z.object({
-  question: z.string().max(500),
-  answer: z.string().max(2000),
+  q: z.string().max(500),
+  a: z.string().max(2000),
 })).max(50).optional();
 
 export const propertySettingsSchema = z.object({
