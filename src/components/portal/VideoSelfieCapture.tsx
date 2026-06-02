@@ -27,29 +27,53 @@ function chooseMimeType(): string {
   return "video/webm"; // best-effort fallback
 }
 
-/** Extract a JPEG snapshot from a <video> element via an off-screen canvas. */
+/** Extract a JPEG snapshot from a <video> element via an off-screen canvas.
+ *  Waits for the video to reach HAVE_CURRENT_DATA so the drawImage call
+ *  actually has visual data to draw — on slow mobile browsers the recorded
+ *  blob can mount with readyState=0 and produce an all-black canvas. */
 function extractFrame(video: HTMLVideoElement): Promise<File> {
   return new Promise((resolve, reject) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      reject(new Error("2d context unavailable"));
+    const proceed = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("2d context unavailable"));
+        return;
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("canvas.toBlob returned null"));
+            return;
+          }
+          resolve(new File([blob], `selfie-frame-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        0.92,
+      );
+    };
+
+    if (video.readyState >= 2 /* HAVE_CURRENT_DATA */) {
+      proceed();
       return;
     }
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("canvas.toBlob returned null"));
-          return;
-        }
-        resolve(new File([blob], `selfie-frame-${Date.now()}.jpg`, { type: "image/jpeg" }));
-      },
-      "image/jpeg",
-      0.92,
-    );
+    const onReady = () => {
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("error", onError);
+      proceed();
+    };
+    const onError = () => {
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("error", onError);
+      reject(new Error("Video failed to load"));
+    };
+    video.addEventListener("loadeddata", onReady, { once: true });
+    video.addEventListener("error", onError, { once: true });
+    // Kick the load in case the element hasn't started fetching yet.
+    if (video.readyState === 0) video.load();
   });
 }
 
