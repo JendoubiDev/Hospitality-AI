@@ -22,6 +22,9 @@ import {
   Users,
   Eye,
   Loader2,
+  Download,
+  MessageCircle,
+  Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -342,8 +345,21 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
           </ResponsiveDialogHeader>
           {docDialog && (
             <div className="space-y-4 pt-2">
-              <div>
-                <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">{t("bookingDetail.docFront")}</p>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.docFront")}</p>
+                  <Button asChild size="sm" variant="outline">
+                    <a
+                      href={docDialog.urls.frontUrl}
+                      download={`${docDialog.guestName.replace(/\s+/g, "_")}-front.jpg`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Download size={12} />
+                      {t("bookingDetail.download")}
+                    </a>
+                  </Button>
+                </div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={docDialog.urls.frontUrl}
@@ -352,8 +368,21 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                 />
               </div>
               {docDialog.urls.backUrl && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">{t("bookingDetail.docBack")}</p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.docBack")}</p>
+                    <Button asChild size="sm" variant="outline">
+                      <a
+                        href={docDialog.urls.backUrl}
+                        download={`${docDialog.guestName.replace(/\s+/g, "_")}-back.jpg`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Download size={12} />
+                        {t("bookingDetail.download")}
+                      </a>
+                    </Button>
+                  </div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={docDialog.urls.backUrl}
