@@ -64,7 +64,10 @@ export default function GuestsDashboardPage() {
       `/api/stay/${bookingId}/guests?token=${encodeURIComponent(tok)}`,
     );
     if (!res.ok) {
-      setError(true);
+      // Only flip to a hard error on 401 (bad token). Transient errors like
+      // 429 (rate limit) or 5xx leave the existing data on screen and let
+      // the next poll recover.
+      if (res.status === 401 || res.status === 404) setError(true);
       return;
     }
     setData((await res.json()) as DashboardData);

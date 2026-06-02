@@ -41,7 +41,11 @@ export async function GET(
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`guests-dashboard:${bookingId}:${ip}`, 60, 60 * 60 * 1000);
+  // 600/hour = 10/min. The dashboard polls every 15s (= 4/min) so a single
+  // tab gets ~240 hits/hour; the rest is headroom for manual navigation,
+  // tab refocus, and the occasional refresh. Lower than this and a tab
+  // left open for an hour starts 429ing the booker.
+  const rl = await rateLimit(`guests-dashboard:${bookingId}:${ip}`, 600, 60 * 60 * 1000);
   if (!rl.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
