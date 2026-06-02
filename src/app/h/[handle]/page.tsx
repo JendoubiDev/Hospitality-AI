@@ -40,7 +40,10 @@ async function loadHubData(handle: string): Promise<{
 
   const { data: properties } = await admin
     .from("properties")
-    .select("id, name, address, photos, booking_model, stripe_charges_enabled")
+    .select(
+      `id, name, address, photos, booking_model,
+       connect_account:stripe_connect_accounts(charges_enabled)`,
+    )
     .eq("owner_user_id", profile.user_id)
     .order("created_at", { ascending: true });
 
@@ -55,10 +58,21 @@ async function loadHubData(handle: string): Promise<{
     .in("property_id", propertyIds)
     .eq("active", true);
 
+  type ConnectAccountRel =
+    | { charges_enabled: boolean | null }
+    | { charges_enabled: boolean | null }[]
+    | null;
+
   const cards: PropertyCardData[] = [];
   for (const p of properties ?? []) {
     const propertyRooms = (rooms ?? []).filter((r) => r.property_id === p.id);
     if (propertyRooms.length === 0) continue;
+
+    const connectAccountRel = (p as { connect_account?: ConnectAccountRel })
+      .connect_account;
+    const connectAccount = Array.isArray(connectAccountRel)
+      ? connectAccountRel[0]
+      : connectAccountRel;
 
     const heroPhoto =
       (p.photos as string[] | null)?.[0] ??
@@ -88,7 +102,7 @@ async function loadHubData(handle: string): Promise<{
       minPricePerNight,
       maxGuests,
       bedrooms,
-      bookable: Boolean(p.stripe_charges_enabled),
+      bookable: Boolean(connectAccount?.charges_enabled),
     });
   }
 
