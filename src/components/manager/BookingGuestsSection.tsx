@@ -53,11 +53,21 @@ interface BookingGuestRow {
     | "rejected"
     | "manual_review"
     | "manual_uploaded";
+  face_verified: boolean | null;
+  face_match_score: number | null;
+  face_verified_by: "ai" | "manual" | null;
+  face_verified_at: string | null;
+  extracted_fields: Record<string, unknown> | null;
   consent_given_at: string | null;
   reminder_t3_sent_at: string | null;
   reminder_t1_sent_at: string | null;
   reminder_d0_sent_at: string | null;
   created_at: string;
+}
+
+interface SelfieUrls {
+  videoUrl: string | null;
+  photoUrl: string | null;
 }
 
 interface DocUrls {
@@ -82,6 +92,8 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
   const [docDialog, setDocDialog] = useState<{ guestName: string; urls: DocUrls } | null>(null);
   const [docLoading, setDocLoading] = useState<string | null>(null);
+  const [selfieDialog, setSelfieDialog] = useState<{ guestName: string; urls: SelfieUrls } | null>(null);
+  const [selfieLoading, setSelfieLoading] = useState<string | null>(null);
   const [checkinStatus, setCheckinStatus] = useState<CheckinAggregateStatus>("pending");
 
   const fetchManifest = useCallback(() => {
@@ -135,6 +147,22 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
       toast.error(err instanceof Error ? err.message : "Failed");
     } finally {
       setActionInFlight(null);
+    }
+  };
+
+  const handleViewSelfie = async (guest: BookingGuestRow) => {
+    setSelfieLoading(guest.id);
+    try {
+      const res = await fetch(
+        `/api/manager/bookings/${encodeURIComponent(bookingId)}/guests/${encodeURIComponent(guest.id)}/selfie`,
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to load selfie");
+      setSelfieDialog({ guestName: guest.full_name, urls: json as SelfieUrls });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load selfie");
+    } finally {
+      setSelfieLoading(null);
     }
   };
 
@@ -227,6 +255,19 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                   {/* Compliance fields (adults only, when populated) */}
                   {!g.is_minor && textComplete && (
                     <ComplianceFields guest={g} />
+                  )}
+
+                  {/* Biometric verification panel — shows the face/liveness
+                      decision and gives the host a path to manually inspect
+                      the selfie video. Visible whenever extract-doc has
+                      written face_verified (either true or false). */}
+                  {!g.is_minor && g.face_verified_at && (
+                    <BiometricPanel
+                      guest={g}
+                      tt={t}
+                      onViewSelfie={() => handleViewSelfie(g)}
+                      selfieLoading={selfieLoading === g.id}
+                    />
                   )}
 
                   {/* Doc-upload actions are now a secondary, optional anti-fraud
@@ -328,7 +369,135 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
           )}
         </ResponsiveDialogContent>
       </ResponsiveDialog>
+
+      {/* Selfie video / photo dialog — used by the BiometricPanel View
+          button. Video stream is the primary surface (3-sec MediaRecorder
+          clip from /save-docs); selfie_photo is a still fallback. */}
+      <ResponsiveDialog
+        open={!!selfieDialog}
+        onOpenChange={(o) => !o && setSelfieDialog(null)}
+      >
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
+              {t("bookingDetail.selfieDialogTitle").replace(
+                "{name}",
+                selfieDialog?.guestName ?? "",
+              )}
+            </ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          {selfieDialog && (
+            <div className="space-y-4 pt-2">
+              {selfieDialog.urls.videoUrl && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">
+                    {t("bookingDetail.selfieVideo")}
+                  </p>
+                  <video
+                    src={selfieDialog.urls.videoUrl}
+                    controls
+                    playsInline
+                    className="w-full rounded-lg border border-border bg-black max-h-96"
+                  />
+                </div>
+              )}
+              {selfieDialog.urls.photoUrl && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">
+                    {t("bookingDetail.selfiePhoto")}
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selfieDialog.urls.photoUrl}
+                    alt={t("bookingDetail.selfiePhoto")}
+                    className="w-full rounded-lg border border-border object-contain max-h-80"
+                  />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t("bookingDetail.docLinksExpire")}
+              </p>
+            </div>
+          )}
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </>
+  );
+}
+
+/**
+ * BiometricPanel — surfaces the AI face-match decision and lets the host
+ * manually inspect the selfie video. Shown when face_verified_at is set
+ * on the guest row (extract-doc or PR #301 manifest PATCH path).
+ */
+function BiometricPanel({
+  guest,
+  tt,
+  onViewSelfie,
+  selfieLoading,
+}: {
+  guest: BookingGuestRow;
+  tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
+  onViewSelfie: () => void;
+  selfieLoading: boolean;
+}) {
+  const score = guest.face_match_score;
+  const verified = guest.face_verified;
+  const verifiedBy = guest.face_verified_by;
+  const verifiedAt = guest.face_verified_at;
+  const percent = typeof score === "number" ? Math.round(score * 100) : null;
+  const tone =
+    verified === true
+      ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+      : verified === false
+        ? "text-red-700 bg-red-50 border-red-200"
+        : "text-amber-700 bg-amber-50 border-amber-200";
+  return (
+    <div className={`rounded-lg border px-3 py-2.5 text-sm space-y-1.5 ${tone}`}>
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="font-medium">
+          {tt("bookingDetail.biometricLabel")}
+        </span>
+        <Badge variant="outline" className="bg-background text-foreground text-xs">
+          {verifiedBy === "manual"
+            ? tt("bookingDetail.biometricByManual")
+            : tt("bookingDetail.biometricByAi")}
+        </Badge>
+        {percent !== null && (
+          <span className="text-xs font-semibold">
+            {tt("bookingDetail.biometricFaceMatch")} · {percent}%
+          </span>
+        )}
+        <span className="text-xs">
+          {verified === true
+            ? tt("bookingDetail.biometricVerdictPass")
+            : verified === false
+              ? tt("bookingDetail.biometricVerdictFail")
+              : tt("bookingDetail.biometricVerdictReview")}
+        </span>
+      </div>
+      <div className="flex items-center gap-2 flex-wrap text-xs">
+        {verifiedAt && (
+          <span className="text-muted-foreground">
+            {new Date(verifiedAt).toLocaleString()}
+          </span>
+        )}
+        <Button
+          size="sm"
+          variant="outline"
+          className="ml-auto bg-background"
+          disabled={selfieLoading}
+          onClick={onViewSelfie}
+        >
+          {selfieLoading ? (
+            <Loader2 size={12} className="animate-spin" />
+          ) : (
+            <Eye size={12} />
+          )}
+          {tt("bookingDetail.viewSelfie")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
