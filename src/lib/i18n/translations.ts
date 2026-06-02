@@ -1225,6 +1225,7 @@ const translations = {
   "bookingDetail.shareWhatsApp":     { en: "WhatsApp",             it: "WhatsApp",              de: "WhatsApp",                  fr: "WhatsApp" },
   "bookingDetail.shareWhatsAppText": { en: "Hi! Please upload your ID for check-in here: {link}", it: "Ciao! Per il check-in carica il documento da qui: {link}", de: "Hallo! Bitte lade dein Ausweisdokument für den Check-in hier hoch: {link}", fr: "Bonjour ! Téléversez votre pièce d'identité pour le check-in ici : {link}" },
   "bookingDetail.copyLink":          { en: "Copy link",            it: "Copia link",            de: "Link kopieren",             fr: "Copier le lien" },
+  "bookingDetail.viewDoc":           { en: "View ID",              it: "Vedi documento",        de: "Ausweis ansehen",            fr: "Voir la pièce" },
   "bookingDetail.linkCopied":        { en: "Link copied",          it: "Link copiato",          de: "Link kopiert",               fr: "Lien copié" },
   "bookingDetail.docFront":          { en: "Front",                it: "Fronte",                de: "Vorderseite",              fr: "Recto" },
   "bookingDetail.docBack":           { en: "Back",                 it: "Retro",                 de: "Rückseite",                fr: "Verso" },

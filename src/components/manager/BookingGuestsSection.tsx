@@ -298,7 +298,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                       guest={g}
                       tt={t}
                       onViewSelfie={() => handleViewSelfie(g)}
+                      onViewDoc={() => handleViewDoc(g)}
                       selfieLoading={selfieLoading === g.id}
+                      docLoading={docLoading === g.id}
                     />
                   )}
 
@@ -309,8 +311,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                   {!g.is_minor && (
                     <div className="flex items-center gap-2 flex-wrap">
                       <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
-                      {/* View uploaded document — visible whenever a document_id is set */}
-                      {g.document_id && (
+                      {/* View ID moved into BiometricPanel above — same hierarchy
+                          as Vedi selfie. Don't duplicate the button here. */}
+                      {!g.face_verified_at && g.document_id && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -318,11 +321,11 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                           onClick={() => handleViewDoc(g)}
                         >
                           {docLoading === g.id ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <Loader2 size={16} className="animate-spin" />
                           ) : (
-                            <Eye size={12} />
+                            <Eye size={16} />
                           )}
-                          View ID
+                          {t("bookingDetail.viewDoc")}
                         </Button>
                       )}
                       {(g.ai_verification_status === "pending" ||
@@ -532,12 +535,16 @@ function BiometricPanel({
   guest,
   tt,
   onViewSelfie,
+  onViewDoc,
   selfieLoading,
+  docLoading,
 }: {
   guest: BookingGuestRow;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   onViewSelfie: () => void;
+  onViewDoc: () => void;
   selfieLoading: boolean;
+  docLoading: boolean;
 }) {
   const score = guest.face_match_score;
   const verified = guest.face_verified;
@@ -574,26 +581,44 @@ function BiometricPanel({
               : tt("bookingDetail.biometricVerdictReview")}
         </span>
       </div>
-      <div className="flex items-center gap-2 flex-wrap text-xs">
+      <div className="flex items-center gap-2 flex-wrap">
         {verifiedAt && (
-          <span className="text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {new Date(verifiedAt).toLocaleString()}
           </span>
         )}
-        <Button
-          size="sm"
-          variant="outline"
-          className="ml-auto bg-background"
-          disabled={selfieLoading}
-          onClick={onViewSelfie}
-        >
-          {selfieLoading ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : (
-            <Eye size={12} />
+        <div className="ml-auto flex gap-2">
+          {guest.document_id && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-background"
+              disabled={docLoading}
+              onClick={onViewDoc}
+            >
+              {docLoading ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Eye size={16} />
+              )}
+              {tt("bookingDetail.viewDoc")}
+            </Button>
           )}
-          {tt("bookingDetail.viewSelfie")}
-        </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="bg-background"
+            disabled={selfieLoading}
+            onClick={onViewSelfie}
+          >
+            {selfieLoading ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Eye size={16} />
+            )}
+            {tt("bookingDetail.viewSelfie")}
+          </Button>
+        </div>
       </div>
     </div>
   );
