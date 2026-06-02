@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { requireFeature } from "@/lib/plans/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { buildOccupancySummary, type BookingInterval } from "@/lib/pricing/room-occupancy";
+import { generateRateSuggestions } from "@/lib/pricing/ai-rate-suggestions";
+
+export const maxDuration = 30;
+export const runtime = "nodejs";
+
+/**
+ * GET /api/rooms/[id]/rate-suggestions
+ *
+ * Business plan only (ai_dynamic_pricing gate).
+ * Fetches last 12 months of bookings for the room, builds an occupancy
+ * summary, and calls Claude to suggest 3-5 seasonal rate periods.
+ *
+ * Rate limited: 10 calls per user per hour.
+ */
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const featureBlock = await requireFeature("ai_dynamic_pricing");
+  if (featureBlock) return featureBlock;
+
+  const rl = await rateLimit(`rate-suggest:${auth.user.id}`, 10, 60 * 60 * 1000);
+  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+
+  const { id: roomId } = await params;
+  const ownedIds = await getOwnedPropertyIds(auth.user.id);
+  const admin = createAdminClient();
+
+  const { data: room } = await admin
+    .from("rooms")
+    .select("id, name, price, property_id")
+    .eq("id", roomId)
+    .in("property_id", ownedIds)
+    .maybeSingle();
+
+  if (!room) return NextResponse.json({ error: "Room not found" }, { status: 404 });
+
+  // Fetch last 12 months of completed bookings for occupancy analysis.
+  const cutoff = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const { data: bookings } = await admin
+    .from("bookings")
+    .select("check_in, check_out, total")
+    .eq("room_id", roomId)
+    .gte("check_in", cutoff)
+    .in("status", ["confirmed", "checked_in", "checked_out"]);
+
+  const intervals: BookingInterval[] = (bookings ?? []).map((b) => ({
+    checkIn: b.check_in as string,
+    checkOut: b.check_out as string,
+    totalPaid: Number(b.total ?? 0),
+  }));
+
+  const summary = buildOccupancySummary(intervals, 12);
+
+  const suggestions = await generateRateSuggestions(
+    roomId,
+    room.name as string,
+    Number(room.price ?? 0),
+    summary,
+    room.property_id as string | null,
+    auth.user.id,
+  );
+
+  return NextResponse.json({ suggestions, summary });
+}

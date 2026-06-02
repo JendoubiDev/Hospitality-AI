@@ -1062,6 +1062,12 @@ const translations = {
   "seasonalPricing.saveFailed":         { en: "Save failed",               it: "Salvataggio fallito",           de: "Speichern fehlgeschlagen",     fr: "Échec de l'enregistrement" },
   "seasonalPricing.validationRequired": { en: "Fill in name, dates, and nightly price.", it: "Inserisci nome, date e prezzo a notte.", de: "Bitte Name, Daten und Preis pro Nacht eingeben.", fr: "Remplissez le nom, les dates et le prix par nuit." },
   "seasonalPricing.validationDates":    { en: "Start date must be before end date.", it: "La data di inizio deve essere prima della data di fine.", de: "Das Startdatum muss vor dem Enddatum liegen.", fr: "La date de début doit être avant la date de fin." },
+  "seasonalPricing.aiSuggestions":      { en: "AI Suggestions",                    it: "Suggerimenti AI",                       de: "KI-Vorschläge",                        fr: "Suggestions IA" },
+  "seasonalPricing.suggestRates":       { en: "Suggest rates",                     it: "Suggerisci tariffe",                    de: "Preise vorschlagen",                   fr: "Suggérer des tarifs" },
+  "seasonalPricing.applySuggestion":    { en: "Apply",                             it: "Applica",                               de: "Anwenden",                             fr: "Appliquer" },
+  "seasonalPricing.suggestionsProOnly": { en: "AI rate suggestions require a Business plan.", it: "I suggerimenti AI richiedono il piano Business.", de: "KI-Vorschläge erfordern den Business-Plan.", fr: "Les suggestions IA nécessitent le plan Business." },
+  "seasonalPricing.suggestionsError":   { en: "Could not load suggestions. Try again.", it: "Impossibile caricare i suggerimenti. Riprova.", de: "Vorschläge konnten nicht geladen werden.", fr: "Impossible de charger les suggestions." },
+  "seasonalPricing.suggestionsLoading": { en: "Analyzing your occupancy data...",   it: "Analisi dati occupazione...",           de: "Belegungsdaten werden analysiert...",   fr: "Analyse des données d'occupation..." },
 
   // Agreement
   "agreement.title": { en: "Rental Agreement", it: "Contratto di locazione", de: "Mietvertrag", fr: "Contrat de location" },

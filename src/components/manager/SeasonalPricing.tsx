@@ -14,9 +14,12 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Pencil, Trash2, CalendarRange, RefreshCw } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarRange, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { Spinner } from "@/components/ui/spinner";
+import { usePlan } from "@/lib/plans/context";
+import { UpgradeBadge } from "@/components/manager/FeatureGate";
 
 interface RatePeriod {
   id: string;
@@ -44,6 +47,8 @@ function fmt(iso: string): string {
 
 export function SeasonalPricing({ roomId }: { roomId: string }) {
   const { t } = useI18n();
+  const { has: hasFeature } = usePlan();
+  const aiUnlocked = hasFeature("ai_dynamic_pricing");
   const [periods, setPeriods] = useState<RatePeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -51,6 +56,37 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
   const [form, setForm] = useState<Omit<RatePeriod, "id">>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+
+  // AI rate suggestions
+  type AISuggestion = { name: string; start_date: string; end_date: string; nightly_price: number; weekend_price: number | null; recurring_yearly: boolean };
+  const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  const fetchSuggestions = async () => {
+    setLoadingSuggestions(true);
+    setSuggestions([]);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/rate-suggestions`);
+      if (res.status === 403) {
+        toast.info(t("seasonalPricing.suggestionsProOnly"));
+        return;
+      }
+      if (!res.ok) throw new Error("failed");
+      const data = await res.json() as { suggestions: AISuggestion[] };
+      setSuggestions(data.suggestions ?? []);
+    } catch {
+      toast.error(t("seasonalPricing.suggestionsError"));
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
+
+  const applySuggestion = (s: AISuggestion) => {
+    setEditing(null);
+    setForm({ name: s.name, start_date: s.start_date, end_date: s.end_date, nightly_price: s.nightly_price, weekend_price: s.weekend_price, recurring_yearly: s.recurring_yearly ?? false });
+    setFormBaseline("");
+    setOpen(true);
+  };
   const [formBaseline, setFormBaseline] = useState("");
   const currentForm = useMemo(() => JSON.stringify(form), [form]);
   const isDirty = useDirtyForm(currentForm, formBaseline);
@@ -194,6 +230,59 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
           ))}
         </div>
       )}
+
+      {/* AI rate suggestions panel — Business plan only.
+          Server-side gate exists at /api/rooms/[id]/rate-suggestions (403 for
+          free/pro), this is the matching client-side discoverability gate so
+          unlocked-plan users don't see a button they can't use. */}
+      <div className="pt-1 space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            {t("seasonalPricing.aiSuggestions")}
+            <UpgradeBadge feature="ai_dynamic_pricing" />
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={loadingSuggestions || !aiUnlocked}
+            title={!aiUnlocked ? t("seasonalPricing.suggestionsProOnly") : undefined}
+            onClick={() => void fetchSuggestions()}
+          >
+            {loadingSuggestions ? (
+              <><Spinner className="h-3.5 w-3.5 mr-1" />{t("seasonalPricing.suggestionsLoading")}</>
+            ) : (
+              <><Sparkles size={14} className="mr-1" />{t("seasonalPricing.suggestRates")}</>
+            )}
+          </Button>
+        </div>
+        {!aiUnlocked && (
+          <p className="text-xs text-muted-foreground">
+            {t("seasonalPricing.suggestionsProOnly")}
+          </p>
+        )}
+        {suggestions.length > 0 && (
+          <div className="space-y-1.5">
+            {suggestions.map((s, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between rounded-lg border border-dashed border-primary/40 bg-primary/5 px-3 py-2 gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {fmt(s.start_date)} – {fmt(s.end_date)} · €{s.nightly_price}{t("seasonalPricing.nightSuffix")}
+                    {s.weekend_price ? ` · €${s.weekend_price} ${t("seasonalPricing.weekendsLabel")}` : ""}
+                    {s.recurring_yearly ? ` · ${t("seasonalPricing.yearly")}` : ""}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => applySuggestion(s)}>
+                  {t("seasonalPricing.applySuggestion")}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <ResponsiveDialog open={open} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent>

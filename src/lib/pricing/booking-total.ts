@@ -31,8 +31,9 @@
  */
 export interface RatePeriod {
   id?: string;
-  start_date: string; // YYYY-MM-DD
-  end_date: string;   // YYYY-MM-DD inclusive
+  name?: string;       // optional; used by UI + AI suggestions, not the calculator
+  start_date: string;  // YYYY-MM-DD
+  end_date: string;    // YYYY-MM-DD inclusive
   nightly_price: number;
   weekend_price?: number | null;
   recurring_yearly?: boolean;
