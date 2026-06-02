@@ -2066,6 +2066,7 @@ const translations = {
   // 5-step doc-driven wizard. Companion to ManifestForm (which becomes the
   // manual-entry fallback). See epic #236 + sub-tasks #238 #240 #242.
   "wizard.progress":         { en: "Step {n} of {total}",     it: "Passo {n} di {total}",          de: "Schritt {n} von {total}",       fr: "Étape {n} sur {total}" },
+  "wizard.progressFinishing":{ en: "Finishing…",               it: "Completamento in corso…",       de: "Wird abgeschlossen…",            fr: "Finalisation…" },
   "wizard.back":             { en: "Back",                    it: "Indietro",                      de: "Zurück",                        fr: "Retour" },
   "wizard.continue":         { en: "Continue",                it: "Continua",                      de: "Weiter",                        fr: "Continuer" },
   "wizard.locked.title":     { en: "Check-in already submitted", it: "Check-in già inviato",      de: "Check-in bereits eingereicht",  fr: "Check-in déjà soumis" },

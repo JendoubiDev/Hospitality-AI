@@ -332,8 +332,22 @@ export default function CheckInWizardPage() {
     );
   }
 
-  const stepIndex = STEP_ORDER.indexOf(step);
-  const progressPercent = ((stepIndex + 1) / STEP_ORDER.length) * 100;
+  // Progress counter shows only the interactive steps the user actually
+  // works through — save/success are transitional system screens, and
+  // share is skipped entirely for single-guest bookings. Everything past
+  // consent reads as 100% so the bar lands on "done" the moment the user
+  // finishes their last input.
+  const isMultiGuest = (data.expectedHeadcount ?? 1) > 1;
+  const visibleSteps: StepId[] = isMultiGuest
+    ? ["upload", "selfie", "verify", "share", "consent"]
+    : ["upload", "selfie", "verify", "consent"];
+  const isSystemStep = step === "save" || step === "success";
+  const visibleIndex = isSystemStep
+    ? visibleSteps.length - 1
+    : Math.max(0, visibleSteps.indexOf(step));
+  const progressPercent = isSystemStep
+    ? 100
+    : ((visibleIndex + 1) / visibleSteps.length) * 100;
 
   return (
     <div className="min-h-screen bg-background" data-bedly-brand="1">
@@ -343,11 +357,13 @@ export default function CheckInWizardPage() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
-              {tt("wizard.progress")
-                .replace("{n}", String(stepIndex + 1))
-                .replace("{total}", String(STEP_ORDER.length))}
+              {isSystemStep
+                ? tt("wizard.progressFinishing")
+                : tt("wizard.progress")
+                    .replace("{n}", String(visibleIndex + 1))
+                    .replace("{total}", String(visibleSteps.length))}
             </p>
-            {(data.expectedHeadcount ?? 1) > 1 && (step === "upload" || step === "selfie" || step === "verify") && (
+            {isMultiGuest && (step === "upload" || step === "selfie" || step === "verify") && (
               <p className="text-xs font-medium text-primary">
                 {tt("wizard.step3.guestOf")
                   .replace("{n}", String(currentGuestIndex + 1))
