@@ -266,7 +266,6 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       ref={fileInputRef}
       type="file"
       accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-      capture="user"
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}
     />

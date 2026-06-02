@@ -585,7 +585,6 @@ function FilePicker({
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-        capture="environment"
         className="sr-only"
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
       />
