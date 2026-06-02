@@ -212,6 +212,24 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     pv.load();
   }, [status, recordedUrl]);
 
+  // ── Release the live camera as soon as we leave recording state ─────────
+  // Recording is the only state that needs the live stream. After "review"
+  // the user is watching the recorded blob, so holding the camera open
+  // would (a) waste battery, (b) leave the device handle busy and block
+  // a second tab/window (same browser) from acquiring it. Crucial for the
+  // companion mini-wizard which often opens while the booker tab is still
+  // sitting on the review screen.
+  useEffect(() => {
+    if (status !== "review" && status !== "starting" && status !== "live" && status !== "recording") {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (status === "review") {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  }, [status]);
+
   // ── Confirm — extract frame + call onCapture ──────────────────────────
   const confirmVideo = async () => {
     if (!recordedBlob || !previewRef.current) return;
