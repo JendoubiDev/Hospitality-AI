@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         },
         business_type: "individual",
         metadata: {
-          property_id: propertyId,
+          property_id: propertyId ?? "",
           owner_user_id: user.id,
         },
       });

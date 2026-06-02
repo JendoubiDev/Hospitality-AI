@@ -1,0 +1,114 @@
+<h2>Come mostrare la proprietà nelle liste</h2>
+<p class="subtitle">Esempio: Rooms list in modalità "Tutte". 8 stanze, 3 proprietà.</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="subtitle" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:white">
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px">
+        <div style="font-weight:600">Camera 1</div>
+        <div style="font-size:10px;opacity:0.55">B&amp;B Galati</div>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px">
+        <div style="font-weight:600">Camera 2</div>
+        <div style="font-size:10px;opacity:0.55">B&amp;B Galati</div>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px">
+        <div style="font-weight:600">Suite Vista Mare</div>
+        <div style="font-size:10px;opacity:0.55">Casa Toscana</div>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;font-size:12px">
+        <div style="font-weight:600">Loft Centro</div>
+        <div style="font-size:10px;opacity:0.55">Appartamento Firenze</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#94a3b8">1</div>
+      <h3>Sottotitolo</h3>
+      <p style="font-size:12px;opacity:0.7"><strong>Status:</strong> già implementato.</p>
+      <p style="font-size:12px;opacity:0.7">Discreto, ma facile da "saltare" — se cerco "rooms di Galati" devo leggere tutto. Niente raggruppamento visivo.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="badge" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:white">
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Camera 1</span>
+        <span style="background:rgba(59,130,246,0.12);color:#1d4ed8;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">GALATI</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Camera 2</span>
+        <span style="background:rgba(59,130,246,0.12);color:#1d4ed8;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">GALATI</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:6px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Suite Vista Mare</span>
+        <span style="background:rgba(16,185,129,0.12);color:#047857;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">TOSCANA</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Loft Centro</span>
+        <span style="background:rgba(168,85,247,0.12);color:#7e22ce;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">FIRENZE</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#3b82f6">2</div>
+      <h3>Badge colorato</h3>
+      <p style="font-size:12px;opacity:0.7">Pill colorato per ogni property. Scansionabile in &lt;1 secondo.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Pro:</strong> a colpo d'occhio "quante rooms ha Galati?". <strong>Contro:</strong> il sistema deve assegnare un colore stabile per property (hash o user-scelta).</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="grouped" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:white">
+      <div style="font-size:11px;opacity:0.55;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:6px">B&amp;B Galati · 2 stanze</div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:8px;margin-bottom:4px;font-size:12px;font-weight:600">Camera 1</div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:8px;margin-bottom:10px;font-size:12px;font-weight:600">Camera 2</div>
+      <div style="font-size:11px;opacity:0.55;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:6px">Casa Toscana · 1 stanza</div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:8px;margin-bottom:10px;font-size:12px;font-weight:600">Suite Vista Mare</div>
+      <div style="font-size:11px;opacity:0.55;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:6px">Appartamento Firenze · 1 stanza</div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:8px;font-size:12px;font-weight:600">Loft Centro</div>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#10b981">3</div>
+      <h3>Raggruppato per property</h3>
+      <p style="font-size:12px;opacity:0.7">Sezioni con header property + conteggio. Tipo Notion database group-by.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Pro:</strong> struttura chiara come "carpetta". Mostra il count. <strong>Contro:</strong> rompe se vuoi ordinare per prezzo / nome cross-property.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="badge-grouped" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:white">
+      <div style="display:flex;gap:6px;margin-bottom:10px;font-size:10px">
+        <button style="background:#0f172a;color:white;padding:4px 10px;border-radius:14px;border:none;font-weight:600">Lista</button>
+        <button style="background:rgba(0,0,0,0.05);padding:4px 10px;border-radius:14px;border:none">Raggruppata</button>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:4px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Camera 1</span>
+        <span style="background:rgba(59,130,246,0.12);color:#1d4ed8;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">GALATI</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:4px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Camera 2</span>
+        <span style="background:rgba(59,130,246,0.12);color:#1d4ed8;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">GALATI</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;margin-bottom:4px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Suite Vista Mare</span>
+        <span style="background:rgba(16,185,129,0.12);color:#047857;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">TOSCANA</span>
+      </div>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:6px;padding:10px;font-size:12px;display:flex;align-items:center;gap:8px">
+        <span style="font-weight:600">Loft Centro</span>
+        <span style="background:rgba(168,85,247,0.12);color:#7e22ce;font-size:9px;padding:2px 6px;border-radius:10px;font-weight:600">FIRENZE</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#a855f7">4</div>
+      <h3>Badge + toggle Lista/Raggruppata</h3>
+      <p style="font-size:12px;opacity:0.7">Badge come default (scansionabile), ma toggle in alto per passare a vista raggruppata se l'host preferisce.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Pro:</strong> flessibile, scelta dell'host. <strong>Contro:</strong> più codice, una preferenza in più da gestire.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="section" style="margin-top:24px;padding:16px;background:rgba(59,130,246,0.08);border-radius:8px;border:1px solid rgba(59,130,246,0.2)">
+  <strong>Raccomando 2 (Badge colorato)</strong>
+  <p style="font-size:13px;margin-top:6px">Bilancia chiarezza visiva e semplicità. Colore stabile per property (hash sul ID → 6 tonalità DS-friendly). Compatibile con tutti gli ordinamenti (prezzo, nome, occupazione). Riusabile ovunque: stesso badge su Rooms, Bookings, Inbox, Tasks. Aggiungere "Raggruppato" come toggle (opzione 4) lo facciamo dopo se i pilot hosts lo chiedono — YAGNI ora.</p>
+</div>

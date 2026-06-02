@@ -1,0 +1,83 @@
+<h2>3 modelli mentali — esempio Andrea, 3 proprietà</h2>
+<p class="subtitle">Scenario: lunedì mattina Andrea apre Bedly. Cosa vede?</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="single" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#fef9f3">
+      <div style="display:flex;gap:8px;align-items:center;font-size:11px;padding:6px 10px;background:white;border-radius:6px;margin-bottom:10px;border:1px solid rgba(0,0,0,0.1)">
+        🏠 <strong>B&amp;B Galati</strong> <span style="margin-left:auto;opacity:0.5">▾</span>
+      </div>
+      <div style="font-size:11px;background:white;border-radius:6px;padding:10px;border:1px solid rgba(0,0,0,0.08)">
+        <div style="font-weight:600;margin-bottom:8px">📋 Check-in oggi</div>
+        <div>• Rossi, Camera 1, 15:00</div>
+        <div>• Bianchi, Camera 2, 16:30</div>
+        <div style="margin-top:8px;font-weight:600">📬 Messaggi</div>
+        <div>• Verdi: «A che ora colazione?»</div>
+      </div>
+      <p style="font-size:10px;opacity:0.6;margin-top:8px;font-style:italic">Per Casa Toscana → click sullo switcher → re-render dashboard intero</p>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#3b82f6">A</div>
+      <h3>Single-property</h3>
+      <p>«Una proprietà alla volta». Stripe/Booking Extranet/Lodgify.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Vince quando:</strong> property hanno team/processi diversi (es. governanti separate). Andrea risponde al cliente di Galati con la testa su Galati, niente confusione.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Perde quando:</strong> Andrea vuole sapere «quanti check-in HO IN TOTALE oggi?» → deve switchare 3 volte e contare.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="aggregate" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#f0f9f4">
+      <div style="display:flex;gap:8px;align-items:center;font-size:11px;padding:6px 10px;background:white;border-radius:6px;margin-bottom:10px;border:1px solid rgba(0,0,0,0.1)">
+        🌐 <strong>Tutte le proprietà</strong> <span style="margin-left:auto;opacity:0.5">▾</span>
+      </div>
+      <div style="font-size:11px;background:white;border-radius:6px;padding:10px;border:1px solid rgba(0,0,0,0.08)">
+        <div style="font-weight:600;margin-bottom:8px">📋 Check-in oggi (5)</div>
+        <div>• Rossi, Camera 1 <span style="opacity:0.5">· Galati</span></div>
+        <div>• Bianchi, Camera 2 <span style="opacity:0.5">· Galati</span></div>
+        <div>• Russo, Suite Vista <span style="opacity:0.5">· Toscana</span></div>
+        <div>• Ferrari, Loft <span style="opacity:0.5">· Firenze</span></div>
+        <div>• Greco, Camera 3 <span style="opacity:0.5">· Galati</span></div>
+        <div style="margin-top:8px;font-weight:600">📬 Messaggi (4)</div>
+      </div>
+      <p style="font-size:10px;opacity:0.6;margin-top:8px;font-style:italic">Switcher filtra; default mostra TUTTO con badge property</p>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#10b981">B</div>
+      <h3>Aggregate-first</h3>
+      <p>«Vedo tutto, filtro al bisogno». Notion/Linear workspace, Airbnb host.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Vince quando:</strong> stessa testa gestisce tutte le property (Andrea fa tutto da solo). Visione d'insieme operativa immediata. Cross-property è gratis.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Perde quando:</strong> 5+ proprietà con 30+ stanze → liste lunghissime, richiedono filtraggio mentale costante.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="hybrid" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#fef3f9">
+      <div style="display:flex;gap:8px;align-items:center;font-size:11px;padding:6px 10px;background:white;border-radius:6px;margin-bottom:10px;border:1px solid rgba(0,0,0,0.1)">
+        🌐 <strong>Tutte</strong> <span style="margin-left:auto;opacity:0.5">▾</span>
+      </div>
+      <div style="font-size:11px;background:white;border-radius:6px;padding:10px;border:1px solid rgba(0,0,0,0.08);margin-bottom:8px">
+        <div style="font-weight:600">Home / Stats / Rooms</div>
+        <div style="opacity:0.7;font-size:10px;margin-top:2px">→ aggregate (vedo tutto)</div>
+      </div>
+      <div style="font-size:11px;background:white;border-radius:6px;padding:10px;border:1px solid rgba(0,0,0,0.08)">
+        <div style="font-weight:600">Calendar / Inbox / Check-in</div>
+        <div style="opacity:0.7;font-size:10px;margin-top:2px">→ scoped a 1 property (devi sapere a CHI rispondi)</div>
+      </div>
+      <p style="font-size:10px;opacity:0.6;margin-top:8px;font-style:italic">Operativo = single; analitico/setup = aggregate</p>
+    </div>
+    <div class="card-body">
+      <div class="letter" style="background:#a855f7">C</div>
+      <h3>Ibrido contestuale</h3>
+      <p>«Strategico aggregato, operativo focalizzato».</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Vince quando:</strong> teoricamente "il meglio di entrambi". Stats e dashboard mostrano tutto, ma quando rispondi a un messaggio o controlli check-in sei nel contesto di una sola property.</p>
+      <p style="font-size:12px;opacity:0.7"><strong>Perde quando:</strong> regola implicita da imparare. Andrea clicca Inbox aspettando di vedere tutto, vede solo Galati, è confuso.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="section" style="margin-top:24px;padding:16px;background:rgba(16,185,129,0.08);border-radius:8px;border:1px solid rgba(16,185,129,0.2)">
+  <strong>La mia raccomandazione: B (Aggregate-first)</strong>
+  <p style="font-size:13px;margin-top:6px">Casa Galati ha 1 property con 3 stanze. Andrea ne ha 3 con ~10 stanze totali. I tuoi pilot hosts non hanno volumi alti — il rischio "noise da troppi dati" è basso. L'aggregate-first è anche quello che usano i player più moderni (Airbnb Host App, Notion, Linear). E manualmente sai sempre filtrare quando serve. Il modello B è anche il più semplice da implementare: la maggior parte delle pagine ha già un filtro propertyFilter — basta renderlo più visibile e collegarlo al switcher in sidebar.</p>
+</div>

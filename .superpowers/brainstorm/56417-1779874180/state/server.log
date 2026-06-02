@@ -1,0 +1,7 @@
+{"type":"server-started","port":51672,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:51672","screen_dir":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content","state_dir":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/state"}
+{"type":"screen-added","file":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content/intro.html"}
+{"type":"screen-added","file":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content/mental-models.html"}
+{"type":"screen-added","file":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content/scope-source.html"}
+{"type":"screen-added","file":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content/list-treatment.html"}
+{"type":"screen-added","file":"/Users/giuseppegalati/Projects/Bedly/.superpowers/brainstorm/56417-1779874180/content/waiting.html"}
+{"type":"server-stopped","reason":"idle timeout"}
