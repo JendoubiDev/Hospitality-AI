@@ -157,11 +157,13 @@ export default function BookingsPage() {
   });
 
   useEffect(() => {
+    // Pass ?property_id= explicitly when scoped to avoid the cookie race
+    // condition (scope state updates optimistically before cookie propagates).
+    const propertyParam = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
     Promise.all([
       // API caps server-side; ask for the max so client-side pagination has the full list.
-      // Default archived=false → main list excludes soft-deleted rows.
-      fetch("/api/bookings-list?limit=100").then((r) => r.json()),
-      fetch("/api/rooms?all=true").then((r) => r.json()),
+      fetch(`/api/bookings-list?limit=100${propertyParam}`).then((r) => r.json()),
+      fetch(`/api/rooms?all=true${propertyParam}`).then((r) => r.json()),
     ]).then(([b, r]) => {
       // /api/bookings-list returns { data, total, page, limit } — fall back to bare-array
       // for safety in case the shape is reverted.
@@ -175,7 +177,8 @@ export default function BookingsPage() {
   useEffect(() => {
     if (activeFilter !== "archived" || archivedLoaded || archivedLoading) return;
     setArchivedLoading(true);
-    fetch("/api/bookings-list?limit=100&archived=true")
+    const archivedPropertyParam = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
+    fetch(`/api/bookings-list?limit=100&archived=true${archivedPropertyParam}`)
       .then((r) => r.json())
       .then((b) => {
         setArchivedBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
@@ -183,7 +186,7 @@ export default function BookingsPage() {
       })
       .catch(() => {})
       .finally(() => setArchivedLoading(false));
-  }, [activeFilter, archivedLoaded, archivedLoading]);
+  }, [activeFilter, archivedLoaded, archivedLoading, scope]);
 
   // Clear selection whenever the filter changes — the checkbox column is
   // only rendered on cancelled/archived, so a leftover selection from a
@@ -266,7 +269,8 @@ export default function BookingsPage() {
       // appear in their right place (status-ordered) rather than us
       // guessing client-side.
       try {
-        const refetched = await fetch("/api/bookings-list?limit=100").then((r) => r.json());
+        const pp = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
+        const refetched = await fetch(`/api/bookings-list?limit=100${pp}`).then((r) => r.json());
         setBookings(
           Array.isArray(refetched?.data) ? refetched.data : Array.isArray(refetched) ? refetched : [],
         );

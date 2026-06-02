@@ -91,10 +91,12 @@ export default function HomePage() {
   const todayStr = localISODate(new Date());
 
   useEffect(() => {
+    // Pass ?property_id= explicitly when scoped to avoid cookie race condition.
+    const pp = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
     Promise.all([
-      fetch("/api/bookings-list").then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
-      fetch("/api/rooms?all=true").then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
-      fetch("/api/tasks").then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
+      fetch(`/api/bookings-list?${pp}`).then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
+      fetch(`/api/rooms?all=true${pp}`).then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
+      fetch(`/api/tasks?${pp}`).then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
       fetch("/api/messages/unread").then((r) => { if (!r.ok) return { count: 0 }; return r.json(); }),
       fetch("/api/property").then((r) => { if (!r.ok) return null; return r.json(); }),
     ]).then(([b, r, t, m, p]) => {

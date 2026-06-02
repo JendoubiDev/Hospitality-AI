@@ -142,7 +142,9 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
       .order("created_at", { ascending: true }),
     admin
       .from("team_members")
-      .select("property_id")
+      // Select property_ids (array, migration 085) for per-property scope.
+      // Falls back to property_id (single FK) when property_ids is NULL.
+      .select("property_id, property_ids")
       .eq("auth_user_id", userId)
       .eq("active", true),
   ]);
@@ -153,8 +155,16 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
     if (!seen.has(id)) { seen.add(id); ids.push(id); }
   }
   for (const m of memberships ?? []) {
-    const id = m.property_id as string;
-    if (!seen.has(id)) { seen.add(id); ids.push(id); }
+    // property_ids (array) takes precedence over property_id when set.
+    // NULL property_ids = full access to all owner's properties (legacy).
+    const scopedIds = (m as { property_ids?: string[] | null }).property_ids;
+    const targets: string[] =
+      scopedIds && scopedIds.length > 0
+        ? scopedIds
+        : [m.property_id as string];
+    for (const id of targets) {
+      if (id && !seen.has(id)) { seen.add(id); ids.push(id); }
+    }
   }
   // Tag the user as ownerId — for routes that operate across all their
   // properties (e.g. /api/conversations aggregating inbox across 3 properties

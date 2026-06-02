@@ -71,9 +71,10 @@ export default function GuestsPage() {
     setError(null);
     // /api/guests returns { data, total, page, limit } — request the max
     // limit so the existing client-side pagination/search still has the
-    // full visible set to work with. Single-property pilot has few guests;
-    // proper server-side pagination is a follow-up when properties scale.
-    fetch("/api/guests?limit=100")
+    // full visible set to work with. Pass ?property_id= explicitly so scope
+    // switches take effect immediately without waiting for cookie propagation.
+    const propertyParam = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
+    fetch(`/api/guests?limit=100${propertyParam}`)
       .then((r) => r.json())
       .then((payload) => {
         if (payload && Array.isArray(payload.data)) {
