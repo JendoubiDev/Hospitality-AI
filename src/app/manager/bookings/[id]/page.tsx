@@ -207,9 +207,6 @@ export default function BookingDetailPage() {
 
           {/* Guest + Room summary */}
           <div className="flex items-center gap-4 py-5 border-y border-border">
-            <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center shrink-0 text-sm font-bold text-accent-foreground">
-              {(booking.guests?.name || "G").split(" ").map((n: string) => n[0]).join("")}
-            </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-foreground">{booking.guests?.name}</div>
               <div className="text-base text-muted-foreground">
