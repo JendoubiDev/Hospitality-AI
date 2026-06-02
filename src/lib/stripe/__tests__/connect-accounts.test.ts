@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { loadHostAccounts, requireAccountOwnership } from "../connect-accounts";
 
-function mockAdmin(accounts: any[]) {
+type AccountRow = Database["public"]["Tables"]["stripe_connect_accounts"]["Row"];
+
+function mockAdmin(accounts: Partial<AccountRow>[]): SupabaseClient<Database> {
   return {
     from: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnThis(),
@@ -10,7 +14,7 @@ function mockAdmin(accounts: any[]) {
       order: vi.fn().mockResolvedValue({ data: accounts, error: null }),
       maybeSingle: vi.fn().mockResolvedValue({ data: accounts[0] ?? null, error: null }),
     }),
-  } as any;
+  } as unknown as SupabaseClient<Database>;
 }
 
 describe("loadHostAccounts", () => {
