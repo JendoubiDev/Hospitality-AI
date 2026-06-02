@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useRealtimeChannel } from "@/lib/hooks/useRealtimeChannel";
 import { Button } from "@/components/ui/button";
@@ -101,9 +101,30 @@ export default function NotificationBell() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  // Timer ref for the 2-second delayed mark-all-seen so items stay visually
+  // unread long enough for the host to notice them on a quick glance.
+  const markSeenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Room IDs scoped to this property — used to filter Realtime bookings events
   // so each host only receives broadcasts for their own rooms (C5 audit fix).
   const [roomIds, setRoomIds] = useState<string[]>([]);
+  // Mirror of `notifications` for use inside Realtime callbacks. The payments
+  // handler needs to check whether the inbound row's booking is already in
+  // the list (cross-tenant noise guard), but the useRealtimeChannel effect
+  // is keyed on [roomIds] — without a ref, the callback closes over the
+  // initial empty array forever and the guard silently no-ops.
+  const notificationsRef = useRef<Notification[]>([]);
+
+  // Clean up mark-seen timer on unmount to avoid setState-on-unmounted-component.
+  useEffect(() => {
+    return () => {
+      if (markSeenTimerRef.current) clearTimeout(markSeenTimerRef.current);
+    };
+  }, []);
+
+  // Keep the ref in sync with state for cross-render closure reads.
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   useEffect(() => {
     // Initial fetch — mark items as read if they're already in the seen set
@@ -132,25 +153,37 @@ export default function NotificationBell() {
       .catch(() => {});
   }, []);
 
-  // Open ↔ mark-all-seen: opening the popover counts as the user seeing
-  // everything currently in the list. We flip read locally and persist the
-  // IDs so the badge stays at zero until a fresh notification arrives.
+  // Open ↔ mark-all-seen: delay 2 seconds so the host has time to notice
+  // unread items before the badge clears. Closing before 2s cancels the timer
+  // so a quick open-and-close doesn't accidentally mark everything read.
   const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next);
     if (next) {
-      setNotifications((prev) => {
-        if (prev.length === 0) return prev;
-        const seen = loadSeenIds();
-        let mutated = false;
-        for (const n of prev) {
-          if (!seen.has(n.id)) {
-            seen.add(n.id);
-            mutated = true;
+      markSeenTimerRef.current = setTimeout(() => {
+        setNotifications((prev) => {
+          if (prev.length === 0) return prev;
+          const seen = loadSeenIds();
+          let mutated = false;
+          for (const n of prev) {
+            if (!seen.has(n.id)) {
+              seen.add(n.id);
+              mutated = true;
+            }
           }
-        }
-        if (mutated) persistSeenIds(seen);
-        return prev.every((n) => n.read) ? prev : prev.map((n) => ({ ...n, read: true }));
-      });
+          if (mutated) {
+            // Prune to last 500 IDs to avoid unbounded localStorage growth.
+            const pruned = new Set(Array.from(seen).slice(-500));
+            persistSeenIds(pruned);
+          }
+          return prev.every((n) => n.read) ? prev : prev.map((n) => ({ ...n, read: true }));
+        });
+      }, 2000);
+    } else {
+      // Closing before 2s cancels the pending mark-all-seen.
+      if (markSeenTimerRef.current) {
+        clearTimeout(markSeenTimerRef.current);
+        markSeenTimerRef.current = null;
+      }
     }
   }, []);
 
@@ -213,8 +246,10 @@ export default function NotificationBell() {
     );
 
     // Money-in / money-out: live notifications when a payment row lands.
-    // TODO(post-pilot): add property_id column to payments table so this
-    // subscription can be filtered the same way as bookings above.
+    // Client-side ownership check: only add if booking_id is in our local
+    // notifications set (confirmed it's our booking). This guards against
+    // receiving other tenants' payment broadcasts (no property_id on payments
+    // table yet — post-pilot schema work tracked separately).
     channel.on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "payments" },
@@ -224,8 +259,20 @@ export default function NotificationBell() {
           amount?: number | string;
           kind?: string;
           status?: string;
+          booking_id?: string;
         } | null;
         if (!row?.id) return;
+        // Guard: skip payment events that don't belong to a booking we already
+        // know about (i.e. not in our property). Prevents cross-tenant noise.
+        // Read through notificationsRef (not the captured `notifications` state)
+        // so the guard sees the live list — the channel effect deps are
+        // [roomIds] only, so a closure read of `notifications` would forever
+        // see the initial empty array and silently let everything through.
+        if (row.booking_id) {
+          const live = notificationsRef.current;
+          const isOurs = live.some((n) => n.id === `booking-${row.booking_id}` || n.id.includes(row.booking_id as string));
+          if (!isOurs && live.length > 0) return;
+        }
         const amountNum = Number(row.amount ?? 0);
         const isRefund = row.kind === "refund" || amountNum < 0;
         // Only fire for completed payments (or refunds, which arrive completed).

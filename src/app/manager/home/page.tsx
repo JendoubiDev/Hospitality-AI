@@ -26,6 +26,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
+import { PushPermissionPrompt } from "@/components/manager/PushPermissionPrompt";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/manager/CountUp";
@@ -188,6 +189,9 @@ export default function HomePage() {
       <Confetti active={showConfetti} />
 
       <PageHeader icon={Home} title={`${t(getGreetingKey() as Parameters<typeof t>[0])} 👋`} subtitle={formatToday()} />
+
+      {/* Push permission prompt — shown once to hosts who haven't enabled browser notifications */}
+      <PushPermissionPrompt />
 
       {/* Onboarding checklist */}
       {showOnboarding && (
