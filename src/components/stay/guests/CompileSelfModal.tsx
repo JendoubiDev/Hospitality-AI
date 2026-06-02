@@ -205,7 +205,7 @@ export function CompileSelfModal({
                   maxLength={2}
                 />
               </div>
-              <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+              <label className="flex items-start gap-2 text-sm text-muted-foreground cursor-pointer">
                 <Checkbox
                   checked={disclaimer}
                   onCheckedChange={(v) => setDisclaimer(v === true)}

@@ -65,6 +65,8 @@ interface BookingGuestRow {
   reminder_t3_sent_at: string | null;
   reminder_t1_sent_at: string | null;
   reminder_d0_sent_at: string | null;
+  doc_upload_token: string | null;
+  doc_upload_token_expires_at: string | null;
   created_at: string;
 }
 
@@ -166,6 +168,33 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
       toast.error(err instanceof Error ? err.message : "Could not load selfie");
     } finally {
       setSelfieLoading(null);
+    }
+  };
+
+  const buildGuestDocUrl = (token: string): string => {
+    if (typeof window === "undefined") return `/guest-doc/${token}`;
+    return `${window.location.origin}/guest-doc/${token}`;
+  };
+
+  const handleShareWhatsApp = (guest: BookingGuestRow) => {
+    if (!guest.doc_upload_token) return;
+    const link = buildGuestDocUrl(guest.doc_upload_token);
+    const text = t("bookingDetail.shareWhatsAppText").replace("{link}", link);
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  const handleCopyLink = async (guest: BookingGuestRow) => {
+    if (!guest.doc_upload_token) return;
+    const link = buildGuestDocUrl(guest.doc_upload_token);
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success(t("bookingDetail.linkCopied"));
+    } catch {
+      toast.info(link);
     }
   };
 
@@ -299,17 +328,39 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                       {(g.ai_verification_status === "pending" ||
                         g.ai_verification_status === "rejected") &&
                         !g.document_id && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={actionInFlight === `resend-${g.id}`}
-                            onClick={() => handleResend(g.id)}
-                          >
-                            <Send size={12} />
-                            {actionInFlight === `resend-${g.id}`
-                              ? "Sending…"
-                              : "Send doc upload link"}
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={actionInFlight === `resend-${g.id}`}
+                              onClick={() => handleResend(g.id)}
+                            >
+                              <Send size={14} />
+                              {actionInFlight === `resend-${g.id}`
+                                ? t("bookingDetail.sending")
+                                : t("bookingDetail.sendByEmail")}
+                            </Button>
+                            {g.doc_upload_token && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleShareWhatsApp(g)}
+                                >
+                                  <MessageCircle size={14} />
+                                  {t("bookingDetail.shareWhatsApp")}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleCopyLink(g)}
+                                >
+                                  <Copy size={14} />
+                                  {t("bookingDetail.copyLink")}
+                                </Button>
+                              </>
+                            )}
+                          </>
                         )}
                       {g.ai_verification_status !== "verified" &&
                         g.ai_verification_status !== "manual_uploaded" && (

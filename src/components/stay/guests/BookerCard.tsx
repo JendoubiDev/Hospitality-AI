@@ -28,17 +28,17 @@ export function BookerCard({ bookingId, token, guest, tt }: Props) {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <strong className="text-foreground">{guest.name}</strong>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {tt("guests.card.you")}
             </div>
           </div>
           <Badge variant="success" className="gap-1.5 shrink-0">
-            <CheckCircle2 size={12} />
+            <CheckCircle2 size={14} />
             {tt("guests.badge.verified")}
           </Badge>
         </div>
         {guest.faceScore !== null && (
-          <div className="text-xs text-muted-foreground border-t border-success-foreground/20 pt-2">
+          <div className="text-sm text-muted-foreground border-t border-success-foreground/20 pt-2">
             Face {Math.round(guest.faceScore * 100)}%
             {guest.livenessScore !== null
               ? ` · Liveness ${Math.round(guest.livenessScore * 100)}%`

@@ -41,7 +41,7 @@ export function MinorCard({ bookingId, token, guest, tt, onAfterSubmit }: Props)
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <strong className="text-foreground">{guest.name}</strong>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 {tt("guests.card.minor")}
               </div>
             </div>

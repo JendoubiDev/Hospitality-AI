@@ -93,7 +93,7 @@ export function CompanionCard({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <strong className="text-foreground">{guest.name}</strong>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 {tt("guests.card.adult")}
               </div>
             </div>
@@ -101,17 +101,17 @@ export function CompanionCard({
               variant={isDone ? "success" : "warning"}
               className="gap-1.5 shrink-0"
             >
-              {isDone ? <CheckCircle2 size={12} /> : <Clock size={12} />}
+              {isDone ? <CheckCircle2 size={14} /> : <Clock size={14} />}
               {isDone ? tt("guests.badge.verified") : tt("guests.badge.toDo")}
             </Badge>
           </div>
           {isPending && guest.openedAt && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {tt("guests.badge.opened")} · in corso
             </div>
           )}
           {isDone && guest.faceScore !== null && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               Face {Math.round(guest.faceScore * 100)}%
             </div>
           )}
