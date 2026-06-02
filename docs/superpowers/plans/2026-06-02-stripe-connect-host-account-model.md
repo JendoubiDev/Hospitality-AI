@@ -16,7 +16,7 @@
 
 **New files:**
 - `supabase/migrations/086_stripe_connect_accounts.sql` — schema, RLS, helper fn, backfill
-- `supabase/migrations/087_drop_legacy_property_stripe_cols.sql` — phase 2 cleanup
+- `supabase/migrations/088_drop_legacy_property_stripe_cols.sql` — phase 2 cleanup
 - `src/lib/stripe/connect-accounts.ts` — `loadHostAccounts`, `requireAccountOwnership` helpers
 - `src/app/api/stripe/connect/accounts/route.ts` — GET (list) + POST (create)
 - `src/app/api/stripe/connect/accounts/__tests__/route.test.ts`
@@ -1863,14 +1863,14 @@ If anything diverged from the spec (UX papercuts, edge cases discovered), add a 
 ## Task 18: Phase 2 cleanup migration (drop legacy columns)
 
 **Files:**
-- Create: `supabase/migrations/087_drop_legacy_property_stripe_cols.sql`
+- Create: `supabase/migrations/088_drop_legacy_property_stripe_cols.sql`
 
 **Do this task AT LEAST ONE RELEASE after Tasks 1-17 ship to staging, and only after a clean E2E confirms no production code path reads the legacy columns.**
 
 - [ ] **Step 1: Write the migration**
 
 ```sql
--- supabase/migrations/087_drop_legacy_property_stripe_cols.sql
+-- supabase/migrations/088_drop_legacy_property_stripe_cols.sql
 -- After one release on the new stripe_connect_accounts model, remove the
 -- legacy per-property Stripe columns. Backfill is preserved in
 -- stripe_connect_accounts; properties.stripe_connect_account_id is the FK.
@@ -1903,14 +1903,14 @@ pnpm supabase gen types typescript --project-id agtahelcbqaqhwaqqius > src/lib/s
 - [ ] **Step 5: Commit + push**
 
 ```bash
-git add supabase/migrations/087_drop_legacy_property_stripe_cols.sql src/lib/supabase/types.ts
-git commit -m "feat(db): drop legacy per-property Stripe columns (migration 087)"
+git add supabase/migrations/088_drop_legacy_property_stripe_cols.sql src/lib/supabase/types.ts
+git commit -m "feat(db): drop legacy per-property Stripe columns (migration 088)"
 git push
 ```
 
 - [ ] **Step 6: Promote to production (only on user confirmation)**
 
-Promotion is a user-triggered action per project convention. Do not run `vercel promote` or apply migration 087 to production until the user explicitly says so.
+Promotion is a user-triggered action per project convention. Do not run `vercel promote` or apply migration 088 to production until the user explicitly says so.
 
 ---
 
