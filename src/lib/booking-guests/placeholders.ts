@@ -29,10 +29,10 @@ export async function ensureCompanionPlaceholders(
   admin: Admin,
   bookingId: string,
   expectedAdults: number,
+  expectedMinors: number = 0,
 ): Promise<void> {
   const adultCount = Math.max(1, expectedAdults);
-  // Reserve one slot for the booker; the remainder are companion placeholders.
-  const targetRowCount = adultCount;
+  const minorCount = Math.max(0, expectedMinors);
 
   const { count: existingAdults } = await admin
     .from("booking_guests")
@@ -40,35 +40,68 @@ export async function ensureCompanionPlaceholders(
     .eq("booking_id", bookingId)
     .eq("is_minor", false);
 
-  const missing = targetRowCount - (existingAdults ?? 0);
-  if (missing <= 0) return;
+  const { count: existingMinors } = await admin
+    .from("booking_guests")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", bookingId)
+    .eq("is_minor", true);
+
+  const missingAdults = adultCount - (existingAdults ?? 0);
+  const missingMinors = minorCount - (existingMinors ?? 0);
+
+  if (missingAdults <= 0 && missingMinors <= 0) return;
 
   // birth_date + nationality are NOT NULL on booking_guests. The companion's
-  // /guest-doc/[token] mini-wizard overwrites both as part of its first
-  // PATCH, so the sentinels are short-lived. We use '1900-01-01' and 'XX'
-  // (ISO-3166 reserved code for unassigned) so they're clearly fake — host
-  // tooling like Alloggiati submission gates on real values and will skip
-  // un-completed placeholders.
-  const placeholderRows = Array.from({ length: missing }).map((_, i) => ({
-    booking_id: bookingId,
-    full_name: `Guest ${(existingAdults ?? 0) + i + 2}`,
-    birth_date: "1900-01-01",
-    nationality: "XX",
-    is_minor: false,
-    ai_verification_status: "pending" as const,
-  }));
+  // /guest-doc/[token] mini-wizard or the booker's Compila io overwrites
+  // both. We use '1900-01-01' and 'XX' (ISO-3166 reserved code for
+  // unassigned) so they're clearly fake — host tooling like Alloggiati
+  // submission gates on real values and will skip un-completed placeholders.
+  const placeholderRows: Array<{
+    booking_id: string;
+    full_name: string;
+    birth_date: string;
+    nationality: string;
+    is_minor: boolean;
+    ai_verification_status: "pending";
+  }> = [];
+
+  for (let i = 0; i < Math.max(0, missingAdults); i++) {
+    placeholderRows.push({
+      booking_id: bookingId,
+      full_name: `Guest ${(existingAdults ?? 0) + i + 2}`,
+      birth_date: "1900-01-01",
+      nationality: "XX",
+      is_minor: false,
+      ai_verification_status: "pending",
+    });
+  }
+
+  for (let i = 0; i < Math.max(0, missingMinors); i++) {
+    placeholderRows.push({
+      booking_id: bookingId,
+      full_name: `Minor ${(existingMinors ?? 0) + i + 1}`,
+      birth_date: "1900-01-01",
+      nationality: "XX",
+      is_minor: true,
+      ai_verification_status: "pending",
+    });
+  }
+
+  if (placeholderRows.length === 0) return;
 
   const { data: inserted, error: insertErr } = await admin
     .from("booking_guests")
     .insert(placeholderRows)
-    .select("id");
+    .select("id, is_minor");
 
   if (insertErr) {
     console.error("[ensureCompanionPlaceholders] insert failed", insertErr);
     return;
   }
 
+  // Tokens only for adults — minors are filled by the booker, no upload link.
   for (const row of inserted ?? []) {
+    if (row.is_minor) continue;
     try {
       const { token, expiresAt } = generateBookingGuestToken(row.id as string);
       await admin

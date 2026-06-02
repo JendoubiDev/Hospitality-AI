@@ -50,7 +50,7 @@ export async function GET(
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, adults, guest_id")
+    .select("id, adults, children, guest_id")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -58,8 +58,9 @@ export async function GET(
   }
 
   const expectedAdults = Math.max(1, (booking.adults as number) ?? 1);
-  if (expectedAdults > 1) {
-    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults);
+  const expectedMinors = Math.max(0, (booking.children as number) ?? 0);
+  if (expectedAdults > 1 || expectedMinors > 0) {
+    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults, expectedMinors);
   }
 
   const { data: rows } = await admin

@@ -28,7 +28,7 @@ export async function GET(
   // place — same source of truth as the manager dashboard's data fetch.
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, adults, rooms(property_id)")
+    .select("id, adults, children, rooms(property_id)")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -44,12 +44,14 @@ export async function GET(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Materialise companion placeholder rows if the wizard hasn't done so
-  // already. This makes the manager view consistent with StepShare and
-  // prevents the "1/1 complete" mirage when expected guests are missing.
+  // Materialise companion placeholder rows (adults + minors) if the wizard
+  // hasn't done so already. This makes the manager view consistent with the
+  // booker dashboard and prevents the "1/1 complete" mirage when expected
+  // guests are missing.
   const expectedAdults = Math.max(1, (booking.adults as number) ?? 1);
-  if (expectedAdults > 1) {
-    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults);
+  const expectedMinors = Math.max(0, (booking.children as number) ?? 0);
+  if (expectedAdults > 1 || expectedMinors > 0) {
+    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults, expectedMinors);
   }
 
   const { data: guests, error } = await admin
