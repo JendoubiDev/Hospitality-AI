@@ -49,6 +49,15 @@ export async function GET(
     return NextResponse.json({ error: "Link has expired" }, { status: 410 });
   }
 
+  // Stamp link_opened_at on first successful load. Idempotent — the `.is(null)`
+  // guard means subsequent GETs are a no-op. Drives the "opened but not done"
+  // badge in the booker dashboard via deriveGuestState().
+  await admin
+    .from("booking_guests")
+    .update({ link_opened_at: new Date().toISOString() })
+    .eq("id", guest.id as string)
+    .is("link_opened_at", null);
+
   type RoomShape = { properties?: { name?: string } | { name?: string }[] };
   type BookingShape = { rooms?: RoomShape | RoomShape[] };
   const bookingsField = guest.bookings as unknown;
@@ -140,6 +149,10 @@ export async function POST(
     .update({
       consent_given_at: new Date().toISOString(),
       ai_verification_status: aiStatus,
+      // Source-of-truth for the new dashboard state machine: this row was
+      // completed by the companion themselves via the mini-wizard (vs
+      // 'booker' / 'booker_minor' on the Compila io path).
+      submitted_by: "self",
     })
     .eq("id", guest.id);
 
