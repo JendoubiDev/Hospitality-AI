@@ -153,10 +153,17 @@ export default function CheckInWizardPage() {
     const sp = new URLSearchParams(window.location.search);
     const tok = sp.get("token") ?? "";
     const initialStep = sp.get("step");
+    // ?manage=guests opens the wizard straight on Step Share so the booker
+    // can re-share companion links after completing their own check-in,
+    // bypassing the "already completed" landing.
+    const manageMode = sp.get("manage") === "guests";
     requestAnimationFrame(() => {
       if (initialStep && STEP_ORDER.includes(initialStep as StepId)) {
         setStep(initialStep as StepId);
+      } else if (manageMode) {
+        setStep("share");
       }
+      if (manageMode) setEditMode(true);
       setToken(tok);
     });
     fetch(`/api/stay/${bookingId}?token=${encodeURIComponent(tok)}`)

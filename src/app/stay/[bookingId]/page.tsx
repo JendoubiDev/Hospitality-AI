@@ -161,12 +161,16 @@ function StatusBanner({
   manifestStatus,
   manifestLink,
   precheckinCompleted,
+  manifestGuests,
+  expectedHeadcount,
   tt,
 }: {
   checkinStatus: CheckinStatus;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
   precheckinCompleted: boolean;
+  manifestGuests: ManifestGuest[];
+  expectedHeadcount: number;
   tt: (key: Parameters<typeof translate>[0]) => string;
 }) {
   // Distinguish "guest hasn't filled the wizard yet" (alarming amber) from
@@ -179,24 +183,55 @@ function StatusBanner({
     !precheckinCompleted;
 
   if (checkinStatus === "pending" && precheckinCompleted) {
+    // Booker has filed their own row. Are companions still missing?
+    // A guest is "done" only if a document has been uploaded for them
+    // (placeholder rows have document_id IS NULL).
+    const completedGuests = manifestGuests.filter((g) => Boolean(g.documentId)).length;
+    const missingCount = Math.max(0, expectedHeadcount - completedGuests);
+
     return (
       <div className="space-y-3">
         <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
           <CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-green-800 text-sm">
-              {tt("stay.checkinCompletedTitle")}
+              {missingCount > 0
+                ? tt("stay.checkinDoneForYou")
+                : tt("stay.checkinCompletedTitle")}
             </p>
             <p className="text-green-700 text-xs mt-0.5">
-              {tt("stay.checkinCompletedBody")}
+              {missingCount > 0
+                ? tt("stay.checkinDoneForYouBody")
+                : tt("stay.checkinCompletedBody")}
             </p>
           </div>
         </div>
+        {missingCount > 0 && (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <AlertCircle className="mt-0.5 shrink-0 text-amber-600" size={20} />
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-amber-800 text-sm">
+                {tt("stay.missingGuests").replace("{n}", String(missingCount))}
+              </p>
+              <p className="text-amber-700 text-xs mt-0.5">
+                {tt("stay.missingGuestsBody")}
+              </p>
+            </div>
+          </div>
+        )}
         {manifestLink && (
           <Button asChild variant="outline" className="w-full">
-            <a href={manifestLink}>
+            <a
+              href={
+                missingCount > 0
+                  ? `${manifestLink}${manifestLink.includes("?") ? "&" : "?"}manage=guests`
+                  : manifestLink
+              }
+            >
               <ClipboardList size={16} />
-              {tt("stay.editCheckin")}
+              {missingCount > 0
+                ? tt("stay.manageGuestLinks")
+                : tt("stay.editCheckin")}
             </a>
           </Button>
         )}
@@ -439,6 +474,8 @@ export default function StayPortalPage() {
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
           precheckinCompleted={data.precheckinCompleted === true}
+          manifestGuests={data.manifestGuests ?? []}
+          expectedHeadcount={data.expectedHeadcount ?? 1}
           tt={tt}
         />
 
