@@ -1,0 +1,120 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { useI18n } from "@/lib/i18n/context";
+import { BookerCard } from "./BookerCard";
+import { CompanionCard } from "./CompanionCard";
+import { MinorCard } from "./MinorCard";
+
+type DashboardGuest = {
+  id: string;
+  name: string;
+  state: string;
+  link: string | null;
+  linkExpiresAt: string | null;
+  openedAt: string | null;
+  completedAt: string | null;
+  faceScore: number | null;
+  livenessScore: number | null;
+};
+
+type BookerGuest = {
+  id: string;
+  name: string;
+  state: string;
+  editable: boolean;
+  faceScore: number | null;
+  livenessScore: number | null;
+};
+
+interface Props {
+  bookingId: string;
+  token: string;
+  data: {
+    booker: BookerGuest | null;
+    companions: Array<DashboardGuest & { isMinor: boolean }>;
+    allComplete: boolean;
+  };
+  onRefresh: () => void;
+  onBackToPortal: () => void;
+}
+
+const TERMINAL = new Set(["self_done", "manual_done", "minor_done"]);
+
+export function GuestDashboard({
+  bookingId,
+  token,
+  data,
+  onRefresh,
+  onBackToPortal,
+}: Props) {
+  const { t } = useI18n();
+  const total = (data.booker ? 1 : 0) + data.companions.length;
+  const doneCount =
+    (data.booker && TERMINAL.has(data.booker.state) ? 1 : 0) +
+    data.companions.filter((c) => TERMINAL.has(c.state)).length;
+  const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex justify-between items-center mb-2">
+            <strong className="text-sm">
+              {t("guests.dashboard.progress")
+                .replace("{n}", String(doneCount))
+                .replace("{total}", String(total))}
+            </strong>
+            <span className="text-xs text-muted-foreground">
+              {bookingId.slice(0, 8).toUpperCase()}
+            </span>
+          </div>
+          <Progress value={progress} />
+          {data.allComplete && (
+            <p className="text-xs text-emerald-700 mt-2">
+              {t("guests.dashboard.allCompleteHint")}
+            </p>
+          )}
+        </div>
+
+        {data.booker && (
+          <BookerCard
+            bookingId={bookingId}
+            token={token}
+            guest={data.booker}
+          />
+        )}
+
+        {data.companions.map((c) =>
+          c.isMinor ? (
+            <MinorCard
+              key={c.id}
+              bookingId={bookingId}
+              token={token}
+              guest={c}
+              onAfterSubmit={onRefresh}
+            />
+          ) : (
+            <CompanionCard
+              key={c.id}
+              bookingId={bookingId}
+              token={token}
+              guest={c}
+              onAfterSubmit={onRefresh}
+            />
+          ),
+        )}
+
+        <div className="space-y-2">
+          <Button variant="outline" className="w-full" onClick={onBackToPortal}>
+            {t("guests.dashboard.backToPortal")}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center">
+            {t("guests.dashboard.footerHint")}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
