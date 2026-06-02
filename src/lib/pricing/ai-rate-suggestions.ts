@@ -14,10 +14,11 @@ const SuggestionSchema = z.object({
   name: z.string().min(1).max(80),
   start_date: ISO_DATE,
   end_date: ISO_DATE,
-  // Clamp 0..10000 — same range we'd accept from manual input. The prompt
-  // adds further per-room clamping via the basePrice min/max guidance.
-  nightly_price: z.coerce.number().min(0).max(10000),
-  weekend_price: z.coerce.number().min(0).max(10000).nullable().optional(),
+  // Clamp 0..10000 via transform (not .min/.max) so a hallucinated negative
+  // becomes 0 rather than dropping the whole entry. AI output occasionally
+  // includes mild numeric weirdness; clamping is the defensive choice.
+  nightly_price: z.coerce.number().transform((n) => Math.max(0, Math.min(10000, n))),
+  weekend_price: z.coerce.number().transform((n) => Math.max(0, Math.min(10000, n))).nullable().optional(),
   recurring_yearly: z.coerce.boolean().optional(),
 });
 
@@ -46,8 +47,6 @@ export function parseSuggestions(rawText: string): RatePeriod[] {
       const validated = SuggestionSchema.safeParse(raw);
       if (!validated.success) continue;
       const d = validated.data;
-      // Reject inverted date ranges — the model occasionally swaps them.
-      if (d.start_date > d.end_date) continue;
       out.push({
         name: d.name,
         start_date: d.start_date,
