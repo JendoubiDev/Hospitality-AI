@@ -389,21 +389,36 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
           {selfieDialog && (
             <div className="space-y-4 pt-2">
               {selfieDialog.urls.videoUrl && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                     {t("bookingDetail.selfieVideo")}
                   </p>
                   <video
                     src={selfieDialog.urls.videoUrl}
                     controls
                     playsInline
-                    className="w-full rounded-lg border border-border bg-black max-h-96"
-                  />
+                    preload="metadata"
+                    className="w-full rounded-lg border border-border bg-black max-h-96 min-h-[200px]"
+                  >
+                    <source src={selfieDialog.urls.videoUrl} type="video/webm" />
+                    <source src={selfieDialog.urls.videoUrl} type="video/mp4" />
+                  </video>
+                  <p className="text-xs text-muted-foreground">
+                    {t("bookingDetail.videoLoadIssue")}{" "}
+                    <a
+                      href={selfieDialog.urls.videoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary underline"
+                    >
+                      {t("bookingDetail.openInNewTabAria")}
+                    </a>
+                  </p>
                 </div>
               )}
               {selfieDialog.urls.photoUrl && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider font-medium">
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                     {t("bookingDetail.selfiePhoto")}
                   </p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -412,6 +427,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                     alt={t("bookingDetail.selfiePhoto")}
                     className="w-full rounded-lg border border-border object-contain max-h-80"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    {t("bookingDetail.selfiePhotoHint")}
+                  </p>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
