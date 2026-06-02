@@ -101,7 +101,7 @@ describe("generateRateSuggestions prompt", () => {
   it("fences roomName in <room_name>...</room_name> to neutralise prompt-injection from host-controlled values", async () => {
     generateTextMock.mockClear();
     const summary: OccupancySummary = {
-      months: [{ year: 2026, month: 6, occupancyPct: 75, avgNightlyRate: 120 }],
+      months: [{ year: 2026, month: 6, daysInMonth: 30, bookedNights: 22, occupancyPct: 75, avgNightlyRate: 120 }],
       avgOccupancyPct: 75,
       peakMonth: null,
       lowMonth: null,
