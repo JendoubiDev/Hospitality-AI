@@ -76,22 +76,38 @@ export async function POST(request: NextRequest) {
   // Resolve connected account and property currency for Direct Charges routing.
   // Currency must come from the property (not hardcoded) — CHF guests deposit
   // in CHF and the balance must fire in the same currency.
+  // T16 host-account refactor: connected account comes from the FK-joined
+  // stripe_connect_accounts row, not the deprecated property columns.
   let stripeAccountId: string | undefined;
   let chargeCurrency = "eur";
   if (booking.room_id) {
-    const { data: room } = await supabase
+    const { data: roomRow } = await supabase
       .from("rooms")
       .select("property_id")
       .eq("id", booking.room_id)
       .single();
-    if (room?.property_id) {
-      const { data: prop } = await supabase
+    if (roomRow?.property_id) {
+      type PropWithAccount = {
+        settings: unknown;
+        connect_account?:
+          | { stripe_account_id: string | null; charges_enabled: boolean | null }
+          | { stripe_account_id: string | null; charges_enabled: boolean | null }[]
+          | null;
+      };
+      const { data: propRaw } = await supabase
         .from("properties")
-        .select("stripe_account_id, stripe_charges_enabled, settings")
-        .eq("id", room.property_id)
+        .select(
+          `settings,
+           connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)`
+        )
+        .eq("id", roomRow.property_id)
         .single();
-      if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
-        stripeAccountId = prop.stripe_account_id;
+      const prop = propRaw as PropWithAccount | null;
+      const connectAccount = Array.isArray(prop?.connect_account)
+        ? prop?.connect_account[0]
+        : prop?.connect_account;
+      if (connectAccount?.charges_enabled && connectAccount.stripe_account_id) {
+        stripeAccountId = connectAccount.stripe_account_id;
       }
       const propSettings = (prop?.settings || {}) as Record<string, unknown>;
       if (typeof propSettings.currency === "string" && propSettings.currency) {

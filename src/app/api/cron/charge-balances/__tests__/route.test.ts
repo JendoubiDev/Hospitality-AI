@@ -32,8 +32,13 @@ function makeRequest() {
 
 const paymentsUpdateMock = vi.fn().mockResolvedValue({ error: null });
 const bookingsUpdateMock = vi.fn().mockResolvedValue({ error: null });
+// T16 host-account refactor: properties row is FK-joined to
+// stripe_connect_accounts via `connect_account:stripe_connect_accounts(...)`.
 const propertiesSelectMock = vi.fn().mockResolvedValue({
-  data: { stripe_account_id: null, stripe_charges_enabled: false, settings: {} },
+  data: {
+    settings: {},
+    connect_account: { stripe_account_id: null, charges_enabled: false },
+  },
   error: null,
 });
 let duePayments: ReturnType<typeof makePayment>[] = [];

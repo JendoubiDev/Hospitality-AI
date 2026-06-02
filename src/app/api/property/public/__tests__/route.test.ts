@@ -25,13 +25,17 @@ function req(propertyId = PROPERTY_ID) {
   return new NextRequest(`http://localhost/api/property/public?propertyId=${propertyId}`);
 }
 
-function propertyWith(overrides: Record<string, unknown> = {}) {
+function propertyWith(
+  overrides: Record<string, unknown> = {},
+  account: { charges_enabled?: boolean; onboarding_status?: string } | null = null,
+) {
   return {
     name: "Casa Test",
     address: "Via Roma 1",
     settings: {},
-    stripe_charges_enabled: false,
-    stripe_onboarding_status: "not_started",
+    // T16 host-account refactor: source of truth for these flags is the
+    // FK-joined stripe_connect_accounts row.
+    connect_account: account,
     ...overrides,
   };
 }
@@ -57,7 +61,7 @@ describe("GET /api/property/public — payment channel flags", () => {
 
   it("surfaces Stripe charge readiness", async () => {
     propertyFetchMock.mockResolvedValue({
-      data: propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" }),
+      data: propertyWith({}, { charges_enabled: true, onboarding_status: "completed" }),
       error: null,
     });
 

@@ -86,6 +86,11 @@ export default function HomePage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [property, setProperty] = useState<Record<string, unknown> | null>(null);
+  // T16 host-account refactor: the "payouts required" alert no longer
+  // gates on the deprecated properties.stripe_charges_enabled column.
+  // It checks whether any of the host's Connect accounts have charges
+  // enabled — same UX, sourced from stripe_connect_accounts.
+  const [chargesEnabledAnywhere, setChargesEnabledAnywhere] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
 
   const todayStr = localISODate(new Date());
@@ -99,12 +104,17 @@ export default function HomePage() {
       fetch(`/api/tasks?${pp}`).then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
       fetch("/api/messages/unread").then((r) => { if (!r.ok) return { count: 0 }; return r.json(); }),
       fetch("/api/property").then((r) => { if (!r.ok) return null; return r.json(); }),
-    ]).then(([b, r, t, m, p]) => {
+      fetch("/api/stripe/connect/accounts").then((r) => { if (!r.ok) return { accounts: [] }; return r.json(); }),
+    ]).then(([b, r, t, m, p, accountsRes]) => {
       setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
       setRooms(Array.isArray(r) ? r : []);
       setTasks(Array.isArray(t) ? t : []);
       setUnreadMessages(m?.count || 0);
       setProperty(p?.error ? null : p);
+      const accounts = Array.isArray((accountsRes as { accounts?: unknown[] })?.accounts)
+        ? ((accountsRes as { accounts: Array<{ charges_enabled?: boolean }> }).accounts)
+        : [];
+      setChargesEnabledAnywhere(accounts.some((a) => a.charges_enabled === true));
     }).catch((err) => {
       console.error("[home] Failed to load dashboard data:", err);
     }).finally(() => setLoading(false));
@@ -239,7 +249,7 @@ export default function HomePage() {
       )}
 
       {/* Alerts */}
-      {property && property.stripe_charges_enabled === false && (
+      {property && chargesEnabledAnywhere === false && (
         <Alert variant="warning" className="items-start">
           <AlertCircle size={16} className="mt-0.5" />
           <div className="flex-1 space-y-2">
