@@ -157,6 +157,8 @@ function SectionHeader({
 // Status banner shown below the property header. Color and copy vary
 // by the combined (checkinStatus, manifestStatus) state.
 function StatusBanner({
+  bookingId,
+  token,
   checkinStatus,
   manifestStatus,
   manifestLink,
@@ -165,6 +167,8 @@ function StatusBanner({
   expectedHeadcount,
   tt,
 }: {
+  bookingId: string;
+  token: string;
   checkinStatus: CheckinStatus;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
@@ -224,7 +228,7 @@ function StatusBanner({
             <a
               href={
                 missingCount > 0
-                  ? `${manifestLink}${manifestLink.includes("?") ? "&" : "?"}manage=guests`
+                  ? `/stay/${encodeURIComponent(bookingId)}/guests?token=${encodeURIComponent(token)}`
                   : manifestLink
               }
             >
@@ -470,6 +474,8 @@ export default function StayPortalPage() {
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-5">
         {/* Status banner */}
         <StatusBanner
+          bookingId={bookingId}
+          token={token}
           checkinStatus={data.checkinStatus}
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
