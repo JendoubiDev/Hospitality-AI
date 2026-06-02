@@ -81,19 +81,38 @@ export async function POST(request: NextRequest) {
 
     let stripeAccountId: string | undefined;
     if (room.property_id) {
-      const { data: prop } = await supabase
+      type PropWithAccount = {
+        settings: unknown;
+        connect_account?:
+          | { stripe_account_id: string | null; charges_enabled: boolean | null }
+          | { stripe_account_id: string | null; charges_enabled: boolean | null }[]
+          | null;
+      };
+      const { data: propRaw } = await supabase
         .from("properties")
-        .select("settings, stripe_account_id, stripe_charges_enabled")
+        .select(`
+          settings,
+          connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)
+        `)
         .eq("id", room.property_id)
         .single();
+      const prop = propRaw as PropWithAccount | null;
       propSettings = (prop?.settings || {}) as Record<string, unknown>;
       // settings.currency is set by the geo-pricing middleware ("eur" | "chf")
       if (typeof propSettings.currency === "string" && propSettings.currency) {
         propertyCurrency = propSettings.currency.toLowerCase();
       }
-      // Direct Charges: route payment through host's connected account when onboarded
-      if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
-        stripeAccountId = prop.stripe_account_id;
+      // T13: read connected account via FK join. The Supabase JS client returns
+      // FK-joined rows as either a single object or an array depending on
+      // cardinality inference — guard for both. bookings.stripe_account_id is
+      // still set from this value below (historical pin used by reconcile /
+      // refund / cancel / charge-balance routes, which keep the legacy field
+      // per design).
+      const connectAccount = Array.isArray(prop?.connect_account)
+        ? prop?.connect_account[0]
+        : prop?.connect_account;
+      if (connectAccount?.charges_enabled && connectAccount.stripe_account_id) {
+        stripeAccountId = connectAccount.stripe_account_id;
       }
     }
 
