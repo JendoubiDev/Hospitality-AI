@@ -118,6 +118,7 @@ export type Database = {
           birth_date: string
           birth_place: string | null
           birth_place_country: string | null
+          booker_notified_at: string | null
           booking_id: string
           consent_given_at: string | null
           created_at: string
@@ -138,6 +139,10 @@ export type Database = {
           id: string
           is_minor: boolean
           last_name: string | null
+          link_opened_at: string | null
+          liveness_score: number | null
+          liveness_verdict: string | null
+          manual_consent_at: string | null
           nationality: string
           parent_guest_id: string | null
           reminder_d0_sent_at: string | null
@@ -145,6 +150,7 @@ export type Database = {
           reminder_t3_sent_at: string | null
           residence_country: string | null
           sex: string | null
+          submitted_by: string | null
           updated_at: string
         }
         Insert: {
@@ -152,6 +158,7 @@ export type Database = {
           birth_date: string
           birth_place?: string | null
           birth_place_country?: string | null
+          booker_notified_at?: string | null
           booking_id: string
           consent_given_at?: string | null
           created_at?: string
@@ -172,6 +179,10 @@ export type Database = {
           id?: string
           is_minor: boolean
           last_name?: string | null
+          link_opened_at?: string | null
+          liveness_score?: number | null
+          liveness_verdict?: string | null
+          manual_consent_at?: string | null
           nationality: string
           parent_guest_id?: string | null
           reminder_d0_sent_at?: string | null
@@ -179,6 +190,7 @@ export type Database = {
           reminder_t3_sent_at?: string | null
           residence_country?: string | null
           sex?: string | null
+          submitted_by?: string | null
           updated_at?: string
         }
         Update: {
@@ -186,6 +198,7 @@ export type Database = {
           birth_date?: string
           birth_place?: string | null
           birth_place_country?: string | null
+          booker_notified_at?: string | null
           booking_id?: string
           consent_given_at?: string | null
           created_at?: string
@@ -206,6 +219,10 @@ export type Database = {
           id?: string
           is_minor?: boolean
           last_name?: string | null
+          link_opened_at?: string | null
+          liveness_score?: number | null
+          liveness_verdict?: string | null
+          manual_consent_at?: string | null
           nationality?: string
           parent_guest_id?: string | null
           reminder_d0_sent_at?: string | null
@@ -213,6 +230,7 @@ export type Database = {
           reminder_t3_sent_at?: string | null
           residence_country?: string | null
           sex?: string | null
+          submitted_by?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1453,6 +1471,7 @@ export type Database = {
           label: string | null
           onboarding_status: string
           owner_user_id: string
+          payment_model_email_sent_at: string | null
           payouts_enabled: boolean
           stripe_account_id: string
           updated_at: string
@@ -1467,6 +1486,7 @@ export type Database = {
           label?: string | null
           onboarding_status?: string
           owner_user_id: string
+          payment_model_email_sent_at?: string | null
           payouts_enabled?: boolean
           stripe_account_id: string
           updated_at?: string
@@ -1481,6 +1501,7 @@ export type Database = {
           label?: string | null
           onboarding_status?: string
           owner_user_id?: string
+          payment_model_email_sent_at?: string | null
           payouts_enabled?: boolean
           stripe_account_id?: string
           updated_at?: string
@@ -1668,8 +1689,8 @@ export type Database = {
       claim_payment_model_email: {
         Args: { p_stripe_account_id: string }
         Returns: {
+          label: string
           owner_user_id: string
-          property_name: string
         }[]
       }
       extract_country_from_address: { Args: { address: Json }; Returns: string }
