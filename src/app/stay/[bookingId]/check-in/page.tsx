@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Lock, AlertCircle } from "lucide-react";
+import { Lock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
@@ -42,12 +42,54 @@ function resolveInitialLocale(bookingId: string): Locale {
   return isLocale(browser) ? browser : "en";
 }
 
+interface ManifestGuestRow {
+  id: string;
+  isMinor: boolean;
+  email: string;
+  firstName: string;
+  lastName: string;
+  sex: string;
+  birthDate: string;
+  nationality: string;
+  birthPlaceCountry: string;
+  residenceCountry: string;
+  docType: string;
+  docNumber: string;
+  docIssuingCountry: string;
+  documentId: string | null;
+}
+
 interface WizardData {
   bookingRef: string;
   propertyName: string;
   expectedHeadcount: number;
   brandColor: string | null;
   complianceLocked: boolean;
+  precheckinCompleted: boolean;
+  precheckinCompletedAt: string | null;
+  manifestGuests: ManifestGuestRow[];
+}
+
+function manifestRowToWizardGuest(row: ManifestGuestRow): WizardGuest {
+  const g = emptyGuest();
+  g.id = row.id;
+  g.isMinor = row.isMinor;
+  g.firstName = row.firstName;
+  g.lastName = row.lastName;
+  g.sex = (row.sex === "M" || row.sex === "F" ? row.sex : "") as "M" | "F" | "";
+  g.birthDate = row.birthDate;
+  g.nationality = row.nationality;
+  g.birthPlaceCountry = row.birthPlaceCountry;
+  g.residenceCountry = row.residenceCountry;
+  const allowedDocTypes = ["passport", "identity_card", "drivers_license", "residence_permit"] as const;
+  g.docType = (allowedDocTypes as readonly string[]).includes(row.docType)
+    ? (row.docType as WizardGuest["docType"])
+    : "";
+  g.docNumber = row.docNumber;
+  g.docIssuingCountry = row.docIssuingCountry;
+  g.email = row.email;
+  g.documentId = row.documentId;
+  return g;
 }
 
 /**
@@ -73,6 +115,12 @@ export default function CheckInWizardPage() {
   // Wizard form state — guests[0] is the booker, guests[1..N] are
   // additional guests filled in the same session.
   const [guests, setGuests] = useState<WizardGuest[]>([emptyGuest()]);
+
+  // Edit mode: when the guest has already completed the wizard (precheckin
+  // marker set on the booking row), default to a summary screen. They can
+  // click "Modifica" to re-enter the wizard pre-filled from the persisted
+  // booking_guests rows, starting at the verify step.
+  const [editMode, setEditMode] = useState(false);
 
   // Which guest the current Step1/1b/2 cycle is about. Starts at 0
   // (booker), increments after each Step2 "Continue" when the booking
@@ -121,6 +169,9 @@ export default function CheckInWizardPage() {
             expectedHeadcount: d.expectedHeadcount ?? 1,
             brandColor: d.brandColor ?? null,
             complianceLocked: d.complianceLocked === true,
+            precheckinCompleted: d.precheckinCompleted === true,
+            precheckinCompletedAt: d.precheckinCompletedAt ?? null,
+            manifestGuests: Array.isArray(d.manifestGuests) ? d.manifestGuests : [],
           });
           // Seed wizard with as many empty guests as the booking expects.
           const slots = Math.max(1, d.expectedHeadcount ?? 1);
@@ -200,6 +251,81 @@ export default function CheckInWizardPage() {
             >
               {tt("guide.contact.title")}
             </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Already-completed screen: precheckin_completed_at is set on the booking
+  // row but the host hasn't filed the Alloggiati submission yet. Show a
+  // summary of the guests already registered; "Modifica" enters the wizard
+  // pre-filled at the verify step.
+  if (data.precheckinCompleted && !editMode) {
+    const completedAt = data.precheckinCompletedAt
+      ? new Date(data.precheckinCompletedAt).toLocaleDateString(locale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : null;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6" data-bedly-brand="1">
+        <BrandStyleOverride color={data.brandColor} />
+        <Card className="max-w-md w-full">
+          <CardContent className="py-12 text-center space-y-5">
+            <CheckCircle2 size={40} className="mx-auto text-primary" />
+            <div className="space-y-1">
+              <h2 className="font-semibold text-foreground text-lg">
+                {tt("wizard.alreadyCompleted.title")}
+              </h2>
+              {completedAt && (
+                <p className="text-sm text-muted-foreground">
+                  {tt("wizard.alreadyCompleted.subtitle").replace("{date}", completedAt)}
+                </p>
+              )}
+            </div>
+            {data.manifestGuests.length > 0 && (
+              <div className="text-left space-y-2 border-t border-border pt-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {tt("wizard.alreadyCompleted.guestsRegistered")}
+                </p>
+                <ul className="space-y-1.5">
+                  {data.manifestGuests.map((g) => (
+                    <li key={g.id} className="flex items-center gap-2 text-sm text-foreground">
+                      <CheckCircle2 size={14} className="text-primary shrink-0" />
+                      <span className="truncate">
+                        {g.firstName || g.lastName
+                          ? `${g.firstName} ${g.lastName}`.trim()
+                          : g.email || "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Button
+                className="w-full"
+                onClick={() => {
+                  const prefilled = data.manifestGuests.length > 0
+                    ? data.manifestGuests.map(manifestRowToWizardGuest)
+                    : [emptyGuest()];
+                  setGuests(prefilled);
+                  setEditMode(true);
+                  goToStep("verify");
+                }}
+              >
+                {tt("wizard.alreadyCompleted.editButton")}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => router.push(`/stay/${bookingId}?token=${encodeURIComponent(token)}`)}
+              >
+                {tt("wizard.alreadyCompleted.backToPortal")}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -288,7 +414,16 @@ export default function CheckInWizardPage() {
                 return next;
               })
             }
-            onBack={() => goToStep(docFiles ? "selfie" : "upload")}
+            onBack={() => {
+              if (editMode) {
+                // No upload/selfie history in edit mode — bounce back to the
+                // summary screen instead of forcing the user to re-upload.
+                setEditMode(false);
+                goToStep("upload");
+                return;
+              }
+              goToStep(docFiles ? "selfie" : "upload");
+            }}
             onContinue={() => {
               const totalGuests = data.expectedHeadcount ?? 1;
               // Booker completes their own doc then goes to the share screen
@@ -335,7 +470,12 @@ export default function CheckInWizardPage() {
             onBack={() =>
               goToStep((data.expectedHeadcount ?? 1) > 1 ? "share" : "verify")
             }
-            onSubmitted={() => goToStep("save")}
+            onSubmitted={() => {
+              // Edit mode: docs and selfie were already uploaded in the first
+              // pass. Skip Step5Save (no blobs to upload) and go straight to
+              // success. The manifest PATCH itself already upserted the rows.
+              goToStep(editMode || !docFiles ? "success" : "save");
+            }}
           />
         )}
 
