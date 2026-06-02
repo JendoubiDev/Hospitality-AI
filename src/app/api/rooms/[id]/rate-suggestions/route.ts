@@ -62,14 +62,27 @@ export async function GET(
 
   const summary = buildOccupancySummary(intervals, 12);
 
-  const suggestions = await generateRateSuggestions(
-    roomId,
-    room.name as string,
-    Number(room.price ?? 0),
-    summary,
-    room.property_id as string | null,
-    auth.user.id,
-  );
+  // Wrap the AI call so a provider outage (Claude down, rate-limited,
+  // network blip) returns a clean JSON 503 instead of Next's default HTML
+  // 500 — the client falls into a toast either way, but Sentry breadcrumbs
+  // stay clean and the host sees a meaningful message.
+  let suggestions;
+  try {
+    suggestions = await generateRateSuggestions(
+      roomId,
+      room.name as string,
+      Number(room.price ?? 0),
+      summary,
+      room.property_id as string | null,
+      auth.user.id,
+    );
+  } catch (err) {
+    console.error("[rate-suggestions] AI generation failed", err);
+    return NextResponse.json(
+      { error: "AI provider is temporarily unavailable. Please try again in a few minutes." },
+      { status: 503 },
+    );
+  }
 
   return NextResponse.json({ suggestions, summary });
 }

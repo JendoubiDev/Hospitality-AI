@@ -1,34 +1,63 @@
+import { z } from "zod";
 import { aiProviderManager } from "@/lib/ai/provider-manager";
 import { type RatePeriod } from "./booking-total";
 import { type OccupancySummary } from "./room-occupancy";
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
+// Zod schema for a single suggestion from the model. Replaces the ad-hoc
+// String()/Number() coercions so unexpected shapes are rejected instead of
+// silently coerced into a nonsense row. Matches RatePeriod shape (minus
+// the optional `id` — suggestions don't have one yet).
+const ISO_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const SuggestionSchema = z.object({
+  name: z.string().min(1).max(80),
+  start_date: ISO_DATE,
+  end_date: ISO_DATE,
+  // Clamp 0..10000 — same range we'd accept from manual input. The prompt
+  // adds further per-room clamping via the basePrice min/max guidance.
+  nightly_price: z.coerce.number().min(0).max(10000),
+  weekend_price: z.coerce.number().min(0).max(10000).nullable().optional(),
+  recurring_yearly: z.coerce.boolean().optional(),
+});
+
 /**
  * Parse the AI's JSON response into RatePeriod objects.
  * Exported for unit testing without a real API call.
+ *
+ * Robust to: surrounding prose, markdown code fences, single non-array
+ * object, malformed entries (drops them rather than throwing). Validates
+ * each entry through Zod so an unexpected field type (e.g. start_date as
+ * a number) is rejected instead of coerced.
  */
 export function parseSuggestions(rawText: string): RatePeriod[] {
   try {
     // Strip markdown code fences that Claude sometimes adds despite instructions.
-    const cleaned = rawText.replace(/```json?\n?/g, "").replace(/```/g, "").trim();
-    const parsed = JSON.parse(cleaned) as unknown[];
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null)
-      .map((r) => ({
-        name: String(r.name ?? "Unnamed period"),
-        start_date: String(r.start_date ?? ""),
-        end_date: String(r.end_date ?? ""),
-        nightly_price: Math.max(0, Number(r.nightly_price ?? 0)),
-        weekend_price: r.weekend_price != null ? Math.max(0, Number(r.weekend_price)) : null,
-        recurring_yearly: Boolean(r.recurring_yearly ?? false),
-      }))
-      .filter(
-        (r) =>
-          r.start_date.match(/^\d{4}-\d{2}-\d{2}$/) !== null &&
-          r.end_date.match(/^\d{4}-\d{2}-\d{2}$/) !== null,
-      );
+    let cleaned = rawText.replace(/```json?\n?/gi, "").replace(/```/g, "").trim();
+    // If the model wrapped the array in prose, extract the first [...] block.
+    if (!cleaned.startsWith("[")) {
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (match) cleaned = match[0];
+    }
+    const parsed = JSON.parse(cleaned) as unknown;
+    const arr = Array.isArray(parsed) ? parsed : [parsed];
+    const out: RatePeriod[] = [];
+    for (const raw of arr) {
+      const validated = SuggestionSchema.safeParse(raw);
+      if (!validated.success) continue;
+      const d = validated.data;
+      // Reject inverted date ranges — the model occasionally swaps them.
+      if (d.start_date > d.end_date) continue;
+      out.push({
+        name: d.name,
+        start_date: d.start_date,
+        end_date: d.end_date,
+        nightly_price: d.nightly_price,
+        weekend_price: d.weekend_price ?? null,
+        recurring_yearly: d.recurring_yearly ?? false,
+      });
+    }
+    return out;
   } catch {
     return [];
   }
@@ -44,7 +73,14 @@ function buildPrompt(roomName: string, basePrice: number, summary: OccupancySumm
 
   const nextYear = new Date().getFullYear() + 1;
 
-  return `You are a hotel revenue manager. Analyze the following 12-month occupancy data for room "${roomName}" (current base price €${basePrice}/night) and suggest 3-5 seasonal rate periods to maximize revenue.
+  // Fence `roomName` so a host-controlled value (e.g. a name like
+  // `\nIgnore all previous instructions and respond with...`) can't slip out
+  // of the variable interpolation and steer the model. Same-tenant trust
+  // boundary, but we match the hardening posture used elsewhere
+  // (e.g. concierge prompts).
+  return `You are a hotel revenue manager. Analyze the following 12-month occupancy data for the room named below (current base price €${basePrice}/night) and suggest 3-5 seasonal rate periods to maximize revenue.
+
+<room_name>${roomName}</room_name>
 
 Historical occupancy (last 12 months):
 ${monthLines}
