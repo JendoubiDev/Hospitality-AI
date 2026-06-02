@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
+import { sendBookerCheckinConfirmation } from "@/lib/email/booker-checkin-confirmation";
+import { generateGuideToken } from "@/lib/guide-token";
 
 /**
  * Guest-facing manifest endpoint.
@@ -122,7 +124,7 @@ export async function PATCH(
     const { data: booking, error: bookingErr } = await admin
       .from("bookings")
       .select(
-        "id, booking_ref, checkin_status, adults, children, precheckin_completed_at, guests(name), rooms(property_id)",
+        "id, booking_ref, check_in, checkin_status, adults, children, precheckin_completed_at, guests(name, email), rooms(property_id)",
       )
       .eq("id", bookingId)
       .single();
@@ -355,6 +357,52 @@ export async function PATCH(
             bookingId,
             totalGuests: totalGuests > 0 ? totalGuests : parsed.data.guests.length,
           });
+        }
+
+        // Booker confirmation email — gives a stable re-entry point.
+        // Mobile Safari sometimes drops the post-Consent router.push, so
+        // this email is the booker's reliable path back to the portal +
+        // (for multi-guest) the Gestisci ospiti dashboard.
+        const bookerEmail =
+          (guest as { email?: string | null } | null)?.email ?? null;
+        const bookerName =
+          (guest as { name?: string | null } | null)?.name ?? "ospite";
+        if (bookerEmail && propertyId) {
+          const { data: propertyRow } = await admin
+            .from("properties")
+            .select("name")
+            .eq("id", propertyId)
+            .maybeSingle();
+          const propertyName =
+            (propertyRow?.name as string | undefined) ?? "your stay";
+          const fresh = generateGuideToken(bookingId);
+          const origin =
+            process.env.NEXT_PUBLIC_SITE_URL ?? "https://bedly.io";
+          const portalUrl = `${origin}/stay/${bookingId}?token=${encodeURIComponent(fresh)}`;
+          const isMultiGuest = totalGuests > 1;
+          const manageUrl = isMultiGuest
+            ? `${origin}/stay/${bookingId}/guests?token=${encodeURIComponent(fresh)}`
+            : null;
+          const { count: missingDocsForEmail } = await admin
+            .from("booking_guests")
+            .select("id", { count: "exact", head: true })
+            .eq("booking_id", bookingId)
+            .eq("is_minor", false)
+            .is("document_id", null);
+          try {
+            await sendBookerCheckinConfirmation({
+              to: bookerEmail,
+              bookerName,
+              propertyName,
+              bookingRef: booking.booking_ref as string,
+              checkInDate: (booking.check_in as string) ?? "",
+              portalUrl,
+              manageGuestsUrl: manageUrl,
+              missingGuestCount: missingDocsForEmail ?? 0,
+            });
+          } catch (mailErr) {
+            console.error("[stay/manifest PATCH] booker confirmation email failed", mailErr);
+          }
         }
       }
     }
