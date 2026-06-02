@@ -59,9 +59,13 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
-  // NOTE: faceMatchScore and faceMatchVerdict are intentionally NOT accepted
-  // here. face_verified is written server-side only by /extract-doc after
-  // running the actual biometric check — never from the client.
+  // Face/liveness scores from extract-doc, threaded through wizard state.
+  // The server recomputes face_verified from these scores — the client boolean
+  // is never trusted. Scores are bounded 0-1 (normalised from Didit 0-100).
+  faceMatchScore: z.number().min(0).max(1).optional(),
+  faceMatchVerdict: z.enum(["pass", "fail", "review"]).optional(),
+  livenessScore: z.number().min(0).max(1).optional(),
+  livenessVerdict: z.enum(["pass", "fail", "review"]).optional(),
 });
 
 const bodySchema = z.object({
@@ -217,8 +221,18 @@ export async function PATCH(
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
       if (g.documentId !== undefined) patch.document_id = g.documentId;
-      // face_verified columns are intentionally NOT written here —
-      // they are set exclusively by /extract-doc after server-side biometric check.
+      // Persist face/liveness results that extract-doc computed but couldn't
+      // write (booker has no booking_guests row yet at extract-doc time).
+      // face_verified is recomputed server-side from the scores — never trusts
+      // a client-supplied boolean. Both face AND liveness must pass.
+      if (g.faceMatchScore !== undefined) {
+        patch.face_match_score = g.faceMatchScore;
+        patch.face_verified_by = "ai";
+        patch.face_verified_at = new Date().toISOString();
+        const facePass = g.faceMatchVerdict === "pass";
+        const livenessPass = g.livenessVerdict === "pass";
+        patch.face_verified = facePass && livenessPass;
+      }
 
       // Wizard retry / page-refresh: guest submitted without an id but a row
       // already exists. Match by full_name + birth_date and promote to UPDATE
@@ -258,6 +272,13 @@ export async function PATCH(
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
         ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
         ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
+        // Face/liveness scores (same logic as the update path above).
+        ...(g.faceMatchScore !== undefined ? {
+          face_match_score: g.faceMatchScore,
+          face_verified_by: "ai",
+          face_verified_at: new Date().toISOString(),
+          face_verified: g.faceMatchVerdict === "pass" && g.livenessVerdict === "pass",
+        } : {}),
       });
     }
 

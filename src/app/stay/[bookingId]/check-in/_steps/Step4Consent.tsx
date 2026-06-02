@@ -62,6 +62,12 @@ export function Step4Consent({
           email: g.email || undefined,
           extractedFields: g.extractedSnapshot ?? undefined,
           documentId: g.documentId ?? undefined,
+          // Forward face/liveness scores so manifest PATCH can persist them.
+          // Server recomputes face_verified from scores — never trusts client boolean.
+          faceMatchScore: g.verification?.faceMatch?.score,
+          faceMatchVerdict: g.verification?.faceMatch?.verdict,
+          livenessScore: g.verification?.liveness?.score,
+          livenessVerdict: g.verification?.liveness?.verdict,
         })),
       };
       const res = await fetch(

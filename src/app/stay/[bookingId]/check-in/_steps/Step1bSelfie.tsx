@@ -11,6 +11,7 @@ import { VideoSelfieCapture } from "@/components/portal/VideoSelfieCapture";
 import {
   type DocFiles,
   type ExtractDocResponse,
+  type VerificationData,
   type WizardGuest,
   guestFromExtraction,
   emptyGuest,
@@ -26,12 +27,14 @@ interface Step1bSelfieProps {
   onBack: () => void;
   /**
    * Called after successful extract-doc.
-   * videoBlob is the raw 3-second recording — forwarded to the wizard state
-   * so Step5Save can upload it to storage.
+   * verification contains face/liveness scores from extract-doc — forwarded
+   * through wizard state so manifest PATCH can persist them on the
+   * booking_guests row (which doesn't exist until consent step).
+   * videoBlob is the raw 3-second recording for Step5Save storage.
    */
   onCompleted: (
     guest: WizardGuest,
-    faceVerdict: "pass" | "fail" | "review" | null,
+    verification: VerificationData | null,
     videoBlob: Blob | null,
   ) => void;
 }
@@ -87,7 +90,11 @@ export function Step1bSelfie({
       if (!guest.docType && docFiles.docType) {
         guest.docType = docFiles.docType;
       }
-      onCompleted(guest, body.faceMatch?.verdict ?? null, videoBlob);
+      const verification: VerificationData | null =
+        body.faceMatch !== null || body.liveness !== null
+          ? { faceMatch: body.faceMatch ?? null, liveness: body.liveness ?? null }
+          : null;
+      onCompleted(guest, verification, videoBlob);
     } catch {
       setErrored(true);
     } finally {

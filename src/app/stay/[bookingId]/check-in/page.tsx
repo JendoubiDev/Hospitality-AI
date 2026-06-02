@@ -260,16 +260,17 @@ export default function CheckInWizardPage() {
             docFiles={docFiles}
             guestId={guests[currentGuestIndex]?.id}
             onBack={() => goToStep("upload")}
-            onCompleted={(guest, faceVerdict, videoBlob) => {
+            onCompleted={(guest, verification, videoBlob) => {
               setGuests((curr) => {
                 const next = [...curr];
-                next[currentGuestIndex] = guest;
+                // Attach verification scores to the guest so manifest PATCH can
+                // persist them on the booking_guests row after it's created.
+                next[currentGuestIndex] = { ...guest, verification: verification ?? null };
                 return next;
               });
               if (videoBlob && videoBlob.size > 0) {
                 setVideoBlobs((curr) => [...curr, videoBlob]);
               }
-              void faceVerdict;
               goToStep("verify");
             }}
           />

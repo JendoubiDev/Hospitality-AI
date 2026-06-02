@@ -62,6 +62,7 @@ describe("guestFromExtraction", () => {
       confidence: "high",
       documentId: "doc-uuid-1",
       faceMatch: null,
+      liveness: null,
     };
   }
 
@@ -97,6 +98,7 @@ describe("guestFromExtraction", () => {
       confidence: "medium",
       documentId: "doc-uuid-2",
       faceMatch: null,
+      liveness: null,
     };
     const g = guestFromExtraction(partial);
     expect(g.docNumber).toBe("");
