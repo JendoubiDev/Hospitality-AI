@@ -427,22 +427,38 @@ export const stripeOnboardingStatusSchema = z.enum([
   "restricted",
 ]);
 
-// POST /api/stripe/connect/create-account
-// Creates an Express Connected Account on Stripe + stores acct_* on the
-// property. Idempotent: if the property already has a stripe_account_id,
-// the BE returns it instead of creating a duplicate.
+// POST /api/stripe/connect/accounts
+// Creates a new Stripe Connect Express account owned by the host. The
+// account is host-scoped (not property-scoped) — properties attach via
+// the separate /properties/:id/attach endpoint.
 export const createConnectAccountSchema = z.object({
-  propertyId: z.string().uuid(),
+  country: z
+    .string()
+    .length(2)
+    .regex(/^[A-Z]{2}$/, "Country must be ISO-3166-1 alpha-2 (e.g. IT, DE)")
+    .optional(),
+  label: z.string().min(1).max(64).optional(),
+});
+
+// POST /api/stripe/connect/properties/[id]/attach
+// Links an existing Stripe Connect account to a property. Both must be
+// owned by the caller. The account must not be soft-deleted.
+export const attachConnectAccountSchema = z.object({
+  accountId: z.string().uuid(),
 });
 
 // POST /api/stripe/connect/onboarding-link
-// Creates a fresh Stripe Account Link the host is redirected to. Links
-// expire in minutes — generate on demand, never cache. returnUrl and
-// refreshUrl must be absolute URLs served by Bedly.
+// Now keyed by accountId (host's account), not propertyId. Account Link
+// expiration semantics unchanged.
 export const getOnboardingLinkSchema = z.object({
-  propertyId: z.string().uuid(),
+  accountId: z.string().uuid(),
   returnUrl: z.string().url(),
   refreshUrl: z.string().url(),
+});
+
+// POST /api/stripe/connect/refresh-status
+export const refreshConnectStatusSchema = z.object({
+  accountId: z.string().uuid(),
 });
 
 // Webhook payload we care about from `account.updated`. Stripe sends the
