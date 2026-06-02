@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { ensureCompanionPlaceholders } from "@/lib/booking-guests/placeholders";
 
 /**
  * GET /api/manager/bookings/[id]/guests
@@ -27,7 +28,7 @@ export async function GET(
   // place — same source of truth as the manager dashboard's data fetch.
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, rooms(property_id)")
+    .select("id, adults, rooms(property_id)")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -41,6 +42,14 @@ export async function GET(
   const allowed = await getOwnedPropertyIds(auth.user.id);
   if (!allowed.includes(propertyId)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Materialise companion placeholder rows if the wizard hasn't done so
+  // already. This makes the manager view consistent with StepShare and
+  // prevents the "1/1 complete" mirage when expected guests are missing.
+  const expectedAdults = Math.max(1, (booking.adults as number) ?? 1);
+  if (expectedAdults > 1) {
+    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults);
   }
 
   const { data: guests, error } = await admin
