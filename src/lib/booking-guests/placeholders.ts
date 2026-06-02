@@ -65,10 +65,16 @@ export async function ensureCompanionPlaceholders(
     ai_verification_status: "pending";
   }> = [];
 
+  // Adult companion numbering: booker is implicitly "Guest 1". Companions
+  // start at "Guest 2" regardless of whether the booker row already exists
+  // (existingAdults could be 0 if we're seeding pre-Consent, or 1+ if the
+  // booker has already submitted). Math.max prevents double-counting when
+  // the booker row hasn't materialised yet.
+  const bookerCounted = Math.max(existingAdults ?? 0, 1);
   for (let i = 0; i < Math.max(0, missingAdults); i++) {
     placeholderRows.push({
       booking_id: bookingId,
-      full_name: `Guest ${(existingAdults ?? 0) + i + 2}`,
+      full_name: `Guest ${bookerCounted + i + 1}`,
       birth_date: "1900-01-01",
       nationality: "XX",
       is_minor: false,
