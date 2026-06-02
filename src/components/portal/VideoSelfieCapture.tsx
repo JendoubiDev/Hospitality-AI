@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -94,43 +94,44 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
 
   // ── Start camera ─────────────────────────────────────────────────────────
+  const startCamera = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setStatus("unsupported");
+      return;
+    }
+    if (typeof MediaRecorder === "undefined") {
+      setStatus("unsupported");
+      return;
+    }
+    setStatus("starting");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setStatus("live");
+    } catch {
+      setStatus("denied");
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    async function start() {
-      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        if (!cancelled) setStatus("unsupported");
-        return;
+    (async () => {
+      await startCamera();
+      if (cancelled && streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
       }
-      if (typeof MediaRecorder === "undefined") {
-        if (!cancelled) setStatus("unsupported");
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "user",
-            width: { ideal: 1280 },
-            height: { ideal: 960 },
-          },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        setStatus("live");
-      } catch {
-        if (!cancelled) setStatus("denied");
-      }
-    }
-
-    void start();
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [startCamera]);
 
   // ── Attach stream to live video element once "live" ────────────────────
   useEffect(() => {
@@ -279,14 +280,11 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
         </Alert>
         <Button
           type="button"
-          variant="outline"
-          className="w-full h-auto py-4 flex-col gap-1.5"
-          onClick={() => fileInputRef.current?.click()}
+          className="w-full"
+          onClick={() => void startCamera()}
         >
-          <Upload size={20} />
-          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+          {tt("wizard.selfie.retryCamera")}
         </Button>
-        {fileInput}
       </div>
     );
   }
