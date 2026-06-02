@@ -1,8 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { GuestDashboard } from "@/components/stay/guests/GuestDashboard";
+import { t as translate, type Locale } from "@/lib/i18n/translations";
+
+const VALID_LOCALES = ["en", "it", "de", "fr"] as const;
+function isLocale(x: unknown): x is Locale {
+  return typeof x === "string" && (VALID_LOCALES as readonly string[]).includes(x);
+}
+
+function resolveInitialLocale(bookingId: string): Locale {
+  if (typeof window === "undefined") return "en";
+  const param = new URLSearchParams(window.location.search).get("lang");
+  if (isLocale(param)) return param;
+  const stored = window.localStorage.getItem(`guide-locale-${bookingId}`);
+  if (isLocale(stored)) return stored;
+  const browser = (navigator.language || "en").toLowerCase().split("-")[0];
+  return isLocale(browser) ? browser : "en";
+}
 
 type DashboardData = {
   booker: {
@@ -35,6 +51,13 @@ export default function GuestsDashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState(false);
   const [token, setToken] = useState("");
+  const [locale] = useState<Locale>(() =>
+    typeof window === "undefined" ? "en" : resolveInitialLocale(bookingId),
+  );
+  const tt = useMemo(
+    () => (key: Parameters<typeof translate>[0]) => translate(key, locale),
+    [locale],
+  );
 
   async function load(tok: string) {
     const res = await fetch(
@@ -76,6 +99,7 @@ export default function GuestsDashboardPage() {
       bookingId={bookingId}
       token={token}
       data={data}
+      tt={tt}
       onRefresh={() => void load(token)}
       onBackToPortal={() =>
         router.push(`/stay/${bookingId}?token=${encodeURIComponent(token)}`)

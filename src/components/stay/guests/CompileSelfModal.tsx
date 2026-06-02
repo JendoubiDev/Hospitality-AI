@@ -12,13 +12,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useI18n } from "@/lib/i18n/context";
+import type { t as translate } from "@/lib/i18n/translations";
+
+type Tt = (key: Parameters<typeof translate>[0]) => string;
 
 interface Props {
   bookingId: string;
   token: string;
   guest: { id: string; name: string };
   isMinor: boolean;
+  tt: Tt;
   onClose: () => void;
   onSubmitted: () => void;
 }
@@ -28,10 +31,10 @@ export function CompileSelfModal({
   token,
   guest,
   isMinor,
+  tt,
   onClose,
   onSubmitted,
 }: Props) {
-  const { t } = useI18n();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -78,10 +81,10 @@ export function CompileSelfModal({
       );
       if (!res.ok) {
         const json = (await res.json()) as { error?: string };
-        toast.error(json.error ?? t("guests.fill.errorToast"));
+        toast.error(json.error ?? tt("guests.fill.errorToast"));
         return;
       }
-      toast.success(t("guests.fill.savedToast"));
+      toast.success(tt("guests.fill.savedToast"));
       onSubmitted();
     } finally {
       setSubmitting(false);
@@ -94,15 +97,15 @@ export function CompileSelfModal({
         <DialogHeader>
           <DialogTitle>
             {(isMinor
-              ? t("guests.fill.title.minor")
-              : t("guests.fill.title.adult")
+              ? tt("guests.fill.title.minor")
+              : tt("guests.fill.title.adult")
             ).replace("{name}", guest.name)}
           </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
           {(isMinor
-            ? t("guests.fill.subtitle.minor")
-            : t("guests.fill.subtitle.adult")
+            ? tt("guests.fill.subtitle.minor")
+            : tt("guests.fill.subtitle.adult")
           ).replace("{name}", guest.name)}
         </p>
         <div className="space-y-3 mt-2">
@@ -195,7 +198,7 @@ export function CompileSelfModal({
                   onChange={(e) => setDisclaimer(e.target.checked)}
                 />
                 <span>
-                  {t("guests.fill.disclaimer").replace("{name}", guest.name)}
+                  {tt("guests.fill.disclaimer").replace("{name}", guest.name)}
                 </span>
               </label>
             </>
@@ -203,10 +206,10 @@ export function CompileSelfModal({
         </div>
         <DialogFooter className="mt-4">
           <Button variant="outline" onClick={onClose} disabled={submitting}>
-            {t("guests.fill.cancel")}
+            {tt("guests.fill.cancel")}
           </Button>
           <Button disabled={!canSubmit || submitting} onClick={handleSubmit}>
-            {t("guests.fill.save")}
+            {tt("guests.fill.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,10 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { useI18n } from "@/lib/i18n/context";
+import type { t as translate } from "@/lib/i18n/translations";
 import { BookerCard } from "./BookerCard";
 import { CompanionCard } from "./CompanionCard";
 import { MinorCard } from "./MinorCard";
+
+type Tt = (key: Parameters<typeof translate>[0]) => string;
 
 type DashboardGuest = {
   id: string;
@@ -36,6 +38,7 @@ interface Props {
     companions: Array<DashboardGuest & { isMinor: boolean }>;
     allComplete: boolean;
   };
+  tt: Tt;
   onRefresh: () => void;
   onBackToPortal: () => void;
 }
@@ -46,10 +49,10 @@ export function GuestDashboard({
   bookingId,
   token,
   data,
+  tt,
   onRefresh,
   onBackToPortal,
 }: Props) {
-  const { t } = useI18n();
   const total = (data.booker ? 1 : 0) + data.companions.length;
   const doneCount =
     (data.booker && TERMINAL.has(data.booker.state) ? 1 : 0) +
@@ -62,7 +65,7 @@ export function GuestDashboard({
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex justify-between items-center mb-2">
             <strong className="text-sm">
-              {t("guests.dashboard.progress")
+              {tt("guests.dashboard.progress")
                 .replace("{n}", String(doneCount))
                 .replace("{total}", String(total))}
             </strong>
@@ -73,7 +76,7 @@ export function GuestDashboard({
           <Progress value={progress} />
           {data.allComplete && (
             <p className="text-xs text-emerald-700 mt-2">
-              {t("guests.dashboard.allCompleteHint")}
+              {tt("guests.dashboard.allCompleteHint")}
             </p>
           )}
         </div>
@@ -83,6 +86,7 @@ export function GuestDashboard({
             bookingId={bookingId}
             token={token}
             guest={data.booker}
+            tt={tt}
           />
         )}
 
@@ -93,6 +97,7 @@ export function GuestDashboard({
               bookingId={bookingId}
               token={token}
               guest={c}
+              tt={tt}
               onAfterSubmit={onRefresh}
             />
           ) : (
@@ -101,6 +106,7 @@ export function GuestDashboard({
               bookingId={bookingId}
               token={token}
               guest={c}
+              tt={tt}
               onAfterSubmit={onRefresh}
             />
           ),
@@ -108,10 +114,10 @@ export function GuestDashboard({
 
         <div className="space-y-2">
           <Button variant="outline" className="w-full" onClick={onBackToPortal}>
-            {t("guests.dashboard.backToPortal")}
+            {tt("guests.dashboard.backToPortal")}
           </Button>
           <p className="text-xs text-muted-foreground text-center">
-            {t("guests.dashboard.footerHint")}
+            {tt("guests.dashboard.footerHint")}
           </p>
         </div>
       </div>

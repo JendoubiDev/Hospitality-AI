@@ -13,8 +13,10 @@ import {
   Edit,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useI18n } from "@/lib/i18n/context";
+import type { t as translate } from "@/lib/i18n/translations";
 import { CompileSelfModal } from "./CompileSelfModal";
+
+type Tt = (key: Parameters<typeof translate>[0]) => string;
 
 interface Props {
   bookingId: string;
@@ -28,6 +30,7 @@ interface Props {
     faceScore: number | null;
     livenessScore: number | null;
   };
+  tt: Tt;
   onAfterSubmit: () => void;
 }
 
@@ -38,9 +41,9 @@ export function CompanionCard({
   bookingId,
   token,
   guest,
+  tt,
   onAfterSubmit,
 }: Props) {
-  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   const isDone = DONE.has(guest.state);
@@ -49,12 +52,12 @@ export function CompanionCard({
   async function copy() {
     if (!guest.link) return;
     await navigator.clipboard.writeText(guest.link);
-    toast.success(t("guests.fill.savedToast"));
+    toast.success(tt("guests.fill.savedToast"));
   }
 
   function whatsapp() {
     if (!guest.link) return;
-    const text = t("guests.linkShareText")
+    const text = tt("guests.linkShareText")
       .replace("{propertyName}", "this stay")
       .replace("{link}", guest.link);
     window.open(
@@ -70,10 +73,10 @@ export function CompanionCard({
       { method: "POST" },
     );
     if (!res.ok) {
-      toast.error(t("guests.fill.errorToast"));
+      toast.error(tt("guests.fill.errorToast"));
       return;
     }
-    toast.success(t("guests.fill.savedToast"));
+    toast.success(tt("guests.fill.savedToast"));
     onAfterSubmit();
   }
 
@@ -91,12 +94,12 @@ export function CompanionCard({
             <div>
               <strong className="text-foreground">{guest.name}</strong>
               <div className="text-xs text-muted-foreground">
-                {t("guests.card.adult")}
+                {tt("guests.card.adult")}
               </div>
             </div>
             <Badge variant={isDone ? "default" : "secondary"}>
               {isDone ? <CheckCircle2 size={12} /> : <Clock size={12} />}
-              {isDone ? t("guests.badge.verified") : t("guests.badge.toDo")}
+              {isDone ? tt("guests.badge.verified") : tt("guests.badge.toDo")}
             </Badge>
           </div>
           {isPending && guest.openedAt && (
@@ -116,20 +119,20 @@ export function CompanionCard({
                 onClick={whatsapp}
                 className="bg-green-600 hover:bg-green-700"
               >
-                <MessageCircle size={12} /> {t("guests.action.whatsapp")}
+                <MessageCircle size={12} /> {tt("guests.action.whatsapp")}
               </Button>
               <Button size="sm" variant="outline" onClick={copy}>
-                <Copy size={12} /> {t("guests.action.copyLink")}
+                <Copy size={12} /> {tt("guests.action.copyLink")}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setOpen(true)}
               >
-                <Edit size={12} /> {t("guests.action.compileSelf")}
+                <Edit size={12} /> {tt("guests.action.compileSelf")}
               </Button>
               <Button size="sm" variant="ghost" onClick={resend}>
-                <Send size={12} /> {t("guests.action.resendLink")}
+                <Send size={12} /> {tt("guests.action.resendLink")}
               </Button>
             </div>
           )}
@@ -141,6 +144,7 @@ export function CompanionCard({
           token={token}
           guest={guest}
           isMinor={false}
+          tt={tt}
           onClose={() => setOpen(false)}
           onSubmitted={() => {
             setOpen(false);
