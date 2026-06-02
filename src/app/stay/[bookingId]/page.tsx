@@ -79,6 +79,8 @@ interface StayPortalData {
   manifestLink: string | null;
   manifestGuests: ManifestGuest[];
   expectedHeadcount: number;
+  precheckinCompleted: boolean;
+  precheckinCompletedAt: string | null;
   wifiName: string | null;
   wifiPassword: string | null;
   houseRules: string | null;
@@ -158,16 +160,49 @@ function StatusBanner({
   checkinStatus,
   manifestStatus,
   manifestLink,
+  precheckinCompleted,
   tt,
 }: {
   checkinStatus: CheckinStatus;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
+  precheckinCompleted: boolean;
   tt: (key: Parameters<typeof translate>[0]) => string;
 }) {
+  // Distinguish "guest hasn't filled the wizard yet" (alarming amber) from
+  // "guest filled the wizard, host hasn't filed Alloggiati yet" (calm green —
+  // there's nothing the guest needs to do). The wizard link stays available
+  // as a small "edit" affordance until complianceLocked kicks in.
   const needsManifest =
     checkinStatus === "pending" &&
-    (manifestStatus === "not_started" || manifestStatus === "partial");
+    (manifestStatus === "not_started" || manifestStatus === "partial") &&
+    !precheckinCompleted;
+
+  if (checkinStatus === "pending" && precheckinCompleted) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+          <CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-green-800 text-sm">
+              {tt("stay.checkinCompletedTitle")}
+            </p>
+            <p className="text-green-700 text-xs mt-0.5">
+              {tt("stay.checkinCompletedBody")}
+            </p>
+          </div>
+        </div>
+        {manifestLink && (
+          <Button asChild variant="outline" className="w-full">
+            <a href={manifestLink}>
+              <ClipboardList size={16} />
+              {tt("stay.editCheckin")}
+            </a>
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (checkinStatus === "done") {
     return (
@@ -403,6 +438,7 @@ export default function StayPortalPage() {
           checkinStatus={data.checkinStatus}
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
+          precheckinCompleted={data.precheckinCompleted === true}
           tt={tt}
         />
 

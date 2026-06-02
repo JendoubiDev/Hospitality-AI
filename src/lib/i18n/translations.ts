@@ -1989,6 +1989,9 @@ const translations = {
   "stay.accessInfo":         { en: "Access Info", it: "Informazioni accesso", de: "Zugangsdaten", fr: "Informations d'accès" },
   "stay.willSendAccess":     { en: "We'll send access info closer to your arrival date.", it: "Ti invieremo le informazioni di accesso più vicino alla data di arrivo.", de: "Wir senden Ihnen die Zugangsdaten näher am Ankunftstag.", fr: "Nous vous enverrons les infos d'accès plus près de votre date d'arrivée." },
   "stay.completeCheckinForm":{ en: "Complete check-in form", it: "Completa il modulo di check-in", de: "Check-in-Formular abschließen", fr: "Compléter le formulaire de check-in" },
+  "stay.checkinCompletedTitle":{ en: "Check-in completed",                      it: "Check-in completato",                                de: "Check-in abgeschlossen",                              fr: "Check-in terminé" },
+  "stay.checkinCompletedBody": { en: "Your details are saved. You can edit them until your host files the report.", it: "I tuoi dati sono salvati. Puoi modificarli finché l'host non invia il report alle autorità.", de: "Ihre Daten sind gespeichert. Sie können sie ändern, bis Ihr Gastgeber den Bericht einreicht.", fr: "Vos informations sont enregistrées. Vous pouvez les modifier jusqu'à ce que votre hôte transmette le rapport." },
+  "stay.editCheckin":          { en: "Edit my check-in",                                          it: "Modifica il mio check-in",                            de: "Check-in bearbeiten",                                 fr: "Modifier mon check-in" },
 
   // ── Manifest form (portal/ManifestForm.tsx) ──
   "manifest.title":          { en: "Check-in details", it: "Dati check-in", de: "Check-in-Daten", fr: "Infos check-in" },
