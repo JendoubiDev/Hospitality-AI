@@ -17,12 +17,11 @@ import {
 } from "../types";
 
 describe("STEP_ORDER", () => {
-  it("contains exactly the 7 wizard steps in order", () => {
+  it("contains exactly the active wizard steps in order (share dropped — now a dashboard route)", () => {
     expect(STEP_ORDER).toEqual([
       "upload",
       "selfie",
       "verify",
-      "share",
       "consent",
       "save",
       "success",

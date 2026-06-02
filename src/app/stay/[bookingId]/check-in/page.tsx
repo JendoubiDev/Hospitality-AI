@@ -15,7 +15,6 @@ import { Step1Upload } from "./_steps/Step1Upload";
 import { Step1bSelfie } from "./_steps/Step1bSelfie";
 import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
-import { StepShare } from "./_steps/StepShare";
 import { Step4Consent } from "./_steps/Step4Consent";
 import { Step5Save } from "./_steps/Step5Save";
 import { Step5Success } from "./_steps/Step5Success";
@@ -153,17 +152,17 @@ export default function CheckInWizardPage() {
     const sp = new URLSearchParams(window.location.search);
     const tok = sp.get("token") ?? "";
     const initialStep = sp.get("step");
-    // ?manage=guests opens the wizard straight on Step Share so the booker
-    // can re-share companion links after completing their own check-in,
-    // bypassing the "already completed" landing.
+    // ?manage=guests used to open the wizard on the in-wizard Share step.
+    // Companion management is now a dedicated route — redirect there.
     const manageMode = sp.get("manage") === "guests";
+    if (manageMode) {
+      router.replace(`/stay/${bookingId}/guests?token=${encodeURIComponent(tok)}`);
+      return;
+    }
     requestAnimationFrame(() => {
       if (initialStep && STEP_ORDER.includes(initialStep as StepId)) {
         setStep(initialStep as StepId);
-      } else if (manageMode) {
-        setStep("share");
       }
-      if (manageMode) setEditMode(true);
       setToken(tok);
     });
     fetch(`/api/stay/${bookingId}?token=${encodeURIComponent(tok)}`)
@@ -191,7 +190,7 @@ export default function CheckInWizardPage() {
       })
       .catch(() => requestAnimationFrame(() => setError(true)))
       .finally(() => requestAnimationFrame(() => setLoading(false)));
-  }, [bookingId]);
+  }, [bookingId, router]);
 
   // Keep URL `?step=` in sync with state so refresh + back/forward work.
   const goToStep = useCallback(
@@ -340,14 +339,13 @@ export default function CheckInWizardPage() {
   }
 
   // Progress counter shows only the interactive steps the user actually
-  // works through — save/success are transitional system screens, and
-  // share is skipped entirely for single-guest bookings. Everything past
+  // works through — save/success are transitional system screens.
+  // Share is no longer a wizard step; multi-guest bookings hand off to
+  // the /stay/[id]/guests dashboard after consent. Everything past
   // consent reads as 100% so the bar lands on "done" the moment the user
   // finishes their last input.
   const isMultiGuest = (data.expectedHeadcount ?? 1) > 1;
-  const visibleSteps: StepId[] = isMultiGuest
-    ? ["upload", "selfie", "verify", "share", "consent"]
-    : ["upload", "selfie", "verify", "consent"];
+  const visibleSteps: StepId[] = ["upload", "selfie", "verify", "consent"];
   const isSystemStep = step === "save" || step === "success";
   const visibleIndex = isSystemStep
     ? visibleSteps.length - 1
@@ -448,25 +446,12 @@ export default function CheckInWizardPage() {
               goToStep(docFiles ? "selfie" : "upload");
             }}
             onContinue={() => {
-              const totalGuests = data.expectedHeadcount ?? 1;
-              // Booker completes their own doc then goes to the share screen
-              // (if multi-guest). Additional guests submit independently via
-              // their own /guest-doc/[token] link — no more cycling here.
-              if (totalGuests > 1) {
-                goToStep("share");
-              } else {
-                goToStep("consent");
-              }
+              // Booker completes their own doc then goes straight to consent.
+              // Additional guests submit independently via their own
+              // /guest-doc/[token] link — companion management now happens on
+              // the /stay/[id]/guests dashboard, not in the wizard.
+              goToStep("consent");
             }}
-          />
-        )}
-
-        {step === "share" && (
-          <StepShare
-            bookingId={bookingId}
-            token={token}
-            tt={tt}
-            onContinue={() => goToStep("consent")}
           />
         )}
 
@@ -490,10 +475,16 @@ export default function CheckInWizardPage() {
             token={token}
             tt={tt}
             guests={guests}
-            onBack={() =>
-              goToStep((data.expectedHeadcount ?? 1) > 1 ? "share" : "verify")
-            }
+            onBack={() => goToStep("verify")}
             onSubmitted={() => {
+              // Multi-guest bookings now hand off to the dedicated
+              // /stay/[id]/guests dashboard for companion link sharing,
+              // instead of the legacy in-wizard Share step.
+              const expectedHeadcount = data?.expectedHeadcount ?? 1;
+              if (expectedHeadcount > 1) {
+                router.push(`/stay/${bookingId}/guests?token=${encodeURIComponent(token)}`);
+                return;
+              }
               // Edit mode: docs and selfie were already uploaded in the first
               // pass. Skip Step5Save (no blobs to upload) and go straight to
               // success. The manifest PATCH itself already upserted the rows.

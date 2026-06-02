@@ -16,7 +16,7 @@ export const STEP_ORDER: StepId[] = [
   "upload",
   "selfie",
   "verify",
-  "share",
+  // "share" removed — now a destination at /stay/[id]/guests (multi-guest only)
   "consent",
   "save",
   "success",
