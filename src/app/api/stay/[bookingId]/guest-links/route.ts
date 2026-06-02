@@ -16,11 +16,22 @@ import { ensureCompanionPlaceholders } from "@/lib/booking-guests/placeholders";
  * already holds the guide token so sharing their guests' upload links is
  * authorised.
  */
+/**
+ * @deprecated Use GET /api/stay/[bookingId]/guests instead. The new endpoint
+ * is the single source of truth for the booker dashboard — it returns a
+ * structured payload (`{ booker, companions, allComplete }`) with derived
+ * state per row. This endpoint is kept responding for one release window so
+ * any cached frontend builds don't 404; it will be removed afterwards.
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   const { bookingId } = await params;
+  console.warn(
+    "[guest-links] DEPRECATED endpoint used. Use GET /api/stay/[bookingId]/guests. " +
+      "Removal scheduled after the dashboard is stable on prod.",
+  );
 
   const token = request.nextUrl.searchParams.get("token");
   if (!token || !validateGuideToken(bookingId, token)) {
