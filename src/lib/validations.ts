@@ -478,6 +478,11 @@ export const accountUpdatedPayloadSchema = z.object({
   charges_enabled: z.boolean(),
   payouts_enabled: z.boolean(),
   details_submitted: z.boolean(),
+  // Optional on Stripe — older accounts may not have country/business_type
+  // populated yet. Webhook handler defaults to leaving the existing row
+  // value untouched when these are missing.
+  country: z.string().max(8).nullable().optional(),
+  business_type: z.string().max(S).nullable().optional(),
   requirements: z
     .object({
       currently_due: z.array(z.string().max(S)).default([]),

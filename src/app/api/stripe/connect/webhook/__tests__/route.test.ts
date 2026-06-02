@@ -5,7 +5,7 @@ const constructEventMock = vi.fn();
 const webhookLogFetchMock = vi.fn();
 const webhookLogInsertMock = vi.fn();
 const webhookLogUpdateMock = vi.fn();
-const propertyUpdateMock = vi.fn();
+const connectAccountUpdateMock = vi.fn();
 const claimEmailRpcMock = vi.fn();
 const getUserByIdMock = vi.fn();
 const sendHostPaymentModelEmailMock = vi.fn();
@@ -56,11 +56,17 @@ vi.mock("@/lib/supabase/admin", () => ({
       if (table === "properties") {
         const builder: Record<string, unknown> = {
           select: () => builder,
-          update: () => builder,
           eq: () => builder,
           maybeSingle: () => Promise.resolve({ data: propertyLookupResult, error: null }),
+        };
+        return builder;
+      }
+      if (table === "stripe_connect_accounts") {
+        const builder: Record<string, unknown> = {
+          update: () => builder,
+          eq: () => builder,
           then: (onFulfilled: (r: unknown) => unknown) =>
-            Promise.resolve(propertyUpdateMock()).then(onFulfilled),
+            Promise.resolve(connectAccountUpdateMock()).then(onFulfilled),
         };
         return builder;
       }
@@ -118,7 +124,7 @@ beforeEach(() => {
   webhookLogFetchMock.mockReset();
   webhookLogInsertMock.mockReset();
   webhookLogUpdateMock.mockReset();
-  propertyUpdateMock.mockReset();
+  connectAccountUpdateMock.mockReset();
   claimEmailRpcMock.mockReset();
   getUserByIdMock.mockReset();
   sendHostPaymentModelEmailMock.mockReset();
@@ -130,7 +136,7 @@ beforeEach(() => {
   process.env.STRIPE_CONNECT_WEBHOOK_SECRET = "whsec_test";
   webhookLogFetchMock.mockResolvedValue({ data: null });
   webhookLogUpdateMock.mockResolvedValue({ error: null });
-  propertyUpdateMock.mockResolvedValue({ error: null, count: 1 });
+  connectAccountUpdateMock.mockResolvedValue({ error: null, count: 1 });
   // Default: claim returns no row → email never sent. Tests can override.
   claimEmailRpcMock.mockResolvedValue({ data: null });
   getUserByIdMock.mockResolvedValue({ data: { user: null } });
@@ -182,7 +188,7 @@ describe("POST /api/stripe/connect/webhook", () => {
     const res = await POST(req("{}"));
     const body = await res.json();
     expect(body).toEqual({ received: true, deduplicated: true });
-    expect(propertyUpdateMock).not.toHaveBeenCalled();
+    expect(connectAccountUpdateMock).not.toHaveBeenCalled();
   });
 
   it("persists derived status for account.updated — completed when both flags are true", async () => {
@@ -201,7 +207,7 @@ describe("POST /api/stripe/connect/webhook", () => {
 
     const res = await POST(req("{}"));
     expect(res.status).toBe(200);
-    expect(propertyUpdateMock).toHaveBeenCalled();
+    expect(connectAccountUpdateMock).toHaveBeenCalled();
   });
 
   it("persists requires_action when details submitted but charges still disabled", async () => {
@@ -223,7 +229,7 @@ describe("POST /api/stripe/connect/webhook", () => {
     expect(res.status).toBe(200);
   });
 
-  it("logs a warning when no property row matches the stripe_account_id but still returns 200", async () => {
+  it("logs a warning when no stripe_connect_accounts row matches the stripe_account_id but still returns 200", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     constructEventMock.mockReturnValue({
       id: "evt_orphan",
@@ -237,7 +243,7 @@ describe("POST /api/stripe/connect/webhook", () => {
         },
       },
     });
-    propertyUpdateMock.mockResolvedValue({ error: null, count: 0 });
+    connectAccountUpdateMock.mockResolvedValue({ error: null, count: 0 });
 
     const res = await POST(req("{}"));
     expect(res.status).toBe(200);
@@ -255,7 +261,7 @@ describe("POST /api/stripe/connect/webhook", () => {
 
     const res = await POST(req("{}"));
     expect(res.status).toBe(500);
-    expect(propertyUpdateMock).not.toHaveBeenCalled();
+    expect(connectAccountUpdateMock).not.toHaveBeenCalled();
     errSpy.mockRestore();
   });
 
@@ -267,7 +273,7 @@ describe("POST /api/stripe/connect/webhook", () => {
     });
     const res = await POST(req("{}"));
     expect(res.status).toBe(200);
-    expect(propertyUpdateMock).not.toHaveBeenCalled();
+    expect(connectAccountUpdateMock).not.toHaveBeenCalled();
   });
 
   it("sends payment-model email exactly once on first activation", async () => {
@@ -285,7 +291,7 @@ describe("POST /api/stripe/connect/webhook", () => {
     });
     // Claim succeeds — RPC returns the owner identifier
     claimEmailRpcMock.mockResolvedValue({
-      data: { owner_user_id: "user_1", property_name: "Casa Galati" },
+      data: { owner_user_id: "user_1", label: "Casa Galati" },
     });
     getUserByIdMock.mockResolvedValue({
       data: { user: { email: "host@example.com", user_metadata: { full_name: "Marco Rossi" } } },

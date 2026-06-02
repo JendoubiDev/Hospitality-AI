@@ -146,15 +146,19 @@ export async function POST(request: NextRequest) {
           pastDue: account.requirements?.past_due ?? [],
         });
 
-        // Silent no-op if the account isn't one we own — prevents a rogue
-        // Stripe event for a sibling platform account from mutating our data.
+        // Single-row update on stripe_connect_accounts (T11 of host-account
+        // refactor). Replaces the previous fan-out across properties — the
+        // FK on properties means downstream readers see the new state via
+        // join automatically.
         const { error: updateErr, count } = await supabase
-          .from("properties")
+          .from("stripe_connect_accounts")
           .update(
             {
-              stripe_onboarding_status: onboardingStatus,
-              stripe_charges_enabled: account.charges_enabled,
-              stripe_payouts_enabled: account.payouts_enabled,
+              onboarding_status: onboardingStatus,
+              charges_enabled: account.charges_enabled,
+              payouts_enabled: account.payouts_enabled,
+              country: account.country ?? undefined,
+              business_type: account.business_type ?? undefined,
             },
             { count: "exact" }
           )
@@ -163,7 +167,7 @@ export async function POST(request: NextRequest) {
 
         if ((count ?? 0) === 0) {
           console.warn(
-            `[stripe-connect webhook] account.updated for ${account.id} — no matching property row. Ignoring.`
+            `[stripe-connect webhook] account.updated for ${account.id} — no matching stripe_connect_accounts row. Ignoring.`
           );
         }
 
@@ -175,7 +179,7 @@ export async function POST(request: NextRequest) {
         if (account.charges_enabled) {
           const { data: claimed } = await supabase
             .rpc("claim_payment_model_email", { p_stripe_account_id: account.id })
-            .single<{ owner_user_id: string | null; property_name: string | null }>();
+            .single<{ owner_user_id: string | null; label: string | null }>();
 
           if (claimed?.owner_user_id) {
             after(async () => {
@@ -190,7 +194,7 @@ export async function POST(request: NextRequest) {
                     hostName:
                       (owner.user_metadata?.full_name as string | undefined) ||
                       (owner.user_metadata?.name as string | undefined),
-                    propertyName: claimed.property_name || undefined,
+                    propertyName: claimed.label || undefined,
                   });
                 }
               } catch (emailErr) {
