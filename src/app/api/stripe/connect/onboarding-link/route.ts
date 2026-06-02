@@ -31,18 +31,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const { accountId, propertyId, returnUrl, refreshUrl } = parsed.data;
-
-    if (!accountId) {
-      // Caller provided only the legacy propertyId — we no longer translate.
-      // The migration to host-scoped accounts (refactor T9) deprecates the
-      // propertyId entry point. UI must call /api/stripe/connect/accounts to
-      // pick a target account, then pass its id here.
-      const hint = propertyId
-        ? "accountId required — propertyId is no longer supported. Call GET /api/stripe/connect/accounts and pass the chosen account's id."
-        : "accountId required.";
-      return NextResponse.json({ error: hint }, { status: 400 });
-    }
+    const { accountId, returnUrl, refreshUrl } = parsed.data;
 
     if (!originAllowed(returnUrl) || !originAllowed(refreshUrl)) {
       return NextResponse.json({ error: "Invalid return/refresh URL" }, { status: 400 });

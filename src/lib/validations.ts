@@ -431,12 +431,7 @@ export const stripeOnboardingStatusSchema = z.enum([
 // Creates a new Stripe Connect Express account owned by the host. The
 // account is host-scoped (not property-scoped) — properties attach via
 // the separate /properties/:id/attach endpoint.
-// NOTE: `propertyId` is a transitional field kept to keep CI green while
-// the legacy /api/stripe/connect/create-account route and the old
-// payouts UI are migrated (Tasks 6 + 14 of host-account refactor).
-// Drop after T14.
 export const createConnectAccountSchema = z.object({
-  propertyId: z.string().uuid().optional(),
   country: z
     .string()
     .length(2)
@@ -453,15 +448,10 @@ export const attachConnectAccountSchema = z.object({
 });
 
 // POST /api/stripe/connect/onboarding-link
-// Now keyed by accountId (host's account), not propertyId. Account Link
-// expiration semantics unchanged.
-// NOTE: `propertyId` is a transitional field kept to keep CI green
-// while the legacy route and old payouts UI are migrated (Tasks 9 + 14).
-// At least one of propertyId or accountId must be present at runtime —
-// the route enforces this until both consumers are migrated. Drop after T14.
+// Keyed by accountId (host's account). Account Link expiration semantics
+// unchanged.
 export const getOnboardingLinkSchema = z.object({
-  propertyId: z.string().uuid().optional(),
-  accountId: z.string().uuid().optional(),
+  accountId: z.string().uuid(),
   returnUrl: z.string().url(),
   refreshUrl: z.string().url(),
 });

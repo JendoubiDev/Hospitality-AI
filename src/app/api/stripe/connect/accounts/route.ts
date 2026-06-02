@@ -49,9 +49,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    // propertyId on the schema is a transitional shim (see validations.ts);
-    // this route is host-scoped — we never read it here. Property→account
-    // link happens via the separate /properties/:id/attach endpoint.
+    // Host-scoped account creation. The property→account link is a
+    // separate concern handled by /properties/:id/attach.
     const { country = "IT", label } = parsed.data;
 
     let account: Stripe.Account;

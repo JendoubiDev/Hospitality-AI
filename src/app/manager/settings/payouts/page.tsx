@@ -1,359 +1,521 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  ExternalLink,
-  Clock,
-  Sparkles,
-  ArrowRight,
-  RefreshCw,
   Banknote,
+  Plus,
+  RefreshCw,
+  ExternalLink,
+  AlertCircle,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { useI18n } from "@/lib/i18n/context";
-import {
-  createConnectAccount,
-  getOnboardingLink,
-} from "@/lib/api/stripe-connect";
-import type { StripeOnboardingStatus } from "@/lib/supabase/types";
 
-type PropertyPayoutState = {
+// Host-scoped Stripe Connect account. Mirrors the columns we surface from
+// `stripe_connect_accounts` via /api/stripe/connect/accounts.
+type ConnectAccount = {
+  id: string;
+  stripe_account_id: string;
+  country: string;
+  business_type: string | null;
+  label: string | null;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  onboarding_status: string;
+};
+
+// Property row as returned by /api/properties (extended in this PR to
+// surface stripe_connect_account_id alongside the existing columns).
+type PropertyRow = {
   id: string;
   name: string;
-  stripe_account_id: string | null;
-  stripe_onboarding_status: StripeOnboardingStatus;
-  stripe_charges_enabled: boolean;
-  stripe_payouts_enabled: boolean;
+  stripe_connect_account_id: string | null;
 };
 
-// Copy + visual per onboarding state. Centralised so the card body, the
-// badge, and the CTA label all agree on the narrative for each state.
-const STATUS_COPY: Record<
-  StripeOnboardingStatus,
-  {
-    badge: string;
-    badgeVariant: "secondary" | "default" | "destructive" | "outline" | "success" | "warning";
-    title: string;
-    body: string;
-    ctaLabel: string;
-    icon: typeof CheckCircle2;
-  }
-> = {
-  not_started: {
-    badge: "Not connected",
-    badgeVariant: "secondary",
-    title: "Connect your payout account",
-    body:
-      "Link a bank account through Stripe to start accepting guest payments. Stripe handles compliance, ID verification, and payouts — it takes about 5 minutes.",
-    ctaLabel: "Connect with Stripe",
-    icon: Sparkles,
-  },
-  pending: {
-    badge: "In progress",
-    badgeVariant: "outline",
-    title: "Finish your Stripe onboarding",
-    body:
-      "You started the onboarding flow but haven't completed it yet. Resume where you left off — your progress is saved on Stripe.",
-    ctaLabel: "Resume onboarding",
-    icon: Clock,
-  },
-  requires_action: {
-    badge: "Action required",
-    // Soft "do this next" prompt — destructive (red) overstates the urgency
-    // and clashes with `restricted` which is the real hard block. Warning
-    // (amber) communicates "needs attention" without alarming.
-    badgeVariant: "warning",
-    title: "Stripe needs a bit more info",
-    body:
-      "Your account is almost ready — Stripe needs an additional document or detail to activate charges and payouts. This usually takes 2 minutes.",
-    ctaLabel: "Complete verification",
-    icon: AlertCircle,
-  },
-  completed: {
-    badge: "Connected",
-    // Use `success` (emerald) — `default` is the brand primary which competes
-    // visually with the CTA on the same card and reads as "destructive-ish"
-    // due to the Rausch hue.
-    badgeVariant: "success",
-    title: "You're all set",
-    body:
-      "Guest payments flow directly to your Stripe account. Manage your payout schedule, bank details, and balance from the Stripe Express dashboard.",
-    ctaLabel: "Manage on Stripe",
-    icon: CheckCircle2,
-  },
-  restricted: {
-    badge: "Restricted",
-    badgeVariant: "destructive",
-    title: "Account temporarily restricted",
-    body:
-      "Stripe has paused charges or payouts on your account, usually pending a review. Contact Stripe support to resolve — Bedly can't unblock this directly.",
-    ctaLabel: "Open Stripe support",
-    icon: AlertTriangle,
-  },
-};
+const SUPPORTED_COUNTRIES = ["IT", "DE", "FR", "AT", "CH", "ES", "US"] as const;
+// Sentinel for the "Not connected" option in the Select. We can't use ""
+// because Radix Select forbids empty-string values, and a UUID would
+// collide with a real account id.
+const DETACH_VALUE = "__detach__";
 
 export default function PayoutsPage() {
-  const router = useRouter();
-  const params = useSearchParams();
   const { t } = useI18n();
-  const [property, setProperty] = useState<PropertyPayoutState | null>(null);
+  const [accounts, setAccounts] = useState<ConnectAccount[]>([]);
+  const [properties, setProperties] = useState<PropertyRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [starting, setStarting] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchProperty = useCallback(async () => {
+  // Create-account dialog state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newCountry, setNewCountry] = useState<string>("IT");
+  const [creating, setCreating] = useState(false);
+
+  // Per-account in-flight flags so the UI doesn't disable everything when
+  // one button is busy.
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [resumingId, setResumingId] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/property", { credentials: "include" });
-      if (!res.ok) throw new Error(`Failed to load property (${res.status})`);
-      const data = await res.json();
-      setProperty({
-        id: data.id,
-        name: data.name,
-        stripe_account_id: data.stripe_account_id ?? null,
-        stripe_onboarding_status: data.stripe_onboarding_status ?? "not_started",
-        stripe_charges_enabled: Boolean(data.stripe_charges_enabled),
-        stripe_payouts_enabled: Boolean(data.stripe_payouts_enabled),
-      });
+      const [acctRes, propRes] = await Promise.all([
+        fetch("/api/stripe/connect/accounts", { credentials: "include" }),
+        fetch("/api/properties", { credentials: "include" }),
+      ]);
+      if (!acctRes.ok) throw new Error("Failed to load Stripe accounts");
+      if (!propRes.ok) throw new Error("Failed to load properties");
+      const acctJson = (await acctRes.json()) as { accounts?: ConnectAccount[] };
+      const propJson = (await propRes.json()) as PropertyRow[] | { error: string };
+      setAccounts(acctJson.accounts ?? []);
+      // /api/properties returns the array directly (not wrapped). Coerce
+      // defensively in case the shape changes.
+      setProperties(Array.isArray(propJson) ? propJson : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't load property");
+      setError(err instanceof Error ? err.message : t("payouts.toastError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
-    fetchProperty();
-  }, [fetchProperty]);
+    refresh();
+  }, [refresh]);
 
-  // Return from Stripe onboarding — the webhook syncs status asynchronously,
-  // so refresh + show a toast. If status isn't updated yet, the webhook is
-  // in flight and the user can just reload.
-  useEffect(() => {
-    const from = params.get("from");
-    if (from === "stripe") {
-      toast.success("Welcome back — checking your Stripe status");
-      fetchProperty();
-      // Clear the query param so a reload doesn't keep re-firing the toast.
-      router.replace("/manager/settings/payouts");
+  function maskedAccountId(stripeAccountId: string) {
+    // Stripe account IDs are `acct_<long>` — show only the last 4 so the
+    // host can identify the right row without leaking the full id.
+    return `acct_••••${stripeAccountId.slice(-4)}`;
+  }
+
+  function statusBadge(account: ConnectAccount) {
+    if (account.onboarding_status === "restricted") {
+      return <Badge variant="destructive">{t("payouts.statusRestricted")}</Badge>;
     }
-  }, [params, fetchProperty, router]);
+    if (account.charges_enabled) {
+      return <Badge variant="success">{t("payouts.statusActive")}</Badge>;
+    }
+    return <Badge variant="secondary">{t("payouts.statusIncomplete")}</Badge>;
+  }
 
-  const handleStart = async () => {
-    if (!property) return;
-    setStarting(true);
-    setError(null);
+  async function handleCreateAccount() {
+    setCreating(true);
     try {
-      // Idempotent: BE returns the existing acct_* if one is already linked.
-      if (!property.stripe_account_id) {
-        await createConnectAccount({ propertyId: property.id });
-      }
-      const { url } = await getOnboardingLink({
-        propertyId: property.id,
-        returnUrl: `${window.location.origin}/manager/settings/payouts?from=stripe`,
-        refreshUrl: `${window.location.origin}/manager/settings/payouts?from=refresh`,
+      const res = await fetch("/api/stripe/connect/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          label: newLabel.trim() || undefined,
+          country: newCountry,
+        }),
       });
-      // Account Links are one-shot and expire quickly — redirect straight away.
-      window.location.href = url;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start Stripe onboarding");
-      setStarting(false);
+      const json = (await res.json()) as { id?: string; error?: string };
+      if (!res.ok || !json.id) {
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      const linkRes = await fetch("/api/stripe/connect/onboarding-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          accountId: json.id,
+          returnUrl: `${window.location.origin}/manager/settings/payouts?completed=1`,
+          refreshUrl: `${window.location.origin}/manager/settings/payouts?refresh=1`,
+        }),
+      });
+      const linkJson = (await linkRes.json()) as { url?: string; error?: string };
+      if (!linkRes.ok || !linkJson.url) {
+        toast.error(linkJson.error ?? t("payouts.toastError"));
+        return;
+      }
+      // Open Stripe in a new tab so the host can come back here to refresh
+      // status once they finish onboarding.
+      window.open(linkJson.url, "_blank", "noopener,noreferrer");
+      toast.success(t("payouts.toastAccountCreated"));
+      setCreateOpen(false);
+      setNewLabel("");
+      setNewCountry("IT");
+      await refresh();
+    } catch {
+      toast.error(t("payouts.toastError"));
+    } finally {
+      setCreating(false);
     }
-  };
+  }
+
+  async function handleResumeOnboarding(accountId: string) {
+    setResumingId(accountId);
+    try {
+      const res = await fetch("/api/stripe/connect/onboarding-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          accountId,
+          returnUrl: `${window.location.origin}/manager/settings/payouts?completed=1`,
+          refreshUrl: `${window.location.origin}/manager/settings/payouts?refresh=1`,
+        }),
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } catch {
+      toast.error(t("payouts.toastError"));
+    } finally {
+      setResumingId(null);
+    }
+  }
+
+  async function handleRefreshStatus(accountId: string) {
+    setRefreshingId(accountId);
+    try {
+      const res = await fetch("/api/stripe/connect/refresh-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ accountId }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      toast.success(t("payouts.toastStatusRefreshed"));
+      await refresh();
+    } catch {
+      toast.error(t("payouts.toastError"));
+    } finally {
+      setRefreshingId(null);
+    }
+  }
+
+  async function handleAttachChange(propertyId: string, value: string) {
+    const url =
+      value === DETACH_VALUE
+        ? `/api/stripe/connect/properties/${propertyId}/detach`
+        : `/api/stripe/connect/properties/${propertyId}/attach`;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: value === DETACH_VALUE ? undefined : JSON.stringify({ accountId: value }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      toast.success(
+        value === DETACH_VALUE
+          ? t("payouts.toastDetached")
+          : t("payouts.toastAttached")
+      );
+      await refresh();
+    } catch {
+      toast.error(t("payouts.toastError"));
+    }
+  }
+
+  // Small coloured dot next to each property row. Green = ready to take
+  // payments, amber = attached but onboarding incomplete, grey = no
+  // account. We rely on token classes (`bg-success`, `bg-warning`,
+  // `bg-muted-foreground`) so theme overrides apply automatically.
+  function PropertyStatusDot({ accountId }: { accountId: string | null }) {
+    if (!accountId) {
+      return (
+        <span
+          aria-hidden
+          className="inline-block size-2 rounded-full bg-muted-foreground/40"
+        />
+      );
+    }
+    const acct = accounts.find((a) => a.id === accountId);
+    if (acct?.charges_enabled) {
+      return (
+        <span aria-hidden className="inline-block size-2 rounded-full bg-success" />
+      );
+    }
+    return (
+      <span aria-hidden className="inline-block size-2 rounded-full bg-warning" />
+    );
+  }
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48" />
+      <div className="space-y-6">
+        <SettingsHeader
+          icon={Banknote}
+          title={t("payouts.title")}
+          subtitle={t("settings.payoutsSubtitle")}
+        />
         <Card>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-10 w-40" />
+          <CardContent className="space-y-3">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  if (error || !property) {
+  if (error) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <div>
-          <AlertTitle>Couldn&apos;t load payouts</AlertTitle>
-          <AlertDescription>{error ?? "Property not found."}</AlertDescription>
-        </div>
-      </Alert>
+      <div className="space-y-6">
+        <SettingsHeader
+          icon={Banknote}
+          title={t("payouts.title")}
+          subtitle={t("settings.payoutsSubtitle")}
+        />
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <div>
+            <AlertTitle>{t("payouts.toastError")}</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </div>
+        </Alert>
+      </div>
     );
   }
 
-  const status = property.stripe_onboarding_status;
-  const copy = STATUS_COPY[status];
-  const Icon = copy.icon;
-  const isTerminal = status === "completed" || status === "restricted";
-
-  const handleCta = () => {
-    if (status === "completed") {
-      window.open("https://dashboard.stripe.com/express", "_blank", "noopener,noreferrer");
-      return;
-    }
-    if (status === "restricted") {
-      window.open("https://support.stripe.com", "_blank", "noopener,noreferrer");
-      return;
-    }
-    handleStart();
-  };
-
-  const handleRefreshStatus = async () => {
-    setRefreshing(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/stripe/connect/refresh-status", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Refresh failed");
-      await fetchProperty();
-      toast.success(
-        data.stripe_charges_enabled
-          ? "Account active — you can now accept bookings"
-          : "Status refreshed"
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Refresh failed");
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
-      <SettingsHeader icon={Banknote} title={t("settings.payouts")} subtitle={t("settings.payoutsSubtitle")} />
+      <SettingsHeader
+        icon={Banknote}
+        title={t("payouts.title")}
+        subtitle={t("settings.payoutsSubtitle")}
+      />
 
+      {/* Section A — Host's Stripe Connect accounts */}
       <Card>
-        <CardContent className="space-y-6">
-          <div className="flex items-start gap-4">
-            <div className="rounded-full bg-muted p-3 text-foreground shrink-0">
-              <Icon className="h-5 w-5" aria-hidden />
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>{t("payouts.accountsSection")}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {t("payouts.accountsHelp")}
+              </p>
             </div>
-            <div className="flex-1 space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-medium text-foreground">{copy.title}</h2>
-                <Badge variant={copy.badgeVariant}>{copy.badge}</Badge>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">{copy.body}</p>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <StatusRow
-              label="Charges enabled"
-              value={property.stripe_charges_enabled}
-              hint="Lets guests pay you through the booking widget."
-            />
-            <StatusRow
-              label="Payouts enabled"
-              value={property.stripe_payouts_enabled}
-              hint="Lets Stripe transfer received funds to your bank."
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={handleCta} disabled={starting}>
-              {isTerminal ? (
-                <>
-                  {copy.ctaLabel}
-                  <ExternalLink className="h-4 w-4" />
-                </>
-              ) : (
-                <>
-                  {starting ? "Redirecting…" : copy.ctaLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("payouts.addAccount")}
             </Button>
-            {property.stripe_account_id && status !== "completed" && status !== "restricted" && (
-              // Self-service backstop for #110: when account.updated webhook
-              // misses an event, the host can pull current state from Stripe
-              // without contacting support.
-              <Button variant="outline" onClick={handleRefreshStatus} disabled={refreshing}>
-                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                {refreshing ? "Refreshing…" : "Refresh status"}
-              </Button>
-            )}
-            {property.stripe_account_id && (
-              // Hosts never need the raw acct_* id day-to-day — only when
-              // contacting support. Hide behind a native disclosure so it's
-              // there for copy-paste without visually crowding the CTA row.
-              <details className="group">
-                <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground transition-colors list-none">
-                  {t("payouts.accountDetails")}
-                </summary>
-                <div className="mt-2 text-xs font-mono text-muted-foreground select-all">
-                  {property.stripe_account_id}
-                </div>
-              </details>
-            )}
           </div>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <div>
-                <AlertTitle>{t("payouts.errorTitle")}</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </div>
-            </Alert>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {accounts.length === 0 ? (
+            <div className="space-y-2 rounded-md border border-dashed border-border p-6 text-center">
+              <p className="text-sm font-medium text-foreground">
+                {t("payouts.emptyTitle")}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {t("payouts.emptyBody")}
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {accounts.map((account) => (
+                <li
+                  key={account.id}
+                  className="rounded-md border border-border p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">
+                          {account.label ?? t("payouts.mainAccount")}
+                        </span>
+                        {statusBadge(account)}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {account.country} ·{" "}
+                        <span className="font-mono">
+                          {maskedAccountId(account.stripe_account_id)}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!account.charges_enabled && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleResumeOnboarding(account.id)}
+                          disabled={resumingId === account.id}
+                        >
+                          {t("payouts.resumeOnboarding")}
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleRefreshStatus(account.id)}
+                        disabled={refreshingId === account.id}
+                      >
+                        <RefreshCw
+                          className={`h-4 w-4 ${
+                            refreshingId === account.id ? "animate-spin" : ""
+                          }`}
+                        />
+                        {refreshingId === account.id
+                          ? t("payouts.refreshing")
+                          : t("payouts.refreshStatus")}
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">
-        Bedly uses Stripe Connect Express. Funds flow directly from guest to your Stripe
-        account — Bedly never holds your money. Stripe is regulated by the Central Bank
-        of Ireland under PSD2.
-      </p>
-    </div>
-  );
-}
+      {/* Section B — Property → account attachment */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("payouts.propertiesSection")}</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("payouts.propertiesHelp")}
+          </p>
+        </CardHeader>
+        <CardContent>
+          {properties.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t("payouts.noProperties")}
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {properties.map((property) => (
+                <li
+                  key={property.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-foreground">
+                      {property.name}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <PropertyStatusDot
+                      accountId={property.stripe_connect_account_id}
+                    />
+                    <Select
+                      value={property.stripe_connect_account_id ?? DETACH_VALUE}
+                      onValueChange={(value) =>
+                        handleAttachChange(property.id, value)
+                      }
+                      disabled={accounts.length === 0}
+                    >
+                      <SelectTrigger className="w-[220px]">
+                        <SelectValue
+                          placeholder={t("payouts.noAccountAttached")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={DETACH_VALUE}>
+                          {t("payouts.noAccountAttached")}
+                        </SelectItem>
+                        {accounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.label ?? t("payouts.mainAccount")}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
-function StatusRow({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: boolean;
-  hint: string;
-}) {
-  // Single signal (Badge) is enough — the previous icon + Badge combo had
-  // two indicators saying the same thing AND the Badge used the brand
-  // primary (red) which contradicted the green check next to it. Keep the
-  // colour story in the DS Badge variants.
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        <Badge variant={value ? "success" : "secondary"}>
-          {value ? "On" : "Off"}
-        </Badge>
-      </div>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p className="text-xs text-muted-foreground">{t("payouts.disclaimer")}</p>
+
+      {/* Create-account dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("payouts.dialogTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("payouts.dialogDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="payouts-new-label">
+                {t("payouts.labelField")}
+              </Label>
+              <Input
+                id="payouts-new-label"
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+                placeholder={t("payouts.labelPlaceholder")}
+                maxLength={64}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="payouts-new-country">
+                {t("payouts.countryField")}
+              </Label>
+              <Select value={newCountry} onValueChange={setNewCountry}>
+                <SelectTrigger id="payouts-new-country">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SUPPORTED_COUNTRIES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateOpen(false)}
+              disabled={creating}
+            >
+              {t("payouts.cancel")}
+            </Button>
+            <Button onClick={handleCreateAccount} disabled={creating}>
+              {creating ? t("payouts.creating") : t("payouts.create")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -75,7 +75,10 @@ describe("POST /api/stripe/connect/onboarding-link", () => {
     expect(body.url).toContain("connect.stripe.com");
   });
 
-  it("returns 400 when propertyId is provided without accountId", async () => {
+  it("returns 400 when accountId is missing", async () => {
+    // Schema now requires accountId. The legacy propertyId field is gone
+    // — providing only it (or nothing) trips the Zod parser before any
+    // route logic runs.
     vi.mocked(getStripe).mockReturnValue(stripeWithLink());
     vi.mocked(requireAuth).mockResolvedValue({
       user: { id: "u1" },
@@ -83,7 +86,6 @@ describe("POST /api/stripe/connect/onboarding-link", () => {
     vi.mocked(createAdminClient).mockReturnValue(adminWithAcct(null));
     const res = await POST(
       req({
-        propertyId: "00000000-0000-4000-8000-000000000002",
         returnUrl: VALID_BODY.returnUrl,
         refreshUrl: VALID_BODY.refreshUrl,
       })
