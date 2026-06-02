@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Edit } from "lucide-react";
+import { CheckCircle2, Edit } from "lucide-react";
 import type { t as translate } from "@/lib/i18n/translations";
 import { CompileSelfModal } from "./CompileSelfModal";
 
@@ -33,19 +33,23 @@ export function MinorCard({ bookingId, token, guest, tt, onAfterSubmit }: Props)
       <Card
         className={
           isDone
-            ? "border-emerald-200 bg-emerald-50"
-            : "border-blue-200 bg-blue-50"
+            ? "border-success-foreground/20 bg-success/40"
+            : "border-info-foreground/20 bg-info/40"
         }
       >
-        <CardContent className="py-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <div>
+        <CardContent className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <strong className="text-foreground">{guest.name}</strong>
               <div className="text-xs text-muted-foreground">
                 {tt("guests.card.minor")}
               </div>
             </div>
-            <Badge variant={isDone ? "default" : "secondary"}>
+            <Badge
+              variant={isDone ? "success" : "info"}
+              className="gap-1.5 shrink-0"
+            >
+              {isDone ? <CheckCircle2 size={12} /> : null}
               {isDone
                 ? tt("guests.badge.verified")
                 : tt("guests.badge.toFillByGuardian")}

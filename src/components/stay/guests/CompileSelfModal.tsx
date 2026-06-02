@@ -11,6 +11,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import type { t as translate } from "@/lib/i18n/translations";
 
@@ -145,33 +153,39 @@ export function CompileSelfModal({
           </div>
           <div>
             <Label>Sesso</Label>
-            <select
-              value={sex}
-              onChange={(e) => setSex(e.target.value as "M" | "F" | "")}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            <Select
+              value={sex === "" ? undefined : sex}
+              onValueChange={(v) => setSex(v as "M" | "F")}
             >
-              <option value="">—</option>
-              <option value="M">M</option>
-              <option value="F">F</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder="—" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="M">M</SelectItem>
+                <SelectItem value="F">F</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {!isMinor && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label>Tipo documento</Label>
-                  <select
-                    value={docType}
-                    onChange={(e) => setDocType(e.target.value)}
-                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="passport">Passaporto</option>
-                    <option value="identity_card">Carta d&apos;identità</option>
-                    <option value="drivers_license">Patente</option>
-                    <option value="residence_permit">
-                      Permesso di soggiorno
-                    </option>
-                  </select>
+                  <Select value={docType} onValueChange={setDocType}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="passport">Passaporto</SelectItem>
+                      <SelectItem value="identity_card">
+                        Carta d&apos;identità
+                      </SelectItem>
+                      <SelectItem value="drivers_license">Patente</SelectItem>
+                      <SelectItem value="residence_permit">
+                        Permesso di soggiorno
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label>Numero documento</Label>
@@ -191,11 +205,11 @@ export function CompileSelfModal({
                   maxLength={2}
                 />
               </div>
-              <label className="flex items-start gap-2 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
+              <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+                <Checkbox
                   checked={disclaimer}
-                  onChange={(e) => setDisclaimer(e.target.checked)}
+                  onCheckedChange={(v) => setDisclaimer(v === true)}
+                  className="mt-0.5"
                 />
                 <span>
                   {tt("guests.fill.disclaimer").replace("{name}", guest.name)}

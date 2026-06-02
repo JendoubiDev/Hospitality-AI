@@ -85,40 +85,39 @@ export function CompanionCard({
       <Card
         className={
           isDone
-            ? "border-emerald-200 bg-emerald-50"
-            : "border-amber-200 bg-amber-50"
+            ? "border-success-foreground/20 bg-success/40"
+            : "border-warning-foreground/20 bg-warning/40"
         }
       >
-        <CardContent className="py-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <div>
+        <CardContent className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <strong className="text-foreground">{guest.name}</strong>
               <div className="text-xs text-muted-foreground">
                 {tt("guests.card.adult")}
               </div>
             </div>
-            <Badge variant={isDone ? "default" : "secondary"}>
+            <Badge
+              variant={isDone ? "success" : "warning"}
+              className="gap-1.5 shrink-0"
+            >
               {isDone ? <CheckCircle2 size={12} /> : <Clock size={12} />}
               {isDone ? tt("guests.badge.verified") : tt("guests.badge.toDo")}
             </Badge>
           </div>
           {isPending && guest.openedAt && (
-            <div className="text-xs text-amber-700">Aperto · in corso</div>
+            <div className="text-xs text-muted-foreground">
+              {tt("guests.badge.opened")} · in corso
+            </div>
           )}
-          {isDone && (
-            <div className="text-xs text-emerald-700">
-              {guest.faceScore !== null
-                ? `Face ${Math.round(guest.faceScore * 100)}%`
-                : "Compilato manualmente"}
+          {isDone && guest.faceScore !== null && (
+            <div className="text-xs text-muted-foreground">
+              Face {Math.round(guest.faceScore * 100)}%
             </div>
           )}
           {isPending && (
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button
-                size="sm"
-                onClick={whatsapp}
-                className="bg-green-600 hover:bg-green-700"
-              >
+              <Button size="sm" onClick={whatsapp}>
                 <MessageCircle size={12} /> {tt("guests.action.whatsapp")}
               </Button>
               <Button size="sm" variant="outline" onClick={copy}>

@@ -1,7 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
+import { CheckCircle2 } from "lucide-react";
 import type { t as translate } from "@/lib/i18n/translations";
 import { BookerCard } from "./BookerCard";
 import { CompanionCard } from "./CompanionCard";
@@ -62,24 +65,30 @@ export function GuestDashboard({
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex justify-between items-center mb-2">
-            <strong className="text-sm">
-              {tt("guests.dashboard.progress")
-                .replace("{n}", String(doneCount))
-                .replace("{total}", String(total))}
-            </strong>
-            <span className="text-xs text-muted-foreground">
-              {bookingId.slice(0, 8).toUpperCase()}
-            </span>
-          </div>
-          <Progress value={progress} />
-          {data.allComplete && (
-            <p className="text-xs text-emerald-700 mt-2">
+        <Card>
+          <CardContent className="space-y-2">
+            <div className="flex justify-between items-center">
+              <strong className="text-sm">
+                {tt("guests.dashboard.progress")
+                  .replace("{n}", String(doneCount))
+                  .replace("{total}", String(total))}
+              </strong>
+              <span className="text-xs text-muted-foreground">
+                {bookingId.slice(0, 8).toUpperCase()}
+              </span>
+            </div>
+            <Progress value={progress} />
+          </CardContent>
+        </Card>
+
+        {data.allComplete && (
+          <Alert variant="success">
+            <CheckCircle2 size={16} />
+            <AlertDescription>
               {tt("guests.dashboard.allCompleteHint")}
-            </p>
-          )}
-        </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {data.booker && (
           <BookerCard

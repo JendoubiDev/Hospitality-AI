@@ -23,22 +23,22 @@ interface Props {
 
 export function BookerCard({ bookingId, token, guest, tt }: Props) {
   return (
-    <Card className="border-emerald-200 bg-emerald-50">
-      <CardContent className="py-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <div>
+    <Card className="border-success-foreground/20 bg-success/40">
+      <CardContent className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <strong className="text-foreground">{guest.name}</strong>
-            <div className="text-xs text-emerald-700">
+            <div className="text-xs text-muted-foreground">
               {tt("guests.card.you")}
             </div>
           </div>
-          <Badge>
+          <Badge variant="success" className="gap-1.5 shrink-0">
             <CheckCircle2 size={12} />
             {tt("guests.badge.verified")}
           </Badge>
         </div>
         {guest.faceScore !== null && (
-          <div className="text-xs text-emerald-700 border-t border-emerald-200 pt-2">
+          <div className="text-xs text-muted-foreground border-t border-success-foreground/20 pt-2">
             Face {Math.round(guest.faceScore * 100)}%
             {guest.livenessScore !== null
               ? ` · Liveness ${Math.round(guest.livenessScore * 100)}%`
