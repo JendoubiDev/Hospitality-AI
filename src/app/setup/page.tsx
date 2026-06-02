@@ -30,6 +30,7 @@ import EntireUnitForm, {
   type EntireUnitData,
 } from "@/components/setup/EntireUnitForm";
 import SetupShell from "@/components/setup/SetupShell";
+import { PaymentsStep } from "@/components/setup/PaymentsStep";
 import { submitSetup } from "@/lib/api/setup";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -99,6 +100,11 @@ function narrativeKeysFor(step: number, isEntireUnit: boolean): {
       return { stepLabelKey: "setup.step4.label", titleKey: "setup.step4.title", descriptionKey: "setup.step4.description" };
     case 4:
       return { stepLabelKey: "setup.step5.label", titleKey: "setup.step5.title", descriptionKey: "setup.step5.description" };
+    case 5:
+      // Step 6 — payments (T15). Property already exists at this point;
+      // host either reuses an existing Stripe Connect account or runs a
+      // fresh onboarding via the dialog inside PaymentsStep.
+      return { stepLabelKey: "setup.step6.label", titleKey: "setup.step6.title", descriptionKey: "setup.step6.description" };
     default:
       return { stepLabelKey: null, titleKey: null, descriptionKey: null };
   }
@@ -158,6 +164,10 @@ export default function SetupPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // T15: holds the propertyId returned by submitSetup so the Payments
+  // step (5) can attach a Stripe Connect account to the freshly-created
+  // property without re-fetching.
+  const [createdPropertyId, setCreatedPropertyId] = useState<string | null>(null);
 
   const isEntireUnit = bookingModel === "entire_unit";
 
@@ -295,11 +305,25 @@ export default function SetupPage() {
         sessionStorage.setItem("setupSuccessName", propertyName);
         sessionStorage.setItem("setupSuccessEmailSent", String(data.emailSent ?? true));
       } catch {}
-      router.push(`/setup/success?propertyId=${encodeURIComponent(data.propertyId)}`);
+      // T15: instead of routing straight to success, advance the wizard
+      // to the Payments step. The property exists now, so PaymentsStep
+      // can attach a Stripe Connect account to it. The success page is
+      // reached from PaymentsStep's onComplete callback.
+      setCreatedPropertyId(data.propertyId);
+      setCreating(false);
+      setStep(5);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : t("setup.createError"));
       setCreating(false);
     }
+  };
+
+  // Step 6 — Payments. Called by PaymentsStep when the host has either
+  // attached an existing Stripe Connect account or finished onboarding
+  // a fresh one. Routes to the success page like the old direct path.
+  const handlePaymentsComplete = () => {
+    if (!createdPropertyId) return;
+    router.push(`/setup/success?propertyId=${encodeURIComponent(createdPropertyId)}`);
   };
 
   // ── Step bodies (right column content only — headers live in SetupShell's left column) ──
@@ -693,6 +717,12 @@ export default function SetupPage() {
   const title = titleKey ? t(titleKey) : "";
   const narrativeDescription = descriptionKey ? t(descriptionKey) : "";
 
+  // T15: payments step (5) doesn't fit the shell's standard
+  // continue/back model — PaymentsStep owns its own Continue button
+  // because the value depends on what's selected (attach vs. open
+  // Stripe). We hide the shell's footer buttons on this step.
+  const isPaymentsStep = step === 5;
+
   return (
     <SetupShell
       step={step}
@@ -701,18 +731,27 @@ export default function SetupPage() {
       description={narrativeDescription}
       canContinue={canProceed()}
       onContinue={handleContinue}
-      onBack={step > 0 ? () => setStep(step - 1) : undefined}
+      // No "Back" on payments — the property already exists; the host
+      // is meant to finish or skip via the dashboard, not undo creation.
+      onBack={step > 0 && !isPaymentsStep ? () => setStep(step - 1) : undefined}
       isFinalStep={step === 4}
       onSubmit={handleCreate}
       submitting={creating}
       submitError={createError}
       onSaveDraft={saveDraft}
+      hideFooterActions={isPaymentsStep}
     >
       {step === 0 && renderStep0()}
       {step === 1 && renderStep1()}
       {step === 2 && (isEntireUnit ? renderStep2EntireUnit() : renderStep2Rooms())}
       {step === 3 && renderStep3Extras()}
       {step === 4 && renderStep4Preview()}
+      {step === 5 && createdPropertyId && (
+        <PaymentsStep
+          propertyId={createdPropertyId}
+          onComplete={handlePaymentsComplete}
+        />
+      )}
     </SetupShell>
   );
 }

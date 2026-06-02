@@ -1596,6 +1596,20 @@ const translations = {
   "setup.step5.label": { en: "Step 5 · Review & launch", it: "Passo 5 · Riepilogo e lancio", de: "Schritt 5 · Überblick & Start", fr: "Étape 5 · Récapitulatif et lancement" },
   "setup.step5.title": { en: "Ready to go live?", it: "Pronto per andare online?", de: "Bereit zu starten?", fr: "Prêt à passer en direct ?" },
   "setup.step5.description": { en: "Review everything and launch your booking page. You can edit any section later from the dashboard.", it: "Controlla tutto e lancia la tua pagina di prenotazione. Puoi modificare ogni sezione in seguito dalla dashboard.", de: "Alles prüfen und Buchungsseite starten. Jeden Abschnitt kannst du später vom Dashboard bearbeiten.", fr: "Vérifiez tout et lancez votre page de réservation. Vous pourrez tout modifier depuis le tableau de bord." },
+  // T15 — step 6 (payments)
+  "setup.step6.label": { en: "Step 6 · Payments", it: "Passo 6 · Pagamenti", de: "Schritt 6 · Zahlungen", fr: "Étape 6 · Paiements" },
+  "setup.step6.title": { en: "Set up payments", it: "Configura i pagamenti", de: "Zahlungen einrichten", fr: "Configurer les paiements" },
+  "setup.step6.description": { en: "Connect a Stripe account so guests can pay you directly. You can reuse an existing account or create a new one for this property.", it: "Collega un conto Stripe per ricevere i pagamenti dagli ospiti. Puoi riutilizzare un conto esistente o crearne uno nuovo per questa struttura.", de: "Verbinde ein Stripe-Konto, damit Gäste dich direkt bezahlen können. Du kannst ein bestehendes Konto wiederverwenden oder ein neues für diese Unterkunft erstellen.", fr: "Connectez un compte Stripe pour que les clients puissent vous payer directement. Vous pouvez réutiliser un compte existant ou en créer un nouveau pour cet établissement." },
+
+  // T15 — Payments step (inside the setup wizard)
+  "setup.payments.emptyTitle": { en: "Connect Stripe to accept payments", it: "Collega Stripe per accettare pagamenti", de: "Stripe verbinden, um Zahlungen anzunehmen", fr: "Connectez Stripe pour accepter les paiements" },
+  "setup.payments.emptyBody": { en: "You'll set this up once and then you can reuse the same account for future properties.", it: "Lo configuri una volta sola e potrai riutilizzare lo stesso conto per le prossime strutture.", de: "Du richtest das einmal ein und kannst dasselbe Konto für zukünftige Unterkünfte wiederverwenden.", fr: "Vous le configurez une seule fois, puis vous pourrez réutiliser le même compte pour vos prochains établissements." },
+  "setup.payments.configureCta": { en: "Configure payments", it: "Configura pagamenti", de: "Zahlungen einrichten", fr: "Configurer les paiements" },
+  "setup.payments.pickAccount": { en: "Pick a Stripe account to use for this property, or create a new one.", it: "Scegli quale conto Stripe usare per questa struttura, oppure creane uno nuovo.", de: "Wähle ein Stripe-Konto für diese Unterkunft aus oder erstelle ein neues.", fr: "Choisissez un compte Stripe à utiliser pour cet établissement, ou créez-en un nouveau." },
+  "setup.payments.createNew": { en: "Create a new account for this property", it: "Crea un nuovo conto per questa struttura", de: "Neues Konto für diese Unterkunft erstellen", fr: "Créer un nouveau compte pour cet établissement" },
+  "setup.payments.createNewHint": { en: "Use this only if you manage this property under a different legal entity.", it: "Usalo solo se gestisci questa struttura con un'entità giuridica diversa.", de: "Nutze das nur, wenn du diese Unterkunft unter einer anderen Rechtsperson verwaltest.", fr: "Utilisez-le uniquement si vous gérez cet établissement sous une entité juridique différente." },
+  "setup.payments.attaching": { en: "Linking…", it: "Collegamento…", de: "Wird verknüpft…", fr: "Liaison…" },
+  "setup.payments.polling": { en: "Waiting for Stripe to confirm your account. Finish onboarding in the new tab — we'll pick it up automatically.", it: "Attendo che Stripe confermi il tuo conto. Completa l'onboarding nella nuova tab — lo rileveremo automaticamente.", de: "Warte auf Stripes Bestätigung. Schließe das Onboarding im neuen Tab ab — wir erkennen es automatisch.", fr: "Nous attendons que Stripe confirme votre compte. Terminez l'onboarding dans le nouvel onglet — nous prendrons le relais automatiquement." },
 
   // Setup shell — header/footer
   "setup.shell.questions": { en: "Questions?", it: "Domande?", de: "Fragen?", fr: "Questions ?" },
@@ -1608,10 +1622,12 @@ const translations = {
   "setup.shell.creating": { en: "Creating…", it: "Creazione in corso…", de: "Wird erstellt…", fr: "Création…" },
   "setup.shell.goLive": { en: "Go Live", it: "Vai online", de: "Live gehen", fr: "Mettre en ligne" },
   "setup.shell.progressSaved": { en: "Progress saved — pick up anytime from your dashboard", it: "Progresso salvato — riprendi quando vuoi dalla dashboard", de: "Fortschritt gespeichert — jederzeit vom Dashboard fortsetzen", fr: "Progression enregistrée — reprenez quand vous voulez depuis le tableau de bord" },
-  "setup.shell.stepOf": { en: "Step {n} of 5", it: "Passo {n} di 5", de: "Schritt {n} von 5", fr: "Étape {n} sur 5" },
+  "setup.shell.stepOf": { en: "Step {n} of 6", it: "Passo {n} di 6", de: "Schritt {n} von 6", fr: "Étape {n} sur 6" },
   "setup.shell.chapter1": { en: "About your place", it: "La tua struttura", de: "Über deine Unterkunft", fr: "Votre établissement" },
   "setup.shell.chapter2": { en: "Rooms & pricing", it: "Camere e prezzi", de: "Zimmer & Preise", fr: "Chambres et tarifs" },
   "setup.shell.chapter3": { en: "Extras & launch", it: "Extra e lancio", de: "Extras & Start", fr: "Extras et lancement" },
+  // T15 — payments chapter (step 5)
+  "setup.shell.chapter4": { en: "Payments", it: "Pagamenti", de: "Zahlungen", fr: "Paiements" },
 
   // Setup wizard — Property type picker (step 1)
   "setup.types.bnb.label": { en: "Bed & Breakfast", it: "Bed & Breakfast", de: "Bed & Breakfast", fr: "Bed & Breakfast" },

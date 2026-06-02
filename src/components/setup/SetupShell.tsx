@@ -23,12 +23,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-// 5 concrete wizard steps grouped into 3 user-facing chapters for the
+// 6 concrete wizard steps grouped into 4 user-facing chapters for the
 // topbar progress bar. Keep this in sync with SetupPage's step indices.
+// Step 5 (payments) is its own chapter — it follows property creation
+// and the host's mental model treats it as a separate ceremony.
 const CHAPTERS: readonly { steps: readonly number[] }[] = [
   { steps: [0, 1] },
   { steps: [2] },
   { steps: [3, 4] },
+  { steps: [5] },
 ];
 
 // Fractional fill of chapter N when the user is on the given step.
@@ -58,6 +61,10 @@ interface Props {
   submitError?: string | null;
   // Caller persists the wizard state; we just fire the UX around it.
   onSaveDraft: () => void;
+  // T15: payments step renders its own primary action (the value
+  // depends on radio selection — "Continue" vs. "Open Stripe"), so we
+  // suppress the shell's footer buttons when this is true.
+  hideFooterActions?: boolean;
 }
 
 export default function SetupShell({
@@ -74,6 +81,7 @@ export default function SetupShell({
   submitting,
   submitError,
   onSaveDraft,
+  hideFooterActions = false,
 }: Props) {
   const router = useRouter();
   const { t } = useI18n();
@@ -83,6 +91,7 @@ export default function SetupShell({
     t("setup.shell.chapter1"),
     t("setup.shell.chapter2"),
     t("setup.shell.chapter3"),
+    t("setup.shell.chapter4"),
   ];
 
   const handleSaveAndExit = () => {
@@ -129,7 +138,7 @@ export default function SetupShell({
           role="progressbar"
           aria-valuenow={step + 1}
           aria-valuemin={1}
-          aria-valuemax={5}
+          aria-valuemax={6}
           aria-label={t("setup.shell.stepOf").replace("{n}", String(step + 1))}
         >
           {CHAPTERS.map((chapter, i) => {
@@ -179,7 +188,13 @@ export default function SetupShell({
           ) : (
             <div />
           )}
-          {isFinalStep ? (
+          {hideFooterActions ? (
+            // T15: payments step renders its own primary action inline
+            // because the button label/handler depends on the radio
+            // selection. We still keep the back slot above so locale
+            // and Save & exit remain reachable from the header.
+            <div />
+          ) : isFinalStep ? (
             <Button size="lg" onClick={onSubmit} disabled={submitting}>
               {submitting ? (
                 <>
