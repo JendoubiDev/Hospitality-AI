@@ -55,3 +55,90 @@ describe("GET /api/stripe/connect/accounts", () => {
     expect(res.status).toBe(401);
   });
 });
+
+import { POST } from "../route";
+import { getStripe } from "@/lib/stripe";
+
+vi.mock("@/lib/stripe", () => ({ getStripe: vi.fn() }));
+
+describe("POST /api/stripe/connect/accounts", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("creates a new Stripe Express account and persists it", async () => {
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+
+    const singleMock = vi.fn().mockResolvedValue({
+      data: { id: "a-uuid", stripe_account_id: "acct_new" },
+      error: null,
+    });
+    const selectMock = vi.fn().mockReturnValue({ single: singleMock });
+    const insertMock = vi.fn().mockReturnValue({ select: selectMock });
+    vi.mocked(createAdminClient).mockReturnValue({
+      from: vi.fn().mockReturnValue({ insert: insertMock }),
+    } as unknown as SupabaseClient<Database>);
+
+    const stripeMock = {
+      accounts: {
+        create: vi.fn().mockResolvedValue({
+          id: "acct_new",
+          country: "IT",
+          business_type: "individual",
+          charges_enabled: false,
+          payouts_enabled: false,
+          details_submitted: false,
+          requirements: { disabled_reason: null, currently_due: [], past_due: [] },
+        }),
+      },
+    };
+    vi.mocked(getStripe).mockReturnValue(
+      stripeMock as unknown as ReturnType<typeof getStripe>
+    );
+
+    const req = new NextRequest("http://localhost/api/stripe/connect/accounts", {
+      method: "POST",
+      body: JSON.stringify({ country: "IT", label: "Personal" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.accountId).toBe("acct_new");
+    expect(stripeMock.accounts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "express",
+        country: "IT",
+        business_type: "individual",
+      })
+    );
+    expect(insertMock).toHaveBeenCalled();
+  });
+
+  it("returns 503 when Stripe is not configured", async () => {
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(getStripe).mockReturnValue(null);
+    const req = new NextRequest("http://localhost/api/stripe/connect/accounts", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(503);
+  });
+
+  it("returns 400 on invalid country code", async () => {
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(getStripe).mockReturnValue({
+      accounts: { create: vi.fn() },
+    } as unknown as ReturnType<typeof getStripe>);
+    const req = new NextRequest("http://localhost/api/stripe/connect/accounts", {
+      method: "POST",
+      body: JSON.stringify({ country: "italy" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+});
