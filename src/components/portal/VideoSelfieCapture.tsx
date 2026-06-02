@@ -116,6 +116,10 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   const [progress, setProgress] = useState(0); // 0-100 during recording
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  // Frame captured from the LIVE preview at recording start (not from the
+  // recorded blob). Avoids mobile-Safari webm decoding issues that would
+  // otherwise leave the review <video> at readyState=0 forever.
+  const capturedFrameRef = useRef<File | null>(null);
 
   // ── Start camera ─────────────────────────────────────────────────────────
   const startCamera = useCallback(async () => {
@@ -179,9 +183,20 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   }, []);
 
   // ── Start recording ───────────────────────────────────────────────────
-  const startRecording = () => {
+  const startRecording = async () => {
     const stream = streamRef.current;
     if (!stream) return;
+
+    // Capture the still frame NOW from the live preview while we know it
+    // has visible pixels. Doing this after the fact (from the recorded
+    // blob) is fragile on mobile Safari where webm is not decodable.
+    try {
+      if (videoRef.current) {
+        capturedFrameRef.current = await extractFrame(videoRef.current);
+      }
+    } catch {
+      capturedFrameRef.current = null;
+    }
 
     const mimeType = chooseMimeType();
     const recorder = new MediaRecorder(stream, { mimeType });
@@ -256,9 +271,19 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
 
   // ── Confirm — extract frame + call onCapture ──────────────────────────
   const confirmVideo = async () => {
-    if (!recordedBlob || !previewRef.current) return;
+    if (!recordedBlob) return;
     try {
-      const frame = await extractFrame(previewRef.current);
+      // Prefer the frame we captured from the LIVE preview at the moment
+      // recording started. Fall back to extracting from the recorded blob
+      // only if that path failed — which on mobile Safari can happen if
+      // the live preview <video> wasn't ready yet (race with the click).
+      const frame =
+        capturedFrameRef.current ??
+        (previewRef.current ? await extractFrame(previewRef.current) : null);
+      if (!frame) {
+        toast.error(tt("wizard.selfie.videoFrameError"));
+        return;
+      }
       onCapture(frame, recordedBlob);
     } catch {
       toast.error(tt("wizard.selfie.videoFrameError"));
@@ -423,17 +448,10 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
           {tt("wizard.selfie.videoStop")}
         </Button>
       )}
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="w-full gap-1.5"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <Upload size={14} />
-        {tt("wizard.selfie.uploadInstead")}
-      </Button>
+      {/* Upload-instead CTA intentionally NOT shown on the live/recording
+          screens: when the camera works we want the user to record video
+          (liveness signal). The fallback is reachable only from the
+          "denied" / "unsupported" states. */}
       {fileInput}
     </div>
   );
