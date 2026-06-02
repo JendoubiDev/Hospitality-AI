@@ -5,6 +5,7 @@ import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
 import { sendNotification } from "@/lib/notifications/send";
 import type { NotificationLang, NotificationVariables } from "@/lib/notifications/types";
 import { generateGuideToken } from "@/lib/guide-token";
+import { isBookingFullyReady } from "@/lib/booking-guests/state";
 
 /**
  * Daily cron — releases access info to guests whose check-in is within the
@@ -103,25 +104,11 @@ export async function GET(request: NextRequest) {
 
     // Manifest completeness gate (replaces the old manifest_strict toggle).
     // TULPS Art. 109 and similar regional regs require host-to-police
-    // registration BEFORE the guest gets keys. Until the manifest is
-    // complete we don't release the access code; we send a reminder
-    // pointing the guest to the portal so they can finish check-in.
-    const bookingGuests = (booking.booking_guests ?? []) as Array<{
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      sex: string | null;
-      birth_date: string | null;
-      nationality: string | null;
-      birth_place_country: string | null;
-      residence_country: string | null;
-      doc_type: string | null;
-      doc_number: string | null;
-      doc_issuing_country: string | null;
-      is_minor: boolean | null;
-    }>;
-    const expectedHeadcount = (booking.adults as number) + (booking.children as number ?? 0);
-    const manifestComplete = isManifestComplete(bookingGuests, expectedHeadcount);
+    // registration BEFORE the guest gets keys. Until every booking_guests
+    // row is in a terminal *_done state (self/booker/booker_minor) we don't
+    // release the access code; we send a reminder pointing the guest to the
+    // portal so they can finish check-in.
+    const manifestComplete = await isBookingFullyReady(admin, booking.id as string);
 
     if (!manifestComplete) {
       if (guest?.email) {
@@ -205,32 +192,6 @@ function buildPortalLink(bookingId: string): string {
   } catch {
     return base;
   }
-}
-
-function isManifestComplete(
-  rows: Array<{
-    first_name: string | null;
-    last_name: string | null;
-    sex: string | null;
-    birth_date: string | null;
-    nationality: string | null;
-    birth_place_country: string | null;
-    residence_country: string | null;
-    doc_type: string | null;
-    doc_number: string | null;
-    doc_issuing_country: string | null;
-    is_minor: boolean | null;
-  }>,
-  expectedHeadcount: number,
-): boolean {
-  if (rows.length < expectedHeadcount) return false;
-  for (const r of rows) {
-    if (!r.first_name || !r.last_name || !r.birth_date || !r.nationality) return false;
-    if (r.is_minor) continue;
-    if (!r.sex || !r.birth_place_country || !r.residence_country) return false;
-    if (!r.doc_type || !r.doc_number || !r.doc_issuing_country) return false;
-  }
-  return true;
 }
 
 async function maybeSendManifestReminder(

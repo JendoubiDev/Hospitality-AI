@@ -1,3 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+
 /** All states the dashboard renders. Drives badge tone and available actions. */
 export type GuestState =
   | "pending"
@@ -43,4 +46,32 @@ export function deriveGuestState(input: GuestStateInput): GuestState {
  */
 export function isGuestDone(state: GuestState): boolean {
   return state === "self_done" || state === "manual_done" || state === "minor_done";
+}
+
+/**
+ * Compliance gate: every booking_guests row must be in a terminal *_done
+ * state for the booking to be considered "ready" — i.e. access code
+ * release, Alloggiati submission, host check-in flagging.
+ */
+export async function isBookingFullyReady(
+  admin: SupabaseClient<Database>,
+  bookingId: string,
+): Promise<boolean> {
+  const { data: rows } = await admin
+    .from("booking_guests")
+    .select("doc_upload_token, link_opened_at, document_id, submitted_by, is_minor")
+    .eq("booking_id", bookingId);
+  const all = rows ?? [];
+  if (all.length === 0) return false;
+  return all.every((r) =>
+    isGuestDone(
+      deriveGuestState({
+        doc_upload_token: r.doc_upload_token as string | null,
+        link_opened_at: r.link_opened_at as string | null,
+        document_id: r.document_id as string | null,
+        submitted_by: r.submitted_by as string | null,
+        is_minor: !!r.is_minor,
+      }),
+    ),
+  );
 }

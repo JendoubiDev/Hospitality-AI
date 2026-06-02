@@ -522,8 +522,13 @@ function BiometricPanel({
 /**
  * Adults need the full TULPS / Alloggiati set: split name + sex + birth
  * country + residence country + doc type/number/issuing. Minors only
- * need name + DOB + nationality (anagraphic-only). Mirrors the gate in
- * `/api/cron/access-info-send`.
+ * need name + DOB + nationality (anagraphic-only).
+ *
+ * NOTE: same name, different semantic from `isBookingFullyReady` in
+ * `src/lib/booking-guests/state.ts`. This one checks per-guest TULPS
+ * anagraphic completeness for the host's "Dati completi" badge. The
+ * funnel-state gate (terminal *_done) used by access-info release lives
+ * in the shared lib. Don't unify — they answer different questions.
  */
 function isManifestComplete(g: BookingGuestRow): boolean {
   if (!g.first_name || !g.last_name) {

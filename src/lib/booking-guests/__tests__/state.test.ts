@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { deriveGuestState, type GuestStateInput } from "../state";
+import { describe, it, expect, vi } from "vitest";
+import { deriveGuestState, isBookingFullyReady, type GuestStateInput } from "../state";
 
 function row(overrides: Partial<GuestStateInput> = {}): GuestStateInput {
   return {
@@ -41,5 +41,42 @@ describe("deriveGuestState", () => {
     expect(deriveGuestState(row({ submitted_by: "booker_minor", is_minor: true }))).toBe(
       "minor_done",
     );
+  });
+});
+
+function admin(rows: Array<{ doc_upload_token: string | null; link_opened_at: string | null; document_id: string | null; submitted_by: string | null; is_minor: boolean }>) {
+  return {
+    from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockResolvedValue({ data: rows, error: null }),
+    }),
+  } as unknown as Parameters<typeof isBookingFullyReady>[0];
+}
+
+describe("isBookingFullyReady", () => {
+  it("returns false when no guests", async () => {
+    expect(await isBookingFullyReady(admin([]), "b1")).toBe(false);
+  });
+
+  it("returns true when all guests are in *_done state", async () => {
+    const result = await isBookingFullyReady(
+      admin([
+        { doc_upload_token: null, link_opened_at: null, document_id: "d", submitted_by: "self", is_minor: false },
+        { doc_upload_token: "tok", link_opened_at: null, document_id: null, submitted_by: "booker", is_minor: false },
+      ]),
+      "b1",
+    );
+    expect(result).toBe(true);
+  });
+
+  it("returns false when any guest is not done", async () => {
+    const result = await isBookingFullyReady(
+      admin([
+        { doc_upload_token: null, link_opened_at: null, document_id: "d", submitted_by: "self", is_minor: false },
+        { doc_upload_token: "tok", link_opened_at: null, document_id: null, submitted_by: null, is_minor: false },
+      ]),
+      "b1",
+    );
+    expect(result).toBe(false);
   });
 });
