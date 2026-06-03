@@ -263,6 +263,49 @@ export function BookingGuestsSection({
     );
   };
 
+  async function fetchBookerLink(): Promise<{ wizardUrl: string; shareText: string } | null> {
+    const res = await fetch(`/api/manager/bookings/${encodeURIComponent(bookingId)}/booker-link`);
+    if (!res.ok) {
+      toast.error(t("bookerShare.errorToast"));
+      return null;
+    }
+    const { wizardUrl, propertyName: serverProperty } = (await res.json()) as {
+      wizardUrl: string;
+      propertyName: string | null;
+    };
+    return {
+      wizardUrl,
+      shareText: t("bookerShare.message")
+        .replace("{name}", "")
+        .replace("{property}", serverProperty ?? "")
+        .trim(),
+    };
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleBookerShareWhatsApp = async (_g: BookingGuestRow) => {
+    const ctx = await fetchBookerLink();
+    if (!ctx) return;
+    const text = `${ctx.shareText} ${ctx.wizardUrl}`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleBookerCopyLink = async (_g: BookingGuestRow) => {
+    const ctx = await fetchBookerLink();
+    if (!ctx) return;
+    try {
+      await navigator.clipboard.writeText(ctx.wizardUrl);
+      toast.success(t("bookerShare.copiedToast"));
+    } catch {
+      toast.info(ctx.wizardUrl);
+    }
+  };
+
   const handleViewDoc = async (guest: BookingGuestRow) => {
     setDocLoading(guest.id);
     try {
@@ -316,6 +359,13 @@ export function BookingGuestsSection({
               !isVerified &&
               !g.document_id &&
               !!g.doc_upload_token;
+            const isFailedAfterUpload =
+              !g.is_minor &&
+              g.face_verified === false &&
+              !!g.doc_upload_token;
+            const isBooker = !g.is_minor && !g.doc_upload_token;
+            const isBookerFailedNeedsResend =
+              isBooker && g.face_verified === false;
             // Minor guests: expandable accordion showing anagraphic fields only.
             // No BiometricPanel, no action row, no DocStatusBadge.
             // Stays collapsed by default (needsAttention returns false for minors).
@@ -476,7 +526,7 @@ export function BookingGuestsSection({
                           </Button>
                         )}
                         <div className="ml-auto flex items-center gap-2">
-                          {isPendingDoc && (
+                          {(isPendingDoc || isFailedAfterUpload) && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
@@ -503,6 +553,30 @@ export function BookingGuestsSection({
                                   {t("bookingDetail.shareWhatsApp")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleCopyLink(g)}>
+                                  <Copy size={14} />
+                                  {t("bookingDetail.copyLink")}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                          {isBookerFailedNeedsResend && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  className="h-9 w-9"
+                                  aria-label={t("bookingDetail.share")}
+                                  title={t("bookingDetail.share")}
+                                >
+                                  <Share2 size={16} />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleBookerShareWhatsApp(g)}>
+                                  <MessageCircle size={14} />
+                                  {t("bookingDetail.shareWhatsApp")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleBookerCopyLink(g)}>
                                   <Copy size={14} />
                                   {t("bookingDetail.copyLink")}
                                 </DropdownMenuItem>
