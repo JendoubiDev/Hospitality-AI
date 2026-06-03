@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveNightlyRate, type RatePeriod } from "@/lib/pricing/booking-total";
 
 export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
@@ -32,16 +33,16 @@ export async function GET(request: NextRequest) {
     endDate = future.toISOString().split("T")[0];
   }
 
-  // Get active rooms for this property — pull base `price` so we can
-  // surface the lowest per-night quote directly on the calendar
-  // (Airbnb/Booking-style). Weekend pricing is intentionally NOT applied
-  // here: the column was added in a later migration that hasn't reached
-  // staging yet, and the per-day badge is meant as a "from" indicator
-  // anyway. Final per-night totals (with weekend rates, party surcharges)
-  // are computed in DateStep / RoomStep via calculateRoomTotal.
+  // Pull pricing fields needed by resolveNightlyRate: base price, weekend
+  // price + weekend days for the legacy fallback, and the room_rate_periods
+  // join for seasonal overrides. Narrower-wins resolution lives in
+  // resolveNightlyRate so the calendar quote matches what RoomStep /
+  // ReviewStep compute downstream.
   const { data: rooms } = await supabase
     .from("rooms")
-    .select("id, price")
+    .select(
+      "id, price, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)",
+    )
     .eq("property_id", propertyId)
     .eq("active", true);
 
@@ -50,7 +51,42 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ unavailable: [], days: [] });
   }
 
-  const roomIds = rooms!.map((r) => r.id);
+  type RoomRow = {
+    id: string;
+    price: number | string;
+    weekend_price: number | string | null;
+    weekend_days: number[] | null;
+    room_rate_periods: Array<{
+      id: string;
+      start_date: string;
+      end_date: string;
+      nightly_price: number | string;
+      weekend_price: number | string | null;
+      recurring_yearly: boolean;
+    }> | null;
+  };
+
+  // Pre-normalise rooms once so the per-day loop just passes the cached
+  // shape to resolveNightlyRate.
+  const normalisedRooms = (rooms as RoomRow[]).map((r) => {
+    const periods: RatePeriod[] = (r.room_rate_periods ?? []).map((p) => ({
+      id: p.id,
+      start_date: p.start_date,
+      end_date: p.end_date,
+      nightly_price: Number(p.nightly_price),
+      weekend_price: p.weekend_price != null ? Number(p.weekend_price) : null,
+      recurring_yearly: Boolean(p.recurring_yearly),
+    }));
+    return {
+      id: r.id,
+      price: Number(r.price),
+      weekend_price: r.weekend_price != null ? Number(r.weekend_price) : null,
+      weekend_days: Array.isArray(r.weekend_days) ? r.weekend_days : [5, 6],
+      periods,
+    };
+  });
+
+  const roomIds = normalisedRooms.map((r) => r.id);
 
   // Get all confirmed/checked-in bookings that overlap with our date range
   const { data: bookings } = await supabase
@@ -103,12 +139,27 @@ export async function GET(request: NextRequest) {
     const allBooked = bookedRoomIds.size >= totalRooms;
     if (allBooked) unavailable.push(dateStr);
 
-    // Lowest per-night base price across rooms still available that night.
+    // Lowest per-night across rooms still available that night, applying
+    // seasonal rate periods (narrower-wins) and weekend overrides — same
+    // logic the booking total uses, so the calendar quote matches the
+    // checkout breakdown.
     let lowestPrice: number | null = null;
     if (!allBooked) {
-      for (const room of rooms!) {
+      for (const room of normalisedRooms) {
         if (bookedRoomIds.has(room.id)) continue;
-        const nightly = Number(room.price);
+        const dow = d.getUTCDay();
+        const isWeekend = room.weekend_days.includes(dow);
+        const nightly = resolveNightlyRate(
+          {
+            price: room.price,
+            weekend_price: room.weekend_price,
+            weekend_days: room.weekend_days,
+            rate_periods: room.periods,
+          },
+          d,
+          room.periods,
+          isWeekend,
+        );
         if (lowestPrice == null || nightly < lowestPrice) lowestPrice = nightly;
       }
     }

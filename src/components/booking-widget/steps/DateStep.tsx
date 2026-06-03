@@ -86,6 +86,7 @@ export default function DateStep() {
             child_free_under_age: r.child_free_under_age,
             weekend_price: r.weekend_price,
             weekend_days: r.weekend_days,
+            rate_periods: r.ratePeriods ?? undefined,
           },
           { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
           nights || 1,

@@ -31,6 +31,14 @@ export interface WidgetRoom {
   child_free_under_age: number | null;
   weekend_price: number | null;
   weekend_days: number[] | null;
+  ratePeriods: Array<{
+    id: string;
+    start_date: string;
+    end_date: string;
+    nightly_price: number;
+    weekend_price: number | null;
+    recurring_yearly: boolean;
+  }> | null;
 }
 
 export interface WidgetExtra {
@@ -198,6 +206,16 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
             child_free_under_age: num(r.child_free_under_age),
             weekend_price: num(r.weekend_price),
             weekend_days: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
+            ratePeriods: Array.isArray(r.room_rate_periods)
+              ? (r.room_rate_periods as Array<Record<string, unknown>>).map((p) => ({
+                  id: p.id as string,
+                  start_date: p.start_date as string,
+                  end_date: p.end_date as string,
+                  nightly_price: Number(p.nightly_price),
+                  weekend_price: p.weekend_price != null ? Number(p.weekend_price) : null,
+                  recurring_yearly: Boolean(p.recurring_yearly),
+                }))
+              : null,
           }))
         );
       }
