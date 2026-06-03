@@ -116,6 +116,7 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   const [progress, setProgress] = useState(0); // 0-100 during recording
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [posterUrl, setPosterUrl] = useState<string | null>(null);
   // Frame captured from the LIVE preview at recording start (not from the
   // recorded blob). Avoids mobile-Safari webm decoding issues that would
   // otherwise leave the review <video> at readyState=0 forever.
@@ -178,6 +179,7 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (progressTimerRef.current) clearInterval(progressTimerRef.current);
       if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      if (posterUrl) URL.revokeObjectURL(posterUrl);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -212,6 +214,12 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       const url = URL.createObjectURL(blob);
       setRecordedBlob(blob);
       setRecordedUrl(url);
+      // Use the captured-at-record-start frame as the video poster so the
+      // review shows the user's face even before the first frame is decoded.
+      if (capturedFrameRef.current) {
+        const posterBlobUrl = URL.createObjectURL(capturedFrameRef.current);
+        setPosterUrl(posterBlobUrl);
+      }
       setStatus("review");
     };
 
@@ -247,16 +255,42 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     if (status !== "review" || !recordedUrl) return;
     const pv = previewRef.current;
     if (!pv) return;
+
+    // MediaRecorder webm output is missing the duration header — without
+    // this workaround the duration reads as Infinity, the timeline is
+    // broken, autoplay is unreliable, and some browsers show a black
+    // frame until the user manually seeks. The trick: after metadata
+    // loads, seek to a huge value (clamped by the browser to the real
+    // end), wait for the seeked event, then seek back to 0 and play.
+    let cancelled = false;
+
+    const onLoadedMetadata = () => {
+      if (cancelled) return;
+      try {
+        pv.currentTime = 1e101;
+      } catch {
+        // Some browsers reject the huge seek — fall back to play immediately.
+        void pv.play().catch(() => {});
+      }
+    };
+
+    const onSeeked = () => {
+      if (cancelled) return;
+      pv.removeEventListener("seeked", onSeeked);
+      pv.currentTime = 0;
+      void pv.play().catch(() => {});
+    };
+
+    pv.addEventListener("loadedmetadata", onLoadedMetadata, { once: true });
+    pv.addEventListener("seeked", onSeeked);
     pv.src = recordedUrl;
     pv.load();
-    // autoPlay alone is unreliable when src is set after mount — force
-    // playback start explicitly. Muted video can autoplay programmatically
-    // on every modern browser. Catch is a no-op because the user-facing
-    // <video controls> still lets them hit play if the browser blocked it.
-    const playPromise = pv.play();
-    if (playPromise && typeof playPromise.then === "function") {
-      playPromise.catch(() => {});
-    }
+
+    return () => {
+      cancelled = true;
+      pv.removeEventListener("loadedmetadata", onLoadedMetadata);
+      pv.removeEventListener("seeked", onSeeked);
+    };
   }, [status, recordedUrl]);
 
   // ── Release the live camera as soon as we leave recording state ─────────
@@ -303,6 +337,10 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     if (recordedUrl) {
       URL.revokeObjectURL(recordedUrl);
       setRecordedUrl(null);
+    }
+    if (posterUrl) {
+      URL.revokeObjectURL(posterUrl);
+      setPosterUrl(null);
     }
     setRecordedBlob(null);
     setProgress(0);
@@ -400,6 +438,7 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
             autoPlay
             muted
             controls
+            poster={posterUrl ?? undefined}
           />
         </div>
         <Alert variant="success">
