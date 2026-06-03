@@ -149,7 +149,7 @@ function BookingPopover({
   onExtend: (bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, days: number) => void;
   onViewDetails: (bookingId: string) => void;
   children: React.ReactNode;
-  labels: { night: string; nights: string; viewDetails: string };
+  labels: { night: string; nights: string; viewDetails: string; extend: string; shorten: string };
 }) {
   const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return (
@@ -162,14 +162,29 @@ function BookingPopover({
             <div className="text-xs text-muted-foreground mt-1">{fmtDate(checkIn)} → {fmtDate(checkOut)}</div>
             <Badge variant="secondary" className="mt-1.5 text-xs">{nights} {nights !== 1 ? labels.nights : labels.night}</Badge>
           </div>
+          {/* Icon-only buttons — the duration badge above already says
+              "N notte/i", so repeating "1 notte" inside each button was
+              triple-redundant. The aria-labels carry the semantics for
+              screen readers. */}
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs" disabled={nights <= 1}
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 h-9"
+              disabled={nights <= 1}
+              aria-label={`${labels.shorten} 1 ${labels.night}`}
+              title={`${labels.shorten} 1 ${labels.night}`}
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, -1)}>
-              <Minus size={12} /> 1 {labels.night}
+              <Minus size={14} />
             </Button>
-            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs"
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 h-9"
+              aria-label={`${labels.extend} 1 ${labels.night}`}
+              title={`${labels.extend} 1 ${labels.night}`}
               onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, 1)}>
-              <Plus size={12} /> 1 {labels.night}
+              <Plus size={14} />
             </Button>
           </div>
           <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={() => onViewDetails(bookingId)}>
@@ -190,7 +205,13 @@ export default function CalendarPage() {
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
-  const popoverLabels = { night: t("calendar.night"), nights: t("calendar.nights"), viewDetails: t("calendar.viewDetails") };
+  const popoverLabels = {
+    night: t("calendar.night"),
+    nights: t("calendar.nights"),
+    viewDetails: t("calendar.viewDetails"),
+    extend: t("calendar.extend"),
+    shorten: t("calendar.shorten"),
+  };
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
 
@@ -280,9 +301,18 @@ export default function CalendarPage() {
     try {
       const res = await fetch("/api/bookings/status", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: extendDialog.bookingId, check_out: newCheckOut }) });
       if (!res.ok) throw new Error();
-      const action = extendDialog.days > 0 ? "Extended" : "Shortened";
-      const payLabel = extendDialog.days > 0 ? (paymentOption === "courtesy" ? " (courtesy)" : paymentOption === "payment-link" ? " — payment link sent" : " — paid in person") : "";
-      toast.success(`${action} ${Math.abs(extendDialog.days)} night${payLabel}`);
+      const action = extendDialog.days > 0 ? t("calendar.extend") : t("calendar.shorten");
+      const n = Math.abs(extendDialog.days);
+      const unit = n === 1 ? t("calendar.night") : t("calendar.nights");
+      const payLabel =
+        extendDialog.days > 0
+          ? paymentOption === "courtesy"
+            ? ` (${t("calendar.courtesy")})`
+            : paymentOption === "payment-link"
+              ? ` — ${t("calendar.paymentLinkSent")}`
+              : ` — ${t("calendar.paidInPerson")}`
+          : "";
+      toast.success(`${action} ${n} ${unit}${payLabel}`);
     } catch {
       setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: extendDialog.checkOut } : b));
       toast.error(t("toast.calendarError"));

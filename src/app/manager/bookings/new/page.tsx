@@ -18,7 +18,7 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, AlertCircle } from "lucide-react";
+import { ChevronLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 type FormError =
@@ -179,11 +179,16 @@ function NewBookingForm() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft size={18} />
-        </Button>
-        <h2 className="text-lg font-semibold text-foreground">{t("newBooking.title")}</h2>
+      <div className="space-y-1">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1 px-2 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft size={16} />
+          {t("bookingDetail.backToBookings")}
+        </button>
+        <h2 className="text-lg font-semibold text-foreground px-2">{t("newBooking.title")}</h2>
       </div>
 
       <Card>

@@ -467,6 +467,7 @@ const translations = {
   "calendar.shorten": { en: "Shorten stay", it: "Accorcia soggiorno", de: "Aufenthalt verk\u00fcrzen", fr: "R\u00e9duire le s\u00e9jour" },
   "calendar.paidInPerson": { en: "Paid in person", it: "Pagato di persona", de: "Vor Ort bezahlt", fr: "Pay\u00e9 en personne" },
   "calendar.paymentLink": { en: "Payment link", it: "Link di pagamento", de: "Zahlungslink", fr: "Lien de paiement" },
+  "calendar.paymentLinkSent": { en: "payment link sent", it: "link di pagamento inviato", de: "Zahlungslink gesendet", fr: "lien de paiement envoyé" },
   "calendar.courtesy": { en: "Courtesy", it: "Cortesia", de: "Kulanz", fr: "Courtoisie" },
   "calendar.confirmChange": { en: "Confirm change", it: "Conferma modifica", de: "\u00c4nderung best\u00e4tigen", fr: "Confirmer la modification" },
   "calendar.weekDays": { en: "Mon,Tue,Wed,Thu,Fri,Sat,Sun", it: "Lun,Mar,Mer,Gio,Ven,Sab,Dom", de: "Mo,Di,Mi,Do,Fr,Sa,So", fr: "Lun,Mar,Mer,Jeu,Ven,Sam,Dim" },
