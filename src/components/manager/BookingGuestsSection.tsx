@@ -464,6 +464,8 @@ export function BookingGuestsSection({
 
             // Adult guests: full accordion with chevron and collapsible body.
             const expanded = expandedIds.has(g.id);
+            const isPlaceholder =
+              g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "");
             return (
               <Card key={g.id} className="bg-card shadow-none">
                 <CardContent className="space-y-3">
@@ -488,7 +490,7 @@ export function BookingGuestsSection({
                             {t("bookingDetail.bookerTag")}
                           </Badge>
                         )}
-                        <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
+                        <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} isPlaceholder={isPlaceholder} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
@@ -1050,12 +1052,20 @@ function ManifestBadge({
 function DocStatusBadge({
   status,
   hasDocument,
+  isPlaceholder,
 }: {
   status: BookingGuestRow["ai_verification_status"];
   hasDocument: boolean;
+  isPlaceholder: boolean;
 }) {
   const { t } = useI18n();
   if (!hasDocument && status === "pending") return null; // No optional doc, no badge clutter.
+  // Hide success badges when anagraphic data is still placeholder — the
+  // host would see "Documento verificato" green AND "In attesa dei dati"
+  // grey simultaneously, which is incoherent.
+  if (isPlaceholder && (status === "verified" || status === "manual_uploaded")) {
+    return null;
+  }
   switch (status) {
     case "verified":
       return (
