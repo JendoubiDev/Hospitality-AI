@@ -457,9 +457,13 @@ export function BookingGuestsSection({
                           {isPendingDoc && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button size="sm">
-                                  <Share2 size={14} />
-                                  {t("bookingDetail.share")}
+                                <Button
+                                  size="icon"
+                                  className="h-9 w-9"
+                                  aria-label={t("bookingDetail.share")}
+                                  title={t("bookingDetail.share")}
+                                >
+                                  <Share2 size={16} />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
