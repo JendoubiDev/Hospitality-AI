@@ -12,6 +12,7 @@ import { AgreementCard } from "@/components/manager/AgreementCard";
 import { PaymentSchedule } from "@/components/manager/PaymentSchedule";
 import { BankTransferPending } from "@/components/manager/BankTransferPending";
 import { BookingGuestsSection } from "@/components/manager/BookingGuestsSection";
+import { BookerCheckinShare } from "@/components/manager/BookerCheckinShare";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -393,12 +394,22 @@ export default function BookingDetailPage() {
             </>
           )}
 
+          {/* Manual-booking share affordance — host on the phone with a
+              guest (or in-person without a smartphone handy) taps the share
+              button and forwards the self check-in magic link via WhatsApp /
+              SMS / mail through the OS share sheet. */}
+          <Separator />
+          <BookerCheckinShare
+            bookingId={booking.id}
+            guestName={booking.guests?.name ?? null}
+            propertyName={booking.rooms?.name ?? null}
+          />
+
           {/* Per-guest manifest panel. Replaces the legacy "VERIFICA IDENTITÀ"
               + "Send verification link" block — guest collects manifest text
               once at check-in via the portal (epic #216), and the doc viewer
               eye icon (Ali's #218) lets the host inspect the optional ID
-              image inline when present. No more manual link emailing from
-              the host side after the booking is created. */}
+              image inline when present. */}
           <Separator />
           <BookingGuestsSection bookingId={booking.id} />
 

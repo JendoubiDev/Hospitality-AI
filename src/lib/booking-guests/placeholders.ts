@@ -74,7 +74,7 @@ export async function ensureCompanionPlaceholders(
   for (let i = 0; i < Math.max(0, missingAdults); i++) {
     placeholderRows.push({
       booking_id: bookingId,
-      full_name: `Guest ${bookerCounted + i + 1}`,
+      full_name: `Adulto ${bookerCounted + i + 1}`,
       birth_date: "1900-01-01",
       nationality: "XX",
       is_minor: false,
@@ -85,7 +85,7 @@ export async function ensureCompanionPlaceholders(
   for (let i = 0; i < Math.max(0, missingMinors); i++) {
     placeholderRows.push({
       booking_id: bookingId,
-      full_name: `Minor ${(existingMinors ?? 0) + i + 1}`,
+      full_name: `Minore ${(existingMinors ?? 0) + i + 1}`,
       birth_date: "1900-01-01",
       nationality: "XX",
       is_minor: true,
