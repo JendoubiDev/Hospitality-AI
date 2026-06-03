@@ -49,6 +49,7 @@ type BookingDetail = {
   children?: number;
   children_under_age_count?: number;
   archived_at?: string | null;
+  precheckin_completed_at?: string | null;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
   rooms: {
@@ -403,6 +404,7 @@ export default function BookingDetailPage() {
             bookingId={booking.id}
             guestName={booking.guests?.name ?? null}
             propertyName={booking.rooms?.name ?? null}
+            precheckinCompleted={booking.precheckin_completed_at != null}
           />
 
           {/* Per-guest manifest panel. Replaces the legacy "VERIFICA IDENTITÀ"

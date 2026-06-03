@@ -1249,6 +1249,7 @@ const translations = {
   "bookerShare.message":             { en: "Hi {name}, complete your self check-in for {property} here:", it: "Ciao {name}, completa il tuo self check-in per {property} qui:", de: "Hallo {name}, mache deinen Self-Check-in für {property} hier:", fr: "Bonjour {name}, effectue ton self check-in pour {property} ici :" },
   "bookerShare.copiedToast":         { en: "Link copied",            it: "Link copiato",           de: "Link kopiert",                  fr: "Lien copié" },
   "bookerShare.errorToast":          { en: "Could not generate the link",                          it: "Impossibile generare il link",                            de: "Link konnte nicht erstellt werden",                          fr: "Impossible de générer le lien" },
+  "bookerShare.shareCtaAria":        { en: "Share self check-in link", it: "Condividi link self check-in", de: "Self-Check-in-Link teilen",      fr: "Partager le lien self check-in" },
   "bookingDetail.linkCopied":        { en: "Link copied",          it: "Link copiato",          de: "Link kopiert",               fr: "Lien copié" },
   "bookingDetail.docFront":          { en: "Front",                it: "Fronte",                de: "Vorderseite",              fr: "Recto" },
   "bookingDetail.docBack":           { en: "Back",                 it: "Retro",                 de: "Rückseite",                fr: "Verso" },
