@@ -1,12 +1,10 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import StatusBadge from "@/components/manager/StatusBadge";
+import { useEffect, useState, type ReactNode } from "react";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { archiveBooking, unarchiveBooking } from "@/lib/actions/booking";
 import { Card, CardContent } from "@/components/ui/card";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgreementCard } from "@/components/manager/AgreementCard";
 import { PaymentSchedule } from "@/components/manager/PaymentSchedule";
@@ -15,7 +13,6 @@ import { BookingGuestsSection } from "@/components/manager/BookingGuestsSection"
 import { BookerCheckinShare } from "@/components/manager/BookerCheckinShare";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -24,16 +21,19 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { ChevronRight, Check } from "lucide-react";
+import { ExternalLink, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
-import Link from "next/link";
-
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
+import { BookingBackLink } from "@/components/manager/BookingBackLink";
+import { BookingStickyHeader } from "@/components/manager/BookingStickyHeader";
+import { BookingIdentityCard } from "@/components/manager/BookingIdentityCard";
+import { BookingPaymentCard } from "@/components/manager/BookingPaymentCard";
+import { BookingDatesCard } from "@/components/manager/BookingDatesCard";
+import { BookingSection } from "@/components/manager/BookingSection";
+import { StripeReconcileAlert } from "@/components/manager/StripeReconcileAlert";
+import { CheckinStatusBadge, type CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
+import { generateGuideToken } from "@/lib/guide-token";
 
 type BookingDetail = {
   id: string;
@@ -79,6 +79,11 @@ export default function BookingDetailPage() {
   const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [reconciling, setReconciling] = useState(false);
+  const [checkinSectionStatus, setCheckinSectionStatus] = useState<{
+    status: CheckinAggregateStatus;
+    complete: number;
+    total: number;
+  }>({ status: "pending", complete: 0, total: 0 });
 
   useEffect(() => {
     fetch(`/api/bookings-list/${params.id}`)
@@ -163,323 +168,224 @@ export default function BookingDetailPage() {
     (new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / 86400000
   );
 
+  const primaryAction =
+    booking.status === "confirmed"
+      ? {
+          label: t("bookingDetail.checkInGuest"),
+          onClick: () => setCheckinDialogOpen(true),
+          disabled: acting,
+        }
+      : booking.status === "checked-in"
+        ? {
+            label: t("bookingDetail.checkOutGuest"),
+            onClick: () => setCheckoutDialogOpen(true),
+            disabled: acting,
+          }
+        : null;
+
+  const overflow: Array<{
+    label: string;
+    icon?: ReactNode;
+    onClick: () => void;
+    destructive?: boolean;
+  }> = [];
+
+  if (booking.status !== "cancelled" && booking.status !== "checked-out") {
+    overflow.push({
+      label: t("bookingDetail.cancelBooking"),
+      icon: <Trash2 size={14} />,
+      onClick: () => setCancelDialogOpen(true),
+      destructive: true,
+    });
+  }
+  if (booking.status === "cancelled" || booking.archived_at) {
+    overflow.push({
+      label: booking.archived_at
+        ? t("bookings.actions.unarchive")
+        : t("bookings.actions.archive"),
+      icon: booking.archived_at ? <ArchiveRestore size={14} /> : <Archive size={14} />,
+      onClick: () => setArchiveDialogOpen(true),
+    });
+  }
+  try {
+    const stayToken = generateGuideToken(booking.id);
+    overflow.push({
+      label: t("bookingDetail.openStayPortal"),
+      icon: <ExternalLink size={14} />,
+      onClick: () => window.open(
+        `/stay/${booking.id}?token=${encodeURIComponent(stayToken)}`,
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    });
+  } catch {
+    // Token mint failed (missing GUIDE_TOKEN_SECRET in env). Skip the menu item.
+  }
+
+  // Tiered pricing breakdown (reused below)
+  const pricingBreakdown = booking.rooms && (booking.rooms.base_guests || booking.rooms.extra_adult_fee || booking.rooms.child_fee) && nights > 0
+    ? calculateRoomTotalLocal(
+        {
+          price: booking.rooms.price,
+          base_guests: booking.rooms.base_guests,
+          extra_adult_fee: booking.rooms.extra_adult_fee,
+          child_fee: booking.rooms.child_fee,
+          child_free_under_age: booking.rooms.child_free_under_age,
+        },
+        {
+          adults: booking.adults ?? 2,
+          children: booking.children ?? 0,
+          children_under_age_count: booking.children_under_age_count ?? 0,
+        },
+        nights
+      )
+    : null;
+
+  const hasBreakdown = pricingBreakdown
+    && (pricingBreakdown.extra_adults_total > 0 || pricingBreakdown.paying_children_total > 0 || pricingBreakdown.free_children > 0);
+
   return (
-    <div className="p-2 lg:p-0 max-w-2xl space-y-6">
-      <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
-        <Link href="/manager/bookings" className="text-muted-foreground hover:text-foreground transition-colors">
-          {t("nav.bookings")}
-        </Link>
-        <ChevronRight size={14} className="text-muted-foreground" />
-        <span className="font-medium text-foreground">#{booking.booking_ref}</span>
-      </nav>
+    <>
+      <div className="p-2 lg:p-0 max-w-2xl space-y-4">
+        <BookingBackLink />
 
-      {/* Header: booking ref + status + actions */}
-      <Card>
-        <CardContent className="space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.booking")}</div>
-              <h2 className="text-lg font-semibold text-foreground">#{booking.booking_ref}</h2>
-            </div>
-            <StatusBadge status={booking.status} />
-          </div>
+        <BookingStickyHeader
+          bookingRef={booking.booking_ref}
+          status={booking.status}
+          primaryAction={primaryAction}
+          overflow={overflow}
+        />
 
-          {/* Stripe reconcile fallback: when a booking is stuck in pending but
-              we have a checkout session id on file, the host can verify with
-              Stripe directly without waiting for / triaging a missed webhook
-              event. Idempotent — safe to click any number of times. */}
-          {booking.status === "pending" && booking.stripe_checkout_session_id && (
-            <Alert>
-              <AlertTitle>{t("bookingDetail.paymentPending")}</AlertTitle>
-              <AlertDescription>
-                {t("bookingDetail.paymentPendingDesc")}
-                <div className="mt-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={reconciling}
-                    onClick={handleReconcileStripe}
-                  >
-                    {reconciling ? "Verifying…" : "Verify with Stripe"}
-                  </Button>
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
+        <StripeReconcileAlert
+          visible={booking.status === "pending" && !!booking.stripe_checkout_session_id}
+          reconciling={reconciling}
+          onReconcile={handleReconcileStripe}
+        />
 
-          {/* Guest + Room summary */}
-          <div className="flex items-center gap-4 py-5 border-y border-border">
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-foreground">{booking.guests?.name}</div>
-              <div className="text-base text-muted-foreground">
-                {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")} · <span>{
-                  // Localise the channel name; fall back to a humanised raw value
-                  // if a translation key isn't yet defined for that channel.
-                  (() => {
-                    const ch = (booking.channel || "").toLowerCase().replace(/[\s.]/g, "_");
-                    const key = `channel.${ch === "walk_in" ? "walkIn" : ch}` as Parameters<typeof t>[0];
-                    const translated = t(key);
-                    return translated && !translated.startsWith("channel.")
-                      ? translated
-                      : (booking.channel || "").charAt(0).toUpperCase() + (booking.channel || "").slice(1);
-                  })()
-                }</span>
+        {booking.guests && <BookingIdentityCard guest={booking.guests} />}
+
+        <BookingPaymentCard
+          total={Number(booking.total) || 0}
+          paid={Number(booking.paid) || 0}
+          refunded={Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0)}
+          refundedAt={(booking as { refunded_at?: string }).refunded_at ?? null}
+        />
+
+        <BookingDatesCard
+          checkInDate={booking.check_in}
+          checkInTime={null}
+          checkOutDate={booking.check_out}
+          checkOutTime={null}
+          metaLine={[
+            booking.rooms?.name,
+            `${nights} ${nights !== 1 ? t("bookings.nights") : t("bookings.night")}`,
+            booking.adults !== undefined && booking.adults !== null
+              ? (booking.children ?? 0) > 0
+                ? t("guests.summary").replace("{adults}", String(booking.adults)).replace("{children}", String(booking.children))
+                : t("guests.summaryAdultsOnly").replace("{adults}", String(booking.adults))
+              : null,
+            (() => {
+              const ch = (booking.channel || "").toLowerCase().replace(/[\s.]/g, "_");
+              const key = `channel.${ch === "walk_in" ? "walkIn" : ch}` as Parameters<typeof t>[0];
+              const translated = t(key);
+              return translated && !translated.startsWith("channel.")
+                ? translated
+                : (booking.channel || "").charAt(0).toUpperCase() + (booking.channel || "").slice(1);
+            })(),
+          ].filter(Boolean).join(" · ")}
+        />
+
+        {/* Tiered pricing breakdown */}
+        {hasBreakdown && pricingBreakdown && (
+          <Card>
+            <CardContent className="space-y-1">
+              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">
+                {t("bookingDetail.priceBreakdown")}
               </div>
-              {/* #85 — guest count breakdown. Hide when the booking predates
-                  the column (NULL) or has 0 children to avoid noise. */}
-              {(booking.adults !== undefined && booking.adults !== null) && (
-                <div className="text-sm text-muted-foreground mt-0.5">
-                  {(booking.children ?? 0) > 0
-                    ? t("guests.summary").replace("{adults}", String(booking.adults)).replace("{children}", String(booking.children))
-                    : t("guests.summaryAdultsOnly").replace("{adults}", String(booking.adults))}
-                </div>
-              )}
-              {/* Email + phone: verification status shown inline as a small
-                  green check (only when verified). No standalone pill — the
-                  contact value is the primary thing the host scans for. */}
-              <div className="text-sm text-muted-foreground mt-0.5 break-all flex items-center gap-1.5">
-                <span>{booking.guests?.email}</span>
-                {booking.guests?.email_verified && (
-                  <Check
-                    size={12}
-                    className="shrink-0 text-success-foreground"
-                    aria-label={t("bookingDetail.verifiedEmail")}
-                  />
-                )}
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
+                </span>
+                <span className="text-foreground">&euro;{pricingBreakdown.base}</span>
               </div>
-              {booking.guests?.phone && (
-                <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                  <span>{booking.guests.phone}</span>
-                  {booking.guests?.phone_verified && (
-                    <Check
-                      size={12}
-                      className="shrink-0 text-success-foreground"
-                      aria-label={t("bookingDetail.verifiedPhone")}
-                    />
-                  )}
+              {pricingBreakdown.extra_adults > 0 && pricingBreakdown.extra_adults_total > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    + {pricingBreakdown.extra_adults} {pricingBreakdown.extra_adults > 1 ? t("widget.review.extraAdults") : t("widget.review.extraAdult")}
+                  </span>
+                  <span className="text-foreground">&euro;{pricingBreakdown.extra_adults_total}</span>
                 </div>
               )}
-              {/* Returning-guest indicator — kept as a pill because it carries
-                  information that isn't visible elsewhere on the card.
-                  Email / phone verification status is conveyed inline next to
-                  the value (✓ icon). ID verification has its own dedicated
-                  section below ("Verifica identità") so a third pill here
-                  would be a duplicate. */}
-              {booking.guests?.visits_count && booking.guests.visits_count > 1 && (
-                <div className="mt-2">
-                  <Badge variant="outline" className="text-xs">
-                    Stay #{booking.guests.visits_count}
-                  </Badge>
+              {pricingBreakdown.paying_children > 0 && pricingBreakdown.paying_children_total > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    + {pricingBreakdown.paying_children} {pricingBreakdown.paying_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
+                  </span>
+                  <span className="text-foreground">&euro;{pricingBreakdown.paying_children_total}</span>
                 </div>
               )}
-            </div>
-            <div className="text-right shrink-0 space-y-1">
-              <div className="text-xl font-bold text-foreground">&euro;{booking.total}</div>
-              {(() => {
-                const paid = Number(booking.paid);
-                const total = Number(booking.total);
-                // total_refunded isn't in the type yet — read defensively so
-                // a future column populated by the refund webhook surfaces here.
-                const refunded = Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0);
-                const fullyPaid = paid >= total && refunded === 0;
-                return (
-                  <>
-                    <Badge variant={fullyPaid ? "success" : "warning"}>
-                      {fullyPaid
-                        ? t("bookingDetail.fullyPaid")
-                        : t("bookingDetail.paidOf").replace("{paid}", String(paid)).replace("{total}", String(total))}
-                    </Badge>
-                    {refunded > 0 && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {t("bookingDetail.refunded").replace("{amount}", String(refunded))}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          </div>
+              {pricingBreakdown.free_children > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-success-foreground">
+                    − {pricingBreakdown.free_children} {pricingBreakdown.free_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
+                    {booking.rooms?.child_free_under_age
+                      ? ` (${t("widget.review.freeChildren").replace("{age}", String(booking.rooms.child_free_under_age))})`
+                      : ""}
+                  </span>
+                  <span className="text-success-foreground">&euro;0</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Dates */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkIn")}</div>
-              <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_in)}</div>
-              <div className="text-xs text-muted-foreground">{t("bookingDetail.afterCheckIn")}</div>
-            </div>
-            <div>
-              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium">{t("bookingDetail.checkOut")}</div>
-              <div className="font-semibold text-foreground mt-1">{formatDate(booking.check_out)}</div>
-              <div className="text-xs text-muted-foreground">{t("bookingDetail.beforeCheckOut")}</div>
-            </div>
-          </div>
+        {/* Extras */}
+        {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+          <Card>
+            <CardContent className="space-y-1">
+              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
+              {booking.extras.map((extra) => (
+                <div key={extra.id} className="flex justify-between text-base py-1">
+                  <span className="text-foreground">{extra.name}</span>
+                  <span className="font-semibold text-foreground">&euro;{extra.price}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Tiered pricing breakdown — only when the room has any
-              tier setting populated. Otherwise we render nothing so
-              flat-rate bookings stay clean. */}
-          {booking.rooms && (booking.rooms.base_guests || booking.rooms.extra_adult_fee || booking.rooms.child_fee) && nights > 0 && (() => {
-            const breakdown = calculateRoomTotalLocal(
-              {
-                price: booking.rooms!.price,
-                base_guests: booking.rooms!.base_guests,
-                extra_adult_fee: booking.rooms!.extra_adult_fee,
-                child_fee: booking.rooms!.child_fee,
-                child_free_under_age: booking.rooms!.child_free_under_age,
-              },
-              {
-                adults: booking.adults ?? 2,
-                children: booking.children ?? 0,
-                children_under_age_count: booking.children_under_age_count ?? 0,
-              },
-              nights
-            );
-            if (breakdown.extra_adults_total === 0 && breakdown.paying_children_total === 0 && breakdown.free_children === 0) return null;
-            return (
+        <BookerCheckinShare
+          bookingId={booking.id}
+          guestName={booking.guests?.name ?? null}
+          propertyName={booking.rooms?.name ?? null}
+          precheckinCompleted={!!(booking as { precheckin_completed_at?: string | null }).precheckin_completed_at}
+        />
+
+        <BankTransferPending bookingId={params.id as string} />
+        <AgreementCard bookingId={params.id as string} />
+        <PaymentSchedule bookingId={params.id as string} />
+
+        {booking.status !== "cancelled" && (
+          <BookingSection
+            title={t("bookingDetail.checkinInfo")}
+            aside={
               <>
-                <Separator />
-                <div className="space-y-1">
-                  <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">
-                    {t("bookingDetail.priceBreakdown")}
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {booking.rooms.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
-                    </span>
-                    <span className="text-foreground">&euro;{breakdown.base}</span>
-                  </div>
-                  {breakdown.extra_adults > 0 && breakdown.extra_adults_total > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        + {breakdown.extra_adults} {breakdown.extra_adults > 1 ? t("widget.review.extraAdults") : t("widget.review.extraAdult")}
-                      </span>
-                      <span className="text-foreground">&euro;{breakdown.extra_adults_total}</span>
-                    </div>
-                  )}
-                  {breakdown.paying_children > 0 && breakdown.paying_children_total > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        + {breakdown.paying_children} {breakdown.paying_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
-                      </span>
-                      <span className="text-foreground">&euro;{breakdown.paying_children_total}</span>
-                    </div>
-                  )}
-                  {breakdown.free_children > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-success-foreground">
-                        − {breakdown.free_children} {breakdown.free_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
-                        {booking.rooms.child_free_under_age
-                          ? ` (${t("widget.review.freeChildren").replace("{age}", String(booking.rooms.child_free_under_age))})`
-                          : ""}
-                      </span>
-                      <span className="text-success-foreground">&euro;0</span>
-                    </div>
-                  )}
-                </div>
+                <CheckinStatusBadge status={checkinSectionStatus.status} />
+                <Badge variant="outline" className="text-xs">
+                  {checkinSectionStatus.complete}/{checkinSectionStatus.total}
+                </Badge>
               </>
-            );
-          })()}
-
-          {/* Extras */}
-          {Array.isArray(booking.extras) && booking.extras.length > 0 && (
-            <>
-              <Separator />
-              <div>
-                <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
-                {booking.extras.map((extra) => (
-                  <div key={extra.id} className="flex justify-between text-base py-1">
-                    <span className="text-foreground">{extra.name}</span>
-                    <span className="font-semibold text-foreground">&euro;{extra.price}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* Manual-booking share affordance — host on the phone with a
-              guest (or in-person without a smartphone handy) taps the share
-              button and forwards the self check-in magic link via WhatsApp /
-              SMS / mail through the OS share sheet. */}
-          <Separator />
-          <BookerCheckinShare
-            bookingId={booking.id}
-            guestName={booking.guests?.name ?? null}
-            propertyName={booking.rooms?.name ?? null}
-            precheckinCompleted={booking.precheckin_completed_at != null}
-          />
-
-          {/* Per-guest manifest panel. Replaces the legacy "VERIFICA IDENTITÀ"
-              + "Send verification link" block — guest collects manifest text
-              once at check-in via the portal (epic #216), and the doc viewer
-              eye icon (Ali's #218) lets the host inspect the optional ID
-              image inline when present. */}
-          <Separator />
-          <BookingGuestsSection bookingId={booking.id} />
-
-          {/* Police-registration manual download buttons removed —
-              Alloggiati Web (.txt) and ROS 1000 are auto-submitted via
-              SOAP from the cron when the host configures credentials in
-              Settings → Property (epic #216 PR C+D, #218). The /api/
-              alloggiati-export endpoint stays in place for hosts who
-              need a one-off file (e.g. CSV for Switzerland), reachable
-              via direct URL or the host's compliance dashboard once it
-              ships, but it doesn't belong on every booking detail. */}
-
-          {/* Rental Agreement */}
-          <Separator />
-          <BankTransferPending bookingId={params.id as string} />
-          <AgreementCard bookingId={params.id as string} />
-          <PaymentSchedule bookingId={params.id as string} />
-
-          {/* Actions */}
-          <Separator />
-          <div className="flex gap-2">
-        {booking.status === "confirmed" && (
-          <Button
-            disabled={acting}
-            onClick={() => setCheckinDialogOpen(true)}
-            className="flex-1 sm:flex-none"
+            }
           >
-            {acting ? "..." : t("bookingDetail.checkInGuest")}
-          </Button>
+            <BookingGuestsSection
+              bookingId={params.id as string}
+              onStatusChange={(status, complete, total) =>
+                setCheckinSectionStatus({ status, complete, total })
+              }
+            />
+          </BookingSection>
         )}
-        {booking.status === "checked-in" && (
-          <Button
-            disabled={acting}
-            onClick={() => setCheckoutDialogOpen(true)}
-            className="flex-1 sm:flex-none"
-          >
-            {acting ? "..." : t("bookingDetail.checkOutGuest")}
-          </Button>
-        )}
-        {booking.status !== "cancelled" && booking.status !== "checked-out" && (
-          <Button
-            variant="outline"
-            disabled={acting}
-            onClick={() => setCancelDialogOpen(true)}
-            className="flex-1 sm:flex-none text-destructive border-destructive/30 hover:bg-destructive/5"
-          >
-            {acting ? "..." : t("bookingDetail.cancelBooking")}
-          </Button>
-        )}
-        {/* Archive / Restore — soft-delete entry point on the detail page.
-            Visible only when the booking is cancelled (eligible for archiving)
-            or already archived (eligible for restoring). Active bookings are
-            intentionally not archivable. */}
-        {(booking.status === "cancelled" || booking.archived_at) && (
-          <Button
-            variant="outline"
-            disabled={acting}
-            onClick={() => setArchiveDialogOpen(true)}
-            className="flex-1 sm:flex-none"
-          >
-            {booking.archived_at
-              ? t("bookings.actions.unarchive")
-              : t("bookings.actions.archive")}
-          </Button>
-        )}
-          </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Cancel confirmation dialog */}
       <ResponsiveDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
@@ -561,9 +467,7 @@ export default function BookingDetailPage() {
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
-      {/* Archive / Restore confirmation dialog. On success: toast + redirect
-          back to /manager/bookings — the row is gone from the active list,
-          so staying here is disorienting. */}
+      {/* Archive / Restore confirmation dialog */}
       <ResponsiveDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
@@ -618,7 +522,7 @@ export default function BookingDetailPage() {
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
-    </div>
+    </>
   );
 }
 
