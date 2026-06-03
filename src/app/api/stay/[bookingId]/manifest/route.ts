@@ -267,6 +267,12 @@ export async function PATCH(
         birth_date: g.birthDate,
         nationality: g.nationality.toUpperCase(),
         is_minor: g.isMinor,
+        // First-time insert on a final=true PATCH is the booker confirming
+        // their own data — same row never existed before because extract-doc
+        // skips the booker (no row at extract time). Without this attribution
+        // the dashboard's deriveGuestState reports the booker as 'pending'
+        // forever even though their wizard is done.
+        ...(parsed.data.final === true ? { submitted_by: "self" } : {}),
         email: g.isMinor ? null : (g.email || null),
         sex: g.isMinor ? null : (g.sex || null),
         birth_place_country: g.isMinor ? null : (g.birthPlaceCountry?.toUpperCase() || null),
