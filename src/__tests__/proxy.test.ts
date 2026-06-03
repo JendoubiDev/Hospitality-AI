@@ -27,7 +27,7 @@ vi.mock("@supabase/ssr", () => ({
   }),
 }));
 
-const { middleware } = await import("../middleware");
+const { proxy: middleware } = await import("../proxy");
 
 function req(pathname: string, cookie = "") {
   return new NextRequest(`http://localhost${pathname}`, {
