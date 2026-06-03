@@ -111,9 +111,15 @@ const bankTransferSchema = z.object({
   account_holder: z.string().max(200).nullish(),
   instructions: z.string().max(1000).nullish(),
 }).passthrough().optional();
+// FAQ items are stored as { q, a } in settings.concierge_faq — matches
+// what the property settings page reads/writes (page.tsx:127) and what the
+// concierge route consumes (api/concierge/route.ts:67). Previously this
+// schema expected { question, answer } and every PUT /api/property hit a
+// 400 the moment any FAQ entry was present. Surfaced during post-promote
+// smoke test on 2 June 2026.
 const conciergeFaqSchema = z.array(z.object({
-  question: z.string().max(500),
-  answer: z.string().max(2000),
+  q: z.string().max(500),
+  a: z.string().max(2000),
 })).max(50).optional();
 
 export const propertySettingsSchema = z.object({
@@ -421,22 +427,38 @@ export const stripeOnboardingStatusSchema = z.enum([
   "restricted",
 ]);
 
-// POST /api/stripe/connect/create-account
-// Creates an Express Connected Account on Stripe + stores acct_* on the
-// property. Idempotent: if the property already has a stripe_account_id,
-// the BE returns it instead of creating a duplicate.
+// POST /api/stripe/connect/accounts
+// Creates a new Stripe Connect Express account owned by the host. The
+// account is host-scoped (not property-scoped) — properties attach via
+// the separate /properties/:id/attach endpoint.
 export const createConnectAccountSchema = z.object({
-  propertyId: z.string().uuid(),
+  country: z
+    .string()
+    .length(2)
+    .regex(/^[A-Z]{2}$/, "Country must be ISO-3166-1 alpha-2 (e.g. IT, DE)")
+    .optional(),
+  label: z.string().min(1).max(64).optional(),
+});
+
+// POST /api/stripe/connect/properties/[id]/attach
+// Links an existing Stripe Connect account to a property. Both must be
+// owned by the caller. The account must not be soft-deleted.
+export const attachConnectAccountSchema = z.object({
+  accountId: z.string().uuid(),
 });
 
 // POST /api/stripe/connect/onboarding-link
-// Creates a fresh Stripe Account Link the host is redirected to. Links
-// expire in minutes — generate on demand, never cache. returnUrl and
-// refreshUrl must be absolute URLs served by Bedly.
+// Keyed by accountId (host's account). Account Link expiration semantics
+// unchanged.
 export const getOnboardingLinkSchema = z.object({
-  propertyId: z.string().uuid(),
+  accountId: z.string().uuid(),
   returnUrl: z.string().url(),
   refreshUrl: z.string().url(),
+});
+
+// POST /api/stripe/connect/refresh-status
+export const refreshConnectStatusSchema = z.object({
+  accountId: z.string().uuid(),
 });
 
 // Webhook payload we care about from `account.updated`. Stripe sends the
@@ -446,6 +468,11 @@ export const accountUpdatedPayloadSchema = z.object({
   charges_enabled: z.boolean(),
   payouts_enabled: z.boolean(),
   details_submitted: z.boolean(),
+  // Optional on Stripe — older accounts may not have country/business_type
+  // populated yet. Webhook handler defaults to leaving the existing row
+  // value untouched when these are missing.
+  country: z.string().max(8).nullable().optional(),
+  business_type: z.string().max(S).nullable().optional(),
   requirements: z
     .object({
       currently_due: z.array(z.string().max(S)).default([]),

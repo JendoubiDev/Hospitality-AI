@@ -179,6 +179,28 @@ export async function POST(
   const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
   const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
 
+  // #284 — differentiate "no selfie provided" (intentional, no log) from
+  // "Didit API outage / rejected promise" (silent degradation that floods
+  // manual review with no host visibility). Only fire the alert when a
+  // selfie was actually sent but the verification didn't run.
+  if (selfieBase64 && liveness === null) {
+    const reason =
+      livenessResult.status === "rejected"
+        ? (livenessResult.reason as Error)?.message ?? "unknown_error"
+        : "verifier_returned_null";
+    console.warn("[liveness] provider unavailable", { reason, bookingId });
+    try {
+      const Sentry = await import("@sentry/nextjs");
+      Sentry.captureMessage("liveness.verification_failed", {
+        level: "warning",
+        tags: { feature: "liveness", provider: "didit" },
+        extra: { bookingId, reason },
+      });
+    } catch {
+      // Sentry not available — console.warn already captured.
+    }
+  }
+
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
   // extraction when present, fall back to placeholders that satisfy the
@@ -225,6 +247,8 @@ export async function POST(
     const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
       update.face_match_score = faceMatch.score;
+      if (typeof liveness?.score === "number") update.liveness_score = liveness.score;
+      if (typeof liveness?.verdict === "string") update.liveness_verdict = liveness.verdict;
       // face_verified_by="ai" records WHICH system ran the check, not whether
       // it passed. Combined with face_verified_at it lets the dashboard
       // distinguish: null=no selfie ever submitted, false=AI ran+rejected,

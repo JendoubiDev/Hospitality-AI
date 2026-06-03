@@ -60,7 +60,7 @@ export function CheckinStatusBadge({ status }: { status: CheckinAggregateStatus 
           </Badge>
         </TooltipTrigger>
         <TooltipContent>
-          <p className="max-w-[240px] text-xs">{tooltip}</p>
+          <p className="max-w-[240px] text-sm">{tooltip}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

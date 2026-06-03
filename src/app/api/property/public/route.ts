@@ -11,9 +11,30 @@ export async function GET(request: NextRequest) {
   }
   const supabase = createAdminClient();
 
-  const { data, error } = await supabase
+  // T16 host-account refactor: payment-channel readiness is sourced from the
+  // FK-joined stripe_connect_accounts row, not the deprecated
+  // properties.stripe_charges_enabled / stripe_onboarding_status columns.
+  // The public DTO field names below are unchanged because the widget
+  // (WidgetDataProvider) reads them — they're a stable public API surface.
+  type PropertyWithAccount = {
+    name: string | null;
+    address: string | null;
+    settings: unknown;
+    late_checkin_tiers: unknown;
+    max_booking_window_days: number | null;
+    checkin_type: string | null;
+    connect_account?:
+      | { charges_enabled: boolean | null; onboarding_status: string | null }
+      | { charges_enabled: boolean | null; onboarding_status: string | null }[]
+      | null;
+  };
+
+  const { data: dataRaw, error } = await supabase
     .from("properties")
-    .select("name, address, settings, stripe_charges_enabled, stripe_onboarding_status, late_checkin_tiers, max_booking_window_days, checkin_type")
+    .select(
+      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type,
+       connect_account:stripe_connect_accounts(charges_enabled, onboarding_status)`
+    )
     .eq("id", propertyId)
     .maybeSingle();
 
@@ -22,17 +43,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to load property" }, { status: 500 });
   }
 
-  if (!data) {
+  if (!dataRaw) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
   }
 
+  const data = dataRaw as PropertyWithAccount;
   const settings = (data.settings || {}) as Record<string, unknown>;
+  const connectAccount = Array.isArray(data.connect_account)
+    ? data.connect_account[0]
+    : data.connect_account;
 
   const bank = readBankTransfer(settings);
   const plan = ((settings.plan as Plan) || "free") as Plan;
   const allowPayAtProperty = settings.allow_pay_at_property === true;
   const bankTransferEnabled = bank.enabled;
-  const stripeChargesEnabled = data.stripe_charges_enabled ?? false;
+  const stripeChargesEnabled = connectAccount?.charges_enabled === true;
+  const stripeOnboardingStatus = connectAccount?.onboarding_status ?? "not_started";
 
   return NextResponse.json({
     property_public_loaded: true,
@@ -50,7 +76,7 @@ export async function GET(request: NextRequest) {
     // a phantom booking. Source of truth for these flags is Stripe's
     // account.updated webhook (see src/app/api/stripe/connect/webhook/route.ts).
     stripe_charges_enabled: stripeChargesEnabled,
-    stripe_onboarding_status: data.stripe_onboarding_status ?? "not_started",
+    stripe_onboarding_status: stripeOnboardingStatus,
     has_any_payment_channel: stripeChargesEnabled || allowPayAtProperty || bankTransferEnabled,
     // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
     phone_verification_required: hasFeature(plan, "phone_verification"),

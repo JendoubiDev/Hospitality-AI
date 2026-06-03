@@ -16,7 +16,7 @@ type PropertyCard = {
   minPricePerNight: number | null;
   maxGuests: number;
   bedrooms: number;
-  bookable: boolean; // false when stripe_charges_enabled = false → "Soon" UI
+  bookable: boolean; // false when the property's Connect account has charges_enabled = false → "Soon" UI
 };
 
 export async function GET(
@@ -42,15 +42,27 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // 2) Load owned properties + their rooms in two queries
+  // 2) Load owned properties + their rooms in two queries.
+  // T16 host-account refactor: bookable signal comes from the FK-joined
+  // stripe_connect_accounts row, not the deprecated properties.stripe_charges_enabled.
   const { data: properties, error: propsErr } = await admin
     .from("properties")
-    .select("id, name, address, photos, booking_model, stripe_charges_enabled")
+    .select(
+      `id, name, address, photos, booking_model,
+       connect_account:stripe_connect_accounts(charges_enabled)`,
+    )
     .eq("owner_user_id", profile.user_id)
     .order("created_at", { ascending: true });
   if (propsErr) {
     return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
   }
+
+  // Supabase JS returns FK-joined rows as either a single object or an
+  // array depending on cardinality inference — guard for both.
+  type ConnectAccountRel =
+    | { charges_enabled: boolean | null }
+    | { charges_enabled: boolean | null }[]
+    | null;
 
   const propertyIds = (properties ?? []).map((p) => p.id);
   if (propertyIds.length === 0) {
@@ -93,6 +105,12 @@ export async function GET(
         ? propertyRooms.length
         : propertyRooms.reduce((sum, r) => sum + (r.bedrooms ?? 1), 0);
 
+    const connectAccountRel = (p as { connect_account?: ConnectAccountRel })
+      .connect_account;
+    const connectAccount = Array.isArray(connectAccountRel)
+      ? connectAccountRel[0]
+      : connectAccountRel;
+
     cards.push({
       id: p.id,
       name: p.name,
@@ -101,7 +119,7 @@ export async function GET(
       minPricePerNight,
       maxGuests,
       bedrooms,
-      bookable: Boolean(p.stripe_charges_enabled),
+      bookable: Boolean(connectAccount?.charges_enabled),
     });
   }
 

@@ -283,8 +283,8 @@ const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(
         </PopoverTrigger>
         <PopoverContent
           // Inline width: Radix exposes the trigger width as a CSS var on
-          // the content element. `style` is more reliable than Tailwind
-          // arbitrary `w-[var(...)]` (which can be tree-shaken).
+          // the content element. style is more reliable than a Tailwind
+          // arbitrary width class (which can be tree-shaken).
           style={{ width: "var(--radix-popover-trigger-width)", minWidth: "12rem" }}
           className="p-0 rounded-lg border bg-popover text-popover-foreground shadow-md overflow-hidden"
           align="start"

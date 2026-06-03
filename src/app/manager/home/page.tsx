@@ -26,6 +26,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
+import { PushPermissionPrompt } from "@/components/manager/PushPermissionPrompt";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/manager/CountUp";
@@ -86,23 +87,35 @@ export default function HomePage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [property, setProperty] = useState<Record<string, unknown> | null>(null);
+  // T16 host-account refactor: the "payouts required" alert no longer
+  // gates on the deprecated properties.stripe_charges_enabled column.
+  // It checks whether any of the host's Connect accounts have charges
+  // enabled — same UX, sourced from stripe_connect_accounts.
+  const [chargesEnabledAnywhere, setChargesEnabledAnywhere] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
 
   const todayStr = localISODate(new Date());
 
   useEffect(() => {
+    // Pass ?property_id= explicitly when scoped to avoid cookie race condition.
+    const pp = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
     Promise.all([
-      fetch("/api/bookings-list").then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
-      fetch("/api/rooms?all=true").then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
-      fetch("/api/tasks").then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
+      fetch(`/api/bookings-list?${pp}`).then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
+      fetch(`/api/rooms?all=true${pp}`).then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
+      fetch(`/api/tasks?${pp}`).then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
       fetch("/api/messages/unread").then((r) => { if (!r.ok) return { count: 0 }; return r.json(); }),
       fetch("/api/property").then((r) => { if (!r.ok) return null; return r.json(); }),
-    ]).then(([b, r, t, m, p]) => {
+      fetch("/api/stripe/connect/accounts").then((r) => { if (!r.ok) return { accounts: [] }; return r.json(); }),
+    ]).then(([b, r, t, m, p, accountsRes]) => {
       setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
       setRooms(Array.isArray(r) ? r : []);
       setTasks(Array.isArray(t) ? t : []);
       setUnreadMessages(m?.count || 0);
       setProperty(p?.error ? null : p);
+      const accounts = Array.isArray((accountsRes as { accounts?: unknown[] })?.accounts)
+        ? ((accountsRes as { accounts: Array<{ charges_enabled?: boolean }> }).accounts)
+        : [];
+      setChargesEnabledAnywhere(accounts.some((a) => a.charges_enabled === true));
     }).catch((err) => {
       console.error("[home] Failed to load dashboard data:", err);
     }).finally(() => setLoading(false));
@@ -177,6 +190,9 @@ export default function HomePage() {
 
       <PageHeader icon={Home} title={`${t(getGreetingKey() as Parameters<typeof t>[0])} 👋`} subtitle={formatToday()} />
 
+      {/* Push permission prompt — shown once to hosts who haven't enabled browser notifications */}
+      <PushPermissionPrompt />
+
       {/* Onboarding checklist */}
       {showOnboarding && (
         <Card className="border-2 border-primary/20 bg-primary/5">
@@ -237,7 +253,7 @@ export default function HomePage() {
       )}
 
       {/* Alerts */}
-      {property && property.stripe_charges_enabled === false && (
+      {property && chargesEnabledAnywhere === false && (
         <Alert variant="warning" className="items-start">
           <AlertCircle size={16} className="mt-0.5" />
           <div className="flex-1 space-y-2">

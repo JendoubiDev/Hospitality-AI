@@ -1,132 +1,154 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 
-const getUserMock = vi.fn();
-const propertyFetchMock = vi.fn();
-const accountLinksCreateMock = vi.fn();
+vi.mock("@/lib/supabase/auth-guard", () => ({ requireAuth: vi.fn() }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/stripe", () => ({ getStripe: vi.fn() }));
 
-vi.mock("@/lib/supabase/api-client", () => ({
-  createApiClient: async () => ({
-    auth: {
-      getUser: getUserMock,
-      mfa: {
-        getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
-          data: { currentLevel: "aal1", nextLevel: "aal1" },
-        }),
-      },
+import { POST } from "../route";
+import { requireAuth } from "@/lib/supabase/auth-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripe } from "@/lib/stripe";
+
+beforeEach(() => vi.clearAllMocks());
+
+type AcctRow = {
+  id: string;
+  owner_user_id: string;
+  stripe_account_id: string;
+  deleted_at: string | null;
+};
+
+function adminWithAcct(acct: AcctRow | null): SupabaseClient<Database> {
+  return {
+    from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: acct, error: null }),
+    }),
+  } as unknown as SupabaseClient<Database>;
+}
+
+function stripeWithLink(): ReturnType<typeof getStripe> {
+  return {
+    accountLinks: {
+      create: vi.fn().mockResolvedValue({
+        url: "https://connect.stripe.com/setup/test-link",
+        expires_at: Math.floor(Date.now() / 1000) + 300,
+      }),
     },
-  }),
-}));
+  } as unknown as ReturnType<typeof getStripe>;
+}
 
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({
-    from: (table: string) => {
-      if (table !== "properties") throw new Error(`Unexpected table: ${table}`);
-      const builder: Record<string, unknown> = {
-        select: () => builder,
-        eq: () => builder,
-        maybeSingle: () => Promise.resolve(propertyFetchMock()),
-      };
-      return builder;
-    },
-  }),
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  getStripe: () => ({
-    accountLinks: { create: accountLinksCreateMock },
-  }),
-}));
-
-const { POST } = await import("../route");
-
-const PROPERTY_ID = "550e8400-e29b-41d4-a716-446655440000";
-const VALID_URLS = {
-  returnUrl: "https://bedly.io/manager/settings/payouts?done=1",
-  refreshUrl: "https://bedly.io/manager/settings/payouts?refresh=1",
+const VALID_BODY = {
+  accountId: "00000000-0000-4000-8000-000000000001",
+  returnUrl: "https://staging.bedly.io/manager/settings/payouts?completed=1",
+  refreshUrl: "https://staging.bedly.io/manager/settings/payouts?refresh=1",
 };
 
 function req(body: unknown) {
   return new NextRequest("http://localhost/api/stripe/connect/onboarding-link", {
     method: "POST",
-    headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-beforeEach(() => {
-  getUserMock.mockReset();
-  propertyFetchMock.mockReset();
-  accountLinksCreateMock.mockReset();
-});
-
 describe("POST /api/stripe/connect/onboarding-link", () => {
-  it("returns 401 when unauthenticated", async () => {
-    getUserMock.mockResolvedValue({ data: { user: null }, error: null });
-    const res = await POST(req({ propertyId: PROPERTY_ID, ...VALID_URLS }));
-    expect(res.status).toBe(401);
-  });
-
-  it("returns 400 when returnUrl is off-origin", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-    const res = await POST(
-      req({ propertyId: PROPERTY_ID, ...VALID_URLS, returnUrl: "https://evil.example.com/steal" })
+  it("returns a Stripe Account Link URL for an owned, active account", async () => {
+    vi.mocked(getStripe).mockReturnValue(stripeWithLink());
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(createAdminClient).mockReturnValue(
+      adminWithAcct({
+        id: VALID_BODY.accountId,
+        owner_user_id: "u1",
+        stripe_account_id: "acct_test_1",
+        deleted_at: null,
+      })
     );
-    expect(res.status).toBe(400);
-    expect(propertyFetchMock).not.toHaveBeenCalled();
-  });
-
-  it("returns 404 when property does not exist", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-    propertyFetchMock.mockResolvedValue({ data: null, error: null });
-    const res = await POST(req({ propertyId: PROPERTY_ID, ...VALID_URLS }));
-    expect(res.status).toBe(404);
-  });
-
-  it("returns 403 for non-owner", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "intruder" } }, error: null });
-    propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", stripe_account_id: "acct_x" },
-      error: null,
-    });
-    const res = await POST(req({ propertyId: PROPERTY_ID, ...VALID_URLS }));
-    expect(res.status).toBe(403);
-    expect(accountLinksCreateMock).not.toHaveBeenCalled();
-  });
-
-  it("returns 409 when the property has no Connect account yet", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-    propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", stripe_account_id: null },
-      error: null,
-    });
-    const res = await POST(req({ propertyId: PROPERTY_ID, ...VALID_URLS }));
-    expect(res.status).toBe(409);
-    expect(accountLinksCreateMock).not.toHaveBeenCalled();
-  });
-
-  it("returns the Account Link URL + expiry on success", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-    propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", stripe_account_id: "acct_ok" },
-      error: null,
-    });
-    const expiresAtSec = Math.floor(Date.now() / 1000) + 600;
-    accountLinksCreateMock.mockResolvedValue({
-      url: "https://connect.stripe.com/setup/s/abc123",
-      expires_at: expiresAtSec,
-    });
-
-    const res = await POST(req({ propertyId: PROPERTY_ID, ...VALID_URLS }));
+    const res = await POST(req(VALID_BODY));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.url).toBe("https://connect.stripe.com/setup/s/abc123");
-    expect(new Date(body.expiresAt).getTime()).toBe(expiresAtSec * 1000);
-    expect(accountLinksCreateMock).toHaveBeenCalledWith({
-      account: "acct_ok",
-      type: "account_onboarding",
-      refresh_url: VALID_URLS.refreshUrl,
-      return_url: VALID_URLS.returnUrl,
-    });
+    expect(body.url).toContain("connect.stripe.com");
+  });
+
+  it("returns 400 when accountId is missing", async () => {
+    // Schema now requires accountId. The legacy propertyId field is gone
+    // — providing only it (or nothing) trips the Zod parser before any
+    // route logic runs.
+    vi.mocked(getStripe).mockReturnValue(stripeWithLink());
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(createAdminClient).mockReturnValue(adminWithAcct(null));
+    const res = await POST(
+      req({
+        returnUrl: VALID_BODY.returnUrl,
+        refreshUrl: VALID_BODY.refreshUrl,
+      })
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 403 when account is owned by a different user", async () => {
+    vi.mocked(getStripe).mockReturnValue(stripeWithLink());
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(createAdminClient).mockReturnValue(
+      adminWithAcct({
+        id: VALID_BODY.accountId,
+        owner_user_id: "u2",
+        stripe_account_id: "acct_test_other",
+        deleted_at: null,
+      })
+    );
+    const res = await POST(req(VALID_BODY));
+    expect(res.status).toBe(403);
+  });
+
+  it("returns 422 when account is soft-deleted", async () => {
+    vi.mocked(getStripe).mockReturnValue(stripeWithLink());
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(createAdminClient).mockReturnValue(
+      adminWithAcct({
+        id: VALID_BODY.accountId,
+        owner_user_id: "u1",
+        stripe_account_id: "acct_deleted",
+        deleted_at: "2026-01-01T00:00:00Z",
+      })
+    );
+    const res = await POST(req(VALID_BODY));
+    expect(res.status).toBe(422);
+  });
+
+  it("returns 400 when return/refresh URL is outside allowed origins", async () => {
+    vi.mocked(getStripe).mockReturnValue(stripeWithLink());
+    vi.mocked(requireAuth).mockResolvedValue({
+      user: { id: "u1" },
+    } as unknown as Awaited<ReturnType<typeof requireAuth>>);
+    vi.mocked(createAdminClient).mockReturnValue(
+      adminWithAcct({
+        id: VALID_BODY.accountId,
+        owner_user_id: "u1",
+        stripe_account_id: "acct_x",
+        deleted_at: null,
+      })
+    );
+    const res = await POST(
+      req({ ...VALID_BODY, returnUrl: "https://evil.example.com/cb" })
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 503 when Stripe is not configured", async () => {
+    vi.mocked(getStripe).mockReturnValue(null);
+    const res = await POST(req(VALID_BODY));
+    expect(res.status).toBe(503);
   });
 });

@@ -1,50 +1,148 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { ShieldCheck, Users } from "lucide-react";
+import { ShieldCheck, Users, FileText, Camera } from "lucide-react";
 import { toast } from "sonner";
+import { COUNTRIES } from "@/lib/countries";
+import type { Locale } from "@/lib/i18n/translations";
 import type { WizardGuest } from "../types";
 
 interface Step4ConsentProps {
   bookingId: string;
   token: string;
+  locale: Locale;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   guests: WizardGuest[];
+  expectedHeadcount: number;
+  /** Front-of-document file collected in Step1 — used for the preview
+   *  thumbnail. Null when the user re-entered the wizard via Edit mode
+   *  (no fresh files in memory). */
+  docFront: File | null;
+  /** First video blob captured in Step1bSelfie — the wizard renders one
+   *  selfie frame from it. Null in Edit mode. */
+  selfieBlob: Blob | null;
   onBack: () => void;
   onSubmitted: () => void;
+}
+
+const LOCALE_BCP47: Record<Locale, string> = {
+  en: "en-GB",
+  it: "it-IT",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+function countryLabel(code: string): string {
+  if (!code) return "";
+  return COUNTRIES.find((c) => c.code === code)?.name ?? code;
+}
+
+function countryFlag(code: string): string {
+  if (!code) return "";
+  return COUNTRIES.find((c) => c.code === code)?.flag ?? "";
 }
 
 export function Step4Consent({
   bookingId,
   token,
+  locale,
   tt,
   guests,
+  expectedHeadcount,
+  docFront,
+  selfieBlob,
   onBack,
   onSubmitted,
 }: Step4ConsentProps) {
-  const completedGuests = useMemo(() => guests.filter((g) => g.firstName !== ""), [guests]);
+  const completedGuests = useMemo(
+    () => guests.filter((g) => g.firstName !== ""),
+    [guests],
+  );
+  const booker = completedGuests[0] ?? null;
+
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const checkboxRowRef = useRef<HTMLDivElement>(null);
+
+  // Object URL for the doc front thumbnail. Created lazily, revoked on unmount.
+  const [docUrl, setDocUrl] = useState<string | null>(null);
+  // Data URL for the extracted selfie frame.
+  const [selfieUrl, setSelfieUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!docFront) return;
+    const url = URL.createObjectURL(docFront);
+    setDocUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [docFront]);
+
+  // Extract first frame from the selfie video blob. We seek to 0.1s (not 0)
+  // because some encoders emit a blank initial frame.
+  useEffect(() => {
+    if (!selfieBlob || selfieBlob.size === 0) return;
+    const url = URL.createObjectURL(selfieBlob);
+    const video = document.createElement("video");
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+
+    const draw = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 320;
+      canvas.height = video.videoHeight || 240;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      setSelfieUrl(canvas.toDataURL("image/jpeg", 0.75));
+      URL.revokeObjectURL(url);
+    };
+
+    const onSeeked = () => {
+      draw();
+      video.removeEventListener("seeked", onSeeked);
+    };
+
+    video.addEventListener("loadedmetadata", () => {
+      try {
+        video.currentTime = Math.min(0.1, (video.duration || 1) / 4);
+      } catch {
+        draw();
+      }
+    });
+    video.addEventListener("seeked", onSeeked);
+    video.addEventListener("error", () => URL.revokeObjectURL(url));
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [selfieBlob]);
+
+  const handleConfirmClick = async () => {
+    if (!consent) {
+      // Nudge the user to the checkbox instead of silently doing nothing.
+      // Both feedback channels matter: toast for screen-readers / first-time
+      // users, scroll for visual continuity.
+      toast.error(tt("wizard.step4.tickFirst"));
+      checkboxRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    await submit();
+  };
 
   const submit = async () => {
-    if (!consent) return;
     setSubmitting(true);
     try {
-      // Map wizard guests onto the manifest PATCH contract. The BE accepts
-      // extractedFields + documentId in the same payload so the AI snapshot
-      // and the user-validated columns land in one round-trip.
-      // Only send guests the booker completed in the wizard. Companions submit
-      // their own data via /guest-doc/[token] — sending empty slots here would
-      // create phantom compliance records.
       const payload = {
-        // `final: true` tells the manifest endpoint this is the wizard's
-        // final submission — stamps precheckin_completed_at + fires host push.
         final: true,
         guests: completedGuests.map((g) => ({
           id: g.id,
@@ -62,6 +160,10 @@ export function Step4Consent({
           email: g.email || undefined,
           extractedFields: g.extractedSnapshot ?? undefined,
           documentId: g.documentId ?? undefined,
+          faceMatchScore: g.verification?.faceMatch?.score,
+          faceMatchVerdict: g.verification?.faceMatch?.verdict,
+          livenessScore: g.verification?.liveness?.score,
+          livenessVerdict: g.verification?.liveness?.verdict,
         })),
       };
       const res = await fetch(
@@ -74,8 +176,6 @@ export function Step4Consent({
       );
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        // 422 = companions haven't uploaded yet (manifest gate). Show a
-        // specific message so the booker knows what to do next.
         if (res.status === 422) {
           toast.error(tt("wizard.step4.companionsPending"), { duration: 8000 });
         } else {
@@ -84,12 +184,42 @@ export function Step4Consent({
         return;
       }
       toast.success(tt("manifest.toastConfirmed"));
+      if (expectedHeadcount > 1) {
+        setTimeout(() => {
+          toast.info(tt("wizard.step4.toastShareNext"), { duration: 6000 });
+        }, 400);
+      }
       onSubmitted();
     } catch {
       toast.error(tt("manifest.toastNetwork"));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const formatDate = (iso: string): string => {
+    if (!iso) return "—";
+    try {
+      return new Date(iso).toLocaleDateString(LOCALE_BCP47[locale], {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return iso;
+    }
+  };
+
+  type DocKey = "passport" | "identity_card" | "drivers_license" | "residence_permit";
+  const docTypeLabel = (docType: WizardGuest["docType"]): string => {
+    if (!docType) return "";
+    const map: Record<DocKey, Parameters<typeof tt>[0]> = {
+      passport: "manifest.docPassport",
+      identity_card: "manifest.docIdCard",
+      drivers_license: "manifest.docDriversLicense",
+      residence_permit: "manifest.docResidencePermit",
+    };
+    return tt(map[docType as DocKey]);
   };
 
   return (
@@ -99,30 +229,85 @@ export function Step4Consent({
           <h2 className="text-xl font-bold text-foreground">{tt("wizard.step4.title")}</h2>
         </div>
 
-        {/* Summary */}
-        <div className="rounded-xl border border-border p-4 space-y-2">
+        {/* Identity proof preview: doc photo + selfie frame side by side.
+            Only shown for fresh wizard runs (Edit mode lacks blobs). */}
+        {(docUrl || selfieUrl) && (
+          <div className="grid grid-cols-2 gap-3">
+            {docUrl && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <FileText size={12} />
+                  {tt("wizard.step4.docPreview")}
+                </div>
+                <div className="aspect-[4/3] overflow-hidden rounded-lg border border-border bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={docUrl} alt="" className="h-full w-full object-cover" />
+                </div>
+              </div>
+            )}
+            {selfieUrl && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <Camera size={12} />
+                  {tt("wizard.step4.selfiePreview")}
+                </div>
+                <div className="aspect-[4/3] overflow-hidden rounded-lg border border-border bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={selfieUrl} alt="" className="h-full w-full object-cover" />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Field summary */}
+        <div className="rounded-xl border border-border p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Users size={16} />
             {tt("wizard.step4.summary")}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {tt("wizard.step4.guestsCount").replace("{n}", String(completedGuests.length))}
-          </p>
-          <ul className="text-sm text-foreground space-y-1 pt-1">
-            {completedGuests.map((g, i) => (
-              <li key={g.id} className="flex items-center gap-2">
-                <span className="text-muted-foreground">{i + 1}.</span>
-                <span>
-                  {g.firstName} {g.lastName}
-                  {g.isMinor && (
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      ({tt("manifest.minor")})
-                    </span>
-                  )}
+          {booker && (
+            <div className="space-y-1.5 text-sm">
+              <p className="font-semibold text-foreground">
+                {booker.firstName} {booker.lastName}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  ({tt("wizard.step4.youLabel")})
                 </span>
-              </li>
-            ))}
-          </ul>
+              </p>
+              <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2">
+                <div>
+                  <span className="text-foreground/70">{tt("manifest.dob")}:</span>{" "}
+                  {formatDate(booker.birthDate)}
+                </div>
+                <div>
+                  <span className="text-foreground/70">{tt("manifest.nationality")}:</span>{" "}
+                  {countryFlag(booker.nationality)} {countryLabel(booker.nationality)}
+                </div>
+                {!booker.isMinor && booker.docType && (
+                  <div className="sm:col-span-2">
+                    <span className="text-foreground/70">{docTypeLabel(booker.docType)}:</span>{" "}
+                    {booker.docNumber}{" "}
+                    {booker.docIssuingCountry && (
+                      <span className="text-foreground/50">
+                        · {countryFlag(booker.docIssuingCountry)} {booker.docIssuingCountry}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {expectedHeadcount > 1 && (
+            <div className="rounded-lg border border-warning-foreground/30 bg-warning/40 p-3 text-sm space-y-1">
+              <p className="font-medium text-foreground">
+                {tt("wizard.step4.remainingTitle")}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {tt("wizard.step4.remainingBody")
+                  .replace("{n}", String(Math.max(0, expectedHeadcount - 1)))}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* GDPR consent */}
@@ -134,7 +319,10 @@ export function Step4Consent({
           </AlertDescription>
         </Alert>
 
-        <div className="flex items-start gap-2">
+        <div
+          ref={checkboxRowRef}
+          className="flex items-start gap-2 rounded-lg border border-border p-3"
+        >
           <Checkbox
             id="gdpr"
             checked={consent}
@@ -150,7 +338,12 @@ export function Step4Consent({
           <Button variant="outline" className="flex-1" onClick={onBack} disabled={submitting}>
             {tt("wizard.back")}
           </Button>
-          <Button className="flex-1" onClick={submit} disabled={!consent || submitting}>
+          <Button
+            className="flex-1"
+            onClick={handleConfirmClick}
+            disabled={submitting}
+            aria-disabled={!consent}
+          >
             {submitting ? (
               <>
                 <Spinner className="h-4 w-4" />

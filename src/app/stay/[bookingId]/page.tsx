@@ -79,6 +79,8 @@ interface StayPortalData {
   manifestLink: string | null;
   manifestGuests: ManifestGuest[];
   expectedHeadcount: number;
+  precheckinCompleted: boolean;
+  precheckinCompletedAt: string | null;
   wifiName: string | null;
   wifiPassword: string | null;
   houseRules: string | null;
@@ -105,8 +107,8 @@ function formatDate(dateStr: string, locale: Locale): string {
   });
 }
 
-function formatShortDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-GB", {
+function formatShortDate(dateStr: string, locale: Locale): string {
+  return new Date(dateStr).toLocaleDateString(DATE_LOCALE[locale], {
     day: "numeric",
     month: "short",
   });
@@ -155,19 +157,91 @@ function SectionHeader({
 // Status banner shown below the property header. Color and copy vary
 // by the combined (checkinStatus, manifestStatus) state.
 function StatusBanner({
+  bookingId,
+  token,
   checkinStatus,
   manifestStatus,
   manifestLink,
+  precheckinCompleted,
+  manifestGuests,
+  expectedHeadcount,
   tt,
 }: {
+  bookingId: string;
+  token: string;
   checkinStatus: CheckinStatus;
   manifestStatus: ManifestStatus;
   manifestLink: string | null;
+  precheckinCompleted: boolean;
+  manifestGuests: ManifestGuest[];
+  expectedHeadcount: number;
   tt: (key: Parameters<typeof translate>[0]) => string;
 }) {
+  // Distinguish "guest hasn't filled the wizard yet" (alarming amber) from
+  // "guest filled the wizard, host hasn't filed Alloggiati yet" (calm green —
+  // there's nothing the guest needs to do). The wizard link stays available
+  // as a small "edit" affordance until complianceLocked kicks in.
   const needsManifest =
     checkinStatus === "pending" &&
-    (manifestStatus === "not_started" || manifestStatus === "partial");
+    (manifestStatus === "not_started" || manifestStatus === "partial") &&
+    !precheckinCompleted;
+
+  if (checkinStatus === "pending" && precheckinCompleted) {
+    // Booker has filed their own row. Are companions still missing?
+    // A guest is "done" only if a document has been uploaded for them
+    // (placeholder rows have document_id IS NULL).
+    const completedGuests = manifestGuests.filter((g) => Boolean(g.documentId)).length;
+    const missingCount = Math.max(0, expectedHeadcount - completedGuests);
+
+    return (
+      <div className="space-y-3">
+        <div className="flex items-start gap-3 rounded-xl border border-success-foreground/30 bg-success/40 px-4 py-3">
+          <CheckCircle2 className="mt-0.5 shrink-0 text-success-foreground" size={20} />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-success-foreground text-sm">
+              {missingCount > 0
+                ? tt("stay.checkinDoneForYou")
+                : tt("stay.checkinCompletedTitle")}
+            </p>
+            <p className="text-success-foreground/80 text-xs mt-0.5">
+              {missingCount > 0
+                ? tt("stay.checkinDoneForYouBody")
+                : tt("stay.checkinCompletedBody")}
+            </p>
+          </div>
+        </div>
+        {missingCount > 0 && (
+          <div className="flex items-start gap-3 rounded-xl border border-warning-foreground/30 bg-warning/40 px-4 py-3">
+            <AlertCircle className="mt-0.5 shrink-0 text-warning-foreground" size={20} />
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-warning-foreground text-sm">
+                {tt("stay.missingGuests").replace("{n}", String(missingCount))}
+              </p>
+              <p className="text-warning-foreground/80 text-xs mt-0.5">
+                {tt("stay.missingGuestsBody")}
+              </p>
+            </div>
+          </div>
+        )}
+        {manifestLink && (
+          <Button asChild variant="outline" className="w-full">
+            <a
+              href={
+                missingCount > 0
+                  ? `/stay/${encodeURIComponent(bookingId)}/guests?token=${encodeURIComponent(token)}`
+                  : manifestLink
+              }
+            >
+              <ClipboardList size={16} />
+              {missingCount > 0
+                ? tt("stay.manageGuestLinks")
+                : tt("stay.editCheckin")}
+            </a>
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (checkinStatus === "done") {
     return (
@@ -175,7 +249,7 @@ function StatusBanner({
         <CheckCircle2 className="mt-0.5 shrink-0 text-muted-foreground" size={20} />
         <div>
           <p className="font-semibold text-foreground text-sm">
-            Welcome! Enjoy your stay.
+            {tt("stay.welcomeTitle")}
           </p>
         </div>
       </div>
@@ -184,14 +258,14 @@ function StatusBanner({
 
   if (checkinStatus === "ready") {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-        <CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
+      <div className="flex items-start gap-3 rounded-xl border border-success-foreground/30 bg-success/40 px-4 py-3">
+        <CheckCircle2 className="mt-0.5 shrink-0 text-success-foreground" size={20} />
         <div>
-          <p className="font-semibold text-green-800 text-sm">
-            You&apos;re all set for your arrival!
+          <p className="font-semibold text-success-foreground text-sm">
+            {tt("stay.allSetTitle")}
           </p>
-          <p className="text-green-700 text-xs mt-0.5">
-            Access info and everything you need is below.
+          <p className="text-success-foreground/80 text-xs mt-0.5">
+            {tt("stay.allSetBody")}
           </p>
         </div>
       </div>
@@ -391,7 +465,7 @@ export default function StayPortalPage() {
           </h1>
           <p className="text-sm text-primary-foreground/80 mt-0.5">
             {data.guestName.split(" ")[0]} &middot; {data.roomName} &middot;{" "}
-            {formatShortDate(data.checkIn)}&ndash;{formatShortDate(data.checkOut)}{" "}
+            {formatShortDate(data.checkIn, locale)}&ndash;{formatShortDate(data.checkOut, locale)}{" "}
             &middot; {data.nights} night{data.nights !== 1 ? "s" : ""}
           </p>
         </div>
@@ -400,9 +474,14 @@ export default function StayPortalPage() {
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-5">
         {/* Status banner */}
         <StatusBanner
+          bookingId={bookingId}
+          token={token}
           checkinStatus={data.checkinStatus}
           manifestStatus={data.manifestStatus}
           manifestLink={data.manifestLink}
+          precheckinCompleted={data.precheckinCompleted === true}
+          manifestGuests={data.manifestGuests ?? []}
+          expectedHeadcount={data.expectedHeadcount ?? 1}
           tt={tt}
         />
 
@@ -475,7 +554,7 @@ export default function StayPortalPage() {
                   <CardContent className="space-y-1">
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-xs text-muted-foreground">Access Code</div>
+                        <div className="text-xs text-muted-foreground">{tt("stay.accessCodeLabel")}</div>
                         <div className="text-2xl font-mono font-bold text-foreground tracking-widest">
                           {data.accessCode}
                         </div>
@@ -501,10 +580,10 @@ export default function StayPortalPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-foreground text-sm">
-                    Access info coming soon
+                    {tt("stay.accessSoonTitle")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Your host will send the access code 24h before check-in.
+                    {tt("stay.accessSoonBody")}
                   </p>
                 </div>
               </div>

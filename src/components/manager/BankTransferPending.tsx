@@ -112,7 +112,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("bankTransfer.noReceipt").replace("{ref}", info.booking_ref)}
           </p>
         )}

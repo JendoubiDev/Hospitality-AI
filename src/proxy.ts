@@ -160,7 +160,7 @@ function isPublicApi(pathname: string): boolean {
   );
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Pilot-mode gate: anything that isn't an app surface or legal page
   // bounces to /coming-soon. Runs before everything else so we never
   // bother authenticating against marketing routes.

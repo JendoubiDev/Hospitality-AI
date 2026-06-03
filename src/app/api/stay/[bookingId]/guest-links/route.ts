@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
+import { ensureCompanionPlaceholders } from "@/lib/booking-guests/placeholders";
 
 /**
  * GET /api/stay/[bookingId]/guest-links?token=<HMAC>
@@ -15,11 +16,22 @@ import { rateLimit } from "@/lib/rate-limit";
  * already holds the guide token so sharing their guests' upload links is
  * authorised.
  */
+/**
+ * @deprecated Use GET /api/stay/[bookingId]/guests instead. The new endpoint
+ * is the single source of truth for the booker dashboard — it returns a
+ * structured payload (`{ booker, companions, allComplete }`) with derived
+ * state per row. This endpoint is kept responding for one release window so
+ * any cached frontend builds don't 404; it will be removed afterwards.
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   const { bookingId } = await params;
+  console.warn(
+    "[guest-links] DEPRECATED endpoint used. Use GET /api/stay/[bookingId]/guests. " +
+      "Removal scheduled after the dashboard is stable on prod.",
+  );
 
   const token = request.nextUrl.searchParams.get("token");
   if (!token || !validateGuideToken(bookingId, token)) {
@@ -34,14 +46,22 @@ export async function GET(
 
   const admin = createAdminClient();
 
-  // Verify the booking exists and belongs to this token.
+  // Verify the booking exists, read the expected adult count.
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, guest_id")
+    .select("id, guest_id, adults")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  // Lazy companion-row creation (shared with the manager booking detail).
+  // See lib/booking-guests/placeholders.ts for the rationale.
+  const adultCount = Math.max(1, (booking.adults as number) ?? 1);
+  const expectedCompanions = adultCount - 1;
+  if (expectedCompanions > 0) {
+    await ensureCompanionPlaceholders(admin, bookingId, adultCount);
   }
 
   // Fetch all adult guests for this booking.
@@ -59,13 +79,20 @@ export async function GET(
     return NextResponse.json([]);
   }
 
-  const links = guests.map((g, index) => ({
-    guestId: g.id,
-    fullName: (g.full_name as string | null) || `Guest ${index + 2}`,
-    token: g.doc_upload_token as string | null,
-    status: (g.ai_verification_status as string) ?? "pending",
-    alreadyUploaded: Boolean(g.document_id),
-  }));
+  // Cap the response at the expected companion count. We materialise N−1
+  // rows; if the booker's row has also been created already, it gets
+  // filtered out below by the neq() in the query (booking.guest_id) — but
+  // that only catches the CRM-linked booker. Any extra placeholder beyond
+  // expectedCompanions is trimmed here.
+  const links = guests
+    .slice(0, expectedCompanions)
+    .map((g, index) => ({
+      guestId: g.id,
+      fullName: (g.full_name as string | null) || `Guest ${index + 2}`,
+      token: g.doc_upload_token as string | null,
+      status: (g.ai_verification_status as string) ?? "pending",
+      alreadyUploaded: Boolean(g.document_id),
+    }));
 
   return NextResponse.json(links, {
     headers: { "Cache-Control": "private, no-store" },

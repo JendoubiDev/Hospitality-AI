@@ -17,7 +17,11 @@ export async function GET(request: NextRequest) {
     // when no scope cookie is set (or scope = "all").
     const scopedIds = await getScopedPropertyIds(auth.user.id);
     if (scopedIds.length === 0) return NextResponse.json([]);
-    const targetIds = scopedIds;
+    const explicitPropertyId = request.nextUrl.searchParams.get("property_id");
+    const targetIds =
+      explicitPropertyId && scopedIds.includes(explicitPropertyId)
+        ? [explicitPropertyId]
+        : scopedIds;
     const admin = createAdminClient();
 
     const { data, error } = await admin

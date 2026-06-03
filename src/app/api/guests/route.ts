@@ -25,10 +25,15 @@ export async function GET(request: NextRequest) {
     // every owned property by default, narrow via ?property_id= when set.
     // Admin client because rooms/bookings RLS is single-property scoped via
     // get_my_property_ids() and would otherwise drop the second property.
-    const targetIds = await getScopedPropertyIds(auth.user.id);
-    if (targetIds.length === 0) {
+    const scopedIds = await getScopedPropertyIds(auth.user.id);
+    if (scopedIds.length === 0) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
+    const explicitPropertyId = searchParams.get("property_id");
+    const targetIds =
+      explicitPropertyId && scopedIds.includes(explicitPropertyId)
+        ? [explicitPropertyId]
+        : scopedIds;
     const admin = createAdminClient();
 
     // Map guest -> property names they've stayed at, so the UI can show a

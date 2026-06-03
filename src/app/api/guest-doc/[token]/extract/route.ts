@@ -184,6 +184,28 @@ export async function POST(
   const faceMatch = faceMatchResult.status === "fulfilled" ? faceMatchResult.value : null;
   const liveness = livenessResult.status === "fulfilled" ? livenessResult.value : null;
 
+  // #284 — differentiate "no selfie provided" (intentional, no log) from
+  // "Didit API outage / rejected promise" (silent degradation that floods
+  // manual review with no host visibility). Only fire the alert when a
+  // selfie was actually sent but the verification didn't run.
+  if (selfieBase64 && liveness === null) {
+    const reason =
+      livenessResult.status === "rejected"
+        ? (livenessResult.reason as Error)?.message ?? "unknown_error"
+        : "verifier_returned_null";
+    console.warn("[liveness] provider unavailable", { reason, token: token.slice(0, 8) });
+    try {
+      const Sentry = await import("@sentry/nextjs");
+      Sentry.captureMessage("liveness.verification_failed", {
+        level: "warning",
+        tags: { feature: "liveness", provider: "didit" },
+        extra: { token: token.slice(0, 8), reason },
+      });
+    } catch {
+      // Sentry not available — console.warn already captured.
+    }
+  }
+
   // Insert guest_documents row.
   const { data: doc } = await admin
     .from("guest_documents")

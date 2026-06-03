@@ -147,7 +147,6 @@ export function CameraCapture({
       ref={fileInputRef}
       type="file"
       accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-      capture={facingMode}
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}
     />

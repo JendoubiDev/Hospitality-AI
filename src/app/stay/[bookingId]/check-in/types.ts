@@ -16,7 +16,7 @@ export const STEP_ORDER: StepId[] = [
   "upload",
   "selfie",
   "verify",
-  "share",
+  // "share" removed — now a destination at /stay/[id]/guests (multi-guest only)
   "consent",
   "save",
   "success",
@@ -40,12 +40,26 @@ export interface FaceMatchOutcome {
   notes: string | null;
 }
 
+export interface LivenessOutcome {
+  score: number; // 0.0–1.0 (normalised from Didit 0-100)
+  verdict: "pass" | "fail" | "review";
+}
+
+/** Bundled verification result threaded through wizard state so manifest
+ *  PATCH can persist it after the booking_guests row is created. */
+export interface VerificationData {
+  faceMatch: FaceMatchOutcome | null;
+  liveness: LivenessOutcome | null;
+}
+
 export interface ExtractDocResponse {
   extracted: ExtractedFields;
   confidence: "high" | "medium" | "low";
   documentId: string | null;
   /** Present only when a selfie was uploaded with the doc (de visu). */
   faceMatch: FaceMatchOutcome | null;
+  /** Present only when a selfie was uploaded. */
+  liveness: LivenessOutcome | null;
 }
 
 /** Handoff payload from Step1Upload → Step1bSelfie.
@@ -76,6 +90,10 @@ export interface WizardGuest {
   // to the manifest PATCH for audit. NULL when guest used manual entry.
   documentId: string | null;
   extractedSnapshot: ExtractedFields | null;
+  // Face/liveness scores from extract-doc. Threaded through wizard state so
+  // manifest PATCH can persist them after creating the booking_guests row.
+  // The server recomputes face_verified from these scores — never trusts a boolean.
+  verification: VerificationData | null;
 }
 
 export function emptyGuest(): WizardGuest {
@@ -94,6 +112,7 @@ export function emptyGuest(): WizardGuest {
     email: "",
     documentId: null,
     extractedSnapshot: null,
+    verification: null,
   };
 }
 
@@ -116,6 +135,9 @@ export function guestFromExtraction(
   g.docIssuingCountry = ex.extracted.docIssuingCountry ?? "";
   g.documentId = ex.documentId;
   g.extractedSnapshot = ex.extracted;
+  if (ex.faceMatch !== null || ex.liveness !== null) {
+    g.verification = { faceMatch: ex.faceMatch ?? null, liveness: ex.liveness ?? null };
+  }
   return g;
 }
 

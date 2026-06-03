@@ -14,9 +14,13 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Pencil, Trash2, CalendarRange, RefreshCw } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarRange, RefreshCw, Sparkles } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { Spinner } from "@/components/ui/spinner";
+import { usePlan } from "@/lib/plans/context";
+import { UpgradeBadge } from "@/components/manager/FeatureGate";
 
 interface RatePeriod {
   id: string;
@@ -28,13 +32,16 @@ interface RatePeriod {
   recurring_yearly: boolean;
 }
 
-const EMPTY: Omit<RatePeriod, "id"> = {
+type FormState = Omit<RatePeriod, "id"> & { apply_to_all_rooms: boolean };
+
+const EMPTY: FormState = {
   name: "",
   start_date: "",
   end_date: "",
   nightly_price: 0,
   weekend_price: null,
   recurring_yearly: false,
+  apply_to_all_rooms: false,
 };
 
 function fmt(iso: string): string {
@@ -44,13 +51,46 @@ function fmt(iso: string): string {
 
 export function SeasonalPricing({ roomId }: { roomId: string }) {
   const { t } = useI18n();
+  const { has: hasFeature } = usePlan();
+  const aiUnlocked = hasFeature("ai_dynamic_pricing");
   const [periods, setPeriods] = useState<RatePeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<RatePeriod | null>(null);
-  const [form, setForm] = useState<Omit<RatePeriod, "id">>(EMPTY);
+  const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+
+  // AI rate suggestions
+  type AISuggestion = { name: string; start_date: string; end_date: string; nightly_price: number; weekend_price: number | null; recurring_yearly: boolean };
+  const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  const fetchSuggestions = async () => {
+    setLoadingSuggestions(true);
+    setSuggestions([]);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/rate-suggestions`);
+      if (res.status === 403) {
+        toast.info(t("seasonalPricing.suggestionsProOnly"));
+        return;
+      }
+      if (!res.ok) throw new Error("failed");
+      const data = await res.json() as { suggestions: AISuggestion[] };
+      setSuggestions(data.suggestions ?? []);
+    } catch {
+      toast.error(t("seasonalPricing.suggestionsError"));
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
+
+  const applySuggestion = (s: AISuggestion) => {
+    setEditing(null);
+    setForm({ name: s.name, start_date: s.start_date, end_date: s.end_date, nightly_price: s.nightly_price, weekend_price: s.weekend_price, recurring_yearly: s.recurring_yearly ?? false, apply_to_all_rooms: false });
+    setFormBaseline("");
+    setOpen(true);
+  };
   const [formBaseline, setFormBaseline] = useState("");
   const currentForm = useMemo(() => JSON.stringify(form), [form]);
   const isDirty = useDirtyForm(currentForm, formBaseline);
@@ -75,7 +115,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
 
   const openEdit = (p: RatePeriod) => {
     setEditing(p);
-    const initial = { name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly };
+    const initial: FormState = { name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly, apply_to_all_rooms: false };
     setForm(initial);
     setFormBaseline(JSON.stringify(initial));
     setOpen(true);
@@ -109,7 +149,14 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, nightly_price: Number(form.nightly_price), weekend_price: form.weekend_price != null ? Number(form.weekend_price) : null }),
+        body: JSON.stringify({
+          ...form,
+          nightly_price: Number(form.nightly_price),
+          weekend_price: form.weekend_price != null ? Number(form.weekend_price) : null,
+          // Only on creation — strip on edit. The form already only shows the
+          // checkbox when !editing, but defence in depth on the API too.
+          apply_to_all_rooms: editing ? undefined : form.apply_to_all_rooms,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -152,7 +199,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
       </div>
 
       {periods.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("seasonalPricing.empty")}
         </p>
       )}
@@ -170,7 +217,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                     </Badge>
                   )}
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">
+                <div className="text-sm text-muted-foreground mt-0.5">
                   {fmt(p.start_date)} – {fmt(p.end_date)}
                   <span className="ml-2 font-medium text-foreground">€{p.nightly_price}{t("seasonalPricing.nightSuffix")}</span>
                   {p.weekend_price != null && (
@@ -194,6 +241,59 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
           ))}
         </div>
       )}
+
+      {/* AI rate suggestions panel — Business plan only.
+          Server-side gate exists at /api/rooms/[id]/rate-suggestions (403 for
+          free/pro), this is the matching client-side discoverability gate so
+          unlocked-plan users don't see a button they can't use. */}
+      <div className="pt-1 space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            {t("seasonalPricing.aiSuggestions")}
+            <UpgradeBadge feature="ai_dynamic_pricing" />
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={loadingSuggestions || !aiUnlocked}
+            title={!aiUnlocked ? t("seasonalPricing.suggestionsProOnly") : undefined}
+            onClick={() => void fetchSuggestions()}
+          >
+            {loadingSuggestions ? (
+              <><Spinner className="h-3.5 w-3.5 mr-1" />{t("seasonalPricing.suggestionsLoading")}</>
+            ) : (
+              <><Sparkles size={14} className="mr-1" />{t("seasonalPricing.suggestRates")}</>
+            )}
+          </Button>
+        </div>
+        {!aiUnlocked && (
+          <p className="text-sm text-muted-foreground">
+            {t("seasonalPricing.suggestionsProOnly")}
+          </p>
+        )}
+        {suggestions.length > 0 && (
+          <div className="space-y-1.5">
+            {suggestions.map((s, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between rounded-lg border border-dashed border-primary/40 bg-primary/5 px-3 py-2 gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {fmt(s.start_date)} – {fmt(s.end_date)} · €{s.nightly_price}{t("seasonalPricing.nightSuffix")}
+                    {s.weekend_price ? ` · €${s.weekend_price} ${t("seasonalPricing.weekendsLabel")}` : ""}
+                    {s.recurring_yearly ? ` · ${t("seasonalPricing.yearly")}` : ""}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => applySuggestion(s)}>
+                  {t("seasonalPricing.applySuggestion")}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <ResponsiveDialog open={open} onOpenChange={handleDialogOpenChange}>
         <ResponsiveDialogContent>
@@ -267,9 +367,29 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
               />
               <Label htmlFor="sp-recurring" className="text-sm cursor-pointer">
                 {t("seasonalPricing.repeatYearly")}
-                <span className="block text-xs text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
+                <span className="block text-sm text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
               </Label>
             </div>
+
+            {!editing && (
+              <div className="flex items-start gap-2 pt-2 border-t border-border">
+                <Checkbox
+                  id="apply_to_all_rooms"
+                  checked={form.apply_to_all_rooms ?? false}
+                  onCheckedChange={(v) =>
+                    setForm((f) => ({ ...f, apply_to_all_rooms: v === true }))
+                  }
+                />
+                <div className="space-y-0.5">
+                  <Label htmlFor="apply_to_all_rooms" className="text-sm cursor-pointer">
+                    {t("seasonalPricing.applyToAllRooms")}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t("seasonalPricing.applyToAllRoomsHint")}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <ResponsiveDialogFooter>

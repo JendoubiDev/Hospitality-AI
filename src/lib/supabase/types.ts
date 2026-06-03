@@ -31,6 +31,12 @@ export type Property = {
   stripe_onboarding_status: StripeOnboardingStatus;
   stripe_charges_enabled: boolean;
   stripe_payouts_enabled: boolean;
+  // Stripe Connect Express — host-level account FK (migration 086).
+  // NULL when no account is attached or when the host hasn't onboarded.
+  // Replaces the per-property stripe_account_id / charges_enabled /
+  // payouts_enabled / onboarding_status columns which are kept temporarily
+  // for backward compat and dropped in migration 088.
+  stripe_connect_account_id: string | null;
 };
 
 export type Room = {
@@ -201,36 +207,6 @@ export type StripeOnboardingStatus =
   | "requires_action"
   | "completed"
   | "restricted";
-
-/**
- * Flat summary of a property's Connect account state. Returned by
- * GET endpoints that need to render the host-side payout card without
- * exposing the full Stripe account object.
- */
-export type StripeAccountSummary = {
-  accountId: string | null;
-  onboardingStatus: StripeOnboardingStatus;
-  chargesEnabled: boolean;
-  payoutsEnabled: boolean;
-};
-
-/** Response of POST /api/stripe/connect/create-account. */
-export type CreateConnectAccountResponse = {
-  accountId: string;
-  onboardingStatus: StripeOnboardingStatus;
-};
-
-/**
- * Response of POST /api/stripe/connect/onboarding-link. The returned URL is
- * a Stripe-hosted Account Link that expires quickly — FE must redirect
- * immediately, not cache.
- */
-export type GetOnboardingLinkResponse = {
-  url: string;
-  // Stripe Account Links expire in minutes; surface the expiry so the FE
-  // can regenerate one on demand rather than storing the URL.
-  expiresAt: string;
-};
 
 export type Database = {
   public: {

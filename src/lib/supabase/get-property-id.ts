@@ -65,8 +65,13 @@ export async function tryGetPropertyId(): Promise<string | null> {
  * by some other means than a user session (guest widget → submitBooking where
  * the property identity is implicit in the room_id URL parameter).
  *
- * Returns the full property shape PLUS the four Stripe Connect flags so
+ * Returns the full property shape PLUS the Stripe Connect flags so
  * callers can gate on payment-channel availability without a second query.
+ *
+ * T16 host-account refactor: the four flags are sourced from the FK-joined
+ * `stripe_connect_accounts` row, not the deprecated columns on `properties`.
+ * The return shape is preserved so callers (lib/actions/booking.ts) don't
+ * have to change. The columns themselves will be dropped in T18.
  */
 export async function getPropertyByRoomId(roomId: string): Promise<
   (PropertyInfo & {
@@ -88,13 +93,32 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     .maybeSingle();
   if (!room?.property_id) return null;
 
-  const { data: prop } = await admin
+  type ConnectAccountRel = {
+    stripe_account_id: string | null;
+    charges_enabled: boolean | null;
+    payouts_enabled: boolean | null;
+    onboarding_status: string | null;
+  };
+  type PropertyWithAccount = {
+    id: string;
+    name: string | null;
+    address: string | null;
+    settings: unknown;
+    owner_user_id: string | null;
+    max_booking_window_days: number | null;
+    checkin_type: string | null;
+    connect_account?: ConnectAccountRel | ConnectAccountRel[] | null;
+  };
+
+  const { data: propRaw } = await admin
     .from("properties")
     .select(
-      "id, name, address, settings, owner_user_id, max_booking_window_days, stripe_charges_enabled, stripe_payouts_enabled, stripe_onboarding_status, stripe_account_id, checkin_type"
+      `id, name, address, settings, owner_user_id, max_booking_window_days, checkin_type,
+       connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled, payouts_enabled, onboarding_status)`
     )
     .eq("id", room.property_id)
     .maybeSingle();
+  const prop = propRaw as PropertyWithAccount | null;
   if (!prop) return null;
 
   const propSettings = (prop.settings || {}) as Record<string, unknown>;
@@ -103,21 +127,22 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   // Slack channel via /api/sentry/webhook.
   setHostContext({ ownerId: prop.owner_user_id, propertyId: prop.id });
   const checkinType: "self" | "concierge" =
-    (prop as { checkin_type?: string | null }).checkin_type === "concierge"
-      ? "concierge"
-      : "self";
+    prop.checkin_type === "concierge" ? "concierge" : "self";
+  const connectAccount = Array.isArray(prop.connect_account)
+    ? prop.connect_account[0]
+    : prop.connect_account;
   return {
     id: prop.id,
     name: prop.name || "Your Property",
     address: prop.address || "",
     settings: propSettings,
-    plan: (prop as Record<string, unknown>).plan as string || (propSettings.plan as string) || "free",
+    plan: (propSettings.plan as string) || "free",
     owner_user_id: prop.owner_user_id ?? null,
-    max_booking_window_days: (prop as Record<string, unknown>).max_booking_window_days as number ?? null,
-    stripe_charges_enabled: prop.stripe_charges_enabled ?? false,
-    stripe_payouts_enabled: prop.stripe_payouts_enabled ?? false,
-    stripe_onboarding_status: prop.stripe_onboarding_status ?? "not_started",
-    stripe_account_id: prop.stripe_account_id ?? null,
+    max_booking_window_days: prop.max_booking_window_days ?? null,
+    stripe_charges_enabled: connectAccount?.charges_enabled === true,
+    stripe_payouts_enabled: connectAccount?.payouts_enabled === true,
+    stripe_onboarding_status: connectAccount?.onboarding_status ?? "not_started",
+    stripe_account_id: connectAccount?.stripe_account_id ?? null,
     checkin_type: checkinType,
   };
 }
@@ -142,7 +167,9 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
       .order("created_at", { ascending: true }),
     admin
       .from("team_members")
-      .select("property_id")
+      // Select property_ids (array, migration 085) for per-property scope.
+      // Falls back to property_id (single FK) when property_ids is NULL.
+      .select("property_id, property_ids")
       .eq("auth_user_id", userId)
       .eq("active", true),
   ]);
@@ -153,8 +180,16 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
     if (!seen.has(id)) { seen.add(id); ids.push(id); }
   }
   for (const m of memberships ?? []) {
-    const id = m.property_id as string;
-    if (!seen.has(id)) { seen.add(id); ids.push(id); }
+    // property_ids (array) takes precedence over property_id when set.
+    // NULL property_ids = full access to all owner's properties (legacy).
+    const scopedIds = (m as { property_ids?: string[] | null }).property_ids;
+    const targets: string[] =
+      scopedIds && scopedIds.length > 0
+        ? scopedIds
+        : [m.property_id as string];
+    for (const id of targets) {
+      if (id && !seen.has(id)) { seen.add(id); ids.push(id); }
+    }
   }
   // Tag the user as ownerId — for routes that operate across all their
   // properties (e.g. /api/conversations aggregating inbox across 3 properties

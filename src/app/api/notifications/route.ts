@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -18,11 +18,10 @@ export async function GET() {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase, user } = auth;
-    // Multi-property: bell aggregates events across every property the
-    // host owns or collaborates on. Filtering by a single active property
-    // (cookie-scoped getPropertyId) caused new bookings on sibling
-    // properties to never appear — same bug class as bookings-list/[id].
-    const propertyIds = await getOwnedPropertyIds(user.id);
+    // Respects the active property scope (cookie-based). When a host switches
+    // to a specific property, the bell shows only that property's events.
+    // Falls back to all owned properties when scope is "all" (default).
+    const propertyIds = await getScopedPropertyIds(user.id);
     // No property yet (user in onboarding) — bell shows empty list.
     if (propertyIds.length === 0) return NextResponse.json([]);
     const notifications: Array<{
@@ -45,8 +44,10 @@ export async function GET() {
     }> = [];
 
     const todayStr = new Date().toISOString().split("T")[0];
-    const yesterday = new Date(Date.now() - 86400000).toISOString();
-    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
+    // 7-day window: hosts often check the bell after a long weekend or multi-day
+    // absence. A 24h cutoff meant bookings / payments from 2+ days ago were
+    // silently invisible, which was the primary "no notifications" complaint.
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
 
     const [
       { data: recentBookings },
@@ -65,7 +66,7 @@ export async function GET() {
         .from("bookings")
         .select("id, booking_ref, created_at, guests(name), rooms!inner(name, property_id)")
         .in("rooms.property_id", propertyIds)
-        .gte("created_at", yesterday)
+        .gte("created_at", sevenDaysAgo)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
@@ -93,7 +94,7 @@ export async function GET() {
         .select("id, booking_ref, updated_at, check_in, check_out, guests(name), rooms!inner(name, property_id)")
         .in("rooms.property_id", propertyIds)
         .eq("status", "cancelled")
-        .gte("updated_at", yesterday)
+        .gte("updated_at", sevenDaysAgo)
         .order("updated_at", { ascending: false })
         .limit(5),
       supabase
@@ -108,7 +109,7 @@ export async function GET() {
         .from("reviews")
         .select("id, rating, comment, created_at, guests(name), bookings!inner(rooms!inner(property_id))")
         .in("bookings.rooms.property_id", propertyIds)
-        .gte("created_at", twoDaysAgo)
+        .gte("created_at", sevenDaysAgo)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
@@ -118,7 +119,7 @@ export async function GET() {
         .eq("status", "completed")
         .neq("kind", "refund")
         .gt("amount", 0)
-        .gte("created_at", yesterday)
+        .gte("created_at", sevenDaysAgo)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
@@ -126,7 +127,7 @@ export async function GET() {
         .select("id, amount, kind, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
         .in("bookings.rooms.property_id", propertyIds)
         .or("kind.eq.refund,amount.lt.0")
-        .gte("created_at", yesterday)
+        .gte("created_at", sevenDaysAgo)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase

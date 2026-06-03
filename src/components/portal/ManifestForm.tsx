@@ -61,6 +61,7 @@ export type ManifestGuest = {
   docType?: string;
   docNumber?: string;
   docIssuingCountry?: string;
+  documentId?: string | null;
 };
 
 interface ManifestFormProps {

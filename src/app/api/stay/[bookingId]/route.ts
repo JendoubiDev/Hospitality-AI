@@ -182,6 +182,12 @@ export async function GET(
       manifestGuests,
       expectedHeadcount,
       complianceLocked,
+      // Pre-check-in completion state (not the same as complianceLocked, which
+      // tracks the Alloggiati Web submission — precheckinCompleted just means
+      // the guest finished the wizard. The wizard shows a "already completed"
+      // screen instead of restarting from upload when this is true.
+      precheckinCompleted: booking.precheckin_completed_at != null,
+      precheckinCompletedAt: (booking.precheckin_completed_at as string | null) ?? null,
 
       // Stay info
       wifiName: checkedIn ? ((settings.wifiName as string) ?? null) : null,

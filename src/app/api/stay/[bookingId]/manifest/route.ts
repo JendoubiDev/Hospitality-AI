@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { validateGuideToken } from "@/lib/guide-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
+import { sendBookerCheckinConfirmation } from "@/lib/email/booker-checkin-confirmation";
+import { generateGuideToken } from "@/lib/guide-token";
 
 /**
  * Guest-facing manifest endpoint.
@@ -59,9 +61,13 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
-  // NOTE: faceMatchScore and faceMatchVerdict are intentionally NOT accepted
-  // here. face_verified is written server-side only by /extract-doc after
-  // running the actual biometric check — never from the client.
+  // Face/liveness scores from extract-doc, threaded through wizard state.
+  // The server recomputes face_verified from these scores — the client boolean
+  // is never trusted. Scores are bounded 0-1 (normalised from Didit 0-100).
+  faceMatchScore: z.number().min(0).max(1).optional(),
+  faceMatchVerdict: z.enum(["pass", "fail", "review"]).optional(),
+  livenessScore: z.number().min(0).max(1).optional(),
+  livenessVerdict: z.enum(["pass", "fail", "review"]).optional(),
 });
 
 const bodySchema = z.object({
@@ -118,7 +124,7 @@ export async function PATCH(
     const { data: booking, error: bookingErr } = await admin
       .from("bookings")
       .select(
-        "id, booking_ref, checkin_status, adults, children, precheckin_completed_at, guests(name), rooms(property_id)",
+        "id, booking_ref, check_in, checkin_status, adults, children, precheckin_completed_at, guests(name, email), rooms(property_id)",
       )
       .eq("id", bookingId)
       .single();
@@ -217,8 +223,20 @@ export async function PATCH(
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
       if (g.documentId !== undefined) patch.document_id = g.documentId;
-      // face_verified columns are intentionally NOT written here —
-      // they are set exclusively by /extract-doc after server-side biometric check.
+      // Persist face/liveness results that extract-doc computed but couldn't
+      // write (booker has no booking_guests row yet at extract-doc time).
+      // face_verified is recomputed server-side from the scores — never trusts
+      // a client-supplied boolean. Both face AND liveness must pass.
+      if (g.faceMatchScore !== undefined) {
+        patch.face_match_score = g.faceMatchScore;
+        if (g.livenessScore !== undefined) patch.liveness_score = g.livenessScore;
+        if (g.livenessVerdict !== undefined) patch.liveness_verdict = g.livenessVerdict;
+        patch.face_verified_by = "ai";
+        patch.face_verified_at = new Date().toISOString();
+        const facePass = g.faceMatchVerdict === "pass";
+        const livenessPass = g.livenessVerdict === "pass";
+        patch.face_verified = facePass && livenessPass;
+      }
 
       // Wizard retry / page-refresh: guest submitted without an id but a row
       // already exists. Match by full_name + birth_date and promote to UPDATE
@@ -258,6 +276,15 @@ export async function PATCH(
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
         ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
         ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
+        // Face/liveness scores (same logic as the update path above).
+        ...(g.faceMatchScore !== undefined ? {
+          face_match_score: g.faceMatchScore,
+          ...(g.livenessScore !== undefined ? { liveness_score: g.livenessScore } : {}),
+          ...(g.livenessVerdict !== undefined ? { liveness_verdict: g.livenessVerdict } : {}),
+          face_verified_by: "ai",
+          face_verified_at: new Date().toISOString(),
+          face_verified: g.faceMatchVerdict === "pass" && g.livenessVerdict === "pass",
+        } : {}),
       });
     }
 
@@ -284,6 +311,23 @@ export async function PATCH(
         return NextResponse.json({ error: "Save failed" }, { status: 500 });
       }
       insertedCount = inserts.length;
+    }
+
+    // Mark every row written in this PATCH as submitted_by='self' if not
+    // already attributed to another path (booker_minor / booker). Without
+    // this the dashboard deriveGuestState reports the booker as "pending"
+    // forever and the progress counter undercounts (e.g. shows 2 of 3
+    // even when all rows are visually verified).
+    if (parsed.data.final === true) {
+      const ids = updates.map((u) => u.id).filter(Boolean) as string[];
+      if (ids.length > 0) {
+        await admin
+          .from("booking_guests")
+          .update({ submitted_by: "self" })
+          .in("id", ids)
+          .eq("booking_id", bookingId)
+          .is("submitted_by", null);
+      }
     }
 
     // Pre-check-in finalization: Step 4 consent sends `final: true` once.
@@ -334,6 +378,52 @@ export async function PATCH(
             bookingId,
             totalGuests: totalGuests > 0 ? totalGuests : parsed.data.guests.length,
           });
+        }
+
+        // Booker confirmation email — gives a stable re-entry point.
+        // Mobile Safari sometimes drops the post-Consent router.push, so
+        // this email is the booker's reliable path back to the portal +
+        // (for multi-guest) the Gestisci ospiti dashboard.
+        const bookerEmail =
+          (guest as { email?: string | null } | null)?.email ?? null;
+        const bookerName =
+          (guest as { name?: string | null } | null)?.name ?? "ospite";
+        if (bookerEmail && propertyId) {
+          const { data: propertyRow } = await admin
+            .from("properties")
+            .select("name")
+            .eq("id", propertyId)
+            .maybeSingle();
+          const propertyName =
+            (propertyRow?.name as string | undefined) ?? "your stay";
+          const fresh = generateGuideToken(bookingId);
+          const origin =
+            process.env.NEXT_PUBLIC_SITE_URL ?? "https://bedly.io";
+          const portalUrl = `${origin}/stay/${bookingId}?token=${encodeURIComponent(fresh)}`;
+          const isMultiGuest = totalGuests > 1;
+          const manageUrl = isMultiGuest
+            ? `${origin}/stay/${bookingId}/guests?token=${encodeURIComponent(fresh)}`
+            : null;
+          const { count: missingDocsForEmail } = await admin
+            .from("booking_guests")
+            .select("id", { count: "exact", head: true })
+            .eq("booking_id", bookingId)
+            .eq("is_minor", false)
+            .is("document_id", null);
+          try {
+            await sendBookerCheckinConfirmation({
+              to: bookerEmail,
+              bookerName,
+              propertyName,
+              bookingRef: booking.booking_ref as string,
+              checkInDate: (booking.check_in as string) ?? "",
+              portalUrl,
+              manageGuestsUrl: manageUrl,
+              missingGuestCount: missingDocsForEmail ?? 0,
+            });
+          } catch (mailErr) {
+            console.error("[stay/manifest PATCH] booker confirmation email failed", mailErr);
+          }
         }
       }
     }

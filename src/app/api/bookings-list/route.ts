@@ -29,7 +29,14 @@ export async function GET(request: NextRequest) {
     if (scopedIds.length === 0) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
-    const targetIds = scopedIds;
+    // ?property_id= allows the client to declare intent explicitly, bypassing
+    // the cookie race condition that occurs when scope switches and the client
+    // re-fetches before the cookie propagates to the next server request.
+    const explicitPropertyId = searchParams.get("property_id");
+    const targetIds =
+      explicitPropertyId && scopedIds.includes(explicitPropertyId)
+        ? [explicitPropertyId]
+        : scopedIds;
     const admin = createAdminClient();
 
     // ?archived=true     → only archived (soft-deleted) rows

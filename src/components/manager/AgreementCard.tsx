@@ -68,7 +68,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             <FileText size={20} className="text-muted-foreground shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-medium text-foreground">{t("agreement.title")}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 {t("agreement.notGenerated")}
               </p>
             </div>
@@ -99,7 +99,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
             <FileText size={20} className="text-primary" />
             <div>
               <p className="text-sm font-medium text-foreground">{t("agreement.title")}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {/* "Generated <date>" → fully localised. The date format follows
                     the active i18n locale (it-IT → "1 mag 2026", en → "1 May 2026"). */}
                 {t("agreement.generatedOn").replace(
@@ -119,7 +119,7 @@ export function AgreementCard({ bookingId }: { bookingId: string }) {
         </div>
 
         {agreement.status === "accepted" && agreement.accepted_at && (
-          <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3 space-y-1">
+          <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3 space-y-1">
             <p>{t("agreement.acceptedAt")}: {new Date(agreement.accepted_at).toLocaleString("en-GB")}</p>
             {agreement.accepted_method && <p>{t("agreement.method")}: {agreement.accepted_method}</p>}
             {agreement.accepted_ip && <p>IP: {agreement.accepted_ip}</p>}

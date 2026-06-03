@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { ensureCompanionPlaceholders } from "@/lib/booking-guests/placeholders";
 
 /**
  * GET /api/manager/bookings/[id]/guests
@@ -27,7 +28,7 @@ export async function GET(
   // place — same source of truth as the manager dashboard's data fetch.
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, rooms(property_id)")
+    .select("id, adults, children, rooms(property_id)")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -43,10 +44,20 @@ export async function GET(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  // Materialise companion placeholder rows (adults + minors) if the wizard
+  // hasn't done so already. This makes the manager view consistent with the
+  // booker dashboard and prevents the "1/1 complete" mirage when expected
+  // guests are missing.
+  const expectedAdults = Math.max(1, (booking.adults as number) ?? 1);
+  const expectedMinors = Math.max(0, (booking.children as number) ?? 0);
+  if (expectedAdults > 1 || expectedMinors > 0) {
+    await ensureCompanionPlaceholders(admin, bookingId, expectedAdults, expectedMinors);
+  }
+
   const { data: guests, error } = await admin
     .from("booking_guests")
     .select(
-      "id, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, is_minor, parent_guest_id, email, document_id, ai_verification_status, consent_given_at, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, created_at",
+      "id, full_name, first_name, last_name, sex, birth_date, nationality, birth_place_country, residence_country, doc_type, doc_number, doc_issuing_country, is_minor, parent_guest_id, email, document_id, ai_verification_status, face_verified, face_match_score, face_verified_by, face_verified_at, extracted_fields, consent_given_at, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, doc_upload_token, doc_upload_token_expires_at, created_at",
     )
     .eq("booking_id", bookingId)
     .order("is_minor", { ascending: true })

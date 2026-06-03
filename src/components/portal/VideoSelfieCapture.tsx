@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,29 +27,53 @@ function chooseMimeType(): string {
   return "video/webm"; // best-effort fallback
 }
 
-/** Extract a JPEG snapshot from a <video> element via an off-screen canvas. */
+/** Extract a JPEG snapshot from a <video> element via an off-screen canvas.
+ *  Waits for the video to reach HAVE_CURRENT_DATA so the drawImage call
+ *  actually has visual data to draw — on slow mobile browsers the recorded
+ *  blob can mount with readyState=0 and produce an all-black canvas. */
 function extractFrame(video: HTMLVideoElement): Promise<File> {
   return new Promise((resolve, reject) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      reject(new Error("2d context unavailable"));
+    const proceed = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("2d context unavailable"));
+        return;
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("canvas.toBlob returned null"));
+            return;
+          }
+          resolve(new File([blob], `selfie-frame-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        0.92,
+      );
+    };
+
+    if (video.readyState >= 2 /* HAVE_CURRENT_DATA */) {
+      proceed();
       return;
     }
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("canvas.toBlob returned null"));
-          return;
-        }
-        resolve(new File([blob], `selfie-frame-${Date.now()}.jpg`, { type: "image/jpeg" }));
-      },
-      "image/jpeg",
-      0.92,
-    );
+    const onReady = () => {
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("error", onError);
+      proceed();
+    };
+    const onError = () => {
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("error", onError);
+      reject(new Error("Video failed to load"));
+    };
+    video.addEventListener("loadeddata", onReady, { once: true });
+    video.addEventListener("error", onError, { once: true });
+    // Kick the load in case the element hasn't started fetching yet.
+    if (video.readyState === 0) video.load();
   });
 }
 
@@ -92,45 +116,51 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   const [progress, setProgress] = useState(0); // 0-100 during recording
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  // Frame captured from the LIVE preview at recording start (not from the
+  // recorded blob). Avoids mobile-Safari webm decoding issues that would
+  // otherwise leave the review <video> at readyState=0 forever.
+  const capturedFrameRef = useRef<File | null>(null);
 
   // ── Start camera ─────────────────────────────────────────────────────────
+  const startCamera = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setStatus("unsupported");
+      return;
+    }
+    if (typeof MediaRecorder === "undefined") {
+      setStatus("unsupported");
+      return;
+    }
+    setStatus("starting");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setStatus("live");
+    } catch {
+      setStatus("denied");
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    async function start() {
-      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        if (!cancelled) setStatus("unsupported");
-        return;
+    (async () => {
+      await startCamera();
+      if (cancelled && streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
       }
-      if (typeof MediaRecorder === "undefined") {
-        if (!cancelled) setStatus("unsupported");
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "user",
-            width: { ideal: 1280 },
-            height: { ideal: 960 },
-          },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        setStatus("live");
-      } catch {
-        if (!cancelled) setStatus("denied");
-      }
-    }
-
-    void start();
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [startCamera]);
 
   // ── Attach stream to live video element once "live" ────────────────────
   useEffect(() => {
@@ -149,14 +179,26 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (progressTimerRef.current) clearInterval(progressTimerRef.current);
       if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      if (posterUrl) URL.revokeObjectURL(posterUrl);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Start recording ───────────────────────────────────────────────────
-  const startRecording = () => {
+  const startRecording = async () => {
     const stream = streamRef.current;
     if (!stream) return;
+
+    // Capture the still frame NOW from the live preview while we know it
+    // has visible pixels. Doing this after the fact (from the recorded
+    // blob) is fragile on mobile Safari where webm is not decodable.
+    try {
+      if (videoRef.current) {
+        capturedFrameRef.current = await extractFrame(videoRef.current);
+      }
+    } catch {
+      capturedFrameRef.current = null;
+    }
 
     const mimeType = chooseMimeType();
     const recorder = new MediaRecorder(stream, { mimeType });
@@ -172,6 +214,12 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       const url = URL.createObjectURL(blob);
       setRecordedBlob(blob);
       setRecordedUrl(url);
+      // Use the captured-at-record-start frame as the video poster so the
+      // review shows the user's face even before the first frame is decoded.
+      if (capturedFrameRef.current) {
+        const posterBlobUrl = URL.createObjectURL(capturedFrameRef.current);
+        setPosterUrl(posterBlobUrl);
+      }
       setStatus("review");
     };
 
@@ -207,15 +255,77 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     if (status !== "review" || !recordedUrl) return;
     const pv = previewRef.current;
     if (!pv) return;
+
+    // MediaRecorder webm output is missing the duration header — without
+    // this workaround the duration reads as Infinity, the timeline is
+    // broken, autoplay is unreliable, and some browsers show a black
+    // frame until the user manually seeks. The trick: after metadata
+    // loads, seek to a huge value (clamped by the browser to the real
+    // end), wait for the seeked event, then seek back to 0 and play.
+    let cancelled = false;
+
+    const onLoadedMetadata = () => {
+      if (cancelled) return;
+      try {
+        pv.currentTime = 1e101;
+      } catch {
+        // Some browsers reject the huge seek — fall back to play immediately.
+        void pv.play().catch(() => {});
+      }
+    };
+
+    const onSeeked = () => {
+      if (cancelled) return;
+      pv.removeEventListener("seeked", onSeeked);
+      pv.currentTime = 0;
+      void pv.play().catch(() => {});
+    };
+
+    pv.addEventListener("loadedmetadata", onLoadedMetadata, { once: true });
+    pv.addEventListener("seeked", onSeeked);
     pv.src = recordedUrl;
     pv.load();
+
+    return () => {
+      cancelled = true;
+      pv.removeEventListener("loadedmetadata", onLoadedMetadata);
+      pv.removeEventListener("seeked", onSeeked);
+    };
   }, [status, recordedUrl]);
+
+  // ── Release the live camera as soon as we leave recording state ─────────
+  // Recording is the only state that needs the live stream. After "review"
+  // the user is watching the recorded blob, so holding the camera open
+  // would (a) waste battery, (b) leave the device handle busy and block
+  // a second tab/window (same browser) from acquiring it. Crucial for the
+  // companion mini-wizard which often opens while the booker tab is still
+  // sitting on the review screen.
+  useEffect(() => {
+    if (status !== "review" && status !== "starting" && status !== "live" && status !== "recording") {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (status === "review") {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  }, [status]);
 
   // ── Confirm — extract frame + call onCapture ──────────────────────────
   const confirmVideo = async () => {
-    if (!recordedBlob || !previewRef.current) return;
+    if (!recordedBlob) return;
     try {
-      const frame = await extractFrame(previewRef.current);
+      // Prefer the frame we captured from the LIVE preview at the moment
+      // recording started. Fall back to extracting from the recorded blob
+      // only if that path failed — which on mobile Safari can happen if
+      // the live preview <video> wasn't ready yet (race with the click).
+      const frame =
+        capturedFrameRef.current ??
+        (previewRef.current ? await extractFrame(previewRef.current) : null);
+      if (!frame) {
+        toast.error(tt("wizard.selfie.videoFrameError"));
+        return;
+      }
       onCapture(frame, recordedBlob);
     } catch {
       toast.error(tt("wizard.selfie.videoFrameError"));
@@ -227,6 +337,10 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     if (recordedUrl) {
       URL.revokeObjectURL(recordedUrl);
       setRecordedUrl(null);
+    }
+    if (posterUrl) {
+      URL.revokeObjectURL(posterUrl);
+      setPosterUrl(null);
     }
     setRecordedBlob(null);
     setProgress(0);
@@ -247,7 +361,6 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       ref={fileInputRef}
       type="file"
       accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-      capture="user"
       className="sr-only"
       onChange={(e) => onFileChosen(e.target.files)}
     />
@@ -279,14 +392,11 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
         </Alert>
         <Button
           type="button"
-          variant="outline"
-          className="w-full h-auto py-4 flex-col gap-1.5"
-          onClick={() => fileInputRef.current?.click()}
+          className="w-full"
+          onClick={() => void startCamera()}
         >
-          <Upload size={20} />
-          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+          {tt("wizard.selfie.retryCamera")}
         </Button>
-        {fileInput}
       </div>
     );
   }
@@ -322,19 +432,21 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video
             ref={previewRef}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain bg-black"
             playsInline
             loop
             autoPlay
             muted
+            controls
+            poster={posterUrl ?? undefined}
           />
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
-            <div className="flex items-center gap-1.5 rounded-full bg-green-500/90 px-3 py-1.5 text-xs font-medium text-white shadow">
-              <CheckCircle size={12} />
-              {tt("wizard.selfie.videoReview")}
-            </div>
-          </div>
         </div>
+        <Alert variant="success">
+          <CheckCircle size={14} />
+          <AlertDescription className="text-sm">
+            {tt("wizard.selfie.videoReview")}
+          </AlertDescription>
+        </Alert>
 
         <Button className="w-full gap-2" onClick={() => void confirmVideo()}>
           <CheckCircle size={16} />
@@ -384,17 +496,10 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
           {tt("wizard.selfie.videoStop")}
         </Button>
       )}
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="w-full gap-1.5"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <Upload size={14} />
-        {tt("wizard.selfie.uploadInstead")}
-      </Button>
+      {/* Upload-instead CTA intentionally NOT shown on the live/recording
+          screens: when the camera works we want the user to record video
+          (liveness signal). The fallback is reachable only from the
+          "denied" / "unsupported" states. */}
       {fileInput}
     </div>
   );

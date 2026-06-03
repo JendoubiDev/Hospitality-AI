@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HostHub } from "./HostHub";
@@ -40,7 +42,10 @@ async function loadHubData(handle: string): Promise<{
 
   const { data: properties } = await admin
     .from("properties")
-    .select("id, name, address, photos, booking_model, stripe_charges_enabled")
+    .select(
+      `id, name, address, photos, booking_model,
+       connect_account:stripe_connect_accounts(charges_enabled)`,
+    )
     .eq("owner_user_id", profile.user_id)
     .order("created_at", { ascending: true });
 
@@ -55,10 +60,30 @@ async function loadHubData(handle: string): Promise<{
     .in("property_id", propertyIds)
     .eq("active", true);
 
+  type ConnectAccountRel =
+    | { charges_enabled: boolean | null }
+    | { charges_enabled: boolean | null }[]
+    | null;
+
   const cards: PropertyCardData[] = [];
   for (const p of properties ?? []) {
     const propertyRooms = (rooms ?? []).filter((r) => r.property_id === p.id);
     if (propertyRooms.length === 0) continue;
+
+    const connectAccountRel = (p as { connect_account?: ConnectAccountRel })
+      .connect_account;
+    const connectAccount = Array.isArray(connectAccountRel)
+      ? connectAccountRel[0]
+      : connectAccountRel;
+
+    // #235 — hide non-onboarded properties from the public hub. A property
+    // is considered published when:
+    //   1) at least one active room exists (already enforced above), AND
+    //   2) the host's Stripe Connect account has charges_enabled=true.
+    // This is the "lighter fix" agreed in the issue; a proper `published`
+    // column is a follow-up if hosts need to delist a fully-onboarded property.
+    const chargesEnabled = connectAccount?.charges_enabled === true;
+    if (!chargesEnabled) continue;
 
     const heroPhoto =
       (p.photos as string[] | null)?.[0] ??
@@ -88,7 +113,7 @@ async function loadHubData(handle: string): Promise<{
       minPricePerNight,
       maxGuests,
       bedrooms,
-      bookable: Boolean(p.stripe_charges_enabled),
+      bookable: Boolean(connectAccount?.charges_enabled),
     });
   }
 

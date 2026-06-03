@@ -91,17 +91,33 @@ export async function GET(request: NextRequest) {
     try {
       // Resolve connected account and property currency for Direct Charges.
       // Currency must come from the property — CHF deposits must be charged in CHF.
+      // T16 host-account refactor: connected account comes from the FK-joined
+      // stripe_connect_accounts row, not the deprecated property columns.
       let stripeAccountId: string | undefined;
       let chargeCurrency = "eur";
       const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
       if (room?.property_id) {
-        const { data: prop } = await supabase
+        type PropWithAccount = {
+          settings: unknown;
+          connect_account?:
+            | { stripe_account_id: string | null; charges_enabled: boolean | null }
+            | { stripe_account_id: string | null; charges_enabled: boolean | null }[]
+            | null;
+        };
+        const { data: propRaw } = await supabase
           .from("properties")
-          .select("stripe_account_id, stripe_charges_enabled, settings")
+          .select(
+            `settings,
+             connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)`
+          )
           .eq("id", room.property_id)
           .single();
-        if (prop?.stripe_charges_enabled && prop.stripe_account_id) {
-          stripeAccountId = prop.stripe_account_id;
+        const prop = propRaw as PropWithAccount | null;
+        const connectAccount = Array.isArray(prop?.connect_account)
+          ? prop?.connect_account[0]
+          : prop?.connect_account;
+        if (connectAccount?.charges_enabled && connectAccount.stripe_account_id) {
+          stripeAccountId = connectAccount.stripe_account_id;
         }
         const propSettings = (prop?.settings || {}) as Record<string, unknown>;
         if (typeof propSettings.currency === "string" && propSettings.currency) {
