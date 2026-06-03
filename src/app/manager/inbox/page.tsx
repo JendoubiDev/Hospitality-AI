@@ -218,12 +218,20 @@ export default function InboxPage() {
       [selected.id]: [...(prev[selected.id] || []), newMsg],
     }));
 
+    // selected.id is the conversation threadId — usually a booking_id when
+    // the message is tied to a booking. The server expects the real guest UUID
+    // to resolve the booking via bookings.guest_id, so always send the real
+    // guest_id from the conversation row.
+    if (!selected.guest_id) {
+      toast.error(t("toast.messageFailed"));
+      return;
+    }
     try {
       const res = await fetch("/api/conversations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          guest_id: selected.id,
+          guest_id: selected.guest_id,
           booking_id: selected.booking_id,
           content: text,
           channel: selected.channel,

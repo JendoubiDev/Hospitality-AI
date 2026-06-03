@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MessageCircle, CalendarPlus, Copy, Check as CheckIcon } from "lucide-react";
-import { buildTimeline, buildWhatsAppShareText } from "./timeline";
+import { buildTimeline } from "./timeline";
 import { useWidgetLocale } from "../use-widget-locale";
 
 const LOCALE_TO_BCP47: Record<Locale, string> = {
@@ -58,19 +58,6 @@ export default function ConfirmationStep() {
     0
   );
   const grandTotal = roomTotal + extrasTotal;
-
-  // Localized WhatsApp share text. The share button is a guest-initiated
-  // affordance (we're not sending the message ourselves), so the text just
-  // needs to be in the guest's language.
-  const whatsappText = encodeURIComponent(
-    buildWhatsAppShareText({
-      roomName: selectedRoom?.name ?? "a room",
-      bookingId: bookingId ?? "",
-      checkInFormatted: formatDate(checkIn, locale),
-      checkOutFormatted: formatDate(checkOut, locale),
-      locale,
-    })
-  );
 
   // Adaptive timeline — drops the smart-lock/WhatsApp lie that was hardcoded
   // pre-fix. See ./timeline.ts for the pure function + its tests.
@@ -173,21 +160,6 @@ export default function ConfirmationStep() {
 
         {/* Action buttons */}
         <div className="space-y-3 mb-6">
-          <Button
-            asChild
-            className="w-full rounded-xl py-3.5 h-auto"
-            style={{ backgroundColor: "#25D366" }}
-          >
-            <a
-              href={`https://wa.me/?text=${whatsappText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={18} />
-              {tt("widget.confirmation.openWhatsApp")}
-            </a>
-          </Button>
-
           <Button
             variant="outline"
             onClick={() => {
