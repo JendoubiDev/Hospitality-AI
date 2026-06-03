@@ -289,15 +289,21 @@ export function BookingGuestsSection({
       toast.error(t("bookerShare.errorToast"));
       return null;
     }
-    const { wizardUrl, propertyName: serverProperty } = (await res.json()) as {
+    const { wizardUrl, propertyName: serverProperty, checkIn, checkOut } = (await res.json()) as {
       wizardUrl: string;
       propertyName: string | null;
+      checkIn: string | null;
+      checkOut: string | null;
     };
+    const datesStr = checkIn && checkOut
+      ? `${new Date(checkIn).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} – ${new Date(checkOut).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}`
+      : "";
     return {
       wizardUrl,
       shareText: t("bookerShare.message")
         .replace("{name}", "")
         .replace("{property}", serverProperty ?? "")
+        .replace("{dates}", datesStr)
         .trim(),
     };
   }

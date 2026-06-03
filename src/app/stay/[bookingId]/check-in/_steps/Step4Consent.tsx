@@ -19,6 +19,7 @@ interface Step4ConsentProps {
   locale: Locale;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
   guests: WizardGuest[];
+  expectedHeadcount: number;
   /** Front-of-document file collected in Step1 — used for the preview
    *  thumbnail. Null when the user re-entered the wizard via Edit mode
    *  (no fresh files in memory). */
@@ -53,6 +54,7 @@ export function Step4Consent({
   locale,
   tt,
   guests,
+  expectedHeadcount,
   docFront,
   selfieBlob,
   onBack,
@@ -182,6 +184,11 @@ export function Step4Consent({
         return;
       }
       toast.success(tt("manifest.toastConfirmed"));
+      if (expectedHeadcount > 1) {
+        setTimeout(() => {
+          toast.info(tt("wizard.step4.toastShareNext"), { duration: 6000 });
+        }, 400);
+      }
       onSubmitted();
     } catch {
       toast.error(tt("manifest.toastNetwork"));
@@ -258,20 +265,14 @@ export function Step4Consent({
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Users size={16} />
             {tt("wizard.step4.summary")}
-            <span className="ml-auto text-xs font-normal text-muted-foreground">
-              {tt("wizard.step4.guestsCount").replace("{n}", String(completedGuests.length))}
-            </span>
           </div>
-
           {booker && (
             <div className="space-y-1.5 text-sm">
               <p className="font-semibold text-foreground">
                 {booker.firstName} {booker.lastName}
-                {booker.isMinor && (
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    ({tt("manifest.minor")})
-                  </span>
-                )}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  ({tt("wizard.step4.youLabel")})
+                </span>
               </p>
               <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2">
                 <div>
@@ -296,20 +297,16 @@ export function Step4Consent({
               </div>
             </div>
           )}
-
-          {completedGuests.length > 1 && (
-            <ul className="space-y-1 border-t border-border pt-2 text-sm">
-              {completedGuests.slice(1).map((g) => (
-                <li key={g.id} className="text-foreground/80">
-                  · {g.firstName} {g.lastName}
-                  {g.isMinor && (
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      ({tt("manifest.minor")})
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+          {expectedHeadcount > 1 && (
+            <div className="rounded-lg border border-warning-foreground/30 bg-warning/40 p-3 text-sm space-y-1">
+              <p className="font-medium text-foreground">
+                {tt("wizard.step4.remainingTitle")}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {tt("wizard.step4.remainingBody")
+                  .replace("{n}", String(Math.max(0, expectedHeadcount - 1)))}
+              </p>
+            </div>
           )}
         </div>
 

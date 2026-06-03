@@ -1267,7 +1267,7 @@ const translations = {
   "bookerShare.shareCta":            { en: "Share",                  it: "Condividi",              de: "Teilen",                       fr: "Partager" },
   "bookerShare.title":               { en: "Self check-in",          it: "Self check-in",          de: "Self-Check-in",                fr: "Self check-in" },
   "bookerShare.titleWithProperty":   { en: "Self check-in · {property}", it: "Self check-in · {property}", de: "Self-Check-in · {property}", fr: "Self check-in · {property}" },
-  "bookerShare.message":             { en: "Hi {name}, complete your self check-in for {property} here:", it: "Ciao {name}, completa il tuo self check-in per {property} qui:", de: "Hallo {name}, mache deinen Self-Check-in für {property} hier:", fr: "Bonjour {name}, effectue ton self check-in pour {property} ici :" },
+  "bookerShare.message":             { en: "Hi {name}, please complete your check-in for {property} ({dates}). Upload your ID via this link:", it: "Ciao {name}, completa il check-in per {property} ({dates}). Carica il documento da questo link:", de: "Hallo {name}, mache deinen Check-in für {property} ({dates}). Lade deinen Ausweis über diesen Link hoch:", fr: "Bonjour {name}, effectue ton check-in pour {property} ({dates}). Téléverse ta pièce d'identité via ce lien :" },
   "bookerShare.copiedToast":         { en: "Link copied",            it: "Link copiato",           de: "Link kopiert",                  fr: "Lien copié" },
   "bookerShare.errorToast":          { en: "Could not generate the link",                          it: "Impossibile generare il link",                            de: "Link konnte nicht erstellt werden",                          fr: "Impossible de générer le lien" },
   "bookerShare.shareCtaAria":        { en: "Share self check-in link", it: "Condividi link self check-in", de: "Self-Check-in-Link teilen",      fr: "Partager le lien self check-in" },
@@ -2359,6 +2359,10 @@ const translations = {
   "wizard.step4.docPreview": { en: "Document",                  it: "Documento",                     de: "Dokument",                      fr: "Document" },
   "wizard.step4.selfiePreview": { en: "Selfie",                 it: "Selfie",                        de: "Selfie",                        fr: "Selfie" },
   "wizard.step4.docNumber":  { en: "Doc number",                it: "Numero doc",                    de: "Dok.-Nummer",                   fr: "N° de doc" },
+  "wizard.step4.youLabel":           { en: "you",                      it: "tu",                            de: "du",                           fr: "toi" },
+  "wizard.step4.remainingTitle":     { en: "Other guests to register", it: "Altri ospiti da registrare",    de: "Weitere Gäste zu registrieren", fr: "Autres invités à enregistrer" },
+  "wizard.step4.remainingBody":      { en: "After you confirm, you'll share a link with the other {n} guest(s). They'll upload their own ID.", it: "Dopo aver confermato, condividerai un link con gli altri {n} ospiti per il loro check-in.", de: "Nach der Bestätigung teilst du einen Link mit den {n} anderen Gästen für deren Check-in.", fr: "Après votre confirmation, vous partagerez un lien avec les autres {n} invités pour leur check-in." },
+  "wizard.step4.toastShareNext":     { en: "You're done. Next: share the links with the other guests.", it: "Tu sei a posto. Ora condividi i link con gli altri ospiti.", de: "Du bist fertig. Jetzt teile die Links mit den anderen Gästen.", fr: "C'est fait pour toi. Maintenant, partage les liens avec les autres invités." },
 
   // Step 5 — Save docs + video
   "wizard.save.title":       { en: "Saving your documents",     it: "Salvataggio documenti",         de: "Dokumente werden gespeichert",  fr: "Sauvegarde des documents" },

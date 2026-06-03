@@ -476,6 +476,7 @@ export default function CheckInWizardPage() {
             locale={locale}
             tt={tt}
             guests={guests}
+            expectedHeadcount={data.expectedHeadcount ?? 1}
             docFront={docFiles?.front ?? null}
             selfieBlob={videoBlobs[0] ?? null}
             onBack={() => goToStep("verify")}

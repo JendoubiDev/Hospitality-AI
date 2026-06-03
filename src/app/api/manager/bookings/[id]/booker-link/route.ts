@@ -28,7 +28,7 @@ export async function GET(
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, rooms(property_id)")
+    .select("id, check_in, check_out, rooms(property_id)")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -56,5 +56,5 @@ export async function GET(
   const wizardUrl = `${origin}/stay/${bookingId}/check-in?token=${encodeURIComponent(token)}`;
   const portalUrl = `${origin}/stay/${bookingId}?token=${encodeURIComponent(token)}`;
 
-  return NextResponse.json({ wizardUrl, portalUrl, propertyName });
+  return NextResponse.json({ wizardUrl, portalUrl, propertyName, checkIn: booking.check_in, checkOut: booking.check_out });
 }

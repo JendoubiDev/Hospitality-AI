@@ -49,14 +49,20 @@ export function BookerCheckinShare({
       toast.error(t("bookerShare.errorToast"));
       return null;
     }
-    const { wizardUrl, propertyName: serverProperty } = (await res.json()) as {
+    const { wizardUrl, propertyName: serverProperty, checkIn, checkOut } = (await res.json()) as {
       wizardUrl: string;
       propertyName: string | null;
+      checkIn: string | null;
+      checkOut: string | null;
     };
     const resolvedProperty = serverProperty ?? propertyName ?? "";
+    const datesStr = checkIn && checkOut
+      ? `${new Date(checkIn).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} – ${new Date(checkOut).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}`
+      : "";
     const shareText = t("bookerShare.message")
       .replace("{name}", guestName ?? "")
-      .replace("{property}", resolvedProperty);
+      .replace("{property}", resolvedProperty)
+      .replace("{dates}", datesStr);
     return { wizardUrl, resolvedProperty, shareText };
   }
 
