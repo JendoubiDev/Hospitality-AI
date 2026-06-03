@@ -2,11 +2,19 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import type { Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckinStatusBadge, type CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -23,10 +31,26 @@ import {
   Eye,
   Loader2,
   Download,
-  MessageCircle,
+  Share2,
   Copy,
+  MoreHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
+
+const LOCALE_BCP47: Record<Locale, string> = {
+  en: "en-GB",
+  it: "it-IT",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+function initials(displayName: string): string {
+  if (!displayName) return "?";
+  const parts = displayName.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase() || "?";
+}
 
 interface BookingGuestRow {
   id: string;
@@ -91,7 +115,7 @@ interface DocUrls {
  * the cron releases the access code as soon as the text is complete.
  */
 export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
@@ -176,15 +200,35 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
     return `${window.location.origin}/guest-doc/${token}`;
   };
 
-  const handleShareWhatsApp = (guest: BookingGuestRow) => {
+  /**
+   * Native share — opens the OS share sheet so the host can dispatch the
+   * doc-upload link via WhatsApp / email / Messages / Copy in one tap.
+   * Falls back to clipboard + toast on platforms without Web Share API
+   * (most desktop browsers).
+   */
+  const handleShare = async (guest: BookingGuestRow) => {
     if (!guest.doc_upload_token) return;
     const link = buildGuestDocUrl(guest.doc_upload_token);
     const text = t("bookingDetail.shareWhatsAppText").replace("{link}", link);
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: t("bookingDetail.shareTitle"),
+          text,
+          url: link,
+        });
+        return;
+      } catch (err) {
+        if ((err as { name?: string }).name === "AbortError") return;
+        // Fall through to clipboard on any non-abort share failure.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success(t("bookingDetail.linkCopied"));
+    } catch {
+      toast.info(link);
+    }
   };
 
   const handleCopyLink = async (guest: BookingGuestRow) => {
@@ -217,7 +261,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Loading manifest…
+        <Spinner /> {t("bookingDetail.loadingManifest")}
       </div>
     );
   }
@@ -262,24 +306,49 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
               g.full_name ||
               "Guest";
             const textComplete = isManifestComplete(g);
+            const isVerified =
+              g.ai_verification_status === "verified" ||
+              g.ai_verification_status === "manual_uploaded";
+            const isPendingDoc =
+              !g.is_minor &&
+              !isVerified &&
+              !g.document_id &&
+              !!g.doc_upload_token;
+            // Overflow menu visible whenever there's at least one secondary
+            // action to surface — reminder email, copy link, or mark manual.
+            const hasOverflowActions =
+              !g.is_minor &&
+              (isPendingDoc || (g.ai_verification_status !== "verified" && g.ai_verification_status !== "manual_uploaded"));
             return (
               <Card key={g.id} className="bg-muted/30 shadow-none">
                 <CardContent className="space-y-3">
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
+                  {/* Identity row: avatar + name/sub + status badge */}
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10 shrink-0">
+                      <AvatarFallback className="bg-foreground/10 text-sm font-semibold text-foreground">
+                        {initials(displayName)}
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-foreground">
+                      <p className="truncate text-sm font-semibold text-foreground">
                         {displayName}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {new Date(g.birth_date).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(g.birth_date).toLocaleDateString(
+                          LOCALE_BCP47[locale],
+                          { day: "numeric", month: "short", year: "numeric" },
+                        )}
                         {" · "}
                         {g.nationality}
-                        {g.is_minor && " · minor"}
-                      </div>
+                        {g.is_minor && (
+                          <>
+                            {" · "}
+                            <span className="text-info-foreground">
+                              {t("bookingDetail.fieldMinor")}
+                            </span>
+                          </>
+                        )}
+                      </p>
                     </div>
                     <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
                   </div>
@@ -289,14 +358,12 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                     <ComplianceFields guest={g} />
                   )}
 
-                  {/* Biometric verification panel — shows the face/liveness
-                      decision and gives the host a path to manually inspect
-                      the selfie video. Visible whenever extract-doc has
-                      written face_verified (either true or false). */}
+                  {/* Biometric panel — face/liveness decision + Vedi doc/selfie. */}
                   {!g.is_minor && g.face_verified_at && (
                     <BiometricPanel
                       guest={g}
                       tt={t}
+                      locale={locale}
                       onViewSelfie={() => handleViewSelfie(g)}
                       onViewDoc={() => handleViewDoc(g)}
                       selfieLoading={selfieLoading === g.id}
@@ -304,15 +371,16 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                     />
                   )}
 
-                  {/* Doc-upload actions are now a secondary, optional anti-fraud
-                      layer (see epic #216 + issue #220). They live here for hosts
-                      who want the extra check, but the cron has already released
-                      the access code when textComplete=true. */}
+                  {/* Action row: single Share CTA (when there's a pending
+                      doc-upload link) + overflow menu with secondary actions.
+                      For verified guests the row collapses to the status badge
+                      only — no isolated buttons. */}
                   {!g.is_minor && (
                     <div className="flex items-center gap-2 flex-wrap">
                       <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
-                      {/* View ID moved into BiometricPanel above — same hierarchy
-                          as Vedi selfie. Don't duplicate the button here. */}
+                      {/* If a doc was uploaded but the AI hasn't run yet, surface
+                          the view-doc button independently of the BiometricPanel
+                          (the panel only shows up once face_verified_at is set). */}
                       {!g.face_verified_at && g.document_id && (
                         <Button
                           size="sm"
@@ -321,62 +389,63 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
                           onClick={() => handleViewDoc(g)}
                         >
                           {docLoading === g.id ? (
-                            <Loader2 size={16} className="animate-spin" />
+                            <Loader2 size={14} className="animate-spin" />
                           ) : (
-                            <Eye size={16} />
+                            <Eye size={14} />
                           )}
                           {t("bookingDetail.viewDoc")}
                         </Button>
                       )}
-                      {(g.ai_verification_status === "pending" ||
-                        g.ai_verification_status === "rejected") &&
-                        !g.document_id && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={actionInFlight === `resend-${g.id}`}
-                              onClick={() => handleResend(g.id)}
-                            >
-                              <Send size={14} />
-                              {actionInFlight === `resend-${g.id}`
-                                ? t("bookingDetail.sending")
-                                : t("bookingDetail.sendByEmail")}
-                            </Button>
-                            {g.doc_upload_token && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleShareWhatsApp(g)}
-                                >
-                                  <MessageCircle size={14} />
-                                  {t("bookingDetail.shareWhatsApp")}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleCopyLink(g)}
-                                >
-                                  <Copy size={14} />
-                                  {t("bookingDetail.copyLink")}
-                                </Button>
-                              </>
-                            )}
-                          </>
-                        )}
-                      {g.ai_verification_status !== "verified" &&
-                        g.ai_verification_status !== "manual_uploaded" && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={actionInFlight === `manual-${g.id}`}
-                            onClick={() => handleMarkManual(g.id)}
-                          >
-                            <UserCheck size={12} />
-                            {t("bookingDetail.markCaptured")}
+                      <div className="ml-auto flex items-center gap-2">
+                        {isPendingDoc && (
+                          <Button size="sm" onClick={() => handleShare(g)}>
+                            <Share2 size={14} />
+                            {t("bookingDetail.share")}
                           </Button>
                         )}
+                        {hasOverflowActions && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-9 w-9 p-0"
+                                aria-label={t("bookingDetail.more")}
+                              >
+                                <MoreHorizontal size={16} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {isPendingDoc && (
+                                <DropdownMenuItem
+                                  disabled={actionInFlight === `resend-${g.id}`}
+                                  onClick={() => handleResend(g.id)}
+                                >
+                                  <Send size={14} />
+                                  {actionInFlight === `resend-${g.id}`
+                                    ? t("bookingDetail.sending")
+                                    : t("bookingDetail.sendReminder")}
+                                </DropdownMenuItem>
+                              )}
+                              {isPendingDoc && (
+                                <DropdownMenuItem onClick={() => handleCopyLink(g)}>
+                                  <Copy size={14} />
+                                  {t("bookingDetail.copyLink")}
+                                </DropdownMenuItem>
+                              )}
+                              {!isVerified && (
+                                <DropdownMenuItem
+                                  disabled={actionInFlight === `manual-${g.id}`}
+                                  onClick={() => handleMarkManual(g.id)}
+                                >
+                                  <UserCheck size={14} />
+                                  {t("bookingDetail.markCaptured")}
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
                     </div>
                   )}
                 </CardContent>
@@ -534,6 +603,7 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
 function BiometricPanel({
   guest,
   tt,
+  locale,
   onViewSelfie,
   onViewDoc,
   selfieLoading,
@@ -541,6 +611,7 @@ function BiometricPanel({
 }: {
   guest: BookingGuestRow;
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
+  locale: Locale;
   onViewSelfie: () => void;
   onViewDoc: () => void;
   selfieLoading: boolean;
@@ -551,12 +622,16 @@ function BiometricPanel({
   const verifiedBy = guest.face_verified_by;
   const verifiedAt = guest.face_verified_at;
   const percent = typeof score === "number" ? Math.round(score * 100) : null;
+  // DS tokens drive the tone — destructive on fail, warning on review,
+  // success on pass — so theme overrides (Airbnb Rausch, future white-label)
+  // apply automatically. Replaces the previous emerald/red/amber Tailwind
+  // hardcodes.
   const tone =
     verified === true
-      ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+      ? "border-success-foreground/30 bg-success/40 text-foreground"
       : verified === false
-        ? "text-red-700 bg-red-50 border-red-200"
-        : "text-amber-700 bg-amber-50 border-amber-200";
+        ? "border-destructive/30 bg-destructive/10 text-foreground"
+        : "border-warning-foreground/30 bg-warning/40 text-foreground";
   return (
     <div className={`rounded-lg border px-3 py-2.5 text-sm space-y-1.5 ${tone}`}>
       <div className="flex items-center gap-2 flex-wrap">
@@ -584,7 +659,7 @@ function BiometricPanel({
       <div className="flex items-center gap-2 flex-wrap">
         {verifiedAt && (
           <span className="text-sm text-muted-foreground">
-            {new Date(verifiedAt).toLocaleString()}
+            {new Date(verifiedAt).toLocaleString(LOCALE_BCP47[locale])}
           </span>
         )}
         <div className="ml-auto flex gap-2">
@@ -597,9 +672,9 @@ function BiometricPanel({
               onClick={onViewDoc}
             >
               {docLoading ? (
-                <Loader2 size={16} className="animate-spin" />
+                <Loader2 size={14} className="animate-spin" />
               ) : (
-                <Eye size={16} />
+                <Eye size={14} />
               )}
               {tt("bookingDetail.viewDoc")}
             </Button>
@@ -612,9 +687,9 @@ function BiometricPanel({
             onClick={onViewSelfie}
           >
             {selfieLoading ? (
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             ) : (
-              <Eye size={16} />
+              <Eye size={14} />
             )}
             {tt("bookingDetail.viewSelfie")}
           </Button>
