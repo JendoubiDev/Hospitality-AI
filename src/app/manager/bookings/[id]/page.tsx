@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { checkInGuest, checkOutGuest, cancelBooking } from "@/lib/actions/manager";
 import { archiveBooking, unarchiveBooking } from "@/lib/actions/booking";
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,6 +94,12 @@ export default function BookingDetailPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [params.id]);
+
+  const handleCheckinStatusChange = useCallback(
+    (status: CheckinAggregateStatus, complete: number, total: number) =>
+      setCheckinSectionStatus({ status, complete, total }),
+    [],
+  );
 
   const handleReconcileStripe = async () => {
     if (!booking) return;
@@ -379,9 +385,7 @@ export default function BookingDetailPage() {
           >
             <BookingGuestsSection
               bookingId={params.id as string}
-              onStatusChange={(status, complete, total) =>
-                setCheckinSectionStatus({ status, complete, total })
-              }
+              onStatusChange={handleCheckinStatusChange}
             />
           </BookingSection>
         )}
