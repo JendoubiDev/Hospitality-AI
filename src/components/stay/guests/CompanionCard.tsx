@@ -164,8 +164,14 @@ export function CompanionCard({
             </Button>
           )}
           {isPending && (
-            <Button size="sm" onClick={share} disabled={!guest.link}>
-              <Share2 size={14} /> {tt("guests.action.share")}
+            <Button
+              size="icon"
+              onClick={share}
+              disabled={!guest.link}
+              className="h-9 w-9 rounded-full"
+              aria-label={tt("guests.action.share")}
+            >
+              <Share2 size={16} />
             </Button>
           )}
           {(isPending || (isDone && guest.link)) && (
