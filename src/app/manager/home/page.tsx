@@ -25,6 +25,7 @@ import {
   Home,
   LogIn,
 } from "lucide-react";
+import { PendingReviewsWidget } from "@/components/manager/PendingReviewsWidget";
 import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
 import { PushPermissionPrompt } from "@/components/manager/PushPermissionPrompt";
 import { PropertyBadge } from "@/components/ui/property-badge";
@@ -186,6 +187,7 @@ export default function HomePage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
+      <PendingReviewsWidget />
       <Confetti active={showConfetti} />
 
       <PageHeader icon={Home} title={`${t(getGreetingKey() as Parameters<typeof t>[0])} 👋`} subtitle={formatToday()} />
