@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
@@ -192,28 +192,34 @@ export default function Sidebar() {
 
   const isCollaborator = !roleLoading && userRole?.role === "collaborator";
 
-  useEffect(() => {
-    // Initial fetch
+  const refetchUnread = useCallback(() => {
     fetch("/api/messages/unread")
       .then((r) => r.json())
       .then((d) => setUnreadCount(d.count || 0))
       .catch(() => {});
-
   }, []);
 
-  // Realtime subscription: increment count on new incoming messages.
+  useEffect(() => {
+    refetchUnread();
+  }, [refetchUnread]);
+
+  // Realtime subscription: refetch the canonical count on any messages
+  // change. INSERT covers new guest messages; UPDATE covers
+  // mark-as-read (read=true), which the previous version ignored —
+  // hence the badge stuck on the old count until a hard refresh.
   useRealtimeChannel("sidebar-messages", (channel) => {
-    channel.on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "messages" },
-      (payload) => {
-        // Only count guest-authored messages in the current messages schema.
-        if ((payload.new as { sender?: string })?.sender === "guest") {
-          setUnreadCount((prev) => prev + 1);
-        }
-      }
-    );
-  });
+    channel
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        () => refetchUnread(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages" },
+        () => refetchUnread(),
+      );
+  }, [refetchUnread]);
 
   return (
     <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-card">
