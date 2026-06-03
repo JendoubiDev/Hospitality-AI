@@ -65,6 +65,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.6.205",
     "posthog-js": "^1.368.1",
+    "qrcode.react": "^4.2.0",
     "react": "19.2.4",
     "react-day-picker": "^9.14.0",
     "react-dom": "19.2.4",

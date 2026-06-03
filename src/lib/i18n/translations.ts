@@ -2378,6 +2378,15 @@ const translations = {
   "wizard.step4.remainingBody":      { en: "After you confirm, you'll share a link with the other {n} guest(s). They'll upload their own ID.", it: "Dopo aver confermato, condividerai un link con gli altri {n} ospiti per il loro check-in.", de: "Nach der Bestätigung teilst du einen Link mit den {n} anderen Gästen für deren Check-in.", fr: "Après votre confirmation, vous partagerez un lien avec les autres {n} invités pour leur check-in." },
   "wizard.step4.toastShareNext":     { en: "You're done. Next: share the links with the other guests.", it: "Tu sei a posto. Ora condividi i link con gli altri ospiti.", de: "Du bist fertig. Jetzt teile die Links mit den anderen Gästen.", fr: "C'est fait pour toi. Maintenant, partage les liens avec les autres invités." },
 
+  // Phone handoff (desktop → QR → phone)
+  "wizard.phone.banner":    { en: "Looks like you're on a computer. Check in is faster on your phone.", it: "Sembra che tu stia usando un computer. Il check-in è più veloce dal telefono.", de: "Sieht aus, als wärst du am Computer. Der Check-in geht schneller auf dem Handy.", fr: "Il semble que vous soyez sur ordinateur. L'enregistrement est plus rapide sur votre téléphone." },
+  "wizard.phone.cta":       { en: "Continue on your phone",       it: "Continua sul telefono",           de: "Auf dem Handy fortfahren",          fr: "Continuer sur votre téléphone" },
+  "wizard.phone.dismiss":   { en: "No thanks, continue here",     it: "No grazie, continuo qui",         de: "Nein danke, hier weiter",           fr: "Non merci, continuer ici" },
+  "wizard.phone.qrTitle":   { en: "Scan with your phone",         it: "Scansiona con il telefono",       de: "Mit dem Handy scannen",             fr: "Scannez avec votre téléphone" },
+  "wizard.phone.qrBody":    { en: "Open the camera app and point it at this code. The check-in page will open automatically.", it: "Apri la fotocamera e puntala su questo codice. La pagina di check-in si apre automaticamente.", de: "Öffne die Kamera-App und halte sie auf diesen Code. Die Check-in-Seite öffnet sich automatisch.", fr: "Ouvre l'appareil photo et pointe-le vers ce code. La page d'enregistrement s'ouvrira automatiquement." },
+  "wizard.phone.copyLink":  { en: "Or copy the link",             it: "Oppure copia il link",            de: "Oder Link kopieren",                fr: "Ou copier le lien" },
+  "wizard.phone.copied":    { en: "Link copied!",                 it: "Link copiato!",                   de: "Link kopiert!",                     fr: "Lien copié !" },
+
   // Step 5 — Save docs + video
   "wizard.save.title":       { en: "Saving your documents",     it: "Salvataggio documenti",         de: "Dokumente werden gespeichert",  fr: "Sauvegarde des documents" },
   "wizard.save.subtitle":    { en: "Just a moment while we securely store your document photos and identity video.", it: "Un attimo mentre salviamo in modo sicuro le tue foto e il video d'identità.", de: "Einen Moment, während wir Ihre Dokumentfotos und das Video sicher speichern.", fr: "Un instant pendant que nous sauvegardons vos photos et votre vidéo d'identité de manière sécurisée." },

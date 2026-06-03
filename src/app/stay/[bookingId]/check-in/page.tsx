@@ -13,6 +13,7 @@ import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
 import { Step1Upload } from "./_steps/Step1Upload";
 import { Step1bSelfie } from "./_steps/Step1bSelfie";
+import { PhoneHandoff } from "./_steps/PhoneHandoff";
 import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
 import { Step4Consent } from "./_steps/Step4Consent";
@@ -378,6 +379,9 @@ export default function CheckInWizardPage() {
           </div>
           <Progress value={progressPercent} />
         </div>
+
+        {/* Desktop → phone handoff (QR). Only on the first step. */}
+        {step === "upload" && <PhoneHandoff bookingId={bookingId} tt={tt} />}
 
         {/* Step renderer */}
         {step === "upload" && (
