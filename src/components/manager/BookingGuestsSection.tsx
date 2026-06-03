@@ -318,24 +318,35 @@ export function BookingGuestsSection({
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
+                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
                         {displayName}
+                        {g.doc_upload_token === null && !g.is_minor && (
+                          <Badge variant="outline" className="text-xs font-normal shrink-0">
+                            {t("bookingDetail.bookerTag")}
+                          </Badge>
+                        )}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {new Date(g.birth_date).toLocaleDateString(
-                          LOCALE_BCP47[locale],
-                          { day: "numeric", month: "short", year: "numeric" },
-                        )}
-                        {" · "}
-                        {g.nationality}
-                        {g.is_minor && (
-                          <>
-                            {" · "}
-                            <span className="text-info-foreground">
-                              {t("bookingDetail.fieldMinor")}
-                            </span>
-                          </>
-                        )}
+                        {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
+                          ? t("bookingDetail.awaitingData")
+                          : (
+                            <>
+                              {new Date(g.birth_date).toLocaleDateString(
+                                LOCALE_BCP47[locale],
+                                { day: "numeric", month: "short", year: "numeric" },
+                              )}
+                              {" · "}
+                              {g.nationality}
+                              {g.is_minor && (
+                                <>
+                                  {" · "}
+                                  <span className="text-info-foreground">
+                                    {t("bookingDetail.fieldMinor")}
+                                  </span>
+                                </>
+                              )}
+                            </>
+                          )}
                       </p>
                     </div>
                     <ManifestBadge complete={textComplete} isMinor={g.is_minor} />

@@ -367,9 +367,11 @@ export default function BookingDetailPage() {
           precheckinCompleted={!!(booking as { precheckin_completed_at?: string | null }).precheckin_completed_at}
         />
 
-        <BankTransferPending bookingId={params.id as string} />
-        <AgreementCard bookingId={params.id as string} />
-        <PaymentSchedule bookingId={params.id as string} />
+        <BookingSection title={t("bookingDetail.documentsSection")}>
+          <BankTransferPending bookingId={params.id as string} />
+          <AgreementCard bookingId={params.id as string} />
+          <PaymentSchedule bookingId={params.id as string} />
+        </BookingSection>
 
         {booking.status !== "cancelled" && (
           <BookingSection
