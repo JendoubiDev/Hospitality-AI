@@ -4,20 +4,8 @@ import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogHeader,
-  ResponsiveDialogTitle,
-} from "@/components/ui/responsive-dialog";
-import { Smartphone, Copy, Check, X } from "lucide-react";
-
-const DISMISS_KEY_PREFIX = "bedly.checkin.phone-dismissed-";
-
-export function dismissKey(bookingId: string): string {
-  return DISMISS_KEY_PREFIX + bookingId;
-}
+import { Spinner } from "@/components/ui/spinner";
+import { Smartphone, Copy, Check } from "lucide-react";
 
 /**
  * "Likely a computer" heuristic: wide viewport AND a fine pointer
@@ -33,48 +21,50 @@ export function isLikelyDesktop(
   return wide && finePointer;
 }
 
-interface PhoneHandoffProps {
-  bookingId: string;
+interface RequirePhoneProps {
   tt: (key: Parameters<typeof import("@/lib/i18n/translations").t>[0]) => string;
+  children: React.ReactNode;
 }
 
 /**
- * Desktop-only banner that lets the guest continue check-in on their phone
- * via a QR code. The camera + selfie steps are far smoother on mobile, so we
- * nudge laptop/desktop users to switch devices.
+ * Wraps the check-in wizard with a mandatory desktop-to-phone gate. On a
+ * laptop/desktop (wide viewport + fine pointer) we render a full-screen QR
+ * screen instead of the wizard — the guest CANNOT proceed on desktop. The
+ * camera + selfie + Didit liveness flows are hostile on desktop webcams
+ * and produced too many "review" verdicts during pilot.
  *
- * Detection: matchMedia pointer:fine + min-width 768px → likely a computer.
- * Dismissal is persisted per booking so we don't nag on every wizard re-entry.
+ * On phones / touch tablets we render `children` (the wizard) unchanged.
  *
- * The QR encodes the FULL current URL (already carries ?token=…&step=…), so
+ * The QR encodes the current URL (already carries ?token=...&step=...), so
  * scanning lands the guest on the exact same authenticated wizard on mobile.
  */
-export function PhoneHandoff({ bookingId, tt }: PhoneHandoffProps) {
+export function RequirePhone({ tt, children }: RequirePhoneProps) {
+  const [ready, setReady] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const [dismissed, setDismissed] = useState(true); // default hidden until checked
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Defer the state writes out of the effect body (react-hooks/set-state-in-effect).
-    // These are one-shot browser-API reads that can only run client-side; the
-    // wizard uses the same requestAnimationFrame pattern in page.tsx.
     const raf = requestAnimationFrame(() => {
       setUrl(window.location.href);
       setIsDesktop(isLikelyDesktop((q) => window.matchMedia(q)));
-      setDismissed(localStorage.getItem(dismissKey(bookingId)) === "1");
+      setReady(true);
     });
     return () => cancelAnimationFrame(raf);
-  }, [bookingId]);
+  }, []);
 
-  if (!isDesktop || dismissed) return null;
+  // Pre-detection flash — render a tiny spinner instead of the wizard so
+  // a guest on desktop doesn't see the camera/selfie UI for a frame.
+  if (!ready) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spinner className="h-6 w-6" />
+      </div>
+    );
+  }
 
-  const dismiss = () => {
-    localStorage.setItem(dismissKey(bookingId), "1");
-    setDismissed(true);
-  };
+  if (!isDesktop) return <>{children}</>;
 
   const copyLink = async () => {
     try {
@@ -87,48 +77,38 @@ export function PhoneHandoff({ bookingId, tt }: PhoneHandoffProps) {
   };
 
   return (
-    <>
-      <Alert className="flex items-center gap-3 py-3">
-        <Smartphone size={18} className="shrink-0 text-primary" />
-        <AlertDescription className="flex-1 text-sm">
-          {tt("wizard.phone.banner")}
-        </AlertDescription>
-        <div className="flex shrink-0 gap-2">
-          <Button size="sm" onClick={() => setOpen(true)}>
-            {tt("wizard.phone.cta")}
+    <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <Card className="w-full max-w-md">
+        <CardContent className="flex flex-col items-center gap-5 py-8 px-6 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Smartphone size={24} />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-foreground">
+              {tt("wizard.phone.required.title")}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {tt("wizard.phone.required.body")}
+            </p>
+          </div>
+
+          {url && (
+            <div className="rounded-xl bg-white p-4 shadow-sm">
+              <QRCodeSVG value={url} size={220} level="M" marginSize={0} />
+            </div>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            {tt("wizard.phone.qrBody")}
+          </p>
+
+          <Button variant="outline" className="w-full gap-2" onClick={() => void copyLink()}>
+            {copied ? <Check size={14} className="text-green-600" /> : <Copy size={14} />}
+            {copied ? tt("wizard.phone.copied") : tt("wizard.phone.copyLink")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={dismiss} aria-label={tt("wizard.phone.dismiss")}>
-            <X size={14} />
-          </Button>
-        </div>
-      </Alert>
-
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{tt("wizard.phone.qrTitle")}</ResponsiveDialogTitle>
-          </ResponsiveDialogHeader>
-
-          <Card className="border-0 shadow-none">
-            <CardContent className="flex flex-col items-center gap-4 py-2">
-              <p className="text-sm text-muted-foreground text-center">
-                {tt("wizard.phone.qrBody")}
-              </p>
-
-              {url && (
-                <div className="rounded-xl bg-white p-4 shadow-sm">
-                  <QRCodeSVG value={url} size={220} level="M" marginSize={0} />
-                </div>
-              )}
-
-              <Button variant="outline" className="w-full gap-2" onClick={() => void copyLink()}>
-                {copied ? <Check size={14} className="text-green-600" /> : <Copy size={14} />}
-                {copied ? tt("wizard.phone.copied") : tt("wizard.phone.copyLink")}
-              </Button>
-            </CardContent>
-          </Card>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    </>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
