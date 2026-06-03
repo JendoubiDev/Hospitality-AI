@@ -1122,6 +1122,8 @@ const translations = {
   "seasonalPricing.suggestionsProOnly": { en: "AI rate suggestions require a Business plan.", it: "I suggerimenti AI richiedono il piano Business.", de: "KI-Vorschläge erfordern den Business-Plan.", fr: "Les suggestions IA nécessitent le plan Business." },
   "seasonalPricing.suggestionsError":   { en: "Could not load suggestions. Try again.", it: "Impossibile caricare i suggerimenti. Riprova.", de: "Vorschläge konnten nicht geladen werden.", fr: "Impossible de charger les suggestions." },
   "seasonalPricing.suggestionsLoading": { en: "Analyzing your occupancy data...",   it: "Analisi dati occupazione...",           de: "Belegungsdaten werden analysiert...",   fr: "Analyse des données d'occupation..." },
+  "seasonalPricing.applyToAllRooms":    { en: "Apply to all rooms",                it: "Applica a tutte le camere",             de: "Auf alle Unterkünfte anwenden",        fr: "Appliquer à toutes les chambres" },
+  "seasonalPricing.applyToAllRoomsHint": { en: "Creates one period per room with the same price. Edit each room individually to scale proportionally.", it: "Crea un periodo per ogni camera con lo stesso prezzo. Modifica ciascuna camera dopo per scalare proporzionalmente.", de: "Erstellt einen Zeitraum pro Unterkunft mit demselben Preis. Bearbeite jede Unterkunft danach, um proportional anzupassen.", fr: "Crée une période par chambre avec le même prix. Modifiez chaque chambre ensuite pour ajuster proportionnellement." },
 
   // Agreement
   "agreement.title": { en: "Rental Agreement", it: "Contratto di locazione", de: "Mietvertrag", fr: "Contrat de location" },

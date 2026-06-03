@@ -15,6 +15,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
 import { Plus, Pencil, Trash2, CalendarRange, RefreshCw, Sparkles } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { Spinner } from "@/components/ui/spinner";
@@ -31,13 +32,16 @@ interface RatePeriod {
   recurring_yearly: boolean;
 }
 
-const EMPTY: Omit<RatePeriod, "id"> = {
+type FormState = Omit<RatePeriod, "id"> & { apply_to_all_rooms: boolean };
+
+const EMPTY: FormState = {
   name: "",
   start_date: "",
   end_date: "",
   nightly_price: 0,
   weekend_price: null,
   recurring_yearly: false,
+  apply_to_all_rooms: false,
 };
 
 function fmt(iso: string): string {
@@ -53,7 +57,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<RatePeriod | null>(null);
-  const [form, setForm] = useState<Omit<RatePeriod, "id">>(EMPTY);
+  const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
 
@@ -83,7 +87,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
 
   const applySuggestion = (s: AISuggestion) => {
     setEditing(null);
-    setForm({ name: s.name, start_date: s.start_date, end_date: s.end_date, nightly_price: s.nightly_price, weekend_price: s.weekend_price, recurring_yearly: s.recurring_yearly ?? false });
+    setForm({ name: s.name, start_date: s.start_date, end_date: s.end_date, nightly_price: s.nightly_price, weekend_price: s.weekend_price, recurring_yearly: s.recurring_yearly ?? false, apply_to_all_rooms: false });
     setFormBaseline("");
     setOpen(true);
   };
@@ -111,7 +115,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
 
   const openEdit = (p: RatePeriod) => {
     setEditing(p);
-    const initial = { name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly };
+    const initial: FormState = { name: p.name, start_date: p.start_date, end_date: p.end_date, nightly_price: p.nightly_price, weekend_price: p.weekend_price, recurring_yearly: p.recurring_yearly, apply_to_all_rooms: false };
     setForm(initial);
     setFormBaseline(JSON.stringify(initial));
     setOpen(true);
@@ -145,7 +149,14 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, nightly_price: Number(form.nightly_price), weekend_price: form.weekend_price != null ? Number(form.weekend_price) : null }),
+        body: JSON.stringify({
+          ...form,
+          nightly_price: Number(form.nightly_price),
+          weekend_price: form.weekend_price != null ? Number(form.weekend_price) : null,
+          // Only on creation — strip on edit. The form already only shows the
+          // checkbox when !editing, but defence in depth on the API too.
+          apply_to_all_rooms: editing ? undefined : form.apply_to_all_rooms,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -359,6 +370,26 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                 <span className="block text-sm text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
               </Label>
             </div>
+
+            {!editing && (
+              <div className="flex items-start gap-2 pt-2 border-t border-border">
+                <Checkbox
+                  id="apply_to_all_rooms"
+                  checked={form.apply_to_all_rooms ?? false}
+                  onCheckedChange={(v) =>
+                    setForm((f) => ({ ...f, apply_to_all_rooms: v === true }))
+                  }
+                />
+                <div className="space-y-0.5">
+                  <Label htmlFor="apply_to_all_rooms" className="text-sm cursor-pointer">
+                    {t("seasonalPricing.applyToAllRooms")}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t("seasonalPricing.applyToAllRoomsHint")}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <ResponsiveDialogFooter>

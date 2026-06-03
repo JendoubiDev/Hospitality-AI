@@ -11,6 +11,7 @@ const periodSchema = z.object({
   nightly_price: z.number().min(0),
   weekend_price: z.number().min(0).nullable().optional(),
   recurring_yearly: z.boolean().optional(),
+  apply_to_all_rooms: z.boolean().optional(),
 });
 
 // Check the room belongs to ANY property the user owns or collaborates on
@@ -75,9 +76,39 @@ export async function POST(
   }
 
   const admin = createAdminClient();
+  const { apply_to_all_rooms, ...periodFields } = parsed.data;
+
+  if (apply_to_all_rooms) {
+    // Fetch sibling rooms in the same property (including the room the
+    // request was made on). Insert one row per room with identical price.
+    // Host sees the resulting periods as a fan-out and can scale each
+    // independently after the fact.
+    const { data: anchorRoom } = await admin
+      .from("rooms")
+      .select("property_id")
+      .eq("id", roomId)
+      .single();
+    if (!anchorRoom?.property_id) {
+      return NextResponse.json({ error: "Room property not found" }, { status: 500 });
+    }
+    const { data: siblings } = await admin
+      .from("rooms")
+      .select("id")
+      .eq("property_id", anchorRoom.property_id)
+      .eq("active", true);
+    const siblingIds = (siblings ?? []).map((r) => r.id);
+    if (siblingIds.length === 0) {
+      return NextResponse.json({ error: "No rooms found in property" }, { status: 500 });
+    }
+    const rows = siblingIds.map((id) => ({ room_id: id, ...periodFields }));
+    const { error: bulkError } = await admin.from("room_rate_periods").insert(rows);
+    if (bulkError) return NextResponse.json({ error: "Failed to create rate periods" }, { status: 500 });
+    return NextResponse.json({ created: siblingIds.length }, { status: 201 });
+  }
+
   const { data, error } = await admin
     .from("room_rate_periods")
-    .insert({ room_id: roomId, ...parsed.data })
+    .insert({ room_id: roomId, ...periodFields })
     .select("id, name, start_date, end_date, nightly_price, weekend_price, recurring_yearly")
     .single();
 
