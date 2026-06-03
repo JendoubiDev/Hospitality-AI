@@ -810,6 +810,14 @@ const translations = {
   "search.rooms": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
 
   // Common
+  "receipt.sendButton":   { en: "Send receipt",               it: "Invia ricevuta",                  de: "Beleg senden",                       fr: "Envoyer le reçu" },
+  "receipt.resendButton": { en: "Re-send receipt",            it: "Rinvia ricevuta",                 de: "Beleg erneut senden",                fr: "Renvoyer le reçu" },
+  "receipt.dialogTitle":  { en: "Send payment receipt",       it: "Invia ricevuta di pagamento",     de: "Zahlungsbeleg senden",               fr: "Envoyer le reçu de paiement" },
+  "receipt.dialogBody":   { en: "Send a receipt for €{amount} to {email}?", it: "Inviare una ricevuta di €{amount} a {email}?", de: "Beleg über €{amount} an {email} senden?", fr: "Envoyer un reçu de €{amount} à {email} ?" },
+  "receipt.confirmCta":   { en: "Send",                       it: "Invia",                           de: "Senden",                             fr: "Envoyer" },
+  "receipt.toastSent":    { en: "Receipt sent",               it: "Ricevuta inviata",                de: "Beleg gesendet",                     fr: "Reçu envoyé" },
+  "receipt.toastError":   { en: "Could not send receipt",     it: "Impossibile inviare la ricevuta", de: "Beleg konnte nicht gesendet werden", fr: "Impossible d'envoyer le reçu" },
+  "receipt.toastNoEmail": { en: "Guest has no email on file", it: "L'ospite non ha email",           de: "Gast hat keine E-Mail",              fr: "L'invité n'a pas d'e-mail" },
   "common.loading": { en: "Loading...", it: "Caricamento...", de: "Laden...", fr: "Chargement..." },
   "common.error": { en: "Something went wrong", it: "Qualcosa è andato storto", de: "Etwas ist schiefgelaufen", fr: "Une erreur est survenue" },
   "common.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },

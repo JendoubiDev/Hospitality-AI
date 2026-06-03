@@ -25,6 +25,7 @@ import { ExternalLink, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { SendReceiptButton } from "@/components/manager/SendReceiptButton";
 import { BookingBackLink } from "@/components/manager/BookingBackLink";
 import { BookingStickyHeader } from "@/components/manager/BookingStickyHeader";
 import { BookingIdentityCard } from "@/components/manager/BookingIdentityCard";
@@ -52,6 +53,7 @@ type BookingDetail = {
   precheckin_completed_at?: string | null;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
+  pending_payment_method?: string | null;
   rooms: {
     name: string;
     emoji: string;
@@ -276,6 +278,17 @@ export default function BookingDetailPage() {
           refunded={Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0)}
           refundedAt={(booking as { refunded_at?: string }).refunded_at ?? null}
         />
+
+        {(booking.status === "checked-in" || booking.status === "checked-out") &&
+          Number(booking.paid) > 0 &&
+          !booking.stripe_payment_intent_id &&
+          !booking.pending_payment_method && (
+            <SendReceiptButton
+              bookingId={booking.id}
+              guestEmail={booking.guests?.email ?? null}
+              amount={Number(booking.paid) || 0}
+            />
+          )}
 
         <BookingDatesCard
           checkInDate={booking.check_in}
