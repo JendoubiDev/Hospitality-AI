@@ -59,12 +59,9 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (target.submitted_by) {
-    return NextResponse.json(
-      { error: "Guest already completed" },
-      { status: 409 },
-    );
-  }
+  // Re-submits are allowed (edit flow) — the booker can correct typos or
+  // update fields until compliance is filed. last-write-wins on the row;
+  // every attempt is recorded in audit_logs for the adult disclaimer trail.
 
   const isMinor = !!target.is_minor;
 

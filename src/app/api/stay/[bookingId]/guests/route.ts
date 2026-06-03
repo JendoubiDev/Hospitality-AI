@@ -20,6 +20,14 @@ type DashboardGuest = {
   completedAt: string | null;
   faceScore: number | null;
   livenessScore: number | null;
+  // Anagraphic fields surfaced for edit pre-fill on the minor Compila io
+  // modal. Adult edits route through the companion mini-wizard, which
+  // fetches its own state independently.
+  firstName: string | null;
+  lastName: string | null;
+  birthDate: string | null;
+  nationality: string | null;
+  sex: string | null;
 };
 
 function absLink(host: string, token: string | null): string | null {
@@ -70,7 +78,7 @@ export async function GET(
   const { data: rows } = await admin
     .from("booking_guests")
     .select(
-      "id, full_name, is_minor, email, doc_upload_token, doc_upload_token_expires_at, link_opened_at, document_id, submitted_by, face_match_score, liveness_score, consent_given_at",
+      "id, full_name, first_name, last_name, sex, birth_date, nationality, is_minor, email, doc_upload_token, doc_upload_token_expires_at, link_opened_at, document_id, submitted_by, face_match_score, liveness_score, consent_given_at",
     )
     .eq("booking_id", bookingId)
     .order("created_at", { ascending: true });
@@ -78,6 +86,11 @@ export async function GET(
   const all = (rows ?? []) as unknown as Array<{
     id: string;
     full_name: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    sex: string | null;
+    birth_date: string | null;
+    nationality: string | null;
     is_minor: boolean | null;
     email: string | null;
     doc_upload_token: string | null;
@@ -114,6 +127,11 @@ export async function GET(
     completedAt: r.consent_given_at ?? null,
     faceScore: r.face_match_score ?? null,
     livenessScore: r.liveness_score ?? null,
+    firstName: r.first_name ?? null,
+    lastName: r.last_name ?? null,
+    birthDate: r.birth_date ?? null,
+    nationality: r.nationality ?? null,
+    sex: r.sex ?? null,
   }));
 
   // Booker is the row without doc_upload_token (the booker authenticates with

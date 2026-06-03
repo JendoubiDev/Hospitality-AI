@@ -17,6 +17,11 @@ interface Props {
     id: string;
     name: string;
     state: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    birthDate?: string | null;
+    nationality?: string | null;
+    sex?: string | null;
   };
   tt: Tt;
   onAfterSubmit: () => void;

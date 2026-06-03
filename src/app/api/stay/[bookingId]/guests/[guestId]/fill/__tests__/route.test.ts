@@ -93,7 +93,7 @@ describe("POST /api/stay/[bookingId]/guests/[guestId]/fill", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 409 when guest is already submitted", async () => {
+  it("allows re-submit (edit flow) when guest was already submitted", async () => {
     vi.mocked(validateGuideToken).mockReturnValue(true);
     vi.mocked(createAdminClient).mockReturnValue(
       admin({ guest: { id: "g2", booking_id: "b1", is_minor: false, submitted_by: "self" } }),
@@ -102,7 +102,7 @@ describe("POST /api/stay/[bookingId]/guests/[guestId]/fill", () => {
       req({ guest: VALID_GUEST, disclaimerAccepted: true }),
       { params: Promise.resolve({ bookingId: "b1", guestId: "g2" }) },
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
   });
 
   it("fills an adult with disclaimer; writes audit + manual_consent_at", async () => {

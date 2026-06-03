@@ -27,7 +27,15 @@ type Tt = (key: Parameters<typeof translate>[0]) => string;
 interface Props {
   bookingId: string;
   token: string;
-  guest: { id: string; name: string };
+  guest: {
+    id: string;
+    name: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    birthDate?: string | null;
+    nationality?: string | null;
+    sex?: string | null;
+  };
   isMinor: boolean;
   tt: Tt;
   onClose: () => void;
@@ -43,11 +51,17 @@ export function CompileSelfModal({
   onClose,
   onSubmitted,
 }: Props) {
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [nationality, setNationality] = useState("IT");
-  const [sex, setSex] = useState<"M" | "F" | "">("");
+  // Pre-fill from existing row when reopening for edit. Falls back to
+  // sensible defaults when the modal is opened for fresh entry.
+  const [firstName, setFirstName] = useState(guest.firstName ?? "");
+  const [lastName, setLastName] = useState(guest.lastName ?? "");
+  const [birthDate, setBirthDate] = useState(guest.birthDate ?? "");
+  const [nationality, setNationality] = useState(
+    (guest.nationality ?? "IT").toUpperCase(),
+  );
+  const [sex, setSex] = useState<"M" | "F" | "">(
+    guest.sex === "M" || guest.sex === "F" ? guest.sex : "",
+  );
   const [docNumber, setDocNumber] = useState("");
   const [docType, setDocType] = useState<string>("passport");
   const [docCountry, setDocCountry] = useState("IT");
