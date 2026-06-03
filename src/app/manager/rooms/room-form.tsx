@@ -46,6 +46,7 @@ type RoomData = {
   child_free_under_age?: number | null;
   weekend_price?: number | null;
   weekend_days?: number[] | null;
+  access_info?: { code?: string | null; instructions?: string | null } | null;
 };
 
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
@@ -70,6 +71,8 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const [childFee, setChildFee] = useState(room?.child_fee?.toString() ?? "");
   const [childFreeUnderAge, setChildFreeUnderAge] = useState(room?.child_free_under_age?.toString() ?? "");
   const [weekendPrice, setWeekendPrice] = useState(room?.weekend_price?.toString() ?? "");
+  const [accessCode, setAccessCode] = useState(room?.access_info?.code ?? "");
+  const [accessInstructions, setAccessInstructions] = useState(room?.access_info?.instructions ?? "");
 
   // Already-controlled state
   const [roomType, setRoomType] = useState(room?.type || "Double");
@@ -103,11 +106,14 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
         weekendEnabled,
         weekendDays,
         pickedPropertyId,
+        accessCode,
+        accessInstructions,
       }),
     [
       name, price, maxGuests, sizeSqm, description, baseGuests,
       extraAdultFee, childFee, childFreeUnderAge, weekendPrice,
       roomType, photos, selectedAmenities, weekendEnabled, weekendDays, pickedPropertyId,
+      accessCode, accessInstructions,
     ],
   );
 
@@ -496,6 +502,37 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Per-room access override */}
+          <div className="space-y-3 border-t border-border pt-4">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">{t("room.access.title")}</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("room.access.hint")}</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="access_code">{t("room.access.codeLabel")}</Label>
+              <Input
+                id="access_code"
+                name="access_code"
+                value={accessCode}
+                onChange={(e) => setAccessCode(e.target.value)}
+                placeholder="••••"
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="access_instructions">{t("room.access.instructionsLabel")}</Label>
+              <Textarea
+                id="access_instructions"
+                name="access_instructions"
+                value={accessInstructions}
+                onChange={(e) => setAccessInstructions(e.target.value)}
+                rows={3}
+                className="rounded-xl"
+              />
+              <p className="text-xs text-muted-foreground">{t("room.access.instructionsHint")}</p>
+            </div>
           </div>
 
           {error && (

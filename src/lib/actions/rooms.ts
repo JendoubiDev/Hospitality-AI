@@ -66,6 +66,13 @@ export async function createRoom(formData: FormData) {
     .map((d) => Number(d))
     .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 
+  const accessCode = (formData.get("access_code") as string | null)?.trim() ?? "";
+  const accessInstructions = (formData.get("access_instructions") as string | null)?.trim() ?? "";
+  const accessInfo =
+    accessCode || accessInstructions
+      ? { code: accessCode || undefined, instructions: accessInstructions || undefined }
+      : null;
+
   const { error } = await supabase.from("rooms").insert({
     property_id: propertyId,
     name: formData.get("name") as string,
@@ -85,6 +92,7 @@ export async function createRoom(formData: FormData) {
     child_free_under_age: numOrNull("child_free_under_age"),
     weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
     weekend_days: weekendDays,
+    access_info: accessInfo,
   });
 
   if (error) return { error: error.message };
@@ -130,6 +138,13 @@ export async function updateRoom(id: string, formData: FormData) {
     .map((d) => Number(d))
     .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
 
+  const accessCode = (formData.get("access_code") as string | null)?.trim() ?? "";
+  const accessInstructions = (formData.get("access_instructions") as string | null)?.trim() ?? "";
+  const accessInfo =
+    accessCode || accessInstructions
+      ? { code: accessCode || undefined, instructions: accessInstructions || undefined }
+      : null;
+
   const { error } = await admin
     .from("rooms")
     .update({
@@ -150,6 +165,7 @@ export async function updateRoom(id: string, formData: FormData) {
       child_free_under_age: numOrNull("child_free_under_age"),
       weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
       weekend_days: weekendDays,
+      access_info: accessInfo,
     })
     .eq("id", id)
     .eq("property_id", propertyId);
