@@ -134,6 +134,7 @@ export function BookingGuestsSection({
   useEffect(() => {
     if (!guests) return;
     const needsAttention = (g: BookingGuestRow): boolean => {
+      if (g.is_minor) return false; // minors have no expandable body
       if (g.face_verified === false) return true;
       if (g.ai_verification_status === "rejected") return true;
       if (g.ai_verification_status === "manual_review") return true;
@@ -346,6 +347,50 @@ export function BookingGuestsSection({
             const hasOverflowActions =
               !g.is_minor &&
               (isPendingDoc || (g.ai_verification_status !== "verified" && g.ai_verification_status !== "manual_uploaded"));
+            // Minor guests: flat row only — no chevron, no toggle, no body.
+            if (g.is_minor) {
+              return (
+                <Card key={g.id} className="bg-muted/30 shadow-none">
+                  <CardContent className="space-y-3">
+                    <div className="flex w-full items-center gap-3">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        <AvatarFallback className="bg-foreground/10 text-sm font-semibold text-foreground">
+                          {initials(displayName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {displayName}
+                          </p>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
+                            ? t("bookingDetail.awaitingData")
+                            : (
+                              <>
+                                {new Date(g.birth_date).toLocaleDateString(
+                                  LOCALE_BCP47[locale],
+                                  { day: "numeric", month: "short", year: "numeric" },
+                                )}
+                                {" · "}
+                                {g.nationality}
+                                {" · "}
+                                <span className="text-info-foreground">
+                                  {t("bookingDetail.fieldMinor")}
+                                </span>
+                              </>
+                            )}
+                        </p>
+                      </div>
+                      <ManifestBadge complete={textComplete} isMinor={true} />
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            }
+
+            // Adult guests: full accordion with chevron and collapsible body.
             const expanded = expandedIds.has(g.id);
             return (
               <Card key={g.id} className="bg-muted/30 shadow-none">
@@ -366,14 +411,12 @@ export function BookingGuestsSection({
                         <p className="truncate text-sm font-semibold text-foreground">
                           {displayName}
                         </p>
-                        {g.doc_upload_token === null && !g.is_minor && (
+                        {g.doc_upload_token === null && (
                           <Badge variant="outline" className="text-xs font-normal shrink-0">
                             {t("bookingDetail.bookerTag")}
                           </Badge>
                         )}
-                        {!g.is_minor && (
-                          <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
-                        )}
+                        <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
@@ -386,19 +429,11 @@ export function BookingGuestsSection({
                               )}
                               {" · "}
                               {g.nationality}
-                              {g.is_minor && (
-                                <>
-                                  {" · "}
-                                  <span className="text-info-foreground">
-                                    {t("bookingDetail.fieldMinor")}
-                                  </span>
-                                </>
-                              )}
                             </>
                           )}
                       </p>
                     </div>
-                    <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
+                    <ManifestBadge complete={textComplete} isMinor={false} />
                     <ChevronDown
                       size={18}
                       className={"shrink-0 text-muted-foreground transition-transform " + (expanded ? "rotate-180" : "")}
@@ -408,13 +443,13 @@ export function BookingGuestsSection({
                   {/* Collapsible content — compliance fields, biometrics, action row. */}
                   {expanded && (
                     <>
-                      {/* Compliance fields (adults only, when populated) */}
-                      {!g.is_minor && textComplete && (
+                      {/* Compliance fields (when text data is complete) */}
+                      {textComplete && (
                         <ComplianceFields guest={g} />
                       )}
 
                       {/* Biometric panel — face/liveness decision + Vedi doc/selfie. */}
-                      {!g.is_minor && g.face_verified_at && (
+                      {g.face_verified_at && (
                         <BiometricPanel
                           guest={g}
                           tt={t}
@@ -430,84 +465,82 @@ export function BookingGuestsSection({
                           doc-upload link) + overflow menu with secondary actions.
                           For verified guests the row collapses to the status badge
                           only — no isolated buttons. */}
-                      {!g.is_minor && (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {/* If a doc was uploaded but the AI hasn't run yet, surface
-                              the view-doc button independently of the BiometricPanel
-                              (the panel only shows up once face_verified_at is set). */}
-                          {!g.face_verified_at && g.document_id && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={docLoading === g.id}
-                              onClick={() => handleViewDoc(g)}
-                            >
-                              {docLoading === g.id ? (
-                                <Loader2 size={14} className="animate-spin" />
-                              ) : (
-                                <Eye size={14} />
-                              )}
-                              {t("bookingDetail.viewDoc")}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {/* If a doc was uploaded but the AI hasn't run yet, surface
+                            the view-doc button independently of the BiometricPanel
+                            (the panel only shows up once face_verified_at is set). */}
+                        {!g.face_verified_at && g.document_id && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={docLoading === g.id}
+                            onClick={() => handleViewDoc(g)}
+                          >
+                            {docLoading === g.id ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <Eye size={14} />
+                            )}
+                            {t("bookingDetail.viewDoc")}
+                          </Button>
+                        )}
+                        <div className="ml-auto flex items-center gap-2">
+                          {isPendingDoc && (
+                            <Button size="sm" onClick={() => handleShare(g)}>
+                              <Share2 size={14} />
+                              {t("bookingDetail.share")}
                             </Button>
                           )}
-                          <div className="ml-auto flex items-center gap-2">
-                            {isPendingDoc && (
-                              <Button size="sm" onClick={() => handleShare(g)}>
-                                <Share2 size={14} />
-                                {t("bookingDetail.share")}
-                              </Button>
-                            )}
-                            {hasOverflowActions && (
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="h-9 w-9 p-0"
-                                    aria-label={t("bookingDetail.more")}
+                          {hasOverflowActions && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-9 w-9 p-0"
+                                  aria-label={t("bookingDetail.more")}
+                                >
+                                  <MoreHorizontal size={16} />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {isPendingDoc && (
+                                  <DropdownMenuItem
+                                    disabled={actionInFlight === `resend-${g.id}`}
+                                    onClick={() => handleResend(g.id)}
                                   >
-                                    <MoreHorizontal size={16} />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  {isPendingDoc && (
-                                    <DropdownMenuItem
-                                      disabled={actionInFlight === `resend-${g.id}`}
-                                      onClick={() => handleResend(g.id)}
-                                    >
-                                      <Send size={14} />
-                                      {actionInFlight === `resend-${g.id}`
-                                        ? t("bookingDetail.sending")
-                                        : t("bookingDetail.sendReminder")}
-                                    </DropdownMenuItem>
-                                  )}
-                                  {isPendingDoc && (
-                                    <DropdownMenuItem onClick={() => handleCopyLink(g)}>
-                                      <Copy size={14} />
-                                      {t("bookingDetail.copyLink")}
-                                    </DropdownMenuItem>
-                                  )}
-                                  {isPendingDoc && (
-                                    <DropdownMenuItem onClick={() => handleShareWhatsApp(g)}>
-                                      <MessageCircle size={14} />
-                                      {t("bookingDetail.shareWhatsApp")}
-                                    </DropdownMenuItem>
-                                  )}
-                                  {!isVerified && (
-                                    <DropdownMenuItem
-                                      disabled={actionInFlight === `manual-${g.id}`}
-                                      onClick={() => handleMarkManual(g.id)}
-                                    >
-                                      <UserCheck size={14} />
-                                      {t("bookingDetail.markCaptured")}
-                                    </DropdownMenuItem>
-                                  )}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            )}
-                          </div>
+                                    <Send size={14} />
+                                    {actionInFlight === `resend-${g.id}`
+                                      ? t("bookingDetail.sending")
+                                      : t("bookingDetail.sendReminder")}
+                                  </DropdownMenuItem>
+                                )}
+                                {isPendingDoc && (
+                                  <DropdownMenuItem onClick={() => handleCopyLink(g)}>
+                                    <Copy size={14} />
+                                    {t("bookingDetail.copyLink")}
+                                  </DropdownMenuItem>
+                                )}
+                                {isPendingDoc && (
+                                  <DropdownMenuItem onClick={() => handleShareWhatsApp(g)}>
+                                    <MessageCircle size={14} />
+                                    {t("bookingDetail.shareWhatsApp")}
+                                  </DropdownMenuItem>
+                                )}
+                                {!isVerified && (
+                                  <DropdownMenuItem
+                                    disabled={actionInFlight === `manual-${g.id}`}
+                                    onClick={() => handleMarkManual(g.id)}
+                                  >
+                                    <UserCheck size={14} />
+                                    {t("bookingDetail.markCaptured")}
+                                  </DropdownMenuItem>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </>
                   )}
                 </CardContent>
