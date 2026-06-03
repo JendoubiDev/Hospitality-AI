@@ -336,15 +336,22 @@ export async function PATCH(
     // re-submit) are no-ops at the DB level so the host never gets a
     // duplicate notification.
     if (parsed.data.final === true && !booking.precheckin_completed_at) {
-      // TULPS Art. 109 gate: every non-minor adult must have uploaded their
-      // document before we stamp completion. Companions submit independently
-      // via /guest-doc/[token] — booker can't finalise until all docs are in.
+      // TULPS Art. 109 gate: every non-minor adult who has ENGAGED with the
+      // upload flow must have a document before we stamp completion.
+      //
+      // Placeholder rows (nationality='XX', birth_date='1900-01-01') are
+      // created by ensureCompanionPlaceholders so the booker can share upload
+      // links AFTER confirming their own check-in — these must NOT block the
+      // booker. Companions complete /guest-doc/[token] independently; the
+      // access-code release (manifest_strict gate) handles the final TULPS
+      // check once all documents are in.
       const { count: missingDocs } = await admin
         .from("booking_guests")
         .select("id", { count: "exact", head: true })
         .eq("booking_id", bookingId)
         .eq("is_minor", false)
-        .is("document_id", null);
+        .is("document_id", null)
+        .not("nationality", "eq", "XX"); // exclude companion placeholders
       if ((missingDocs ?? 0) > 0) {
         return NextResponse.json(
           { error: "All guests must upload their document before finalising check-in" },
@@ -409,7 +416,8 @@ export async function PATCH(
             .select("id", { count: "exact", head: true })
             .eq("booking_id", bookingId)
             .eq("is_minor", false)
-            .is("document_id", null);
+            .is("document_id", null)
+            .not("nationality", "eq", "XX"); // exclude companion placeholders
           try {
             await sendBookerCheckinConfirmation({
               to: bookerEmail,
