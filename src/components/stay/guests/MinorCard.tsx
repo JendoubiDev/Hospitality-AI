@@ -55,11 +55,10 @@ export function MinorCard({ bookingId, token, guest, tt, onAfterSubmit }: Props)
                 : tt("guests.badge.toFillByGuardian")}
             </Badge>
           </div>
-          {!isDone && (
-            <Button size="sm" onClick={() => setOpen(true)}>
-              <Edit size={12} /> {tt("guests.action.fillNow")}
-            </Button>
-          )}
+          <Button size="sm" variant={isDone ? "outline" : "default"} onClick={() => setOpen(true)}>
+            <Edit size={12} />
+            {isDone ? tt("guests.action.editMine") : tt("guests.action.fillNow")}
+          </Button>
         </CardContent>
       </Card>
       {open && (

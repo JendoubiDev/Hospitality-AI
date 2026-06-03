@@ -309,6 +309,23 @@ export async function PATCH(
       insertedCount = inserts.length;
     }
 
+    // Mark every row written in this PATCH as submitted_by='self' if not
+    // already attributed to another path (booker_minor / booker). Without
+    // this the dashboard deriveGuestState reports the booker as "pending"
+    // forever and the progress counter undercounts (e.g. shows 2 of 3
+    // even when all rows are visually verified).
+    if (parsed.data.final === true) {
+      const ids = updates.map((u) => u.id).filter(Boolean) as string[];
+      if (ids.length > 0) {
+        await admin
+          .from("booking_guests")
+          .update({ submitted_by: "self" })
+          .in("id", ids)
+          .eq("booking_id", bookingId)
+          .is("submitted_by", null);
+      }
+    }
+
     // Pre-check-in finalization: Step 4 consent sends `final: true` once.
     // First time we see it (precheckin_completed_at is NULL) we stamp the
     // booking and fire a single host push. Subsequent calls (refresh,

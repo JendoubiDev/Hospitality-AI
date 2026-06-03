@@ -115,6 +115,15 @@ export function CompanionCard({
               Face {Math.round(guest.faceScore * 100)}%
             </div>
           )}
+          {isDone && guest.link && (
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" variant="outline" asChild>
+                <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
+                  <Edit size={12} /> {tt("guests.action.editMine")}
+                </a>
+              </Button>
+            </div>
+          )}
           {isPending && (
             <div className="flex flex-wrap gap-2 pt-2">
               <Button size="sm" onClick={whatsapp}>
