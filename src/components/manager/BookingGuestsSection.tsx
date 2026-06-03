@@ -316,12 +316,21 @@ export function BookingGuestsSection({
               !isVerified &&
               !g.document_id &&
               !!g.doc_upload_token;
-            // Minor guests: flat row only — no chevron, no toggle, no body.
+            // Minor guests: expandable accordion showing anagraphic fields only.
+            // No BiometricPanel, no action row, no DocStatusBadge.
+            // Stays collapsed by default (needsAttention returns false for minors).
             if (g.is_minor) {
+              const expanded = expandedIds.has(g.id);
+              const isPlaceholder =
+                g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "");
               return (
                 <Card key={g.id} className="bg-muted/30 shadow-none">
                   <CardContent className="space-y-3">
-                    <div className="flex w-full items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => !isPlaceholder && toggleExpand(g.id)}
+                      className="flex w-full items-center gap-3 text-left"
+                    >
                       <Avatar className="h-10 w-10 shrink-0">
                         <AvatarFallback className="bg-foreground/10 text-sm font-semibold text-foreground">
                           {initials(displayName)}
@@ -334,7 +343,7 @@ export function BookingGuestsSection({
                           </p>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
+                          {isPlaceholder
                             ? t("bookingDetail.awaitingData")
                             : (
                               <>
@@ -353,7 +362,20 @@ export function BookingGuestsSection({
                         </p>
                       </div>
                       <ManifestBadge complete={textComplete} isMinor={true} />
-                    </div>
+                      {!isPlaceholder && (
+                        <ChevronDown
+                          size={18}
+                          className={
+                            "shrink-0 text-muted-foreground transition-transform " +
+                            (expanded ? "rotate-180" : "")
+                          }
+                        />
+                      )}
+                    </button>
+
+                    {expanded && !isPlaceholder && (
+                      <MinorAnagraphicFields guest={g} />
+                    )}
                   </CardContent>
                 </Card>
               );
@@ -849,6 +871,39 @@ function ComplianceFields({ guest }: { guest: BookingGuestRow }) {
         {guest.doc_issuing_country && (
           <> · {country(guest.doc_issuing_country)}</>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Anagraphic-only field grid for minor guests.
+ * Mirrors ComplianceFields layout but omits doc fields (minors have none).
+ *
+ * NOTE: isManifestComplete currently passes placeholder values
+ * (birth_date='1900-01-01', nationality='XX') for minors because it only
+ * checks truthiness. The "Anagrafica OK" badge may show green on placeholder
+ * data. The JSX placeholder check above shows "In attesa dei dati" correctly;
+ * fixing the badge color mismatch is a follow-up (out of scope here).
+ */
+function MinorAnagraphicFields({ guest }: { guest: BookingGuestRow }) {
+  const { t } = useI18n();
+  const country = (code: string | null) =>
+    code ? (COUNTRY_LABEL[code.toUpperCase()] ?? code.toUpperCase()) : "—";
+  const sexLabel =
+    guest.sex === "M"
+      ? t("bookingDetail.sexMale")
+      : guest.sex === "F"
+        ? t("bookingDetail.sexFemale")
+        : "—";
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-muted-foreground border-t border-border pt-2">
+      <div>
+        <span className="font-medium">{t("bookingDetail.fieldSex")}:</span> {sexLabel}
+      </div>
+      <div>
+        <span className="font-medium">{t("bookingDetail.fieldBornIn")}:</span>{" "}
+        {country(guest.birth_place_country)}
       </div>
     </div>
   );
