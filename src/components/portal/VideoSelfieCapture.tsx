@@ -83,6 +83,8 @@ type CaptureStatus =
   | "recording"
   | "review"
   | "denied"
+  | "busy"
+  | "no-camera"
   | "unsupported";
 
 interface VideoSelfieCaptureProps {
@@ -113,6 +115,7 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [status, setStatus] = useState<CaptureStatus>("starting");
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0); // 0-100 during recording
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -133,6 +136,7 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       return;
     }
     setStatus("starting");
+    setCameraError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -144,8 +148,18 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
       });
       streamRef.current = stream;
       setStatus("live");
-    } catch {
-      setStatus("denied");
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name ?? "Unknown";
+      const message = (err as { message?: string } | null)?.message ?? "";
+      setCameraError(`${name}: ${message}`);
+      if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
+        setStatus("busy");
+      } else if (name === "NotFoundError" || name === "OverconstrainedError" || name === "DevicesNotFoundError") {
+        setStatus("no-camera");
+      } else {
+        // NotAllowedError, SecurityError, PermissionDeniedError, unknown → denied
+        setStatus("denied");
+      }
     }
   }, []);
 
@@ -397,6 +411,60 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
         >
           {tt("wizard.selfie.retryCamera")}
         </Button>
+      </div>
+    );
+  }
+
+  if (status === "busy") {
+    return (
+      <div className="space-y-3">
+        <Alert variant="warning">
+          <AlertTriangle size={16} />
+          <AlertDescription className="text-xs space-y-1.5">
+            <p>{tt("wizard.selfie.cameraBusy")}</p>
+            <p className="text-muted-foreground">{tt("wizard.selfie.cameraBusyHint")}</p>
+          </AlertDescription>
+        </Alert>
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => void startCamera()}
+        >
+          {tt("wizard.selfie.retryCamera")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-auto py-4 flex-col gap-1.5"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload size={20} />
+          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+        </Button>
+        {fileInput}
+      </div>
+    );
+  }
+
+  if (status === "no-camera") {
+    return (
+      <div className="space-y-3">
+        <Alert variant="warning">
+          <AlertTriangle size={16} />
+          <AlertDescription className="text-xs">
+            {tt("wizard.selfie.cameraNotFound")}
+          </AlertDescription>
+        </Alert>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-auto py-4 flex-col gap-1.5"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload size={20} />
+          <span className="text-sm font-medium">{tt("wizard.selfie.uploadInstead")}</span>
+        </Button>
+        {fileInput}
       </div>
     );
   }
