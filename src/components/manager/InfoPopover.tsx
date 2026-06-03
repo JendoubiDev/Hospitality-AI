@@ -21,14 +21,14 @@ export function InfoPopover({ title, steps, note, side = "right" }: InfoPopoverP
       <PopoverContent className="w-72 text-sm space-y-2" side={side}>
         <p className="font-semibold text-foreground">{title}</p>
         {steps && steps.length > 0 && (
-          <ol className="list-decimal list-inside space-y-1 text-xs text-muted-foreground">
+          <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
             {steps.map((step, i) => (
               <li key={i}>{step}</li>
             ))}
           </ol>
         )}
         {note && (
-          <p className="text-xs text-muted-foreground">{note}</p>
+          <p className="text-sm text-muted-foreground">{note}</p>
         )}
       </PopoverContent>
     </Popover>

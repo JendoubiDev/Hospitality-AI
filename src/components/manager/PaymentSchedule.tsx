@@ -112,7 +112,7 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
                     {icon}
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-foreground">{label} · €{p.amount}</div>
-                      <div className="text-xs text-muted-foreground">{statusLabel}</div>
+                      <div className="text-sm text-muted-foreground">{statusLabel}</div>
                     </div>
                   </div>
                   <Badge variant={p.status === "completed" ? "success" : p.status === "failed" ? "destructive" : "secondary"}>

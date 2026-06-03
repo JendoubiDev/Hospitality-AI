@@ -188,7 +188,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
       </div>
 
       {periods.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("seasonalPricing.empty")}
         </p>
       )}
@@ -206,7 +206,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                     </Badge>
                   )}
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">
+                <div className="text-sm text-muted-foreground mt-0.5">
                   {fmt(p.start_date)} – {fmt(p.end_date)}
                   <span className="ml-2 font-medium text-foreground">€{p.nightly_price}{t("seasonalPricing.nightSuffix")}</span>
                   {p.weekend_price != null && (
@@ -256,7 +256,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
           </Button>
         </div>
         {!aiUnlocked && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("seasonalPricing.suggestionsProOnly")}
           </p>
         )}
@@ -269,7 +269,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {fmt(s.start_date)} – {fmt(s.end_date)} · €{s.nightly_price}{t("seasonalPricing.nightSuffix")}
                     {s.weekend_price ? ` · €${s.weekend_price} ${t("seasonalPricing.weekendsLabel")}` : ""}
                     {s.recurring_yearly ? ` · ${t("seasonalPricing.yearly")}` : ""}
@@ -356,7 +356,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
               />
               <Label htmlFor="sp-recurring" className="text-sm cursor-pointer">
                 {t("seasonalPricing.repeatYearly")}
-                <span className="block text-xs text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
+                <span className="block text-sm text-muted-foreground font-normal">{t("seasonalPricing.repeatYearlyHint")}</span>
               </Label>
             </div>
           </div>

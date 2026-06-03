@@ -554,7 +554,7 @@ export function BookingGuestsSection({
                     <source src={selfieDialog.urls.videoUrl} type="video/webm" />
                     <source src={selfieDialog.urls.videoUrl} type="video/mp4" />
                   </video>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {t("bookingDetail.videoLoadIssue")}{" "}
                     <a
                       href={selfieDialog.urls.videoUrl}
@@ -578,7 +578,7 @@ export function BookingGuestsSection({
                     alt={t("bookingDetail.selfiePhoto")}
                     className="w-full rounded-lg border border-border object-contain max-h-80"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {t("bookingDetail.selfiePhotoHint")}
                   </p>
                 </div>
@@ -643,11 +643,11 @@ function BiometricPanel({
             : tt("bookingDetail.biometricByAi")}
         </Badge>
         {percent !== null && (
-          <span className="text-xs font-semibold">
+          <span className="text-sm font-semibold">
             {tt("bookingDetail.biometricFaceMatch")} · {percent}%
           </span>
         )}
-        <span className="text-xs">
+        <span className="text-sm">
           {verified === true
             ? tt("bookingDetail.biometricVerdictPass")
             : verified === false
@@ -757,7 +757,7 @@ function ComplianceFields({ guest }: { guest: BookingGuestRow }) {
   const docKey = guest.doc_type ? DOC_KEY[guest.doc_type] : null;
   const doc = docKey ? t(docKey as Parameters<typeof t>[0]) : (guest.doc_type ?? "—");
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-muted-foreground border-t border-border pt-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-muted-foreground border-t border-border pt-2">
       <div>
         <span className="font-medium">{t("bookingDetail.fieldSex")}:</span> {sexLabel}
       </div>

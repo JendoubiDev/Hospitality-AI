@@ -280,7 +280,7 @@ function EditHandleDialog({ open, onOpenChange, currentHandle, onSaved }: EditDi
               autoFocus
             />
           </div>
-          <div className="text-xs h-4">
+          <div className="text-sm h-4">
             {checking && <span className="text-muted-foreground">…</span>}
             {!checking && status === "available" && <span className="text-success-foreground">✓ {t("host.editDialog.available")}</span>}
             {!checking && status === "unavailable" && <span className="text-destructive">✗ {t("host.editDialog.unavailable")}</span>}

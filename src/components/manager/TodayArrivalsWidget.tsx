@@ -226,7 +226,7 @@ function ArrivalRow({ arrival, onOptimisticUpdate }: ArrivalRowProps) {
             <span className="font-medium text-sm text-foreground truncate">{roomName}</span>
             <span className="text-sm text-muted-foreground truncate">{guestName}</span>
           </div>
-          <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+          <div className="text-sm text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
             {timeStr ? <span>{t("arrivals.checkInAt").replace("{time}", timeStr)}</span> : <span>{t("arrivals.checkInFlexible")}</span>}
             <span className="text-muted-foreground/50">·</span>
             <span>{(nights === 1 ? t("arrivals.night") : t("arrivals.nights")).replace("{n}", String(nights))}</span>
@@ -360,7 +360,7 @@ export function TodayArrivalsWidget() {
 
         {/* Traffic light legend */}
         {arrivals.length > 0 && (
-          <div className="flex gap-4 mt-4 pt-3 border-t border-border text-xs text-muted-foreground flex-wrap">
+          <div className="flex gap-4 mt-4 pt-3 border-t border-border text-sm text-muted-foreground flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-green-500" />
               {t("arrivals.statusReady")}
