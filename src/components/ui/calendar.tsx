@@ -18,7 +18,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         months: "flex flex-col gap-4 relative",
         month: "flex flex-col gap-4",
         month_caption: "flex justify-center items-center h-8 relative",
-        caption_label: "text-sm font-medium",
+        caption_label: "text-sm font-medium hidden",
         dropdowns: "flex items-center gap-1.5",
         dropdown: "appearance-none bg-transparent border border-input rounded-lg px-2 py-1 text-sm font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring",
         dropdown_root: "relative",

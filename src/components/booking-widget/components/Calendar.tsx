@@ -97,6 +97,13 @@ export default function Calendar({
       className="w-full"
       classNames={{
         month_grid: "w-full",
+        // Show the formatted month/year label between the chevrons.
+        // The DS keeps it hidden by default because the manager-side
+        // DatePickers use captionLayout="dropdown" — there the same class
+        // names a label INSIDE the <select> pill (would duplicate text).
+        // The widget calendar uses the default label layout, so unhiding
+        // here is safe and lets guests see which month they're navigating.
+        caption_label: "text-sm font-medium",
         week: "flex w-full justify-between pt-2",
         weekdays: "flex w-full justify-between",
         weekday: "text-muted-foreground w-10 font-normal text-xs text-center",
