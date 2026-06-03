@@ -16,6 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
@@ -478,15 +484,29 @@ export function BookingGuestsSection({
                             </DropdownMenu>
                           )}
                           {!isVerified && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={actionInFlight === `manual-${g.id}`}
-                              onClick={() => handleMarkManual(g.id)}
-                            >
-                              <UserCheck size={14} />
-                              {t("bookingDetail.markCaptured")}
-                            </Button>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="outline"
+                                    className="h-9 w-9"
+                                    disabled={actionInFlight === `manual-${g.id}`}
+                                    onClick={() => handleMarkManual(g.id)}
+                                    aria-label={t("bookingDetail.markCaptured")}
+                                  >
+                                    {actionInFlight === `manual-${g.id}` ? (
+                                      <Loader2 size={16} className="animate-spin" />
+                                    ) : (
+                                      <UserCheck size={16} />
+                                    )}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  {t("bookingDetail.markCaptured")}
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           )}
                         </div>
                       </div>
