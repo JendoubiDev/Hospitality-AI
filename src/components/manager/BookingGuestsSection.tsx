@@ -32,7 +32,6 @@ import {
   Download,
   Share2,
   Copy,
-  MoreHorizontal,
   ChevronDown,
   MessageCircle,
 } from "lucide-react";
@@ -236,37 +235,6 @@ export function BookingGuestsSection({
     return `${window.location.origin}/guest-doc/${token}`;
   };
 
-  /**
-   * Native share — opens the OS share sheet so the host can dispatch the
-   * doc-upload link via WhatsApp / email / Messages / Copy in one tap.
-   * Falls back to clipboard + toast on platforms without Web Share API
-   * (most desktop browsers).
-   */
-  const handleShare = async (guest: BookingGuestRow) => {
-    if (!guest.doc_upload_token) return;
-    const link = buildGuestDocUrl(guest.doc_upload_token);
-    const text = t("bookingDetail.shareWhatsAppText").replace("{link}", link);
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: t("bookingDetail.shareTitle"),
-          text,
-          url: link,
-        });
-        return;
-      } catch (err) {
-        if ((err as { name?: string }).name === "AbortError") return;
-        // Fall through to clipboard on any non-abort share failure.
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success(t("bookingDetail.linkCopied"));
-    } catch {
-      toast.info(link);
-    }
-  };
-
   const handleCopyLink = async (guest: BookingGuestRow) => {
     if (!guest.doc_upload_token) return;
     const link = buildGuestDocUrl(guest.doc_upload_token);
@@ -342,11 +310,6 @@ export function BookingGuestsSection({
               !isVerified &&
               !g.document_id &&
               !!g.doc_upload_token;
-            // Overflow menu visible whenever there's at least one secondary
-            // action to surface — reminder email, copy link, or mark manual.
-            const hasOverflowActions =
-              !g.is_minor &&
-              (isPendingDoc || (g.ai_verification_status !== "verified" && g.ai_verification_status !== "manual_uploaded"));
             // Minor guests: flat row only — no chevron, no toggle, no body.
             if (g.is_minor) {
               return (
@@ -486,58 +449,44 @@ export function BookingGuestsSection({
                         )}
                         <div className="ml-auto flex items-center gap-2">
                           {isPendingDoc && (
-                            <Button size="sm" onClick={() => handleShare(g)}>
-                              <Share2 size={14} />
-                              {t("bookingDetail.share")}
-                            </Button>
-                          )}
-                          {hasOverflowActions && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-9 w-9 p-0"
-                                  aria-label={t("bookingDetail.more")}
-                                >
-                                  <MoreHorizontal size={16} />
+                                <Button size="sm">
+                                  <Share2 size={14} />
+                                  {t("bookingDetail.share")}
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {isPendingDoc && (
-                                  <DropdownMenuItem
-                                    disabled={actionInFlight === `resend-${g.id}`}
-                                    onClick={() => handleResend(g.id)}
-                                  >
-                                    <Send size={14} />
-                                    {actionInFlight === `resend-${g.id}`
-                                      ? t("bookingDetail.sending")
-                                      : t("bookingDetail.sendReminder")}
-                                  </DropdownMenuItem>
-                                )}
-                                {isPendingDoc && (
-                                  <DropdownMenuItem onClick={() => handleCopyLink(g)}>
-                                    <Copy size={14} />
-                                    {t("bookingDetail.copyLink")}
-                                  </DropdownMenuItem>
-                                )}
-                                {isPendingDoc && (
-                                  <DropdownMenuItem onClick={() => handleShareWhatsApp(g)}>
-                                    <MessageCircle size={14} />
-                                    {t("bookingDetail.shareWhatsApp")}
-                                  </DropdownMenuItem>
-                                )}
-                                {!isVerified && (
-                                  <DropdownMenuItem
-                                    disabled={actionInFlight === `manual-${g.id}`}
-                                    onClick={() => handleMarkManual(g.id)}
-                                  >
-                                    <UserCheck size={14} />
-                                    {t("bookingDetail.markCaptured")}
-                                  </DropdownMenuItem>
-                                )}
+                                <DropdownMenuItem
+                                  disabled={actionInFlight === `resend-${g.id}`}
+                                  onClick={() => handleResend(g.id)}
+                                >
+                                  <Send size={14} />
+                                  {actionInFlight === `resend-${g.id}`
+                                    ? t("bookingDetail.sending")
+                                    : t("bookingDetail.sendReminder")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleShareWhatsApp(g)}>
+                                  <MessageCircle size={14} />
+                                  {t("bookingDetail.shareWhatsApp")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleCopyLink(g)}>
+                                  <Copy size={14} />
+                                  {t("bookingDetail.copyLink")}
+                                </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
+                          )}
+                          {!isVerified && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={actionInFlight === `manual-${g.id}`}
+                              onClick={() => handleMarkManual(g.id)}
+                            >
+                              <UserCheck size={14} />
+                              {t("bookingDetail.markCaptured")}
+                            </Button>
                           )}
                         </div>
                       </div>
