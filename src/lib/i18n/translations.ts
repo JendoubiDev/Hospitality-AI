@@ -1212,6 +1212,15 @@ const translations = {
   "bookingDetail.paidOf":    { en: "€{paid} paid of €{total}",  it: "€{paid} pagati di €{total}", de: "€{paid} von €{total} bezahlt", fr: "€{paid} payés sur €{total}" },
   "bookingDetail.refunded":  { en: "€{amount} refunded",        it: "€{amount} rimborsati",        de: "€{amount} erstattet",          fr: "€{amount} remboursés" },
   "bookingDetail.fullyPaid": { en: "Paid in full",               it: "Pagamento completo",          de: "Vollständig bezahlt",          fr: "Entièrement payé" },
+  "bookingDetail.toPay":             { en: "To collect",               it: "Da incassare",                  de: "Einzuziehen",                  fr: "À encaisser" },
+  "bookingDetail.refundedOn":        { en: "−€{amount} refunded on {date}", it: "−€{amount} rimborsato il {date}", de: "−€{amount} erstattet am {date}", fr: "−€{amount} remboursé le {date}" },
+  "bookingDetail.openStayPortal":    { en: "Open guest portal",        it: "Apri portale ospite",           de: "Gästeportal öffnen",           fr: "Ouvrir le portail invité" },
+  "bookingDetail.returningGuestNth": { en: "{n} stay",                 it: "{n} visita",                    de: "{n}. Aufenthalt",              fr: "{n} séjour" },
+  "bookingDetail.dateArrow":         { en: " → ",                      it: " → ",                           de: " → ",                          fr: " → " },
+  "bookingDetail.bookerShareNotSent":{ en: "Not yet sent",              it: "Da inviare al cliente",         de: "Noch nicht gesendet",          fr: "Pas encore envoyé" },
+  "bookingDetail.bookerShareCardTitle":{ en: "Self check-in link",     it: "Link self check-in",            de: "Self-Check-in-Link",           fr: "Lien self check-in" },
+  "bookingDetail.bookingLabel":      { en: "Booking",                  it: "Prenotazione",                  de: "Buchung",                      fr: "Réservation" },
+  "bookingDetail.openOverflowAria":  { en: "More actions",             it: "Altre azioni",                  de: "Weitere Aktionen",             fr: "Plus d'actions" },
 
   // Trust badges (Email / Phone / ID verification)
   "bookingDetail.verifiedEmail":     { en: "Email verified",      it: "Email verificata",      de: "Email verifiziert",      fr: "Email vérifié" },
