@@ -135,21 +135,6 @@ export function BookingGuestsSection({
   const [loading, setLoading] = useState(true);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
-  // Smart-open: after guests load, auto-expand the ones that need attention.
-  useEffect(() => {
-    if (!guests) return;
-    const needsAttention = (g: BookingGuestRow): boolean => {
-      if (g.is_minor) return false; // minors have no expandable body
-      if (g.face_verified === false) return true;
-      if (g.ai_verification_status === "rejected") return true;
-      if (g.ai_verification_status === "manual_review") return true;
-      if (g.ai_verification_status === "pending" && !g.document_id) return true;
-      if (!isManifestComplete(g)) return true;
-      return false;
-    };
-    setExpandedIds(new Set(guests.filter(needsAttention).map((g) => g.id)));
-  }, [guests]);
-
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -368,7 +353,6 @@ export function BookingGuestsSection({
               isBooker && g.face_verified === false;
             // Minor guests: expandable accordion showing anagraphic fields only.
             // No BiometricPanel, no action row, no DocStatusBadge.
-            // Stays collapsed by default (needsAttention returns false for minors).
             if (g.is_minor) {
               const expanded = expandedIds.has(g.id);
               const isPlaceholder =
@@ -898,6 +882,11 @@ function isManifestComplete(g: BookingGuestRow): boolean {
     if (!g.full_name) return false;
   }
   if (!g.birth_date || !g.nationality) return false;
+  // Reject placeholder rows seeded by ensureCompanionPlaceholders.
+  // They have birth_date = '1900-01-01' AND nationality in {'XX', ''}.
+  if (g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")) {
+    return false;
+  }
   if (g.is_minor) return true;
   if (!g.sex || !g.birth_place_country || !g.residence_country) return false;
   if (!g.doc_type || !g.doc_number || !g.doc_issuing_country) return false;
@@ -963,12 +952,6 @@ function ComplianceFields({ guest }: { guest: BookingGuestRow }) {
 /**
  * Anagraphic-only field grid for minor guests.
  * Mirrors ComplianceFields layout but omits doc fields (minors have none).
- *
- * NOTE: isManifestComplete currently passes placeholder values
- * (birth_date='1900-01-01', nationality='XX') for minors because it only
- * checks truthiness. The "Anagrafica OK" badge may show green on placeholder
- * data. The JSX placeholder check above shows "In attesa dei dati" correctly;
- * fixing the badge color mismatch is a follow-up (out of scope here).
  */
 function MinorAnagraphicFields({ guest }: { guest: BookingGuestRow }) {
   const { t } = useI18n();
