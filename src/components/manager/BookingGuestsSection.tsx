@@ -324,7 +324,7 @@ export function BookingGuestsSection({
               const isPlaceholder =
                 g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "");
               return (
-                <Card key={g.id} className="bg-muted/30 shadow-none">
+                <Card key={g.id} className="bg-card shadow-none">
                   <CardContent className="space-y-3">
                     <button
                       type="button"
@@ -384,7 +384,7 @@ export function BookingGuestsSection({
             // Adult guests: full accordion with chevron and collapsible body.
             const expanded = expandedIds.has(g.id);
             return (
-              <Card key={g.id} className="bg-muted/30 shadow-none">
+              <Card key={g.id} className="bg-card shadow-none">
                 <CardContent className="space-y-3">
                   {/* Identity row — always visible; clicking toggles accordion. */}
                   <button
