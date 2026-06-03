@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
@@ -151,9 +151,21 @@ function BookingPopover({
   children: React.ReactNode;
   labels: { night: string; nights: string; viewDetails: string; extend: string; shorten: string };
 }) {
+  const [open, setOpen] = React.useState(false);
   const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  // Close the popover before opening the confirm dialog. Two Radix portal
+  // layers stacked at the same z-index were eating the dialog's pointer
+  // events — leaving the user clicking + with nothing happening.
+  const handleExtend = (days: number) => {
+    setOpen(false);
+    setTimeout(() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, days), 80);
+  };
+  const handleViewDetails = () => {
+    setOpen(false);
+    onViewDetails(bookingId);
+  };
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent className="w-60 p-4" align="center">
         <div className="space-y-3">
@@ -174,7 +186,7 @@ function BookingPopover({
               disabled={nights <= 1}
               aria-label={`${labels.shorten} 1 ${labels.night}`}
               title={`${labels.shorten} 1 ${labels.night}`}
-              onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, -1)}>
+              onClick={() => handleExtend(-1)}>
               <Minus size={14} />
             </Button>
             <Button
@@ -183,11 +195,11 @@ function BookingPopover({
               className="flex-1 h-9"
               aria-label={`${labels.extend} 1 ${labels.night}`}
               title={`${labels.extend} 1 ${labels.night}`}
-              onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, 1)}>
+              onClick={() => handleExtend(1)}>
               <Plus size={14} />
             </Button>
           </div>
-          <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={() => onViewDetails(bookingId)}>
+          <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={handleViewDetails}>
             {labels.viewDetails}
           </Button>
         </div>
