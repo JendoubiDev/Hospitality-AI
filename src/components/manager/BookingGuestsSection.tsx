@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckinStatusBadge, type CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
+import type { CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -27,7 +27,6 @@ import {
   Clock,
   AlertTriangle,
   UserCheck,
-  Users,
   Eye,
   Loader2,
   Download,
@@ -114,7 +113,14 @@ interface DocUrls {
  * see epic #216). Document image upload is optional anti-fraud only;
  * the cron releases the access code as soon as the text is complete.
  */
-export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
+export function BookingGuestsSection({
+  bookingId,
+  onStatusChange,
+}: {
+  bookingId: string;
+  /** Lifted-up callback so the page can render the section header pill + counter. */
+  onStatusChange?: (status: CheckinAggregateStatus, completeCount: number, total: number) => void;
+}) {
   const { t, locale } = useI18n();
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,8 +129,6 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   const [docLoading, setDocLoading] = useState<string | null>(null);
   const [selfieDialog, setSelfieDialog] = useState<{ guestName: string; urls: SelfieUrls } | null>(null);
   const [selfieLoading, setSelfieLoading] = useState<string | null>(null);
-  const [checkinStatus, setCheckinStatus] = useState<CheckinAggregateStatus>("pending");
-
   const fetchManifest = useCallback(() => {
     setLoading(true);
     fetch(`/api/manager/bookings/${encodeURIComponent(bookingId)}/guests`)
@@ -132,13 +136,16 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
         const json = await r.json();
         if (!r.ok) throw new Error(json.error || "Failed");
         setGuests(json.guests as BookingGuestRow[]);
-        setCheckinStatus(
+        const guestRows = json.guests as BookingGuestRow[];
+        onStatusChange?.(
           (json.checkinStatus as CheckinAggregateStatus | undefined) ?? "pending",
+          guestRows.filter(isManifestComplete).length,
+          guestRows.length,
         );
       })
       .catch(() => setGuests([]))
       .finally(() => setLoading(false));
-  }, [bookingId]);
+  }, [bookingId, onStatusChange]);
 
   useEffect(() => {
     fetchManifest();
@@ -271,28 +278,9 @@ export function BookingGuestsSection({ bookingId }: { bookingId: string }) {
   // panel via the existing verificationStatus block.
   if (!guests || guests.length === 0) return null;
 
-  // Header counter: how many rows have the text manifest complete.
-  // Adults need full TULPS set; minors only need name+DOB+nationality.
-  const completeCount = guests.filter(isManifestComplete).length;
-  const total = guests.length;
-
   return (
     <>
       <div className="space-y-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Users size={16} className="text-muted-foreground" />
-          <span className="text-sm uppercase tracking-wider font-medium text-muted-foreground">
-            {t("bookingDetail.checkinInfo")}
-          </span>
-          {/* Aggregate 3-state badge (#240) — primary status surface. */}
-          <CheckinStatusBadge status={checkinStatus} />
-          {/* Per-guest text-completeness counter kept as a secondary signal:
-              tells the host "how many guests have their TULPS fields", which
-              is finer-grained than the aggregate compliance state. */}
-          <Badge variant="outline" className="text-xs">
-            {completeCount}/{total}
-          </Badge>
-        </div>
         {/* "Export Alloggiati Web" button removed — Alloggiati submission
             is auto-handled via SOAP from the cron when the host configures
             credentials in Settings → Property (epic #216 PR C). The
