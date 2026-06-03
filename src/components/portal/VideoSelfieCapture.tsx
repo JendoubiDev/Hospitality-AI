@@ -249,6 +249,14 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
     if (!pv) return;
     pv.src = recordedUrl;
     pv.load();
+    // autoPlay alone is unreliable when src is set after mount — force
+    // playback start explicitly. Muted video can autoplay programmatically
+    // on every modern browser. Catch is a no-op because the user-facing
+    // <video controls> still lets them hit play if the browser blocked it.
+    const playPromise = pv.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise.catch(() => {});
+    }
   }, [status, recordedUrl]);
 
   // ── Release the live camera as soon as we leave recording state ─────────
@@ -386,19 +394,20 @@ export function VideoSelfieCapture({ tt, onCapture }: VideoSelfieCaptureProps) {
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video
             ref={previewRef}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain bg-black"
             playsInline
             loop
             autoPlay
             muted
+            controls
           />
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
-            <div className="flex items-center gap-1.5 rounded-full bg-green-500/90 px-3 py-1.5 text-xs font-medium text-white shadow">
-              <CheckCircle size={12} />
-              {tt("wizard.selfie.videoReview")}
-            </div>
-          </div>
         </div>
+        <Alert variant="success">
+          <CheckCircle size={14} />
+          <AlertDescription className="text-sm">
+            {tt("wizard.selfie.videoReview")}
+          </AlertDescription>
+        </Alert>
 
         <Button className="w-full gap-2" onClick={() => void confirmVideo()}>
           <CheckCircle size={16} />
