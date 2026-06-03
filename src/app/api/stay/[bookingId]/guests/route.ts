@@ -62,12 +62,20 @@ export async function GET(
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, adults, children, guest_id")
+    .select("id, adults, children, guest_id, rooms(properties(name))")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
+
+  // Surface property name so the dashboard's share button can template the
+  // WhatsApp/share message without an extra round-trip to /api/stay/[id].
+  const roomNode = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  const propsNode = roomNode && (Array.isArray((roomNode as { properties?: unknown }).properties)
+    ? ((roomNode as { properties: Array<{ name?: string }> }).properties[0])
+    : ((roomNode as { properties?: { name?: string } | null }).properties)) || null;
+  const propertyName = (propsNode as { name?: string } | null)?.name ?? null;
 
   const expectedAdults = Math.max(1, (booking.adults as number) ?? 1);
   const expectedMinors = Math.max(0, (booking.children as number) ?? 0);
@@ -149,6 +157,7 @@ export async function GET(
       booker,
       companions,
       allComplete,
+      propertyName,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

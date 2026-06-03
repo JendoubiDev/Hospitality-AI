@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   CheckCircle2,
   Clock,
-  MessageCircle,
-  Copy,
-  Send,
+  Share2,
   Edit,
+  MoreHorizontal,
+  Copy,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { t as translate } from "@/lib/i18n/translations";
@@ -29,6 +36,8 @@ interface Props {
     faceScore: number | null;
     livenessScore: number | null;
   };
+  /** Used to template the WhatsApp / share message. */
+  propertyName: string | null;
   tt: Tt;
   onAfterSubmit: () => void;
 }
@@ -38,33 +47,53 @@ const COMPILE_SELF_SOURCE = "?source=booker";
 const DONE = new Set(["self_done", "manual_done", "minor_done"]);
 const PENDING = new Set(["link_sent", "opened", "pending"]);
 
+function initials(name: string): string {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase() || "?";
+}
+
 export function CompanionCard({
   bookingId,
   token,
   guest,
+  propertyName,
   tt,
   onAfterSubmit,
 }: Props) {
-
   const isDone = DONE.has(guest.state);
   const isPending = PENDING.has(guest.state);
 
-  async function copy() {
+  function buildShareText(): string {
+    if (!guest.link) return "";
+    return tt("guests.linkShareText")
+      .replace("{propertyName}", propertyName ?? "this stay")
+      .replace("{link}", guest.link);
+  }
+
+  async function share() {
     if (!guest.link) return;
+    const text = buildShareText();
+    const title = tt("guests.shareTitle");
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, text, url: guest.link });
+        return;
+      } catch (err) {
+        if ((err as { name?: string }).name === "AbortError") return;
+        // Fall through to clipboard on any other share failure.
+      }
+    }
     await navigator.clipboard.writeText(guest.link);
     toast.success(tt("guests.fill.savedToast"));
   }
 
-  function whatsapp() {
+  async function copyLink() {
     if (!guest.link) return;
-    const text = tt("guests.linkShareText")
-      .replace("{propertyName}", "this stay")
-      .replace("{link}", guest.link);
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    await navigator.clipboard.writeText(guest.link);
+    toast.success(tt("guests.fill.savedToast"));
   }
 
   async function resend() {
@@ -81,80 +110,99 @@ export function CompanionCard({
   }
 
   return (
-    <>
-      <Card
-        className={
-          isDone
-            ? "border-success-foreground/20 bg-success/40"
-            : "border-warning-foreground/20 bg-warning/40"
-        }
-      >
-        <CardContent className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <strong className="text-foreground">{guest.name}</strong>
-              <div className="text-sm text-muted-foreground">
-                {tt("guests.card.adult")}
-              </div>
-            </div>
-            <Badge
-              variant={isDone ? "success" : "warning"}
-              className="gap-1.5 shrink-0"
-            >
-              {isDone ? <CheckCircle2 size={14} /> : <Clock size={14} />}
-              {isDone ? tt("guests.badge.verified") : tt("guests.badge.toDo")}
-            </Badge>
+    <Card
+      className={
+        isDone
+          ? "border-success-foreground/20 bg-success/40"
+          : "border-warning-foreground/20 bg-warning/40"
+      }
+    >
+      <CardContent className="space-y-3">
+        {/* Identity row: avatar + name/sub + status badge */}
+        <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10 shrink-0">
+            <AvatarFallback className="bg-foreground/10 text-sm font-semibold text-foreground">
+              {initials(guest.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold text-foreground">{guest.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {tt("guests.card.adult")}
+              {isPending && guest.openedAt && (
+                <>
+                  {" · "}
+                  <span className="text-warning-foreground">
+                    {tt("guests.badge.opened")}
+                  </span>
+                </>
+              )}
+              {isDone && guest.faceScore !== null && (
+                <>
+                  {" · Face "}
+                  {Math.round(guest.faceScore * 100)}%
+                </>
+              )}
+            </p>
           </div>
-          {isPending && guest.openedAt && (
-            <div className="text-sm text-muted-foreground">
-              {tt("guests.badge.opened")} · in corso
-            </div>
-          )}
-          {isDone && guest.faceScore !== null && (
-            <div className="text-sm text-muted-foreground">
-              Face {Math.round(guest.faceScore * 100)}%
-            </div>
-          )}
+          <Badge
+            variant={isDone ? "success" : "warning"}
+            className="gap-1.5 shrink-0"
+          >
+            {isDone ? <CheckCircle2 size={14} /> : <Clock size={14} />}
+            {isDone ? tt("guests.badge.verified") : tt("guests.badge.toDo")}
+          </Badge>
+        </div>
+
+        {/* Action row: one primary CTA + overflow */}
+        <div className="flex items-center justify-end gap-2">
           {isDone && guest.link && (
-            <div className="flex gap-2 pt-2">
-              <Button size="sm" variant="outline" asChild>
-                <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
-                  <Edit size={12} /> {tt("guests.action.editMine")}
-                </a>
-              </Button>
-            </div>
+            <Button size="sm" variant="outline" asChild>
+              <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
+                <Edit size={14} /> {tt("guests.action.editMine")}
+              </a>
+            </Button>
           )}
           {isPending && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Button size="sm" onClick={whatsapp}>
-                <MessageCircle size={12} /> {tt("guests.action.whatsapp")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={copy}>
-                <Copy size={12} /> {tt("guests.action.copyLink")}
-              </Button>
-              {guest.link && (
+            <Button size="sm" onClick={share} disabled={!guest.link}>
+              <Share2 size={14} /> {tt("guests.action.share")}
+            </Button>
+          )}
+          {(isPending || (isDone && guest.link)) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
-                  variant="outline"
-                  asChild
+                  variant="ghost"
+                  className="h-9 w-9 p-0"
+                  aria-label={tt("guests.action.more")}
                 >
-                  {/* Compila io = opens the same companion mini-wizard the
-                      guest themselves would use. Doc photo + selfie video +
-                      face/liveness AI are all mandatory there, satisfying
-                      TULPS Art. 109 even when the booker is filling on
-                      behalf of an adult companion physically present. */}
-                  <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
-                    <Edit size={12} /> {tt("guests.action.compileSelf")}
-                  </a>
+                  <MoreHorizontal size={16} />
                 </Button>
-              )}
-              <Button size="sm" variant="ghost" onClick={resend}>
-                <Send size={12} /> {tt("guests.action.resendLink")}
-              </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {isPending && guest.link && (
+                  <DropdownMenuItem asChild>
+                    <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
+                      <Edit size={14} /> {tt("guests.action.compileSelf")}
+                    </a>
+                  </DropdownMenuItem>
+                )}
+                {guest.link && (
+                  <DropdownMenuItem onClick={copyLink}>
+                    <Copy size={14} /> {tt("guests.action.copyLink")}
+                  </DropdownMenuItem>
+                )}
+                {isPending && (
+                  <DropdownMenuItem onClick={resend}>
+                    <RefreshCw size={14} /> {tt("guests.action.regenerateLink")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-        </CardContent>
-      </Card>
-    </>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

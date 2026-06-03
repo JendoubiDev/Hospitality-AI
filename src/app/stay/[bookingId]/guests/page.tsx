@@ -42,6 +42,7 @@ type DashboardData = {
     livenessScore: number | null;
   }>;
   allComplete: boolean;
+  propertyName: string | null;
 };
 
 export default function GuestsDashboardPage() {

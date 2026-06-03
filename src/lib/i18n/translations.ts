@@ -2055,6 +2055,10 @@ const translations = {
   "guests.action.editMine":            { en: "Edit",                                                      it: "Modifica",                                                         de: "Bearbeiten",                                                   fr: "Modifier" },
   "guests.action.viewSelfie":          { en: "View selfie",                                               it: "Vedi selfie",                                                      de: "Selfie ansehen",                                               fr: "Voir le selfie" },
   "guests.action.fillNow":             { en: "Fill in now",                                               it: "Compila ora",                                                      de: "Jetzt ausfüllen",                                              fr: "Remplir maintenant" },
+  "guests.action.share":               { en: "Share",                                                     it: "Condividi",                                                        de: "Teilen",                                                       fr: "Partager" },
+  "guests.action.more":                { en: "More actions",                                              it: "Altre azioni",                                                     de: "Weitere Aktionen",                                             fr: "Plus d'actions" },
+  "guests.action.regenerateLink":      { en: "Regenerate link",                                           it: "Rigenera link",                                                    de: "Link erneuern",                                                fr: "Régénérer le lien" },
+  "guests.shareTitle":                 { en: "Check-in link",                                             it: "Link per il check-in",                                             de: "Check-in-Link",                                                fr: "Lien de check-in" },
 
   // "Compila io" modal (host fills on behalf of guest)
   "guests.fill.title.adult":           { en: "Fill in for {name}",                                        it: "Compila per {name}",                                               de: "Für {name} ausfüllen",                                         fr: "Remplir pour {name}" },
@@ -2307,6 +2311,10 @@ const translations = {
   "wizard.step4.gdprCheckbox":{en: "I confirm the data is accurate and authorize transmission to the relevant authorities.", it: "Confermo che i dati sono corretti e autorizzo la trasmissione alle autorità competenti.", de: "Ich bestätige, dass die Daten korrekt sind, und genehmige die Übermittlung an die zuständigen Behörden.", fr: "Je confirme que les données sont exactes et j'autorise la transmission aux autorités compétentes." },
   "wizard.step4.submit":     { en: "Confirm & finish check-in", it: "Conferma e completa check-in",  de: "Bestätigen und Check-in abschließen", fr: "Confirmer et terminer le check-in" },
   "wizard.step4.submitting": { en: "Submitting…",               it: "Invio in corso…",               de: "Wird übermittelt…",             fr: "Envoi en cours…" },
+  "wizard.step4.tickFirst":  { en: "Please tick the consent box first.", it: "Spunta prima la casella di consenso.", de: "Bitte zuerst das Einwilligungsfeld ankreuzen.", fr: "Cochez d'abord la case de consentement." },
+  "wizard.step4.docPreview": { en: "Document",                  it: "Documento",                     de: "Dokument",                      fr: "Document" },
+  "wizard.step4.selfiePreview": { en: "Selfie",                 it: "Selfie",                        de: "Selfie",                        fr: "Selfie" },
+  "wizard.step4.docNumber":  { en: "Doc number",                it: "Numero doc",                    de: "Dok.-Nummer",                   fr: "N° de doc" },
 
   // Step 5 — Save docs + video
   "wizard.save.title":       { en: "Saving your documents",     it: "Salvataggio documenti",         de: "Dokumente werden gespeichert",  fr: "Sauvegarde des documents" },

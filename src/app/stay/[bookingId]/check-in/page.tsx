@@ -473,8 +473,11 @@ export default function CheckInWizardPage() {
           <Step4Consent
             bookingId={bookingId}
             token={token}
+            locale={locale}
             tt={tt}
             guests={guests}
+            docFront={docFiles?.front ?? null}
+            selfieBlob={videoBlobs[0] ?? null}
             onBack={() => goToStep("verify")}
             onSubmitted={() => {
               // Multi-guest bookings now hand off to the dedicated

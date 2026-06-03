@@ -40,6 +40,7 @@ interface Props {
     booker: BookerGuest | null;
     companions: Array<DashboardGuest & { isMinor: boolean }>;
     allComplete: boolean;
+    propertyName: string | null;
   };
   tt: Tt;
   onRefresh: () => void;
@@ -115,6 +116,7 @@ export function GuestDashboard({
               bookingId={bookingId}
               token={token}
               guest={c}
+              propertyName={data.propertyName}
               tt={tt}
               onAfterSubmit={onRefresh}
             />
