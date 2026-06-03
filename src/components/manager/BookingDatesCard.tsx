@@ -50,7 +50,7 @@ export function BookingDatesCard({
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+            <div className="text-xs uppercase tracking-wider font-medium text-muted-foreground">
               {t("bookingDetail.checkIn")}
             </div>
             <div className="text-sm font-semibold text-foreground">
@@ -62,7 +62,7 @@ export function BookingDatesCard({
             →
           </div>
           <div className="flex-1 text-right">
-            <div className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+            <div className="text-xs uppercase tracking-wider font-medium text-muted-foreground">
               {t("bookingDetail.checkOut")}
             </div>
             <div className="text-sm font-semibold text-foreground">
