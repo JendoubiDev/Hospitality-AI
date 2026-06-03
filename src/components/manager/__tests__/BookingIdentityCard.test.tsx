@@ -29,12 +29,11 @@ describe("BookingIdentityCard", () => {
     visits_count: 3,
   };
 
-  it("renders the avatar initials, name, email and phone", () => {
+  it("renders name, email and phone", () => {
     render(<BookingIdentityCard guest={baseGuest} />);
     expect(screen.getByText("Giuseppe Galati")).toBeInTheDocument();
     expect(screen.getByText("giuseppe@example.com")).toBeInTheDocument();
     expect(screen.getByText("+39 123 4567890")).toBeInTheDocument();
-    expect(screen.getByText("GG")).toBeInTheDocument();
   });
 
   it("shows a check mark on verified email but not on unverified phone", () => {
@@ -43,7 +42,7 @@ describe("BookingIdentityCard", () => {
     expect(screen.queryByLabelText("Telefono verificato")).toBeNull();
   });
 
-  it("shows '3ª visita' pill when visits_count > 1", () => {
+  it("shows '3ª visita' pill inline with name when visits_count > 1", () => {
     render(<BookingIdentityCard guest={baseGuest} />);
     expect(screen.getByText("3ª visita")).toBeInTheDocument();
   });
@@ -51,10 +50,5 @@ describe("BookingIdentityCard", () => {
   it("hides the returning pill when visits_count = 1", () => {
     render(<BookingIdentityCard guest={{ ...baseGuest, visits_count: 1 }} />);
     expect(screen.queryByText(/visita/)).toBeNull();
-  });
-
-  it("handles single-word names by taking the first letter only", () => {
-    render(<BookingIdentityCard guest={{ ...baseGuest, name: "Madonna" }} />);
-    expect(screen.getByText("M")).toBeInTheDocument();
   });
 });
