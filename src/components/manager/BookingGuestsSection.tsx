@@ -792,6 +792,16 @@ function BiometricPanel({
           </Button>
         </div>
       </div>
+      {verified === false && (
+        <p className="text-xs text-muted-foreground">
+          {tt("bookingDetail.biometricFailHint")}
+        </p>
+      )}
+      {verified === null && (
+        <p className="text-xs text-muted-foreground">
+          {tt("bookingDetail.biometricReviewHint")}
+        </p>
+      )}
     </div>
   );
 }
