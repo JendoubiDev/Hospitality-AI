@@ -33,6 +33,8 @@ import {
   Share2,
   Copy,
   MoreHorizontal,
+  ChevronDown,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -126,6 +128,30 @@ export function BookingGuestsSection({
   const { t, locale } = useI18n();
   const [guests, setGuests] = useState<BookingGuestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  // Smart-open: after guests load, auto-expand the ones that need attention.
+  useEffect(() => {
+    if (!guests) return;
+    const needsAttention = (g: BookingGuestRow): boolean => {
+      if (g.face_verified === false) return true;
+      if (g.ai_verification_status === "rejected") return true;
+      if (g.ai_verification_status === "manual_review") return true;
+      if (g.ai_verification_status === "pending" && !g.document_id) return true;
+      if (!isManifestComplete(g)) return true;
+      return false;
+    };
+    setExpandedIds(new Set(guests.filter(needsAttention).map((g) => g.id)));
+  }, [guests]);
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
   const [docDialog, setDocDialog] = useState<{ guestName: string; urls: DocUrls } | null>(null);
   const [docLoading, setDocLoading] = useState<string | null>(null);
@@ -251,6 +277,17 @@ export function BookingGuestsSection({
     }
   };
 
+  const handleShareWhatsApp = (g: BookingGuestRow) => {
+    if (!g.doc_upload_token) return;
+    const link = buildGuestDocUrl(g.doc_upload_token);
+    const text = t("bookingDetail.shareWhatsAppText").replace("{link}", link);
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
   const handleViewDoc = async (guest: BookingGuestRow) => {
     setDocLoading(guest.id);
     try {
@@ -309,11 +346,16 @@ export function BookingGuestsSection({
             const hasOverflowActions =
               !g.is_minor &&
               (isPendingDoc || (g.ai_verification_status !== "verified" && g.ai_verification_status !== "manual_uploaded"));
+            const expanded = expandedIds.has(g.id);
             return (
               <Card key={g.id} className="bg-muted/30 shadow-none">
                 <CardContent className="space-y-3">
-                  {/* Identity row: avatar + name/sub + status badge */}
-                  <div className="flex items-center gap-3">
+                  {/* Identity row — always visible; clicking toggles accordion. */}
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(g.id)}
+                    className="flex w-full items-center gap-3 text-left"
+                  >
                     <Avatar className="h-10 w-10 shrink-0">
                       <AvatarFallback className="bg-foreground/10 text-sm font-semibold text-foreground">
                         {initials(displayName)}
@@ -357,101 +399,116 @@ export function BookingGuestsSection({
                       </p>
                     </div>
                     <ManifestBadge complete={textComplete} isMinor={g.is_minor} />
-                  </div>
-
-                  {/* Compliance fields (adults only, when populated) */}
-                  {!g.is_minor && textComplete && (
-                    <ComplianceFields guest={g} />
-                  )}
-
-                  {/* Biometric panel — face/liveness decision + Vedi doc/selfie. */}
-                  {!g.is_minor && g.face_verified_at && (
-                    <BiometricPanel
-                      guest={g}
-                      tt={t}
-                      locale={locale}
-                      onViewSelfie={() => handleViewSelfie(g)}
-                      onViewDoc={() => handleViewDoc(g)}
-                      selfieLoading={selfieLoading === g.id}
-                      docLoading={docLoading === g.id}
+                    <ChevronDown
+                      size={18}
+                      className={"shrink-0 text-muted-foreground transition-transform " + (expanded ? "rotate-180" : "")}
                     />
-                  )}
+                  </button>
 
-                  {/* Action row: single Share CTA (when there's a pending
-                      doc-upload link) + overflow menu with secondary actions.
-                      For verified guests the row collapses to the status badge
-                      only — no isolated buttons. */}
-                  {!g.is_minor && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {/* If a doc was uploaded but the AI hasn't run yet, surface
-                          the view-doc button independently of the BiometricPanel
-                          (the panel only shows up once face_verified_at is set). */}
-                      {!g.face_verified_at && g.document_id && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={docLoading === g.id}
-                          onClick={() => handleViewDoc(g)}
-                        >
-                          {docLoading === g.id ? (
-                            <Loader2 size={14} className="animate-spin" />
-                          ) : (
-                            <Eye size={14} />
-                          )}
-                          {t("bookingDetail.viewDoc")}
-                        </Button>
+                  {/* Collapsible content — compliance fields, biometrics, action row. */}
+                  {expanded && (
+                    <>
+                      {/* Compliance fields (adults only, when populated) */}
+                      {!g.is_minor && textComplete && (
+                        <ComplianceFields guest={g} />
                       )}
-                      <div className="ml-auto flex items-center gap-2">
-                        {isPendingDoc && (
-                          <Button size="sm" onClick={() => handleShare(g)}>
-                            <Share2 size={14} />
-                            {t("bookingDetail.share")}
-                          </Button>
-                        )}
-                        {hasOverflowActions && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-9 w-9 p-0"
-                                aria-label={t("bookingDetail.more")}
-                              >
-                                <MoreHorizontal size={16} />
+
+                      {/* Biometric panel — face/liveness decision + Vedi doc/selfie. */}
+                      {!g.is_minor && g.face_verified_at && (
+                        <BiometricPanel
+                          guest={g}
+                          tt={t}
+                          locale={locale}
+                          onViewSelfie={() => handleViewSelfie(g)}
+                          onViewDoc={() => handleViewDoc(g)}
+                          selfieLoading={selfieLoading === g.id}
+                          docLoading={docLoading === g.id}
+                        />
+                      )}
+
+                      {/* Action row: single Share CTA (when there's a pending
+                          doc-upload link) + overflow menu with secondary actions.
+                          For verified guests the row collapses to the status badge
+                          only — no isolated buttons. */}
+                      {!g.is_minor && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {/* If a doc was uploaded but the AI hasn't run yet, surface
+                              the view-doc button independently of the BiometricPanel
+                              (the panel only shows up once face_verified_at is set). */}
+                          {!g.face_verified_at && g.document_id && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={docLoading === g.id}
+                              onClick={() => handleViewDoc(g)}
+                            >
+                              {docLoading === g.id ? (
+                                <Loader2 size={14} className="animate-spin" />
+                              ) : (
+                                <Eye size={14} />
+                              )}
+                              {t("bookingDetail.viewDoc")}
+                            </Button>
+                          )}
+                          <div className="ml-auto flex items-center gap-2">
+                            {isPendingDoc && (
+                              <Button size="sm" onClick={() => handleShare(g)}>
+                                <Share2 size={14} />
+                                {t("bookingDetail.share")}
                               </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {isPendingDoc && (
-                                <DropdownMenuItem
-                                  disabled={actionInFlight === `resend-${g.id}`}
-                                  onClick={() => handleResend(g.id)}
-                                >
-                                  <Send size={14} />
-                                  {actionInFlight === `resend-${g.id}`
-                                    ? t("bookingDetail.sending")
-                                    : t("bookingDetail.sendReminder")}
-                                </DropdownMenuItem>
-                              )}
-                              {isPendingDoc && (
-                                <DropdownMenuItem onClick={() => handleCopyLink(g)}>
-                                  <Copy size={14} />
-                                  {t("bookingDetail.copyLink")}
-                                </DropdownMenuItem>
-                              )}
-                              {!isVerified && (
-                                <DropdownMenuItem
-                                  disabled={actionInFlight === `manual-${g.id}`}
-                                  onClick={() => handleMarkManual(g.id)}
-                                >
-                                  <UserCheck size={14} />
-                                  {t("bookingDetail.markCaptured")}
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                      </div>
-                    </div>
+                            )}
+                            {hasOverflowActions && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-9 w-9 p-0"
+                                    aria-label={t("bookingDetail.more")}
+                                  >
+                                    <MoreHorizontal size={16} />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {isPendingDoc && (
+                                    <DropdownMenuItem
+                                      disabled={actionInFlight === `resend-${g.id}`}
+                                      onClick={() => handleResend(g.id)}
+                                    >
+                                      <Send size={14} />
+                                      {actionInFlight === `resend-${g.id}`
+                                        ? t("bookingDetail.sending")
+                                        : t("bookingDetail.sendReminder")}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {isPendingDoc && (
+                                    <DropdownMenuItem onClick={() => handleCopyLink(g)}>
+                                      <Copy size={14} />
+                                      {t("bookingDetail.copyLink")}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {isPendingDoc && (
+                                    <DropdownMenuItem onClick={() => handleShareWhatsApp(g)}>
+                                      <MessageCircle size={14} />
+                                      {t("bookingDetail.shareWhatsApp")}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {!isVerified && (
+                                    <DropdownMenuItem
+                                      disabled={actionInFlight === `manual-${g.id}`}
+                                      onClick={() => handleMarkManual(g.id)}
+                                    >
+                                      <UserCheck size={14} />
+                                      {t("bookingDetail.markCaptured")}
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>
