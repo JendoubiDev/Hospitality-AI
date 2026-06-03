@@ -821,7 +821,7 @@ const translations = {
 
   // Booking detail
   "bookingDetail.booking": { en: "Booking", it: "Prenotazione", de: "Buchung", fr: "Réservation" },
-  "bookingDetail.backToBookings": { en: "Back to Bookings", it: "Torna alle prenotazioni", de: "Zurück zu Buchungen", fr: "Retour aux réservations" },
+  "bookingDetail.backToBookings": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
   "bookingDetail.checkInGuest": { en: "Check In Guest", it: "Registra arrivo", de: "Gast einchecken", fr: "Enregistrer l'arrivée" },
   "bookingDetail.checkOutGuest": { en: "Check Out Guest", it: "Registra partenza", de: "Gast auschecken", fr: "Enregistrer le départ" },
   "bookingDetail.cancelBooking": { en: "Cancel Booking", it: "Annulla prenotazione", de: "Buchung stornieren", fr: "Annuler la réservation" },
