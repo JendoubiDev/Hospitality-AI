@@ -156,9 +156,17 @@ export function Step1bSelfie({
           </Alert>
         )}
 
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="flex gap-2 pt-1">
           <Button
-            className="w-full"
+            variant="outline"
+            className="flex-1"
+            onClick={onBack}
+            disabled={submitting}
+          >
+            {tt("wizard.back")}
+          </Button>
+          <Button
+            className="flex-1"
             disabled={!frame || submitting}
             onClick={() => void submit()}
           >
@@ -170,14 +178,6 @@ export function Step1bSelfie({
             ) : (
               tt("wizard.continue")
             )}
-          </Button>
-          <Button
-            variant="ghost"
-            className="w-full"
-            onClick={onBack}
-            disabled={submitting}
-          >
-            {tt("wizard.back")}
           </Button>
         </div>
 
