@@ -3,28 +3,30 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Share2, Loader2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Share2, Loader2, MessageCircle, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
   bookingId: string;
   guestName: string | null;
-  /** Best-effort fallback. Server response is authoritative. */
   propertyName?: string | null;
-  /** When true (booker has completed pre-check-in), the card is hidden. */
   precheckinCompleted: boolean;
 }
 
 /**
  * Manual booking flow: host has the customer on the phone, needs to
- * dispatch the self check-in magic link. One-tap Share opens the OS
- * share sheet → WhatsApp / Mail / Messages / Copy. Falls back to
- * clipboard + toast on platforms without Web Share API.
+ * dispatch the self check-in magic link. Dropdown gives the host
+ * WhatsApp + Copy link in a predictable surface — no OS share sheet
+ * with AirDrop/Notes/Reminders/etc. that hosts will never use.
  *
- * Visibility: hidden once the booker submits pre-check-in (the link
- * is no longer actionable). The compliance section below remains the
- * surface for tracking companion progress.
+ * Visibility: hidden once the booker submits pre-check-in.
  */
 export function BookerCheckinShare({
   bookingId,
@@ -37,34 +39,49 @@ export function BookerCheckinShare({
 
   if (precheckinCompleted) return null;
 
-  async function handleShare() {
+  async function loadWizardUrl(): Promise<{
+    wizardUrl: string;
+    resolvedProperty: string;
+    shareText: string;
+  } | null> {
+    const res = await fetch(`/api/manager/bookings/${bookingId}/booker-link`);
+    if (!res.ok) {
+      toast.error(t("bookerShare.errorToast"));
+      return null;
+    }
+    const { wizardUrl, propertyName: serverProperty } = (await res.json()) as {
+      wizardUrl: string;
+      propertyName: string | null;
+    };
+    const resolvedProperty = serverProperty ?? propertyName ?? "";
+    const shareText = t("bookerShare.message")
+      .replace("{name}", guestName ?? "")
+      .replace("{property}", resolvedProperty);
+    return { wizardUrl, resolvedProperty, shareText };
+  }
+
+  async function shareWhatsApp() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/manager/bookings/${bookingId}/booker-link`);
-      if (!res.ok) {
-        toast.error(t("bookerShare.errorToast"));
-        return;
-      }
-      const { wizardUrl, propertyName: serverProperty } = (await res.json()) as {
-        wizardUrl: string;
-        propertyName: string | null;
-      };
-      const resolvedProperty = serverProperty ?? propertyName ?? "";
-      const shareText = t("bookerShare.message")
-        .replace("{name}", guestName ?? "")
-        .replace("{property}", resolvedProperty);
-      const title = resolvedProperty
-        ? t("bookerShare.titleWithProperty").replace("{property}", resolvedProperty)
-        : t("bookerShare.title");
-      if (typeof navigator !== "undefined" && navigator.share) {
-        try {
-          await navigator.share({ title, text: shareText, url: wizardUrl });
-          return;
-        } catch (err) {
-          if ((err as { name?: string }).name === "AbortError") return;
-        }
-      }
-      await navigator.clipboard.writeText(wizardUrl);
+      const ctx = await loadWizardUrl();
+      if (!ctx) return;
+      const text = `${ctx.shareText} ${ctx.wizardUrl}`;
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(text)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function copyLink() {
+    setLoading(true);
+    try {
+      const ctx = await loadWizardUrl();
+      if (!ctx) return;
+      await navigator.clipboard.writeText(ctx.wizardUrl);
       toast.success(t("bookerShare.copiedToast"));
     } finally {
       setLoading(false);
@@ -82,15 +99,28 @@ export function BookerCheckinShare({
             {t("bookingDetail.bookerShareNotSent")}
           </p>
         </div>
-        <Button
-          onClick={handleShare}
-          disabled={loading}
-          size="icon"
-          className="h-10 w-10 shrink-0 rounded-full"
-          aria-label={t("bookerShare.shareCtaAria")}
-        >
-          {loading ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              disabled={loading}
+              size="icon"
+              className="h-10 w-10 shrink-0 rounded-full"
+              aria-label={t("bookerShare.shareCtaAria")}
+            >
+              {loading ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={shareWhatsApp}>
+              <MessageCircle size={14} />
+              {t("bookingDetail.shareWhatsApp")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={copyLink}>
+              <Copy size={14} />
+              {t("bookingDetail.copyLink")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </CardContent>
     </Card>
   );
