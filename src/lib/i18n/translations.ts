@@ -94,6 +94,13 @@ const translations = {
   "home.pendingBookingsDesc": { en: "Guests have requested these stays but they're not confirmed yet. Confirm or cancel from the booking detail so the rooms show the right availability.", it: "Gli ospiti hanno richiesto questi soggiorni ma non sono ancora confermati. Conferma o annulla dal dettaglio così le camere mostrano la disponibilità corretta.", de: "Gäste haben diese Aufenthalte angefragt, aber noch nicht bestätigt. Bestätigen oder stornieren Sie sie, damit die Zimmerverfügbarkeit stimmt.", fr: "Les clients ont demandé ces séjours mais ils ne sont pas encore confirmés. Confirmez ou annulez depuis le détail pour que la disponibilité soit correcte." },
   "home.pendingBookingsCta": { en: "Review pending bookings", it: "Gestisci prenotazioni in attesa", de: "Wartende Buchungen ansehen", fr: "Voir les réservations en attente" },
   "home.checkOut": { en: "Check out", it: "Check-out", de: "Abreise", fr: "Départ" },
+  "home.pendingReviews.title":          { en: "Verifications to review",   it: "Verifiche da revisionare",       de: "Zu prüfende Verifikationen",  fr: "Vérifications à examiner" },
+  "home.pendingReviews.itemHintFuture": { en: "Check-in in {n} days",      it: "Check-in fra {n} giorni",         de: "Check-in in {n} Tagen",         fr: "Check-in dans {n} jours" },
+  "home.pendingReviews.itemHintToday":  { en: "Check-in today",            it: "Check-in oggi",                    de: "Check-in heute",                fr: "Check-in aujourd'hui" },
+  "home.pendingReviews.itemHintPast":   { en: "Check-in {n} days ago",     it: "Check-in {n} giorni fa",          de: "Check-in vor {n} Tagen",        fr: "Check-in il y a {n} jours" },
+  "home.pendingReviews.faceScore":      { en: "Face {n}%",                 it: "Face {n}%",                        de: "Face {n}%",                     fr: "Face {n}%" },
+  "home.pendingReviews.livenessReview": { en: "Liveness needs review",     it: "Liveness da rivedere",             de: "Liveness prüfen",               fr: "Liveness à vérifier" },
+  "home.pendingReviews.truncatedHint":  { en: "Showing the 10 most urgent. Open the bookings list to see more.", it: "Vengono mostrati i 10 più urgenti. Apri la lista prenotazioni per vederli tutti.", de: "Es werden die 10 dringendsten angezeigt. Öffne die Buchungsliste, um mehr zu sehen.", fr: "Les 10 plus urgents sont affichés. Ouvre la liste des réservations pour en voir plus." },
 
   // Tasks sections
   "tasks.overdue": { en: "Overdue", it: "Scadute", de: "Überfällig", fr: "En retard" },
