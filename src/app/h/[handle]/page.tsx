@@ -76,6 +76,15 @@ async function loadHubData(handle: string): Promise<{
       ? connectAccountRel[0]
       : connectAccountRel;
 
+    // #235 — hide non-onboarded properties from the public hub. A property
+    // is considered published when:
+    //   1) at least one active room exists (already enforced above), AND
+    //   2) the host's Stripe Connect account has charges_enabled=true.
+    // This is the "lighter fix" agreed in the issue; a proper `published`
+    // column is a follow-up if hosts need to delist a fully-onboarded property.
+    const chargesEnabled = connectAccount?.charges_enabled === true;
+    if (!chargesEnabled) continue;
+
     const heroPhoto =
       (p.photos as string[] | null)?.[0] ??
       propertyRooms.find((r) => Array.isArray(r.photos) && r.photos.length > 0)?.photos[0] ??
