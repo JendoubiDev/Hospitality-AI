@@ -225,6 +225,8 @@ export async function POST(
     const update: Record<string, unknown> = { extracted_fields: extractedForRow };
     if (faceMatch) {
       update.face_match_score = faceMatch.score;
+      if (typeof liveness?.score === "number") update.liveness_score = liveness.score;
+      if (typeof liveness?.verdict === "string") update.liveness_verdict = liveness.verdict;
       // face_verified_by="ai" records WHICH system ran the check, not whether
       // it passed. Combined with face_verified_at it lets the dashboard
       // distinguish: null=no selfie ever submitted, false=AI ran+rejected,

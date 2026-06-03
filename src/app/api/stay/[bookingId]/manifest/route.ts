@@ -229,6 +229,8 @@ export async function PATCH(
       // a client-supplied boolean. Both face AND liveness must pass.
       if (g.faceMatchScore !== undefined) {
         patch.face_match_score = g.faceMatchScore;
+        if (g.livenessScore !== undefined) patch.liveness_score = g.livenessScore;
+        if (g.livenessVerdict !== undefined) patch.liveness_verdict = g.livenessVerdict;
         patch.face_verified_by = "ai";
         patch.face_verified_at = new Date().toISOString();
         const facePass = g.faceMatchVerdict === "pass";
@@ -277,6 +279,8 @@ export async function PATCH(
         // Face/liveness scores (same logic as the update path above).
         ...(g.faceMatchScore !== undefined ? {
           face_match_score: g.faceMatchScore,
+          ...(g.livenessScore !== undefined ? { liveness_score: g.livenessScore } : {}),
+          ...(g.livenessVerdict !== undefined ? { liveness_verdict: g.livenessVerdict } : {}),
           face_verified_by: "ai",
           face_verified_at: new Date().toISOString(),
           face_verified: g.faceMatchVerdict === "pass" && g.livenessVerdict === "pass",

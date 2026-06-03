@@ -81,6 +81,8 @@ interface BookingGuestRow {
     | "manual_uploaded";
   face_verified: boolean | null;
   face_match_score: number | null;
+  liveness_score: number | null;
+  liveness_verdict: string | null;
   face_verified_by: "ai" | "manual" | null;
   face_verified_at: string | null;
   extracted_fields: Record<string, unknown> | null;
@@ -621,6 +623,8 @@ function BiometricPanel({
   const verifiedBy = guest.face_verified_by;
   const verifiedAt = guest.face_verified_at;
   const percent = typeof score === "number" ? Math.round(score * 100) : null;
+  const livenessPercent =
+    typeof guest.liveness_score === "number" ? Math.round(guest.liveness_score * 100) : null;
   // DS tokens drive the tone — destructive on fail, warning on review,
   // success on pass — so theme overrides (Airbnb Rausch, future white-label)
   // apply automatically. Replaces the previous emerald/red/amber Tailwind
@@ -645,6 +649,11 @@ function BiometricPanel({
         {percent !== null && (
           <span className="text-sm font-semibold">
             {tt("bookingDetail.biometricFaceMatch")} · {percent}%
+          </span>
+        )}
+        {livenessPercent !== null && (
+          <span className="text-sm font-semibold">
+            {tt("bookingDetail.biometricLiveness")} · {livenessPercent}%
           </span>
         )}
         <span className="text-sm">

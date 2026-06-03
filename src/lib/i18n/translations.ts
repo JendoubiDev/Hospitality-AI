@@ -680,6 +680,7 @@ const translations = {
   "bookingDetail.biometricByAi":      { en: "AI",                    it: "AI",                      de: "KI",                        fr: "IA" },
   "bookingDetail.biometricByManual":  { en: "Manual",                it: "Manuale",                 de: "Manuell",                   fr: "Manuel" },
   "bookingDetail.biometricFaceMatch": { en: "Face match",            it: "Match volto",             de: "Gesichtsabgleich",          fr: "Correspondance visage" },
+  "bookingDetail.biometricLiveness":  { en: "Liveness",              it: "Liveness",                de: "Liveness",                  fr: "Liveness" },
   "bookingDetail.biometricVerdictPass":   { en: "Pass",              it: "Superato",                de: "Bestanden",                  fr: "R\u00e9ussi" },
   "bookingDetail.biometricVerdictFail":   { en: "Fail",              it: "Non superato",            de: "Nicht bestanden",            fr: "\u00c9chou\u00e9" },
   "bookingDetail.biometricVerdictReview": { en: "Review",            it: "Da rivedere",             de: "Zu pr\u00fcfen",                  fr: "\u00c0 v\u00e9rifier" },
