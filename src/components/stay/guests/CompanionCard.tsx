@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { t as translate } from "@/lib/i18n/translations";
-import { CompileSelfModal } from "./CompileSelfModal";
 
 type Tt = (key: Parameters<typeof translate>[0]) => string;
 
@@ -34,6 +33,8 @@ interface Props {
   onAfterSubmit: () => void;
 }
 
+const COMPILE_SELF_SOURCE = "?source=booker";
+
 const DONE = new Set(["self_done", "manual_done", "minor_done"]);
 const PENDING = new Set(["link_sent", "opened", "pending"]);
 
@@ -44,7 +45,6 @@ export function CompanionCard({
   tt,
   onAfterSubmit,
 }: Props) {
-  const [open, setOpen] = useState(false);
 
   const isDone = DONE.has(guest.state);
   const isPending = PENDING.has(guest.state);
@@ -123,13 +123,22 @@ export function CompanionCard({
               <Button size="sm" variant="outline" onClick={copy}>
                 <Copy size={12} /> {tt("guests.action.copyLink")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setOpen(true)}
-              >
-                <Edit size={12} /> {tt("guests.action.compileSelf")}
-              </Button>
+              {guest.link && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  asChild
+                >
+                  {/* Compila io = opens the same companion mini-wizard the
+                      guest themselves would use. Doc photo + selfie video +
+                      face/liveness AI are all mandatory there, satisfying
+                      TULPS Art. 109 even when the booker is filling on
+                      behalf of an adult companion physically present. */}
+                  <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
+                    <Edit size={12} /> {tt("guests.action.compileSelf")}
+                  </a>
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={resend}>
                 <Send size={12} /> {tt("guests.action.resendLink")}
               </Button>
@@ -137,20 +146,6 @@ export function CompanionCard({
           )}
         </CardContent>
       </Card>
-      {open && (
-        <CompileSelfModal
-          bookingId={bookingId}
-          token={token}
-          guest={guest}
-          isMinor={false}
-          tt={tt}
-          onClose={() => setOpen(false)}
-          onSubmitted={() => {
-            setOpen(false);
-            onAfterSubmit();
-          }}
-        />
-      )}
     </>
   );
 }

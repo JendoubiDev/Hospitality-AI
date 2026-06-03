@@ -119,14 +119,14 @@ export function CompileSelfModal({
         <div className="space-y-3 mt-2">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>Nome</Label>
+              <Label>{tt("guests.fill.firstName")}</Label>
               <Input
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
               />
             </div>
             <div>
-              <Label>Cognome</Label>
+              <Label>{tt("guests.fill.lastName")}</Label>
               <Input
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
@@ -135,7 +135,7 @@ export function CompileSelfModal({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>Data di nascita</Label>
+              <Label>{tt("guests.fill.birthDate")}</Label>
               <Input
                 type="date"
                 value={birthDate}
@@ -143,7 +143,7 @@ export function CompileSelfModal({
               />
             </div>
             <div>
-              <Label>Nazionalità (ISO-2)</Label>
+              <Label>{tt("guests.fill.nationality")}</Label>
               <Input
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value.toUpperCase())}
@@ -152,7 +152,7 @@ export function CompileSelfModal({
             </div>
           </div>
           <div>
-            <Label>Sesso</Label>
+            <Label>{tt("guests.fill.sex")}</Label>
             <Select
               value={sex === "" ? undefined : sex}
               onValueChange={(v) => setSex(v as "M" | "F")}
@@ -161,8 +161,8 @@ export function CompileSelfModal({
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="M">M</SelectItem>
-                <SelectItem value="F">F</SelectItem>
+                <SelectItem value="M">{tt("guests.fill.sexMale")}</SelectItem>
+                <SelectItem value="F">{tt("guests.fill.sexFemale")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -170,25 +170,21 @@ export function CompileSelfModal({
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label>Tipo documento</Label>
+                  <Label>{tt("guests.fill.docType")}</Label>
                   <Select value={docType} onValueChange={setDocType}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="passport">Passaporto</SelectItem>
-                      <SelectItem value="identity_card">
-                        Carta d&apos;identità
-                      </SelectItem>
-                      <SelectItem value="drivers_license">Patente</SelectItem>
-                      <SelectItem value="residence_permit">
-                        Permesso di soggiorno
-                      </SelectItem>
+                      <SelectItem value="passport">{tt("guests.fill.docPassport")}</SelectItem>
+                      <SelectItem value="identity_card">{tt("guests.fill.docIdCard")}</SelectItem>
+                      <SelectItem value="drivers_license">{tt("guests.fill.docDriversLicense")}</SelectItem>
+                      <SelectItem value="residence_permit">{tt("guests.fill.docResidencePermit")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label>Numero documento</Label>
+                  <Label>{tt("guests.fill.docNumber")}</Label>
                   <Input
                     value={docNumber}
                     onChange={(e) => setDocNumber(e.target.value)}
@@ -196,7 +192,7 @@ export function CompileSelfModal({
                 </div>
               </div>
               <div>
-                <Label>Paese emissione (ISO-2)</Label>
+                <Label>{tt("guests.fill.docCountry")}</Label>
                 <Input
                   value={docCountry}
                   onChange={(e) =>
