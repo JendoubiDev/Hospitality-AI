@@ -170,7 +170,34 @@ export function BookingGuestsSection({
     fetchManifest();
   }, [fetchManifest]);
 
+  const needsResetBeforeShare = (g: BookingGuestRow): boolean =>
+    g.face_verified === false;
+
+  async function resetForResubmit(guestId: string): Promise<boolean> {
+    try {
+      const res = await fetch(
+        `/api/manager/bookings/${encodeURIComponent(bookingId)}/guests/${encodeURIComponent(guestId)}/reset-for-resubmit`,
+        { method: "POST" },
+      );
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(body.error ?? "Reset failed");
+        return false;
+      }
+      fetchManifest();
+      return true;
+    } catch {
+      toast.error("Reset failed");
+      return false;
+    }
+  }
+
   const handleResend = async (guestId: string) => {
+    const g = guests?.find((x) => x.id === guestId);
+    if (g && needsResetBeforeShare(g)) {
+      const ok = await resetForResubmit(guestId);
+      if (!ok) return;
+    }
     setActionInFlight(`resend-${guestId}`);
     try {
       const res = await fetch(
@@ -226,9 +253,13 @@ export function BookingGuestsSection({
     return `${window.location.origin}/guest-doc/${token}`;
   };
 
-  const handleCopyLink = async (guest: BookingGuestRow) => {
-    if (!guest.doc_upload_token) return;
-    const link = buildGuestDocUrl(guest.doc_upload_token);
+  const handleCopyLink = async (g: BookingGuestRow) => {
+    if (needsResetBeforeShare(g)) {
+      const ok = await resetForResubmit(g.id);
+      if (!ok) return;
+    }
+    if (!g.doc_upload_token) return;
+    const link = buildGuestDocUrl(g.doc_upload_token);
     try {
       await navigator.clipboard.writeText(link);
       toast.success(t("bookingDetail.linkCopied"));
@@ -237,7 +268,11 @@ export function BookingGuestsSection({
     }
   };
 
-  const handleShareWhatsApp = (g: BookingGuestRow) => {
+  const handleShareWhatsApp = async (g: BookingGuestRow) => {
+    if (needsResetBeforeShare(g)) {
+      const ok = await resetForResubmit(g.id);
+      if (!ok) return;
+    }
     if (!g.doc_upload_token) return;
     const link = buildGuestDocUrl(g.doc_upload_token);
     const text = t("bookingDetail.shareWhatsAppText").replace("{link}", link);
@@ -267,8 +302,11 @@ export function BookingGuestsSection({
     };
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleBookerShareWhatsApp = async (_g: BookingGuestRow) => {
+  const handleBookerShareWhatsApp = async (g: BookingGuestRow) => {
+    if (needsResetBeforeShare(g)) {
+      const ok = await resetForResubmit(g.id);
+      if (!ok) return;
+    }
     const ctx = await fetchBookerLink();
     if (!ctx) return;
     const text = `${ctx.shareText} ${ctx.wizardUrl}`;
@@ -279,8 +317,11 @@ export function BookingGuestsSection({
     );
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleBookerCopyLink = async (_g: BookingGuestRow) => {
+  const handleBookerCopyLink = async (g: BookingGuestRow) => {
+    if (needsResetBeforeShare(g)) {
+      const ok = await resetForResubmit(g.id);
+      if (!ok) return;
+    }
     const ctx = await fetchBookerLink();
     if (!ctx) return;
     try {
