@@ -32,9 +32,14 @@ export async function GET(
   const admin = createAdminClient();
   const { data: guest } = await admin
     .from("booking_guests")
-    .select(
-      "id, full_name, ai_verification_status, document_id, doc_upload_token_expires_at, bookings(rooms(properties(name)))",
-    )
+    .select(`
+      id, full_name, ai_verification_status, document_id,
+      doc_upload_token_expires_at, is_minor, created_at,
+      bookings!inner(
+        id, check_in, check_out, adults, children,
+        rooms!inner(properties!inner(name))
+      )
+    `)
     .eq("doc_upload_token", token)
     .maybeSingle();
 
@@ -59,7 +64,14 @@ export async function GET(
     .is("link_opened_at", null);
 
   type RoomShape = { properties?: { name?: string } | { name?: string }[] };
-  type BookingShape = { rooms?: RoomShape | RoomShape[] };
+  type BookingShape = {
+    id?: string;
+    check_in?: string;
+    check_out?: string;
+    adults?: number;
+    children?: number;
+    rooms?: RoomShape | RoomShape[];
+  };
   const bookingsField = guest.bookings as unknown;
   const booking = (Array.isArray(bookingsField)
     ? bookingsField[0]
@@ -67,11 +79,51 @@ export async function GET(
   const room = Array.isArray(booking?.rooms) ? booking?.rooms[0] : booking?.rooms;
   const property = Array.isArray(room?.properties) ? room?.properties[0] : room?.properties;
 
+  const bookingObj = booking as {
+    id?: string;
+    check_in?: string;
+    check_out?: string;
+    adults?: number;
+    children?: number;
+  } | null;
+
+  // Position among siblings — companion guests order matches created_at.
+  // The booker is implicit "guest 1" (no doc_upload_token), so companions
+  // start at 2. Minors get their own enumeration.
+  let position = 0;
+  let total = 0;
+  if (bookingObj?.id) {
+    const { data: siblings } = await admin
+      .from("booking_guests")
+      .select("id, is_minor, doc_upload_token, created_at")
+      .eq("booking_id", bookingObj.id)
+      .order("created_at", { ascending: true });
+    const list = (siblings ?? []) as Array<{
+      id: string;
+      is_minor: boolean;
+      doc_upload_token: string | null;
+    }>;
+    // Booker (no token) is always position 1. Companions come after in
+    // created_at order, with the current guest's position derived from
+    // their index in the same-class slice.
+    const sameClass = list.filter(
+      (g) => g.is_minor === !!(guest.is_minor) && !!g.doc_upload_token,
+    );
+    const idx = sameClass.findIndex((g) => g.id === guest.id);
+    if (idx >= 0) position = idx + 2; // +1 booker, +1 for 1-based
+    total = (bookingObj.adults ?? 1) + (bookingObj.children ?? 0);
+  }
+
   return NextResponse.json({
     guestName: guest.full_name,
     propertyName: property?.name ?? "Property",
     status: guest.ai_verification_status,
     alreadyUploaded: Boolean(guest.document_id),
+    checkIn: bookingObj?.check_in ?? null,
+    checkOut: bookingObj?.check_out ?? null,
+    isMinor: !!(guest.is_minor),
+    guestPosition: position,
+    totalGuests: total,
   });
 }
 

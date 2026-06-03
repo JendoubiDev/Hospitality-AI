@@ -13,6 +13,7 @@ import {
   Camera,
   Upload,
   Check,
+  CheckCircle2,
   X,
   AlertTriangle,
   Loader2,
@@ -29,6 +30,20 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+
+// ── Date formatter ────────────────────────────────────────────────────────────
+const LOCALE_BCP47: Record<string, string> = {
+  en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR",
+};
+function formatShort(date: string, locale: string): string {
+  try {
+    return new Date(`${date}T00:00:00`).toLocaleDateString(LOCALE_BCP47[locale] ?? "en-GB", {
+      day: "numeric", month: "short",
+    });
+  } catch {
+    return date;
+  }
+}
 
 // ── Locale resolution (same pattern as check-in wizard) ──────────────────────
 const VALID_LOCALES = ["en", "it", "de", "fr"] as const;
@@ -51,6 +66,11 @@ interface GuestDocInfo {
   propertyName: string;
   status: string;
   alreadyUploaded: boolean;
+  checkIn: string | null;
+  checkOut: string | null;
+  isMinor: boolean;
+  guestPosition: number;
+  totalGuests: number;
 }
 
 interface ExtractedFields {
@@ -223,16 +243,38 @@ export default function GuestDocPage() {
     return (
       <PageShell>
         <Card className="max-w-md w-full">
-          <CardContent className="text-center space-y-3 py-10">
-            <ShieldCheck className="mx-auto text-primary" size={40} />
-            <h1 className="text-xl font-bold text-foreground">
-              {tt("guestDoc.alreadyTitle")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {firstName
-                ? tt("guestDoc.alreadyBody").replace("{name}", firstName)
-                : tt("guestDoc.alreadyBodyAnon")}
-            </p>
+          <CardContent className="py-12 text-center space-y-4">
+            <CheckCircle2 size={40} className="mx-auto text-primary" />
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold text-foreground">
+                {tt("guestDoc.alreadyTitle")}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {firstName
+                  ? tt("guestDoc.alreadyBody").replace("{name}", firstName)
+                  : tt("guestDoc.alreadyBodyAnon")}
+              </p>
+            </div>
+            {info?.guestName && (
+              <div className="rounded-lg border border-border bg-muted/30 p-3 text-left space-y-1">
+                <p className="text-xs uppercase tracking-wider font-medium text-muted-foreground">
+                  {tt("guestDoc.alreadySummaryLabel")}
+                </p>
+                <p className="text-sm text-foreground">{info.guestName}</p>
+                {info.propertyName && (
+                  <p className="text-xs text-muted-foreground">
+                    {tt("guestDoc.contextProperty").replace("{property}", info.propertyName)}
+                  </p>
+                )}
+                {info.checkIn && info.checkOut && (
+                  <p className="text-xs text-muted-foreground">
+                    {tt("guestDoc.contextDates")
+                      .replace("{checkIn}", formatShort(info.checkIn, locale))
+                      .replace("{checkOut}", formatShort(info.checkOut, locale))}
+                  </p>
+                )}
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               {tt("guestDoc.alreadyHint")}
             </p>
@@ -283,6 +325,29 @@ export default function GuestDocPage() {
 
       <main className="flex-1 px-6 py-6">
         <div className="mx-auto max-w-md space-y-5">
+          {/* Booking context header */}
+          {info && (
+            <div className="mb-4 space-y-1 text-center">
+              <h1 className="text-lg font-semibold text-foreground">
+                {tt("guestDoc.contextProperty").replace("{property}", info.propertyName)}
+              </h1>
+              {info.checkIn && info.checkOut && (
+                <p className="text-sm text-muted-foreground">
+                  {tt("guestDoc.contextDates")
+                    .replace("{checkIn}", formatShort(info.checkIn, locale))
+                    .replace("{checkOut}", formatShort(info.checkOut, locale))}
+                </p>
+              )}
+              {info.totalGuests > 1 && info.guestPosition > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {tt("guestDoc.contextPosition")
+                    .replace("{n}", String(info.guestPosition))
+                    .replace("{total}", String(info.totalGuests))}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Progress */}
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">

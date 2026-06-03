@@ -2310,6 +2310,10 @@ const translations = {
   // Guest self-service doc upload (/guest-doc/[token])
   "guestDoc.unavailableTitle":  { en: "Link unavailable",            it: "Link non disponibile",             de: "Link nicht verfügbar",              fr: "Lien indisponible" },
   "guestDoc.unavailableBody":   { en: "If you think this is wrong, contact your host.", it: "Se pensi che sia un errore, contatta l'host.", de: "Wenn Sie glauben, dass dies falsch ist, kontaktieren Sie Ihren Gastgeber.", fr: "Si vous pensez que c'est une erreur, contactez votre hôte." },
+  "guestDoc.contextProperty":      { en: "{property}",                  it: "{property}",                       de: "{property}",                       fr: "{property}" },
+  "guestDoc.contextDates":         { en: "Check-in {checkIn} → Check-out {checkOut}", it: "Check-in {checkIn} → Check-out {checkOut}", de: "Check-in {checkIn} → Check-out {checkOut}", fr: "Check-in {checkIn} → Check-out {checkOut}" },
+  "guestDoc.contextPosition":      { en: "Guest {n} of {total}",        it: "Ospite {n} di {total}",            de: "Gast {n} von {total}",             fr: "Invité {n} sur {total}" },
+  "guestDoc.alreadySummaryLabel":  { en: "Registered",                  it: "Registrato",                       de: "Registriert",                      fr: "Enregistré" },
   "guestDoc.alreadyTitle":      { en: "Already submitted",           it: "Già inviato",                      de: "Bereits eingereicht",               fr: "Déjà soumis" },
   "guestDoc.alreadyBody":       { en: "Thanks {name}! Your document is on file.", it: "Grazie {name}! Il tuo documento è già registrato.", de: "Danke {name}! Ihr Dokument ist bereits hinterlegt.", fr: "Merci {name} ! Votre document est enregistré." },
   "guestDoc.alreadyBodyAnon":   { en: "Your document is already on file.", it: "Il tuo documento è già registrato.", de: "Ihr Dokument ist bereits hinterlegt.", fr: "Votre document est déjà enregistré." },
