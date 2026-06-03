@@ -1212,6 +1212,7 @@ const translations = {
   "bookingDetail.paidOf":    { en: "€{paid} paid of €{total}",  it: "€{paid} pagati di €{total}", de: "€{paid} von €{total} bezahlt", fr: "€{paid} payés sur €{total}" },
   "bookingDetail.refunded":  { en: "€{amount} refunded",        it: "€{amount} rimborsati",        de: "€{amount} erstattet",          fr: "€{amount} remboursés" },
   "bookingDetail.fullyPaid": { en: "Paid in full",               it: "Pagamento completo",          de: "Vollständig bezahlt",          fr: "Entièrement payé" },
+  "bookingDetail.total":             { en: "Total",                    it: "Totale",                        de: "Gesamt",                       fr: "Total" },
   "bookingDetail.toPay":             { en: "To collect",               it: "Da incassare",                  de: "Einzuziehen",                  fr: "À encaisser" },
   "bookingDetail.refundedOn":        { en: "−€{amount} refunded on {date}", it: "−€{amount} rimborsato il {date}", de: "−€{amount} erstattet am {date}", fr: "−€{amount} remboursé le {date}" },
   "bookingDetail.openStayPortal":    { en: "Open guest portal",        it: "Apri portale ospite",           de: "Gästeportal öffnen",           fr: "Ouvrir le portail invité" },
