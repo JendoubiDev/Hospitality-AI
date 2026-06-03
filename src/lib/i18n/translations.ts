@@ -2402,6 +2402,14 @@ const translations = {
   "guestForm.policeNote": { en: "(required for police registration)", it: "(obbligatorio per la registrazione polizia)", de: "(für die Polizeimeldung erforderlich)", fr: "(requis pour l'enregistrement à la police)" },
   "guestForm.docSection": { en: "Identity document", it: "Documento d'identità", de: "Ausweisdokument", fr: "Document d'identité" },
 
+  // Stay portal — status banner copy (Fix S1-12)
+  "stay.welcomeTitle":    { en: "Welcome! Enjoy your stay.",                        it: "Benvenuto! Goditi il soggiorno.",                       de: "Willkommen! Genieße deinen Aufenthalt.",                fr: "Bienvenue ! Profitez de votre séjour." },
+  "stay.allSetTitle":     { en: "You're all set for your arrival!",                 it: "Tutto pronto per il tuo arrivo!",                       de: "Alles bereit für deine Ankunft!",                       fr: "Tout est prêt pour votre arrivée !" },
+  "stay.allSetBody":      { en: "Access info and everything you need is below.",    it: "Le info di accesso e tutto quello che ti serve sono qui sotto.", de: "Zugangsdaten und alles Wichtige findest du unten.",  fr: "Toutes les infos d'accès se trouvent ci-dessous." },
+  "stay.accessCodeLabel": { en: "Access code",                                      it: "Codice accesso",                                        de: "Zugangscode",                                           fr: "Code d'accès" },
+  "stay.accessSoonTitle": { en: "Access info coming soon",                          it: "Info di accesso in arrivo",                             de: "Zugangsdaten kommen bald",                              fr: "Infos d'accès bientôt disponibles" },
+  "stay.accessSoonBody":  { en: "Your host will send the access code 24h before check-in.", it: "L'host invierà il codice di accesso 24h prima del check-in.", de: "Dein Host sendet den Zugangscode 24h vor dem Check-in.", fr: "Votre hôte enverra le code d'accès 24h avant le check-in." },
+
   // Digital guest guide preview CTA in /manager/settings/property
   "property.previewGuide.title": { en: "Preview your digital guide", it: "Anteprima della guida digitale", de: "Digitalen Gästeführer ansehen", fr: "Aperçu de votre guide digital" },
   "property.previewGuide.description": { en: "See exactly what your guests see — check-in details, Wi-Fi, house rules, and your contact info.", it: "Vedi esattamente quello che vedono i tuoi ospiti — check-in, Wi-Fi, regole, contatti.", de: "Sehen Sie genau, was Ihre Gäste sehen — Check-in, WLAN, Hausregeln, Kontakt.", fr: "Voyez exactement ce que voient vos clients — check-in, Wi-Fi, règles, contact." },

@@ -86,14 +86,14 @@ export default function GuestsDashboardPage() {
   if (error) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <p className="text-sm text-muted-foreground">Link non valido o scaduto.</p>
+        <p className="text-sm text-muted-foreground">{translate("guide.notFound.body", locale)}</p>
       </div>
     );
   }
   if (!data) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <p className="text-sm text-muted-foreground">Caricamento…</p>
+        <p className="text-sm text-muted-foreground">{translate("wizard.progressFinishing", locale)}</p>
       </div>
     );
   }

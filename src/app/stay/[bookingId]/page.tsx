@@ -107,8 +107,8 @@ function formatDate(dateStr: string, locale: Locale): string {
   });
 }
 
-function formatShortDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-GB", {
+function formatShortDate(dateStr: string, locale: Locale): string {
+  return new Date(dateStr).toLocaleDateString(DATE_LOCALE[locale], {
     day: "numeric",
     month: "short",
   });
@@ -195,15 +195,15 @@ function StatusBanner({
 
     return (
       <div className="space-y-3">
-        <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-          <CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
+        <div className="flex items-start gap-3 rounded-xl border border-success-foreground/30 bg-success/40 px-4 py-3">
+          <CheckCircle2 className="mt-0.5 shrink-0 text-success-foreground" size={20} />
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-green-800 text-sm">
+            <p className="font-semibold text-success-foreground text-sm">
               {missingCount > 0
                 ? tt("stay.checkinDoneForYou")
                 : tt("stay.checkinCompletedTitle")}
             </p>
-            <p className="text-green-700 text-xs mt-0.5">
+            <p className="text-success-foreground/80 text-xs mt-0.5">
               {missingCount > 0
                 ? tt("stay.checkinDoneForYouBody")
                 : tt("stay.checkinCompletedBody")}
@@ -211,13 +211,13 @@ function StatusBanner({
           </div>
         </div>
         {missingCount > 0 && (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <AlertCircle className="mt-0.5 shrink-0 text-amber-600" size={20} />
+          <div className="flex items-start gap-3 rounded-xl border border-warning-foreground/30 bg-warning/40 px-4 py-3">
+            <AlertCircle className="mt-0.5 shrink-0 text-warning-foreground" size={20} />
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-amber-800 text-sm">
+              <p className="font-semibold text-warning-foreground text-sm">
                 {tt("stay.missingGuests").replace("{n}", String(missingCount))}
               </p>
-              <p className="text-amber-700 text-xs mt-0.5">
+              <p className="text-warning-foreground/80 text-xs mt-0.5">
                 {tt("stay.missingGuestsBody")}
               </p>
             </div>
@@ -249,7 +249,7 @@ function StatusBanner({
         <CheckCircle2 className="mt-0.5 shrink-0 text-muted-foreground" size={20} />
         <div>
           <p className="font-semibold text-foreground text-sm">
-            Welcome! Enjoy your stay.
+            {tt("stay.welcomeTitle")}
           </p>
         </div>
       </div>
@@ -258,14 +258,14 @@ function StatusBanner({
 
   if (checkinStatus === "ready") {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-        <CheckCircle2 className="mt-0.5 shrink-0 text-green-600" size={20} />
+      <div className="flex items-start gap-3 rounded-xl border border-success-foreground/30 bg-success/40 px-4 py-3">
+        <CheckCircle2 className="mt-0.5 shrink-0 text-success-foreground" size={20} />
         <div>
-          <p className="font-semibold text-green-800 text-sm">
-            You&apos;re all set for your arrival!
+          <p className="font-semibold text-success-foreground text-sm">
+            {tt("stay.allSetTitle")}
           </p>
-          <p className="text-green-700 text-xs mt-0.5">
-            Access info and everything you need is below.
+          <p className="text-success-foreground/80 text-xs mt-0.5">
+            {tt("stay.allSetBody")}
           </p>
         </div>
       </div>
@@ -465,7 +465,7 @@ export default function StayPortalPage() {
           </h1>
           <p className="text-sm text-primary-foreground/80 mt-0.5">
             {data.guestName.split(" ")[0]} &middot; {data.roomName} &middot;{" "}
-            {formatShortDate(data.checkIn)}&ndash;{formatShortDate(data.checkOut)}{" "}
+            {formatShortDate(data.checkIn, locale)}&ndash;{formatShortDate(data.checkOut, locale)}{" "}
             &middot; {data.nights} night{data.nights !== 1 ? "s" : ""}
           </p>
         </div>
@@ -554,7 +554,7 @@ export default function StayPortalPage() {
                   <CardContent className="space-y-1">
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-xs text-muted-foreground">Access Code</div>
+                        <div className="text-xs text-muted-foreground">{tt("stay.accessCodeLabel")}</div>
                         <div className="text-2xl font-mono font-bold text-foreground tracking-widest">
                           {data.accessCode}
                         </div>
@@ -580,10 +580,10 @@ export default function StayPortalPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-foreground text-sm">
-                    Access info coming soon
+                    {tt("stay.accessSoonTitle")}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Your host will send the access code 24h before check-in.
+                    {tt("stay.accessSoonBody")}
                   </p>
                 </div>
               </div>
