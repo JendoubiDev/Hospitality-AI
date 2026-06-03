@@ -320,14 +320,19 @@ export function BookingGuestsSection({
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-                        {displayName}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {displayName}
+                        </p>
                         {g.doc_upload_token === null && !g.is_minor && (
                           <Badge variant="outline" className="text-xs font-normal shrink-0">
                             {t("bookingDetail.bookerTag")}
                           </Badge>
                         )}
-                      </p>
+                        {!g.is_minor && (
+                          <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground">
                         {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
                           ? t("bookingDetail.awaitingData")
@@ -378,7 +383,6 @@ export function BookingGuestsSection({
                       only — no isolated buttons. */}
                   {!g.is_minor && (
                     <div className="flex items-center gap-2 flex-wrap">
-                      <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
                       {/* If a doc was uploaded but the AI hasn't run yet, surface
                           the view-doc button independently of the BiometricPanel
                           (the panel only shows up once face_verified_at is set). */}
