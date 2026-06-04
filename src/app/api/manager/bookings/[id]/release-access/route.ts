@@ -21,7 +21,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ requireMfa: true });
   if (auth.error) return auth.error;
 
   const { id: bookingId } = await params;

@@ -182,6 +182,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     .update({
       checkin_status: "ready",
       access_info_sent_at: new Date().toISOString(),
+      compliance_alert_sent_at: null,
     })
     .eq("id", bookingId)
     .is("access_info_sent_at", null); // prevent race condition double-send

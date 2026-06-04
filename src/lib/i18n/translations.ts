@@ -1897,9 +1897,6 @@ const translations = {
   "settings.accessCode": { en: "Access code", it: "Codice di accesso", de: "Zugangscode", fr: "Code d'accès" },
   "settings.accessInstructions": { en: "Check-in instructions", it: "Istruzioni check-in", de: "Check-in-Anweisungen", fr: "Instructions d'arrivée" },
   "settings.accessInfoHint": { en: "Sent automatically 24 h before check-in for guests on the Self check-in flow", it: "Inviato automaticamente 24 h prima del check-in per gli ospiti con self check-in", de: "Wird automatisch 24 Stunden vor dem Check-in für Gäste mit Selbst-Check-in gesendet", fr: "Envoyé automatiquement 24 h avant l'arrivée pour les clients en self check-in" },
-  "settings.manifestStrict": { en: "Require verified manifest before sending access info", it: "Richiedi manifesto verificato prima di inviare le info di accesso", de: "Verifizierten Meldeschein vor dem Versand der Zugangsdaten verlangen", fr: "Exiger un manifeste vérifié avant d'envoyer les infos d'accès" },
-  "settings.manifestStrictDesc": { en: "Off: send access info regardless, with a reminder", it: "Disattivo: invia le info di accesso comunque, con un promemoria", de: "Aus: Zugangsdaten werden trotzdem gesendet, mit einer Erinnerung", fr: "Désactivé : envoyer les infos d'accès quand même, avec un rappel" },
-
   "widget.arrivalTime.title": { en: "What time will you arrive?", it: "A che ora arriverete?", de: "Wann werden Sie ankommen?", fr: "À quelle heure arriverez-vous ?" },
   "widget.arrivalTime.noFee": { en: "No late check-in fee", it: "Nessun supplemento check-in tardivo", de: "Keine Spät-Check-in-Gebühr", fr: "Aucun frais d'arrivée tardive" },
   "widget.arrivalTime.fee": { en: "Late check-in fee: €{fee}", it: "Supplemento check-in tardivo: €{fee}", de: "Spät-Check-in-Gebühr: EUR{fee}", fr: "Frais d'arrivée tardive : €{fee}" },
