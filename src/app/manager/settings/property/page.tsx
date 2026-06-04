@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { AccessCodesSection, type AccessUnit } from "@/components/manager/AccessCodesSection";
+import { inferAccessMode, type AccessMode } from "@/lib/checkin/access-codes";
 import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { StickySaveBar } from "@/components/manager/StickySaveBar";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
@@ -85,7 +87,7 @@ function detectPaymentPreset(p: PaymentPolicy): string {
 }
 
 export default function PropertySettingsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -131,6 +133,10 @@ export default function PropertySettingsPage() {
   const [checkinType, setCheckinType] = useState<"self" | "concierge">("self");
   const [accessCode, setAccessCode] = useState("");
   const [accessInstructions, setAccessInstructions] = useState("");
+  // Per-unit access codes (Task 5)
+  const [units, setUnits] = useState<AccessUnit[]>([]);
+  const [accessMode, setAccessMode] = useState<AccessMode>("shared");
+  const [perUnit, setPerUnit] = useState<Record<string, { code: string; instructions: string }>>({});
   // Migration 075 — per-property booking window cap (30..540, default 540)
   const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
   // Alloggiati Web API credentials (IT police registration)
@@ -285,6 +291,8 @@ export default function PropertySettingsPage() {
             checkinType: (data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self",
             accessCode: ai?.code || "",
             accessInstructions: ai?.instructions || "",
+            accessMode: "shared",
+            perUnit: "{}",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
           }));
         }
@@ -292,6 +300,22 @@ export default function PropertySettingsPage() {
       .catch(() => setError("Failed to load"))
       .finally(() => setLoading(false));
   }, []);
+
+  // Load active rooms to seed per-unit access code state
+  useEffect(() => {
+    if (!property?.id) return;
+    fetch(`/api/rooms?propertyId=${property.id}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rooms: Array<{ id: string; name: string; active?: boolean; access_info: { code?: string; instructions?: string } | null }>) => {
+        const active = rooms.filter((r) => r.active !== false);
+        setUnits(active.map((r) => ({ roomId: r.id, name: r.name })));
+        setPerUnit(Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "" }])));
+        const propAccess = accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null;
+        setAccessMode(inferAccessMode(propAccess, active.map((r) => ({ id: r.id, access_info: r.access_info }))));
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property?.id]);
 
   const currentSnapshot = useMemo(() => JSON.stringify({
     name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
@@ -304,14 +328,14 @@ export default function PropertySettingsPage() {
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
-    checkinType, accessCode, accessInstructions,
+    checkinType, accessCode, accessInstructions, accessMode, perUnit: JSON.stringify(perUnit),
     maxBookingWindowDays,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
-    checkinType, accessCode, accessInstructions,
+    checkinType, accessCode, accessInstructions, accessMode, perUnit,
     maxBookingWindowDays]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
@@ -377,11 +401,9 @@ export default function PropertySettingsPage() {
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
-          // access_info is self-checkin-only — force null in concierge mode
-          // even if the state still holds stale values from a previous toggle.
-          access_info: checkinType === "self" && (accessCode || accessInstructions)
-            ? { code: accessCode, instructions: accessInstructions }
-            : null,
+          // access_info is now written exclusively by /api/manager/property-access-codes
+          // (single writer). Do NOT include it here — that endpoint handles both
+          // self (shared / per_unit) and concierge (force-null) modes.
           max_booking_window_days: maxBookingWindowDays,
           // Alloggiati Web credentials (only save user; password only sent if changed)
           alloggiati_ws_user: alloggiatiUser || null,
@@ -395,6 +417,23 @@ export default function PropertySettingsPage() {
         toast.error(t("property.toastSaveFailed"));
         return;
       }
+
+      // Write access codes via dedicated endpoint (single writer for access_info + room access_info)
+      const accRes = await fetch("/api/manager/property-access-codes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId: property.id,
+          mode: checkinType !== "self" ? "shared" : (units.length > 1 ? accessMode : "shared"),
+          shared: checkinType === "self" ? { code: accessCode, instructions: accessInstructions } : { code: "", instructions: "" },
+          units: units.map((u) => ({ roomId: u.roomId, code: perUnit[u.roomId]?.code ?? "", instructions: perUnit[u.roomId]?.instructions ?? "" })),
+        }),
+      });
+      if (!accRes.ok) {
+        toast.error(t("property.toastSaveFailed"));
+        return;
+      }
+
       setSavedSnapshot(currentSnapshot);
       toast.success(t("toast.settingsSaved"));
     } catch {
@@ -1147,28 +1186,16 @@ export default function PropertySettingsPage() {
             {checkinType === "self" && (
               <>
                 <Separator />
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
-                    <Input
-                      id="access-code"
-                      value={accessCode}
-                      onChange={(e) => setAccessCode(e.target.value)}
-                      placeholder="e.g. 1234"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
-                    <Textarea
-                      id="access-instructions"
-                      rows={3}
-                      value={accessInstructions}
-                      onChange={(e) => setAccessInstructions(e.target.value)}
-                      placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
-                </div>
+                <AccessCodesSection
+                  locale={locale}
+                  units={units}
+                  mode={accessMode}
+                  onModeChange={setAccessMode}
+                  shared={{ code: accessCode, instructions: accessInstructions }}
+                  onSharedChange={(v) => { setAccessCode(v.code); setAccessInstructions(v.instructions); }}
+                  perUnit={perUnit}
+                  onPerUnitChange={(roomId, v) => setPerUnit((p) => ({ ...p, [roomId]: v }))}
+                />
               </>
             )}
 
