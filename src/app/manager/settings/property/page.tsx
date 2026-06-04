@@ -309,9 +309,23 @@ export default function PropertySettingsPage() {
       .then((rooms: Array<{ id: string; name: string; active?: boolean; access_info: { code?: string; instructions?: string } | null }>) => {
         const active = rooms.filter((r) => r.active !== false);
         setUnits(active.map((r) => ({ roomId: r.id, name: r.name })));
-        setPerUnit(Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "" }])));
+        const loadedPerUnit = Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "" }]));
+        setPerUnit(loadedPerUnit);
         const propAccess = accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null;
-        setAccessMode(inferAccessMode(propAccess, active.map((r) => ({ id: r.id, access_info: r.access_info }))));
+        const loadedMode = inferAccessMode(propAccess, active.map((r) => ({ id: r.id, access_info: r.access_info })));
+        setAccessMode(loadedMode);
+        // Sync saved baseline so dirty-detection doesn't false-positive on load.
+        // The property effect seeds savedSnapshot with placeholder values ("shared" / "{}").
+        // The loaded values ARE the persisted baseline, so merge them in using the same
+        // serialisation that currentSnapshot uses (accessMode as string, perUnit as JSON.stringify).
+        setSavedSnapshot((prev) => {
+          try {
+            const parsed = JSON.parse(prev || "{}");
+            return JSON.stringify({ ...parsed, accessMode: loadedMode, perUnit: JSON.stringify(loadedPerUnit) });
+          } catch {
+            return prev;
+          }
+        });
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
