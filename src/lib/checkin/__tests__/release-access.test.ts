@@ -62,6 +62,21 @@ describe("releaseAccessCodeIfReady — compliance gate", () => {
     expect(alertHost).toHaveBeenCalledTimes(1);
   });
 
+  it("does NOT release when one of two configured providers fails (AND semantics)", async () => {
+    const b = structuredClone(baseBooking);
+    b.rooms.properties.ros1000_ws_user = "u";
+    b.rooms.properties.ros1000_ws_password = "p";
+    b.rooms.properties.ros1000_structure_code = "c";
+    submitAlloggiati.mockResolvedValue({ ok: true, ref: "PROTO-A" });
+    submitRos1000.mockResolvedValue({ ok: false, error: "ROS down" });
+    const admin = makeAdmin(b);
+    const r = await releaseAccessCodeIfReady("bk1", admin as never);
+    expect(r.released).toBe(false);
+    expect(r.reason).toBe("compliance_pending");
+    expect(admin.__updates.some((u) => u.access_info_sent_at)).toBe(false);
+    expect(alertHost).toHaveBeenCalledTimes(1);
+  });
+
   it("releases immediately when no provider is configured", async () => {
     const b = structuredClone(baseBooking);
     b.rooms.properties.alloggiati_ws_user = null;

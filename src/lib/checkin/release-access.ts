@@ -12,7 +12,7 @@
  * to property.access_info so multi-room properties can have distinct codes.
  */
 
-import { requiredProviders } from "@/lib/checkin/compliance-gate";
+import { requiredProviders, type SubmitResult } from "@/lib/checkin/compliance-gate";
 import { submitAlloggiatiForBooking } from "@/lib/compliance/alloggiati-api";
 import { submitRos1000ForBooking } from "@/lib/compliance/ros1000-api";
 import { alertHostComplianceFailure } from "@/lib/checkin/compliance-alert";
@@ -122,8 +122,9 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
   // the code. Properties with no provider configured fall through unchanged.
   const providers = requiredProviders(property);
   if (providers.length > 0) {
-    const results: Array<{ provider: string; res: { ok: boolean; error?: string; needsManual?: boolean } }> = [];
+    const results: Array<{ provider: string; res: SubmitResult }> = [];
     if (providers.includes("alloggiati_web")) {
+      // `!` safe: requiredProviders only returns a provider when its creds are all set.
       results.push({
         provider: "alloggiati_web",
         res: await submitAlloggiatiForBooking(bookingId, property.id, property.alloggiati_ws_user!, property.alloggiati_ws_password!, admin),
