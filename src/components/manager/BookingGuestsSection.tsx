@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { CompliancePanel } from "@/components/manager/CompliancePanel";
 import type { Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import type { CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
@@ -653,6 +654,13 @@ export function BookingGuestsSection({
         {/* Trailing <Separator /> removed — the page already renders a
             <Separator /> AFTER this component, and stacking two created
             a visible double divider line. */}
+
+        {/* Per-authority compliance status — shows protocol numbers once
+            data has been submitted to Questura / ROS 1000.
+            checkinType and manifestComplete are not readily available in
+            this component (fetched separately on the detail page); they
+            are passed as undefined for now and reserved for future gates. */}
+        <CompliancePanel bookingId={bookingId} />
       </div>
 
       {/* Document preview dialog */}
