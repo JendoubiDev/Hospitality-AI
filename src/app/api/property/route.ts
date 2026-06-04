@@ -81,9 +81,7 @@ export async function PUT(request: NextRequest) {
     if ("checkin_type" in parsed.data) {
       updatePayload.checkin_type = parsed.data.checkin_type;
     }
-    if ("access_info" in parsed.data) {
-      updatePayload.access_info = parsed.data.access_info ?? null;
-    }
+    // access_info intentionally omitted: single-writer is POST /api/manager/property-access-codes
     // Migration 075 — per-property booking window cap.
     if ("max_booking_window_days" in parsed.data) {
       updatePayload.max_booking_window_days = parsed.data.max_booking_window_days;
