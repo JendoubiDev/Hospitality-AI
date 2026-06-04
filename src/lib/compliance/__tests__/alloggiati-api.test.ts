@@ -140,7 +140,7 @@ describe("submitAlloggiatiForBooking", () => {
     });
   });
 
-  it("auth failure: GeneraToken returns ERROR → records failure + throws", async () => {
+  it("auth failure: GeneraToken returns ERROR → records failure + returns error result", async () => {
     fetchMock.mockResolvedValueOnce(soapResponse("ERROR"));
 
     const { admin, inserted } = makeAdminMock({
@@ -148,9 +148,9 @@ describe("submitAlloggiatiForBooking", () => {
       bookingData: NON_IT_BOOKING,
     });
 
-    await expect(
-      submitAlloggiatiForBooking("booking-2", "prop-1", "user", "pass", admin as never)
-    ).rejects.toThrow(/GeneraToken failed/);
+    const r = await submitAlloggiatiForBooking("booking-2", "prop-1", "user", "pass", admin as never);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/GeneraToken failed/);
 
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({
@@ -160,7 +160,7 @@ describe("submitAlloggiatiForBooking", () => {
     expect(inserted[0].error_message).toMatch(/GeneraToken failed/);
   });
 
-  it("send failure: SendSchedule returns ERROR → records failure + throws", async () => {
+  it("send failure: SendSchedule returns ERROR → records failure + returns error result", async () => {
     fetchMock
       .mockResolvedValueOnce(soapResponse("OK", { token: "TOKEN-ABC" }))
       .mockResolvedValueOnce(soapResponse("ERROR"));
@@ -170,9 +170,9 @@ describe("submitAlloggiatiForBooking", () => {
       bookingData: NON_IT_BOOKING,
     });
 
-    await expect(
-      submitAlloggiatiForBooking("booking-3", "prop-1", "user", "pass", admin as never)
-    ).rejects.toThrow(/SendSchedule failed/);
+    const r = await submitAlloggiatiForBooking("booking-3", "prop-1", "user", "pass", admin as never);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/SendSchedule failed/);
 
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({ success: false });

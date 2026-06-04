@@ -113,7 +113,7 @@ describe("submitRos1000ForBooking", () => {
     });
   });
 
-  it("login failure: Login returns KO → records failure + throws", async () => {
+  it("login failure: Login returns KO → records failure + returns error result", async () => {
     fetchMock.mockResolvedValueOnce(soapResponse("KO"));
 
     const { admin, inserted } = makeAdminMock({
@@ -121,15 +121,15 @@ describe("submitRos1000ForBooking", () => {
       bookingData: TUSCANY_BOOKING,
     });
 
-    await expect(
-      submitRos1000ForBooking("booking-tos-2", "prop-tos", "user", "pass", "STRUCT", admin as never)
-    ).rejects.toThrow(/Login failed/);
+    const r = await submitRos1000ForBooking("booking-tos-2", "prop-tos", "user", "pass", "STRUCT", admin as never);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/Login failed/);
 
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({ success: false, authority: "ros1000" });
   });
 
-  it("submission failure: InviaSchedula returns KO → records failure + throws", async () => {
+  it("submission failure: InviaSchedula returns KO → records failure + returns error result", async () => {
     fetchMock
       .mockResolvedValueOnce(soapResponse("OK", { token: "ROS-SESSION-XYZ" }))
       .mockResolvedValueOnce(soapResponse("KO"));
@@ -139,9 +139,9 @@ describe("submitRos1000ForBooking", () => {
       bookingData: TUSCANY_BOOKING,
     });
 
-    await expect(
-      submitRos1000ForBooking("booking-tos-3", "prop-tos", "user", "pass", "STRUCT", admin as never)
-    ).rejects.toThrow(/InviaSchedula failed/);
+    const r = await submitRos1000ForBooking("booking-tos-3", "prop-tos", "user", "pass", "STRUCT", admin as never);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/InviaSchedula failed/);
 
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({ success: false });
