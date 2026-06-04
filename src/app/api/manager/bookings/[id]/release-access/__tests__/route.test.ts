@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 
 // ── hoisted mocks ────────────────────────────────────────────────────────────
 const { requireAuthMock, releaseAccessMock, getOwnedPropertyIdsMock } = vi.hoisted(() => ({
@@ -25,7 +26,7 @@ const mockAdmin = {
       insert(row: unknown) {
         if (!insertedRows[table]) insertedRows[table] = [];
         insertedRows[table].push(row);
-        return Promise.resolve({ error: null });
+        return Promise.resolve({ error: null }); // { error }
       },
       select(cols: string) {
         return {
@@ -61,7 +62,7 @@ import { POST } from "../route";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 function makeRequest(body: unknown) {
-  return new Request("http://localhost/api/manager/bookings/bk1/release-access", {
+  return new NextRequest("http://localhost/api/manager/bookings/bk1/release-access", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -93,11 +94,21 @@ describe("POST /api/manager/bookings/[id]/release-access", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 200 and inserts compliance_submissions + audit_logs on valid reason", async () => {
+  it("returns 200, inserts compliance_submissions + audit_logs when release succeeds", async () => {
+    // Default mock: released: true
     const res = await POST(makeRequest({ reason: "Host checked passports in person" }), { params: fakeParams });
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.released).toBe(true);
 
-    // compliance_submissions row
+    // releaseAccessCodeIfReady called BEFORE inserts, with bypassCompliance: true
+    expect(releaseAccessMock).toHaveBeenCalledWith(
+      "bk1",
+      expect.anything(),
+      { bypassCompliance: true },
+    );
+
+    // compliance_submissions row IS written (released: true)
     const csRows = insertedRows["compliance_submissions"] ?? [];
     expect(csRows.length).toBeGreaterThanOrEqual(1);
     const csRow = csRows[csRows.length - 1] as Record<string, unknown>;
@@ -105,29 +116,32 @@ describe("POST /api/manager/bookings/[id]/release-access", () => {
     expect(csRow.success).toBe(true);
     expect(csRow.booking_id).toBe("bk1");
 
-    // audit_logs row — real columns from send-receipt route:
-    //   action, resource_type, resource_id, user_id, metadata
+    // audit_logs row always written
     const alRows = insertedRows["audit_logs"] ?? [];
     expect(alRows.length).toBeGreaterThanOrEqual(1);
     const alRow = alRows[0] as Record<string, unknown>;
     expect(alRow.action).toBe("compliance.manual_override");
     expect(alRow.user_id).toBe("user1");
-
-    // releaseAccessCodeIfReady called with bypassCompliance: true
-    expect(releaseAccessMock).toHaveBeenCalledWith(
-      "bk1",
-      expect.anything(),
-      { bypassCompliance: true },
-    );
+    expect((alRow.metadata as Record<string, unknown>).released).toBe(true);
   });
 
-  it("returns the released/reason from releaseAccessCodeIfReady", async () => {
-    releaseAccessMock.mockResolvedValue({ released: false, reason: "no_access_info_configured" });
+  it("returns 200 with released:false + warning when release returns no_guest_email, NO compliance row written", async () => {
+    releaseAccessMock.mockResolvedValue({ released: false, reason: "no_guest_email" });
     const res = await POST(makeRequest({ reason: "Manual check done" }), { params: fakeParams });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.released).toBe(false);
-    expect(body.reason).toBe("no_access_info_configured");
+    expect(body.warning).toBe("no_guest_email");
+
+    // compliance_submissions must NOT be written when released: false
+    expect(insertedRows["compliance_submissions"] ?? []).toHaveLength(0);
+
+    // audit_logs IS written regardless
+    const alRows = insertedRows["audit_logs"] ?? [];
+    expect(alRows.length).toBeGreaterThanOrEqual(1);
+    const alRow = alRows[0] as Record<string, unknown>;
+    expect((alRow.metadata as Record<string, unknown>).released).toBe(false);
+    expect((alRow.metadata as Record<string, unknown>).release_reason).toBe("no_guest_email");
   });
 
   it("returns 403 and performs NO side effects when user does not own the booking's property (IDOR guard)", async () => {

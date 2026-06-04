@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -18,7 +18,7 @@ const bodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
  * Also writes an audit_logs entry for accountability.
  */
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const auth = await requireAuth();
@@ -30,7 +30,7 @@ export async function POST(
     await request.json().catch(() => ({})),
   );
   if (!parsed.success) {
-    return NextResponse.json({ error: "Motivo obbligatorio" }, { status: 400 });
+    return NextResponse.json({ error: "reason is required" }, { status: 400 });
   }
   const { reason } = parsed.data;
 
@@ -62,28 +62,36 @@ export async function POST(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Insert the manual_override success row — stops hourly cron retries
-  await admin.from("compliance_submissions").insert({
-    booking_id: bookingId,
-    property_id: propertyId,
-    authority: "manual_override",
-    success: true,
-    submission_ref: `manual:${auth.user.id}`,
-  });
-
-  // Audit trail using the same columns as send-receipt route:
-  // action, resource_type, resource_id, user_id, metadata
-  await admin.from("audit_logs").insert({
-    action: "compliance.manual_override",
-    resource_type: "booking",
-    resource_id: bookingId,
-    user_id: auth.user.id,
-    metadata: { reason, property_id: propertyId },
-  });
-
+  // 1. Attempt release FIRST — compliance row must only exist when code was actually sent
   const result = await releaseAccessCodeIfReady(bookingId, admin, {
     bypassCompliance: true,
   });
 
-  return NextResponse.json({ released: result.released, reason: result.reason });
+  // 2. Audit trail — always written (records the override attempt, outcome, and host's reason)
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    action: "compliance.manual_override",
+    resource_type: "booking",
+    resource_id: bookingId,
+    user_id: auth.user.id,
+    metadata: { override_reason: reason, property_id: propertyId, released: result.released, release_reason: result.reason },
+  });
+  if (auditError) console.error("[release-access] audit_logs insert failed", auditError);
+
+  // 3. Compliance row — only when the code was actually released
+  if (result.released) {
+    const { error: csError } = await admin.from("compliance_submissions").insert({
+      booking_id: bookingId,
+      property_id: propertyId,
+      authority: "manual_override",
+      success: true,
+      submission_ref: `manual:${auth.user.id}`,
+    });
+    if (csError) console.error("[release-access] compliance_submissions insert failed", csError);
+  }
+
+  return NextResponse.json({
+    released: result.released,
+    reason: result.reason,
+    warning: result.released ? undefined : result.reason,
+  });
 }
