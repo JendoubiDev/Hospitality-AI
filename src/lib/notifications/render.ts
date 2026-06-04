@@ -94,6 +94,21 @@ function buildEmailHtml(opts: {
 }
 
 /**
+ * Build an HTML block of check-in instruction photo images.
+ * Returns an empty string when the list is empty.
+ */
+function buildAccessPhotosHtml(photos: string[]): string {
+  if (!photos.length) return "";
+  const imgs = photos
+    .map(
+      (u) =>
+        `<img src="${escapeHtml(u)}" alt="" width="260" style="max-width:100%;border-radius:8px;margin:8px 0;display:block" />`
+    )
+    .join("\n");
+  return `<div style="margin:16px 0">${imgs}</div>`;
+}
+
+/**
  * Render a notification template into subject, HTML, and plain-text output.
  *
  * Falls back to English ("en") if the requested language has no template for
@@ -111,21 +126,6 @@ function buildEmailHtml(opts: {
  *   manifestLink: "https://bedly.io/stay/abc123",
  * });
  */
-/**
- * Build an HTML block of check-in instruction photo images.
- * Returns an empty string when the list is empty.
- */
-function buildAccessPhotosHtml(photos: string[]): string {
-  if (!photos.length) return "";
-  const imgs = photos
-    .map(
-      (u) =>
-        `<img src="${escapeHtml(u)}" alt="" width="260" style="max-width:100%;border-radius:8px;margin:8px 0;display:block" />`
-    )
-    .join("\n");
-  return `<div style="margin:16px 0">${imgs}</div>`;
-}
-
 export function renderNotification(
   key: TemplateKey,
   lang: NotificationLang,
@@ -150,10 +150,15 @@ export function renderNotification(
     const photosHtml = buildAccessPhotosHtml(vars.accessPhotos);
     // The card body div is: <div style="padding:32px 28px">…</div>
     // Followed by </div> (card wrapper). Insert photos between those two </div>s.
-    html = html.replace(
-      "      </div>\n    </div>\n\n    <!-- Footer -->",
+    const ANCHOR = "      </div>\n    </div>\n\n    <!-- Footer -->";
+    const replaced = html.replace(
+      ANCHOR,
       `      ${photosHtml}\n      </div>\n    </div>\n\n    <!-- Footer -->`
     );
+    if (replaced === html) {
+      console.error("[render] access_info_release photo injection: anchor not found — photos dropped");
+    }
+    html = replaced;
   }
 
   return { subject, html, text };

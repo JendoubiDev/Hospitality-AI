@@ -173,7 +173,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     nights: daysBetween(checkIn, checkOut),
     accessCode: effectiveAccessInfo.code ?? "",
     accessInstructions: effectiveAccessInfo.instructions ?? "",
-    accessPhotos: (effectiveAccessInfo.photos as string[] | undefined) ?? [],
+    accessPhotos: effectiveAccessInfo.photos ?? [],
     portalLink,
   };
 
