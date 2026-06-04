@@ -81,9 +81,6 @@ export async function PUT(request: NextRequest) {
     if ("checkin_type" in parsed.data) {
       updatePayload.checkin_type = parsed.data.checkin_type;
     }
-    if ("manifest_strict" in parsed.data) {
-      updatePayload.manifest_strict = parsed.data.manifest_strict;
-    }
     if ("access_info" in parsed.data) {
       updatePayload.access_info = parsed.data.access_info ?? null;
     }
