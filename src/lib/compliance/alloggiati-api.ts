@@ -20,6 +20,7 @@
 import { generateAlloggiatiTxt } from "./alloggiati";
 import type { ComplianceBooking, ComplianceGuest } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SubmitResult } from "@/lib/checkin/compliance-gate";
 
 const SOAP_ENDPOINT =
   "https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/Service.svc";
@@ -169,13 +170,13 @@ export async function submitAlloggiatiForBooking(
   wsPassword: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any, any, any>
-): Promise<void> {
+): Promise<SubmitResult> {
   // Idempotency: do not re-submit if a successful record already exists.
   // The unique index on (booking_id, authority) WHERE success=true enforces
   // this at the DB layer too, but checking here avoids a wasted SOAP call.
   if (await hasSuccessfulSubmission(bookingId, admin)) {
     console.info(`[alloggiati-api] Booking ${bookingId} already submitted — skipping`);
-    return;
+    return { ok: true };
   }
 
   // Fetch compliance data. Pull guests.email so we can identify the booker
@@ -200,7 +201,7 @@ export async function submitAlloggiatiForBooking(
 
   if (error || !data) {
     await recordFailure(bookingId, propertyId, `Could not fetch booking: ${error?.message}`, admin);
-    throw new Error(`[alloggiati-api] Could not fetch booking ${bookingId}`);
+    return { ok: false, error: "Could not fetch booking" };
   }
 
   const roomRaw = data.rooms as unknown;
@@ -231,7 +232,7 @@ export async function submitAlloggiatiForBooking(
       `[alloggiati-api] Skipping auto-submit for booking ${bookingId}: ` +
       `${itBorn.length} Italian-born guest(s) require manual submission`
     );
-    return;
+    return { ok: false, needsManual: true, error: "Ospiti nati in Italia: invio manuale richiesto (comune ISTAT)" };
   }
 
   const nights = Math.round(
@@ -300,11 +301,11 @@ export async function submitAlloggiatiForBooking(
   try {
     const wsKey = await generaToken(wsUser, wsPassword);
     ref = await sendSchedule(wsKey, content);
+    await recordSubmission(bookingId, propertyId, ref, admin);
+    return { ok: true, ref };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await recordFailure(bookingId, propertyId, msg, admin);
-    throw err;
+    return { ok: false, error: msg };
   }
-
-  await recordSubmission(bookingId, propertyId, ref, admin);
 }

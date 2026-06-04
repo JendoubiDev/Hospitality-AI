@@ -21,6 +21,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ComplianceBooking, ComplianceGuest } from "./types";
 import { generateAlloggiatiTxt } from "./alloggiati";
+import type { SubmitResult } from "@/lib/checkin/compliance-gate";
 
 const SOAP_ENDPOINT =
   "https://ros1000.regione.toscana.it/ros1000/services/RegistroOspiti";
@@ -178,11 +179,11 @@ export async function submitRos1000ForBooking(
   structureCode: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any, any, any>
-): Promise<void> {
+): Promise<SubmitResult> {
   // Idempotency guard — do not re-submit a successfully reported booking.
   if (await hasSuccessfulSubmission(bookingId, admin)) {
     console.info(`[ros1000-api] Booking ${bookingId} already submitted to ROS 1000 — skipping`);
-    return;
+    return { ok: true };
   }
 
   const { data, error } = await admin
@@ -201,7 +202,7 @@ export async function submitRos1000ForBooking(
 
   if (error || !data) {
     await recordFailure(bookingId, propertyId, `Could not fetch booking: ${error?.message}`, admin);
-    throw new Error(`[ros1000-api] Could not fetch booking ${bookingId}`);
+    return { ok: false, error: "Could not fetch booking" };
   }
 
   const roomRaw = data.rooms as unknown;
@@ -224,7 +225,7 @@ export async function submitRos1000ForBooking(
       `[ros1000-api] Skipping auto-submit for booking ${bookingId}: ` +
       `${itBorn.length} Italian-born guest(s) require manual submission`
     );
-    return;
+    return { ok: false, needsManual: true, error: "Ospiti nati in Italia: invio manuale richiesto (comune ISTAT)" };
   }
 
   const nights = Math.round(
@@ -280,11 +281,11 @@ export async function submitRos1000ForBooking(
   try {
     const sessionToken = await login(wsUser, wsPassword);
     ref = await inviaSchedula(sessionToken, structureCode, content);
+    await recordSubmission(bookingId, propertyId, ref, admin);
+    return { ok: true, ref };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await recordFailure(bookingId, propertyId, msg, admin);
-    throw err;
+    return { ok: false, error: msg };
   }
-
-  await recordSubmission(bookingId, propertyId, ref, admin);
 }
