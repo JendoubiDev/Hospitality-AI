@@ -8,6 +8,7 @@ import { buildAccessWrite } from "@/lib/checkin/access-codes";
 const accessInfoSchema = z.object({
   code: z.string().max(120).default(""),
   instructions: z.string().max(2000).default(""),
+  photos: z.array(z.string().url()).max(3).default([]),
 });
 
 const bodySchema = z.object({
@@ -20,6 +21,7 @@ const bodySchema = z.object({
         roomId: z.string().uuid(),
         code: z.string().max(120).default(""),
         instructions: z.string().max(2000).default(""),
+        photos: z.array(z.string().url()).max(3).default([]),
       }),
     )
     .max(50),
