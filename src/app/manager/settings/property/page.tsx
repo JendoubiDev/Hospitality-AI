@@ -133,10 +133,11 @@ export default function PropertySettingsPage() {
   const [checkinType, setCheckinType] = useState<"self" | "concierge">("self");
   const [accessCode, setAccessCode] = useState("");
   const [accessInstructions, setAccessInstructions] = useState("");
+  const [accessPhotos, setAccessPhotos] = useState<string[]>([]);
   // Per-unit access codes (Task 5)
   const [units, setUnits] = useState<AccessUnit[]>([]);
   const [accessMode, setAccessMode] = useState<AccessMode>("shared");
-  const [perUnit, setPerUnit] = useState<Record<string, { code: string; instructions: string }>>({});
+  const [perUnit, setPerUnit] = useState<Record<string, { code: string; instructions: string; photos: string[] }>>({});
   // Migration 075 — per-property booking window cap (30..540, default 540)
   const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
   // Alloggiati Web API credentials (IT police registration)
@@ -255,9 +256,10 @@ export default function PropertySettingsPage() {
           setGoogleReviewLink(data.settings?.google_review_link || "");
           // #PR6 Automated check-in — top-level columns
           setCheckinType((data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self");
-          const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string } | null;
+          const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string; photos?: string[] } | null;
           setAccessCode(ai?.code || "");
           setAccessInstructions(ai?.instructions || "");
+          setAccessPhotos((ai as { code?: string; instructions?: string; photos?: string[] } | null)?.photos ?? []);
           const mbwd = (data as Record<string, unknown>).max_booking_window_days;
           if (typeof mbwd === "number" && mbwd >= 30 && mbwd <= 540) {
             setMaxBookingWindowDays(mbwd);
@@ -291,6 +293,7 @@ export default function PropertySettingsPage() {
             checkinType: (data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self",
             accessCode: ai?.code || "",
             accessInstructions: ai?.instructions || "",
+            accessPhotos: JSON.stringify(ai?.photos ?? []),
             accessMode: "shared",
             perUnit: "{}",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
@@ -306,10 +309,10 @@ export default function PropertySettingsPage() {
     if (!property?.id) return;
     fetch(`/api/rooms?propertyId=${property.id}`)
       .then((r) => (r.ok ? r.json() : []))
-      .then((rooms: Array<{ id: string; name: string; active?: boolean; access_info: { code?: string; instructions?: string } | null }>) => {
+      .then((rooms: Array<{ id: string; name: string; active?: boolean; access_info: { code?: string; instructions?: string; photos?: string[] } | null }>) => {
         const active = rooms.filter((r) => r.active !== false);
         setUnits(active.map((r) => ({ roomId: r.id, name: r.name })));
-        const loadedPerUnit = Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "" }]));
+        const loadedPerUnit = Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "", photos: r.access_info?.photos ?? [] }]));
         setPerUnit(loadedPerUnit);
         const propAccess = accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null;
         const loadedMode = inferAccessMode(propAccess, active.map((r) => ({ id: r.id, access_info: r.access_info })));
@@ -342,14 +345,14 @@ export default function PropertySettingsPage() {
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
-    checkinType, accessCode, accessInstructions, accessMode, perUnit: JSON.stringify(perUnit),
+    checkinType, accessCode, accessInstructions, accessPhotos: JSON.stringify(accessPhotos), accessMode, perUnit: JSON.stringify(perUnit),
     maxBookingWindowDays,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
-    checkinType, accessCode, accessInstructions, accessMode, perUnit,
+    checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
     maxBookingWindowDays]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
@@ -439,8 +442,8 @@ export default function PropertySettingsPage() {
         body: JSON.stringify({
           propertyId: property.id,
           mode: checkinType !== "self" ? "shared" : (units.length > 1 ? accessMode : "shared"),
-          shared: checkinType === "self" ? { code: accessCode, instructions: accessInstructions } : { code: "", instructions: "" },
-          units: units.map((u) => ({ roomId: u.roomId, code: perUnit[u.roomId]?.code ?? "", instructions: perUnit[u.roomId]?.instructions ?? "" })),
+          shared: checkinType === "self" ? { code: accessCode, instructions: accessInstructions, photos: accessPhotos } : { code: "", instructions: "", photos: [] },
+          units: units.map((u) => ({ roomId: u.roomId, code: perUnit[u.roomId]?.code ?? "", instructions: perUnit[u.roomId]?.instructions ?? "", photos: perUnit[u.roomId]?.photos ?? [] })),
         }),
       });
       if (!accRes.ok) {
@@ -1205,8 +1208,9 @@ export default function PropertySettingsPage() {
                   units={units}
                   mode={accessMode}
                   onModeChange={setAccessMode}
-                  shared={{ code: accessCode, instructions: accessInstructions }}
-                  onSharedChange={(v) => { setAccessCode(v.code); setAccessInstructions(v.instructions); }}
+                  propertyId={property!.id}
+                  shared={{ code: accessCode, instructions: accessInstructions, photos: accessPhotos }}
+                  onSharedChange={(v) => { setAccessCode(v.code); setAccessInstructions(v.instructions); setAccessPhotos(v.photos); }}
                   perUnit={perUnit}
                   onPerUnitChange={(roomId, v) => setPerUnit((p) => ({ ...p, [roomId]: v }))}
                 />
