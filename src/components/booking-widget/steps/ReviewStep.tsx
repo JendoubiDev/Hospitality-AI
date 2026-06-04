@@ -184,7 +184,7 @@ export default function ReviewStep() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ref: currentBookingId, method: "bank_transfer" }),
         }).catch(() => {});
-        window.location.href = `/booking/bank-transfer/${currentBookingId}`;
+        window.location.href = `/booking/bank-transfer/${currentBookingId}?email=${encodeURIComponent(guestInfo.email)}`;
         return;
       }
 
