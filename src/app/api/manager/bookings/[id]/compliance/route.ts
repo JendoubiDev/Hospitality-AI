@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { requiredProviders } from "@/lib/checkin/compliance-gate";
 
 /**
  * GET /api/manager/bookings/[id]/compliance
@@ -24,10 +25,12 @@ export async function GET(
 
   const admin = createAdminClient();
 
-  // Fetch booking to get property_id (IDOR check)
+  // Fetch booking to get property_id (IDOR check) + property credentials for pending computation
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, rooms!inner(property_id)")
+    .select(
+      "id, rooms!inner(property_id, properties!inner(alloggiati_ws_user, alloggiati_ws_password, ros1000_ws_user, ros1000_ws_password, ros1000_structure_code))",
+    )
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -38,6 +41,13 @@ export async function GET(
   const roomRaw = (booking as { rooms: unknown }).rooms;
   const room = (Array.isArray(roomRaw) ? roomRaw[0] : roomRaw) as {
     property_id: string;
+    properties?: {
+      alloggiati_ws_user?: string | null;
+      alloggiati_ws_password?: string | null;
+      ros1000_ws_user?: string | null;
+      ros1000_ws_password?: string | null;
+      ros1000_structure_code?: string | null;
+    } | null;
   } | null;
   const propertyId = room?.property_id;
 
@@ -56,5 +66,16 @@ export async function GET(
     .eq("booking_id", bookingId)
     .order("created_at", { ascending: false });
 
-  return NextResponse.json({ submissions: data ?? [] });
+  const submissions = data ?? [];
+
+  // Compute whether compliance is still pending (any required authority has no success row)
+  const propertyRaw = room?.properties;
+  const property = (Array.isArray(propertyRaw) ? propertyRaw[0] : propertyRaw) ?? {};
+  const required = requiredProviders(property);
+  const successfulAuthorities = new Set(
+    submissions.filter((s) => s.success).map((s) => s.authority),
+  );
+  const pending = required.some((p) => !successfulAuthorities.has(p));
+
+  return NextResponse.json({ submissions, pending });
 }

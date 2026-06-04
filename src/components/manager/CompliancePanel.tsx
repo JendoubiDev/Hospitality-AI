@@ -1,9 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -15,6 +27,11 @@ interface ComplianceSubmission {
   submission_ref: string | null;
   error_message: string | null;
   created_at: string;
+}
+
+interface ComplianceResponse {
+  submissions: ComplianceSubmission[];
+  pending: boolean;
 }
 
 interface CompliancePanelProps {
@@ -36,36 +53,47 @@ const AUTHORITY_LABELS: Record<Authority, string> = {
 // ── component ─────────────────────────────────────────────────────────────────
 
 /**
- * CompliancePanel — read-only per-authority compliance status for the
- * manager booking detail.
+ * CompliancePanel — per-authority compliance status for the manager booking
+ * detail, with a manual override action for stuck submissions.
  *
  * Fetches compliance_submissions rows for the booking and renders one
  * status badge per authority (latest row per authority wins).
  *
- * Action buttons (override, dry-run test) are reserved for a later task —
- * leave the Card footer area empty for now.
+ * When `pending` is true (at least one required authority has no success row),
+ * a "Rilascia manualmente" button is rendered. Clicking it opens a confirmation
+ * dialog that requires a reason before calling POST /release-access.
  */
 export function CompliancePanel({
   bookingId,
 }: CompliancePanelProps) {
   const [submissions, setSubmissions] = useState<ComplianceSubmission[] | null>(null);
+  const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // Override dialog state
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [overriding, setOverriding] = useState(false);
+
+  const fetchCompliance = useCallback(() => {
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- setLoading(true) is in the same tick as the fetch kick-off, not a cascading update
     setLoading(true);
     fetch(`/api/manager/bookings/${encodeURIComponent(bookingId)}/compliance`)
       .then(async (r) => {
         if (cancelled) return;
-        if (!r.ok) { setSubmissions([]); return; }
-        const json = await r.json();
-        setSubmissions(json.submissions as ComplianceSubmission[]);
+        if (!r.ok) { setSubmissions([]); setPending(false); return; }
+        const json: ComplianceResponse = await r.json();
+        setSubmissions(json.submissions);
+        setPending(json.pending ?? false);
       })
-      .catch(() => { if (!cancelled) setSubmissions([]); })
+      .catch(() => { if (!cancelled) { setSubmissions([]); setPending(false); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [bookingId]);
+
+  useEffect(() => {
+    return fetchCompliance();
+  }, [fetchCompliance]);
 
   // Derive latest submission per authority
   const latestByAuthority = new Map<Authority, ComplianceSubmission>();
@@ -80,7 +108,42 @@ export function CompliancePanel({
 
   const entries = [...latestByAuthority.entries()];
 
-  // Nothing to render until loaded; if no submissions at all, render nothing.
+  async function handleOverride() {
+    setOverriding(true);
+    try {
+      const res = await fetch(
+        `/api/manager/bookings/${encodeURIComponent(bookingId)}/release-access`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason }),
+        },
+      );
+      const body = (await res.json().catch(() => ({}))) as {
+        released?: boolean;
+        warning?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(body.error ?? "Errore durante il rilascio manuale");
+        return;
+      }
+      if (body.warning) {
+        toast("Codice non inviato: " + body.warning);
+      } else {
+        toast.success("Codice rilasciato");
+      }
+      setDialogOpen(false);
+      setReason("");
+      fetchCompliance();
+    } catch {
+      toast.error("Errore di rete durante il rilascio manuale");
+    } finally {
+      setOverriding(false);
+    }
+  }
+
+  // Nothing to render until loaded; if no submissions at all and not pending, render nothing.
   if (loading) {
     return (
       <Card>
@@ -92,37 +155,94 @@ export function CompliancePanel({
     );
   }
 
-  if (entries.length === 0) {
+  if (entries.length === 0 && !pending) {
     return null;
   }
 
   return (
-    <Card>
-      <CardContent className="py-3 space-y-2">
-        <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
-          Stato invio autorità
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {entries.map(([authority, row]) => {
-            const label = AUTHORITY_LABELS[authority] ?? authority;
-            if (row.success) {
-              return (
-                <Badge key={authority} variant="success" className="text-xs">
-                  ✅ {label}
-                  {row.submission_ref ? ` · prot. ${row.submission_ref}` : ""}
-                </Badge>
-              );
-            }
-            return (
-              <Badge key={authority} variant="destructive" className="text-xs">
-                ❌ {label}
-                {row.error_message ? ` · ${row.error_message}` : ""}
-              </Badge>
-            );
-          })}
-        </div>
-        {/* Reserved area for future action buttons (override, dry-run test) */}
-      </CardContent>
-    </Card>
+    <>
+      <Card>
+        <CardContent className="py-3 space-y-3">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+            Stato invio autorità
+          </p>
+          {entries.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {entries.map(([authority, row]) => {
+                const label = AUTHORITY_LABELS[authority] ?? authority;
+                if (row.success) {
+                  return (
+                    <Badge key={authority} variant="success" className="text-xs">
+                      ✅ {label}
+                      {row.submission_ref ? ` · prot. ${row.submission_ref}` : ""}
+                    </Badge>
+                  );
+                }
+                return (
+                  <Badge key={authority} variant="destructive" className="text-xs">
+                    ❌ {label}
+                    {row.error_message ? ` · ${row.error_message}` : ""}
+                  </Badge>
+                );
+              })}
+            </div>
+          )}
+          {pending && (
+            <div className="pt-1">
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setDialogOpen(true)}
+              >
+                Rilascia manualmente
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <ResponsiveDialog open={dialogOpen} onOpenChange={(open) => {
+        if (!overriding) {
+          setDialogOpen(open);
+          if (!open) setReason("");
+        }
+      }}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Rilascio manuale codice accesso</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              Confermi di registrare manualmente questi ospiti presso l&apos;autorità?
+              Il codice d&apos;accesso verrà rilasciato.
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <div className="px-4 pb-2">
+            <Textarea
+              placeholder="Motivo del rilascio manuale (obbligatorio)…"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              disabled={overriding}
+            />
+          </div>
+          <ResponsiveDialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setDialogOpen(false); setReason(""); }}
+              disabled={overriding}
+            >
+              Annulla
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleOverride}
+              disabled={reason.trim().length < 3 || overriding}
+            >
+              {overriding && <Loader2 size={14} className="animate-spin" />}
+              Conferma rilascio
+            </Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </>
   );
 }
