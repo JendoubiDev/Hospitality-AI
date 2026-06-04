@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import type { AccessMode } from "@/lib/checkin/access-codes";
+import { X, Plus, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export interface AccessUnit {
   roomId: string;
@@ -16,17 +18,66 @@ export interface AccessUnit {
 
 interface Props {
   locale: Locale;
+  propertyId: string;
   units: AccessUnit[];
   mode: AccessMode;
   onModeChange: (m: AccessMode) => void;
-  shared: { code: string; instructions: string };
-  onSharedChange: (v: { code: string; instructions: string }) => void;
-  perUnit: Record<string, { code: string; instructions: string }>;
-  onPerUnitChange: (roomId: string, v: { code: string; instructions: string }) => void;
+  shared: { code: string; instructions: string; photos: string[] };
+  onSharedChange: (v: { code: string; instructions: string; photos: string[] }) => void;
+  perUnit: Record<string, { code: string; instructions: string; photos: string[] }>;
+  onPerUnitChange: (roomId: string, v: { code: string; instructions: string; photos: string[] }) => void;
+}
+
+function CheckinPhotos({ propertyId, photos, onChange, tt }: {
+  propertyId: string;
+  photos: string[];
+  onChange: (next: string[]) => void;
+  tt: (k: Parameters<typeof translate>[0]) => string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("propertyId", propertyId);
+      const res = await fetch("/api/manager/checkin-photo", { method: "POST", body: fd });
+      const json = await res.json() as { url?: string; error?: string };
+      if (!res.ok) throw new Error(json.error ?? "upload failed");
+      onChange([...photos, json.url!]);
+    } catch {
+      toast.error(tt("settings.access.photoUploadError"));
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-1.5">
+      <Label>{tt("settings.access.photosLabel")}</Label>
+      <div className="flex flex-wrap items-center gap-2">
+        {photos.map((url) => (
+          <div key={url} className="relative h-16 w-16 overflow-hidden rounded-lg border border-border">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt="" className="h-full w-full object-cover" />
+            <button type="button" onClick={() => onChange(photos.filter((p) => p !== url))}
+              className="absolute right-0 top-0 bg-background/80 p-0.5" aria-label={tt("settings.access.photoRemove")}>
+              <X size={12} />
+            </button>
+          </div>
+        ))}
+        {photos.length < 3 && (
+          <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-border text-muted-foreground hover:bg-muted/30">
+            {busy ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only"
+              disabled={busy}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+          </label>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function AccessCodesSection(props: Props) {
-  const { locale, units, mode, onModeChange, shared, onSharedChange, perUnit, onPerUnitChange } = props;
+  const { locale, propertyId, units, mode, onModeChange, shared, onSharedChange, perUnit, onPerUnitChange } = props;
   const tt = useMemo(
     () => (k: Parameters<typeof translate>[0]) => translate(k, locale),
     [locale],
@@ -75,6 +126,12 @@ export function AccessCodesSection(props: Props) {
               className="rounded-xl"
             />
           </div>
+          <CheckinPhotos
+            propertyId={propertyId}
+            photos={shared.photos}
+            onChange={(photos) => onSharedChange({ ...shared, photos })}
+            tt={tt}
+          />
         </div>
       )}
 
@@ -87,7 +144,7 @@ export function AccessCodesSection(props: Props) {
             </Button>
           </div>
           {units.map((u) => {
-            const v = perUnit[u.roomId] ?? { code: "", instructions: "" };
+            const v = perUnit[u.roomId] ?? { code: "", instructions: "", photos: [] };
             return (
               <div key={u.roomId} className="space-y-2 rounded-xl border border-border p-3">
                 <div className="flex items-center justify-between">
@@ -109,6 +166,12 @@ export function AccessCodesSection(props: Props) {
                   rows={2}
                   className="rounded-xl"
                   aria-label={`${u.name} ${tt("settings.access.instructionsLabel")}`}
+                />
+                <CheckinPhotos
+                  propertyId={propertyId}
+                  photos={v.photos ?? []}
+                  onChange={(photos) => onPerUnitChange(u.roomId, { ...v, photos })}
+                  tt={tt}
                 />
               </div>
             );
