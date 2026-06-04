@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
 import { sendBookerCheckinConfirmation } from "@/lib/email/booker-checkin-confirmation";
 import { generateGuideToken } from "@/lib/guide-token";
+import { serverFaceFields, firstUnknownDocumentId } from "./verification";
 
 /**
  * Guest-facing manifest endpoint.
@@ -61,13 +62,11 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
-  // Face/liveness scores from extract-doc, threaded through wizard state.
-  // The server recomputes face_verified from these scores — the client boolean
-  // is never trusted. Scores are bounded 0-1 (normalised from Didit 0-100).
-  faceMatchScore: z.number().min(0).max(1).optional(),
-  faceMatchVerdict: z.enum(["pass", "fail", "review"]).optional(),
-  livenessScore: z.number().min(0).max(1).optional(),
-  livenessVerdict: z.enum(["pass", "fail", "review"]).optional(),
+  // NOTE: face/liveness scores are deliberately NOT accepted from the client.
+  // face_verified is a TULPS compliance gate, so it must be derived server-side
+  // from the extract-doc snapshot on guest_documents.ai_result, looked up by
+  // documentId — never from the request body (#303). Any score keys the wizard
+  // still sends are stripped by Zod.
 });
 
 const bodySchema = z.object({
@@ -178,6 +177,33 @@ export async function PATCH(
       .eq("booking_id", bookingId);
     const validIds = new Set((existingRows ?? []).map((r) => r.id as string));
 
+    // Resolve every submitted documentId against THIS booking's
+    // guest_documents rows. extract-doc is the only writer of those rows and
+    // stamps the authoritative biometric snapshot on each (`ai_result`).
+    //   - A documentId not found here is forged or cross-booking → reject,
+    //     so it can never satisfy the `document_id IS NULL` finalisation gate
+    //     with a junk UUID (#285).
+    //   - The matched row's ai_result is the ONLY source for face_verified,
+    //     so a client cannot forge a "pass" verdict (#303).
+    const requestedDocIds = parsed.data.guests.map((g) => g.documentId);
+    const docSnapshots = new Map<string, unknown>();
+    const knownDocIds = [...new Set(requestedDocIds.filter((id): id is string => !!id))];
+    if (knownDocIds.length > 0) {
+      const { data: docRows } = await admin
+        .from("guest_documents")
+        .select("id, ai_result")
+        .eq("booking_id", bookingId)
+        .in("id", knownDocIds);
+      for (const d of docRows ?? []) docSnapshots.set(d.id as string, d.ai_result);
+    }
+    const forgedId = firstUnknownDocumentId(requestedDocIds, new Set(docSnapshots.keys()));
+    if (forgedId) {
+      return NextResponse.json(
+        { error: "Unknown document reference" },
+        { status: 403 },
+      );
+    }
+
     // Build a partial patch per row. The DB has NOT NULL on full_name,
     // birth_date, nationality (and is_minor), so brand-new rows can only
     // be inserted once those are populated. Existing rows accept partial
@@ -222,21 +248,16 @@ export async function PATCH(
       // Wizard v2: persist AI extraction snapshot + document link in the same
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
+      // documentId was validated above against this booking's guest_documents.
+      // Both the link AND the biometric verdict come from that server row —
+      // extract-doc is the only writer, so the client cannot forge a document
+      // reference (#285) or a "pass" face_verified (#303).
+      const faceFields =
+        g.documentId !== undefined
+          ? serverFaceFields(docSnapshots.get(g.documentId), new Date().toISOString())
+          : {};
       if (g.documentId !== undefined) patch.document_id = g.documentId;
-      // Persist face/liveness results that extract-doc computed but couldn't
-      // write (booker has no booking_guests row yet at extract-doc time).
-      // face_verified is recomputed server-side from the scores — never trusts
-      // a client-supplied boolean. Both face AND liveness must pass.
-      if (g.faceMatchScore !== undefined) {
-        patch.face_match_score = g.faceMatchScore;
-        if (g.livenessScore !== undefined) patch.liveness_score = g.livenessScore;
-        if (g.livenessVerdict !== undefined) patch.liveness_verdict = g.livenessVerdict;
-        patch.face_verified_by = "ai";
-        patch.face_verified_at = new Date().toISOString();
-        const facePass = g.faceMatchVerdict === "pass";
-        const livenessPass = g.livenessVerdict === "pass";
-        patch.face_verified = facePass && livenessPass;
-      }
+      Object.assign(patch, faceFields);
 
       // Wizard retry / page-refresh: guest submitted without an id but a row
       // already exists. Match by full_name + birth_date and promote to UPDATE
@@ -282,15 +303,8 @@ export async function PATCH(
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
         ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
         ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
-        // Face/liveness scores (same logic as the update path above).
-        ...(g.faceMatchScore !== undefined ? {
-          face_match_score: g.faceMatchScore,
-          ...(g.livenessScore !== undefined ? { liveness_score: g.livenessScore } : {}),
-          ...(g.livenessVerdict !== undefined ? { liveness_verdict: g.livenessVerdict } : {}),
-          face_verified_by: "ai",
-          face_verified_at: new Date().toISOString(),
-          face_verified: g.faceMatchVerdict === "pass" && g.livenessVerdict === "pass",
-        } : {}),
+        // Server-derived biometric verdict (same source as the update path).
+        ...faceFields,
       });
     }
 
