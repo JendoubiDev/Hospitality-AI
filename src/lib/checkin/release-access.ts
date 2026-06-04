@@ -43,7 +43,7 @@ export interface ReleaseResult {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function releaseAccessCodeIfReady(bookingId: string, admin: SupabaseClient<any, any, any>): Promise<ReleaseResult> {
+export async function releaseAccessCodeIfReady(bookingId: string, admin: SupabaseClient<any, any, any>, opts: { bypassCompliance?: boolean } = {}): Promise<ReleaseResult> {
   // Fetch booking with room.access_info (per-room override) + property
   const { data: booking, error } = await admin
     .from("bookings")
@@ -121,7 +121,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
   // ── Compliance gate (#216): register with the authority BEFORE releasing
   // the code. Properties with no provider configured fall through unchanged.
   const providers = requiredProviders(property);
-  if (providers.length > 0) {
+  if (!opts.bypassCompliance && providers.length > 0) {
     const results: Array<{ provider: string; res: SubmitResult }> = [];
     if (providers.includes("alloggiati_web")) {
       // `!` safe: requiredProviders only returns a provider when its creds are all set.
