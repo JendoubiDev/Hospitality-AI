@@ -159,7 +159,7 @@ export const updatePropertySchema = z.object({
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
   // #PR6 Automated check-in — top-level columns added by migration 073
   checkin_type: z.enum(["self", "concierge"]).optional(),
-  access_info: z.object({ code: z.string().max(200), instructions: z.string().max(2000) }).nullable().optional(),
+  // access_info removed from PUT schema — single-writer is POST /api/manager/property-access-codes
   // Migration 075 — per-property booking window cap. Range matches the
   // DB CHECK constraint exactly so a Zod 400 fires before the DB does.
   max_booking_window_days: z.number().int().min(30).max(540).optional(),
