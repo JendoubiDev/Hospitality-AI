@@ -111,6 +111,21 @@ function buildEmailHtml(opts: {
  *   manifestLink: "https://bedly.io/stay/abc123",
  * });
  */
+/**
+ * Build an HTML block of check-in instruction photo images.
+ * Returns an empty string when the list is empty.
+ */
+function buildAccessPhotosHtml(photos: string[]): string {
+  if (!photos.length) return "";
+  const imgs = photos
+    .map(
+      (u) =>
+        `<img src="${escapeHtml(u)}" alt="" width="260" style="max-width:100%;border-radius:8px;margin:8px 0;display:block" />`
+    )
+    .join("\n");
+  return `<div style="margin:16px 0">${imgs}</div>`;
+}
+
 export function renderNotification(
   key: TemplateKey,
   lang: NotificationLang,
@@ -121,11 +136,25 @@ export function renderNotification(
 
   const subject = interpolate(template.subject, vars);
   const text = interpolate(template.body, vars);
-  const html = buildEmailHtml({
+  let html = buildEmailHtml({
     subject,
     bodyText: text,
     propertyName: vars.propertyName,
   });
+
+  // Inject check-in photos into the HTML email for access_info_release.
+  // Photos cannot survive the text→HTML pipeline (buildEmailHtml escapes
+  // everything), so we post-process the rendered HTML and insert <img> tags
+  // inside the card body, after the last paragraph and before the card closes.
+  if (key === "access_info_release" && vars.accessPhotos?.length) {
+    const photosHtml = buildAccessPhotosHtml(vars.accessPhotos);
+    // The card body div is: <div style="padding:32px 28px">…</div>
+    // Followed by </div> (card wrapper). Insert photos between those two </div>s.
+    html = html.replace(
+      "      </div>\n    </div>\n\n    <!-- Footer -->",
+      `      ${photosHtml}\n      </div>\n    </div>\n\n    <!-- Footer -->`
+    );
+  }
 
   return { subject, html, text };
 }

@@ -87,7 +87,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
   const roomRaw = booking.rooms as unknown;
   const room = (Array.isArray(roomRaw) ? roomRaw[0] : roomRaw) as {
     name: string;
-    access_info: { code?: string; instructions?: string } | null;
+    access_info: { code?: string; instructions?: string; photos?: string[] } | null;
     properties: unknown;
   } | null;
 
@@ -96,7 +96,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     id: string;
     name: string;
     checkin_type: string | null;
-    access_info: { code?: string; instructions?: string } | null;
+    access_info: { code?: string; instructions?: string; photos?: string[] } | null;
     alloggiati_ws_user: string | null;
     alloggiati_ws_password: string | null;
     ros1000_ws_user: string | null;
@@ -173,6 +173,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     nights: daysBetween(checkIn, checkOut),
     accessCode: effectiveAccessInfo.code ?? "",
     accessInstructions: effectiveAccessInfo.instructions ?? "",
+    accessPhotos: (effectiveAccessInfo.photos as string[] | undefined) ?? [],
     portalLink,
   };
 
