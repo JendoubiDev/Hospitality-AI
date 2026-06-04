@@ -3,7 +3,6 @@
 **Date:** 2026-05-18
 **Owner:** Giuseppe
 **Status:** Approved, ready for implementation plan
-
 ## Goal
 
 Produce a single prioritized written report of mobile UI bugs, inconsistencies, and accessibility issues across Bedly's three surfaces (Manager, Guest+Check-in, Marketing+Signup) at 390px viewport. The report drives a subsequent batched fix phase. No code edits are performed during the audit.
