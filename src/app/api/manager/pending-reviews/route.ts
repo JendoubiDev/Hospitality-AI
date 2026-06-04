@@ -109,9 +109,13 @@ export async function GET(request: NextRequest) {
         row.full_name ||
         "Guest";
 
-      const checkInDate = new Date(`${booking.check_in}T00:00:00`);
+      // Calendar-day difference computed from UTC midnights — stable
+      // regardless of the time of day (rounding a sub-day timestamp diff
+      // produced an off-by-one near midnight).
+      const [cy, cm, cd] = booking.check_in.split("-").map(Number);
+      const [ty, tm, td] = today.toISOString().slice(0, 10).split("-").map(Number);
       const daysUntilCheckIn = Math.round(
-        (checkInDate.getTime() - today.getTime()) / 86_400_000,
+        (Date.UTC(cy, cm - 1, cd) - Date.UTC(ty, tm - 1, td)) / 86_400_000,
       );
 
       const verdict = row.liveness_verdict;

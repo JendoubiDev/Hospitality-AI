@@ -40,7 +40,7 @@ export async function GET(
       type: string;
       property_id: string;
       photos: string[];
-      access_info: { code?: string; instructions?: string } | null;
+      access_info: { code?: string; instructions?: string; photos?: string[] } | null;
     } | null;
 
     const propertyId = room?.property_id;
@@ -63,7 +63,7 @@ export async function GET(
     const accessInfoSentAt: string | null = booking.access_info_sent_at ?? null;
     const rawAccessInfo = (
       room?.access_info ?? property?.access_info ?? null
-    ) as { code?: string; instructions?: string } | null;
+    ) as { code?: string; instructions?: string; photos?: string[] } | null;
 
     const accessCode: string | null =
       accessInfoSentAt && rawAccessInfo?.code ? rawAccessInfo.code : null;
@@ -175,6 +175,7 @@ export async function GET(
       accessInfoSentAt,
       accessCode,
       accessInstructions,
+      accessPhotos: accessInfoSentAt ? (rawAccessInfo?.photos ?? []) : [],
 
       // Manifest state
       manifestStatus,

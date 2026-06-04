@@ -89,6 +89,7 @@ interface StayPortalData {
   checkOutTime: string | null;
   hostPhone: string | null;
   emergencyContact: string | null;
+  accessPhotos: string[];
 }
 
 const DATE_LOCALE: Record<Locale, string> = {
@@ -567,6 +568,14 @@ export default function StayPortalPage() {
               {data.accessInstructions && (
                 <div className="text-sm text-foreground whitespace-pre-line">
                   {data.accessInstructions}
+                </div>
+              )}
+              {(data.accessPhotos ?? []).length > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {(data.accessPhotos ?? []).map((url) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={url} src={url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                  ))}
                 </div>
               )}
             </CardContent>

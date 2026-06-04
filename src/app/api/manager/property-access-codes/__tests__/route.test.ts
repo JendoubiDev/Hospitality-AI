@@ -70,7 +70,7 @@ describe("POST /api/manager/property-access-codes", () => {
       req({
         propertyId: PROP,
         mode: "shared",
-        shared: { code: "1", instructions: "" },
+        shared: { code: "1", instructions: "", photos: [] },
         units: [],
       }),
     );
@@ -86,10 +86,10 @@ describe("POST /api/manager/property-access-codes", () => {
       req({
         propertyId: PROP,
         mode: "shared",
-        shared: { code: "9999", instructions: "main" },
+        shared: { code: "9999", instructions: "main", photos: [] },
         units: [
-          { roomId: ROOM_A, code: "x", instructions: "" },
-          { roomId: ROOM_B, code: "", instructions: "" },
+          { roomId: ROOM_A, code: "x", instructions: "", photos: [] },
+          { roomId: ROOM_B, code: "", instructions: "", photos: [] },
         ],
       }),
     );
@@ -109,13 +109,13 @@ describe("POST /api/manager/property-access-codes", () => {
       req({
         propertyId: PROP,
         mode: "per_unit",
-        shared: { code: "", instructions: "" },
-        units: [{ roomId: ROOM_A, code: "1111", instructions: "door" }],
+        shared: { code: "", instructions: "", photos: [] },
+        units: [{ roomId: ROOM_A, code: "1111", instructions: "door", photos: [] }],
       }),
     );
     expect(res.status).toBe(200);
     expect(propertyUpdates[0]).toMatchObject({ access_info: null });
-    expect(roomUpdates[0].patch.access_info).toEqual({ code: "1111", instructions: "door" });
+    expect(roomUpdates[0].patch.access_info).toEqual({ code: "1111", instructions: "door", photos: [] });
   });
 
   it("skips roomId not belonging to this property", async () => {
@@ -127,10 +127,10 @@ describe("POST /api/manager/property-access-codes", () => {
       req({
         propertyId: PROP,
         mode: "per_unit",
-        shared: { code: "", instructions: "" },
+        shared: { code: "", instructions: "", photos: [] },
         units: [
-          { roomId: ROOM_A, code: "1111", instructions: "door" },
-          { roomId: ROOM_OTHER, code: "9999", instructions: "intruder" },
+          { roomId: ROOM_A, code: "1111", instructions: "door", photos: [] },
+          { roomId: ROOM_OTHER, code: "9999", instructions: "intruder", photos: [] },
         ],
       }),
     );
@@ -138,5 +138,33 @@ describe("POST /api/manager/property-access-codes", () => {
     // Only ROOM_A must have been updated; ROOM_OTHER skipped
     expect(roomUpdates).toHaveLength(1);
     expect(roomUpdates[0].id).toBe(ROOM_A);
+  });
+
+  it("persists per-unit photos", async () => {
+    requireAuth.mockResolvedValue({ user: { id: "u1" }, error: null });
+    getOwned.mockResolvedValue([PROP]);
+    // Room belongs to this property
+    ownedRoomIds = [ROOM_A];
+    const res = await POST(
+      req({
+        propertyId: PROP,
+        mode: "per_unit",
+        shared: { code: "", instructions: "", photos: [] },
+        units: [
+          {
+            roomId: ROOM_A,
+            code: "",
+            instructions: "",
+            photos: ["https://pub/checkin/x.jpg"],
+          },
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(roomUpdates[0].patch.access_info).toEqual({
+      code: "",
+      instructions: "",
+      photos: ["https://pub/checkin/x.jpg"],
+    });
   });
 });
