@@ -129,7 +129,6 @@ export default function PropertySettingsPage() {
   const [linkCopied, setLinkCopied] = useState(false);
   // #PR6 Automated check-in
   const [checkinType, setCheckinType] = useState<"self" | "concierge">("self");
-  const [manifestStrict, setManifestStrict] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [accessInstructions, setAccessInstructions] = useState("");
   // Migration 075 — per-property booking window cap (30..540, default 540)
@@ -250,7 +249,6 @@ export default function PropertySettingsPage() {
           setGoogleReviewLink(data.settings?.google_review_link || "");
           // #PR6 Automated check-in — top-level columns
           setCheckinType((data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self");
-          setManifestStrict((data as Record<string, unknown>).manifest_strict === true);
           const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string } | null;
           setAccessCode(ai?.code || "");
           setAccessInstructions(ai?.instructions || "");
@@ -285,7 +283,6 @@ export default function PropertySettingsPage() {
             lateCheckinEnabled: initTiers.length > 0,
             lateCheckinTiers: JSON.stringify(initTiers),
             checkinType: (data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self",
-            manifestStrict: (data as Record<string, unknown>).manifest_strict === true,
             accessCode: ai?.code || "",
             accessInstructions: ai?.instructions || "",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
@@ -307,14 +304,14 @@ export default function PropertySettingsPage() {
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
-    checkinType, manifestStrict, accessCode, accessInstructions,
+    checkinType, accessCode, accessInstructions,
     maxBookingWindowDays,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
-    checkinType, manifestStrict, accessCode, accessInstructions,
+    checkinType, accessCode, accessInstructions,
     maxBookingWindowDays]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
@@ -380,7 +377,6 @@ export default function PropertySettingsPage() {
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
-          manifest_strict: manifestStrict,
           // access_info is self-checkin-only — force null in concierge mode
           // even if the state still holds stale values from a previous toggle.
           access_info: checkinType === "self" && (accessCode || accessInstructions)
@@ -1176,23 +1172,6 @@ export default function PropertySettingsPage() {
               </>
             )}
 
-            {/* C. manifest_strict — self check-in only */}
-            <div className={cn("space-y-4 transition-opacity", checkinType === "concierge" && "opacity-40 pointer-events-none")}>
-              <Separator />
-              <div className="flex items-center justify-between gap-4 pl-3 border-l-2 border-indigo-500/30">
-                <div>
-                  <Label className={cn(checkinType === "concierge" && "text-muted-foreground")}>
-                    {t("settings.manifestStrict")}
-                  </Label>
-                  <p className="text-xs text-muted-foreground mt-1">{t("settings.manifestStrictDesc")}</p>
-                </div>
-                <Switch
-                  checked={manifestStrict}
-                  onCheckedChange={setManifestStrict}
-                  disabled={checkinType === "concierge"}
-                />
-              </div>
-            </div>
 
           </CardContent>
           </details>

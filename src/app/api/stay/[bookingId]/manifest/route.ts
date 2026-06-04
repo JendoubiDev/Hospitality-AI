@@ -363,7 +363,7 @@ export async function PATCH(
       // created by ensureCompanionPlaceholders so the booker can share upload
       // links AFTER confirming their own check-in — these must NOT block the
       // booker. Companions complete /guest-doc/[token] independently; the
-      // access-code release (manifest_strict gate) handles the final TULPS
+      // access-code release (manifest completeness gate) handles the final TULPS
       // check once all documents are in.
       const { count: missingDocs } = await admin
         .from("booking_guests")

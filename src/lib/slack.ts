@@ -62,3 +62,17 @@ export function notifySlackForHost(
   postToWebhook(webhookUrl, `${prefix}${message}`, type);
   return host;
 }
+
+/**
+ * Thin helper used by server-side modules that only know the propertyId.
+ * Resolves the per-host pilot webhook via `notifySlackForHost` and falls back
+ * to the generic `SLACK_WEBHOOK_URL`. Returns void — call sites don't need the
+ * matched host object.
+ */
+export async function sendSlackForProperty(
+  propertyId: string,
+  text: string,
+  type: SlackMessageType = "info",
+): Promise<void> {
+  notifySlackForHost({ propertyId }, text, type);
+}
