@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
 
 const bodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
@@ -54,6 +55,11 @@ export async function POST(
 
   if (!propertyId) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
+  }
+
+  const owned = await getOwnedPropertyIds(auth.user.id);
+  if (!owned.includes(propertyId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   // Insert the manual_override success row — stops hourly cron retries
