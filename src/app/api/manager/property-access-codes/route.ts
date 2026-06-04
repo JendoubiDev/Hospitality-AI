@@ -52,7 +52,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Save failed" }, { status: 500 });
   }
 
+  // Only touch rooms that belong to this property (defense for multi-property owners).
+  const roomIds = write.roomUpdates.map((r) => r.roomId);
+  let ownedRoomIds = new Set<string>();
+  if (roomIds.length > 0) {
+    const { data: ownedRooms } = await admin
+      .from("rooms")
+      .select("id")
+      .eq("property_id", propertyId)
+      .in("id", roomIds);
+    ownedRoomIds = new Set((ownedRooms ?? []).map((r) => r.id as string));
+  }
+
   for (const ru of write.roomUpdates) {
+    if (!ownedRoomIds.has(ru.roomId)) continue; // skip rooms not in this property
     const { error: roomErr } = await admin
       .from("rooms")
       .update({ access_info: ru.accessInfo })
