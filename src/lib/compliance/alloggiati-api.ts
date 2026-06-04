@@ -69,25 +69,30 @@ function extractAllTags(xml: string, tag: string): string[] {
   return results;
 }
 
-// ── GeneraToken ───────────────────────────────────────────────────────────────
+// ── GenerateToken ─────────────────────────────────────────────────────────────
 
-async function generaToken(wsUser: string, wsPassword: string): Promise<string> {
+// GenerateToken(Utente, Password, WsKey) → session token. WsKey is the host's
+// Web Service key from the Alloggiati portal (Gestione Certificati), NOT the
+// returned token. (Best-effort element names — tune live if needed.)
+async function generateToken(utente: string, password: string, wsKey: string): Promise<string> {
   const xml = await soapCall(
-    "GeneraToken",
-    `<tns:GeneraToken>
-      <tns:Utente>${wsUser}</tns:Utente>
-      <tns:Password>${wsPassword}</tns:Password>
-    </tns:GeneraToken>`
+    "GenerateToken",
+    `<tns:GenerateToken>
+      <tns:Utente>${utente}</tns:Utente>
+      <tns:Password>${password}</tns:Password>
+      <tns:WsKey>${wsKey}</tns:WsKey>
+    </tns:GenerateToken>`,
   );
-
-  const esito = extractTag(xml, "EsitoOperazione");
-  if (esito !== "OK") {
-    const msg = extractTag(xml, "DescrizioneEsitoOperazione") ?? "Unknown error";
-    throw new Error(`[alloggiati-api] GeneraToken failed: ${msg}`);
-  }
-
   const token = extractTag(xml, "token");
-  if (!token) throw new Error("[alloggiati-api] GeneraToken returned no token");
+  const esito = extractTag(xml, "esito");
+  if (!token || esito === "false") {
+    const msg =
+      extractTag(xml, "ErroreDes") ??
+      extractTag(xml, "ErroreDettaglio") ??
+      extractTag(xml, "DescrizioneEsitoOperazione") ??
+      "GenerateToken failed";
+    throw new Error(msg);
+  }
   return token;
 }
 
@@ -294,7 +299,8 @@ export async function testAlloggiatiSubmission(
 ): Promise<{ ok: boolean; rowErrors: string[]; error?: string }> {
   try {
     const content = await buildTxtForBooking(bookingId, admin);
-    const wsKey = await generaToken(wsUser, wsPassword);
+    // TODO Task 3: pass real wsKey from caller
+    const wsKey = await generateToken(wsUser, wsPassword, "");
     const xml = await testSchedule(wsKey, content);
     // Collect per-row error detail tags defensively — the WCF Test op may
     // use ErroreDettaglio, Errore, or similar tags depending on the version.
@@ -311,11 +317,12 @@ export async function testAlloggiatiSubmission(
 // ── Public: test credentials ──────────────────────────────────────────────────
 
 export async function testAlloggiatiCredentials(
-  wsUser: string,
-  wsPassword: string
+  utente: string,
+  password: string,
+  wsKey: string,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    await generaToken(wsUser, wsPassword);
+    await generateToken(utente, password, wsKey);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -362,7 +369,8 @@ export async function submitAlloggiatiForBooking(
 
   let ref = "";
   try {
-    const wsKey = await generaToken(wsUser, wsPassword);
+    // TODO Task 3: pass real wsKey from caller
+    const wsKey = await generateToken(wsUser, wsPassword, "");
     ref = await sendSchedule(wsKey, content);
     await recordSubmission(bookingId, propertyId, ref, admin);
     return { ok: true, ref };

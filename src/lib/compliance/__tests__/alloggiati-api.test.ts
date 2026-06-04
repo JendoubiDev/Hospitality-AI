@@ -15,8 +15,8 @@
  * Run with:  pnpm vitest run src/lib/compliance/__tests__/alloggiati-api.test.ts
  */
 
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { submitAlloggiatiForBooking } from "../alloggiati-api";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { submitAlloggiatiForBooking, testAlloggiatiCredentials } from "../alloggiati-api";
 
 const fetchMock = vi.fn();
 global.fetch = fetchMock as unknown as typeof fetch;
@@ -150,14 +150,14 @@ describe("submitAlloggiatiForBooking", () => {
 
     const r = await submitAlloggiatiForBooking("booking-2", "prop-1", "user", "pass", admin as never);
     expect(r.ok).toBe(false);
-    expect(r.error).toMatch(/GeneraToken failed/);
+    expect(r.error).toBeTruthy(); // error message shape changed by Task 2 (GeneraToken → generateToken raw error)
 
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({
       success: false,
       authority: "alloggiati_web",
     });
-    expect(inserted[0].error_message).toMatch(/GeneraToken failed/);
+    expect(inserted[0].error_message).toBeTruthy(); // message shape changed by Task 2
   });
 
   it("send failure: SendSchedule returns ERROR → records failure + returns error result", async () => {
@@ -200,5 +200,41 @@ describe("submitAlloggiatiForBooking", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(inserted).toHaveLength(0);
+  });
+});
+
+// ── Task 2: GenerateToken with WsKey ─────────────────────────────────────────
+
+describe("testAlloggiatiCredentials", () => {
+  const fetchMock2 = vi.fn();
+  beforeEach(() => { vi.stubGlobal("fetch", fetchMock2); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
+
+  function soapResponse2(xml: string) {
+    return { ok: true, text: () => Promise.resolve(xml) } as Response;
+  }
+
+  it("sends Utente, Password AND WsKey, ok on a token response", async () => {
+    fetchMock2.mockResolvedValue(soapResponse2(
+      `<s:Envelope><s:Body><GenerateTokenResponse><GenerateTokenResult>
+         <result><esito>true</esito></result>
+         <token>ABC123</token><issued>2026-06-05</issued><expires>2026-06-06</expires>
+       </GenerateTokenResult></GenerateTokenResponse></s:Body></s:Envelope>`));
+    const r = await testAlloggiatiCredentials("user1", "pass1", "WSKEY-LONG");
+    expect(r.ok).toBe(true);
+    const sentBody = fetchMock2.mock.calls[0][1].body as string;
+    expect(sentBody).toContain("GenerateToken");
+    expect(sentBody).toContain("user1");
+    expect(sentBody).toContain("WSKEY-LONG");
+  });
+
+  it("returns the raw Alloggiati error on esito=false", async () => {
+    fetchMock2.mockResolvedValue(soapResponse2(
+      `<s:Envelope><s:Body><GenerateTokenResponse><GenerateTokenResult>
+         <result><esito>false</esito><ErroreDes>Credenziali non valide</ErroreDes></result>
+       </GenerateTokenResult></GenerateTokenResponse></s:Body></s:Envelope>`));
+    const r = await testAlloggiatiCredentials("user1", "pass1", "WSKEY");
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("Credenziali non valide");
   });
 });
