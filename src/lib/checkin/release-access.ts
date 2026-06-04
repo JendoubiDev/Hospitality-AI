@@ -12,6 +12,10 @@
  * to property.access_info so multi-room properties can have distinct codes.
  */
 
+import { requiredProviders } from "@/lib/checkin/compliance-gate";
+import { submitAlloggiatiForBooking } from "@/lib/compliance/alloggiati-api";
+import { submitRos1000ForBooking } from "@/lib/compliance/ros1000-api";
+import { alertHostComplianceFailure } from "@/lib/checkin/compliance-alert";
 import { generateGuideToken } from "@/lib/guide-token";
 import { sendNotification } from "@/lib/notifications/send";
 import type { NotificationLang, NotificationVariables } from "@/lib/notifications/types";
@@ -114,6 +118,34 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     return { released: false, reason: "no_guest_email" };
   }
 
+  // ── Compliance gate (#216): register with the authority BEFORE releasing
+  // the code. Properties with no provider configured fall through unchanged.
+  const providers = requiredProviders(property);
+  if (providers.length > 0) {
+    const results: Array<{ provider: string; res: { ok: boolean; error?: string; needsManual?: boolean } }> = [];
+    if (providers.includes("alloggiati_web")) {
+      results.push({
+        provider: "alloggiati_web",
+        res: await submitAlloggiatiForBooking(bookingId, property.id, property.alloggiati_ws_user!, property.alloggiati_ws_password!, admin),
+      });
+    }
+    if (providers.includes("ros1000")) {
+      results.push({
+        provider: "ros1000",
+        res: await submitRos1000ForBooking(bookingId, property.id, property.ros1000_ws_user!, property.ros1000_ws_password!, property.ros1000_structure_code!, admin),
+      });
+    }
+    const failures = results.filter((r) => !r.res.ok);
+    if (failures.length > 0) {
+      await alertHostComplianceFailure(
+        { id: bookingId, ref: booking.booking_ref as string, propertyId: property.id, propertyName: property.name },
+        failures.map((f) => ({ provider: f.provider, error: f.res.error, needsManual: f.res.needsManual })),
+        admin,
+      );
+      return { released: false, reason: "compliance_pending" };
+    }
+  }
+
   const lang: NotificationLang =
     guest.language && VALID_LANGS.has(guest.language as NotificationLang)
       ? (guest.language as NotificationLang)
@@ -172,55 +204,5 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     console.error("[releaseAccessCodeIfReady] notification send failed:", err);
   }
 
-  // Alloggiati Web auto-submission: fire-and-forget if credentials configured
-  if (property.alloggiati_ws_user && property.alloggiati_ws_password) {
-    submitAlloggiatiAsync(bookingId, property.id, property.alloggiati_ws_user, property.alloggiati_ws_password, admin);
-  }
-
-  // ROS 1000 auto-submission (Tuscany): fire-and-forget when all three fields set
-  if (property.ros1000_ws_user && property.ros1000_ws_password && property.ros1000_structure_code) {
-    submitRos1000Async(
-      bookingId, property.id,
-      property.ros1000_ws_user, property.ros1000_ws_password, property.ros1000_structure_code,
-      admin
-    );
-  }
-
   return { released: true };
-}
-
-function submitRos1000Async(
-  bookingId: string,
-  propertyId: string,
-  wsUser: string,
-  wsPassword: string,
-  structureCode: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  admin: SupabaseClient<any, any, any>
-) {
-  import("@/lib/compliance/ros1000-api")
-    .then(({ submitRos1000ForBooking }) =>
-      submitRos1000ForBooking(bookingId, propertyId, wsUser, wsPassword, structureCode, admin)
-    )
-    .catch((err) =>
-      console.error("[releaseAccessCodeIfReady] ROS 1000 auto-submit failed:", err)
-    );
-}
-
-function submitAlloggiatiAsync(
-  bookingId: string,
-  propertyId: string,
-  wsUser: string,
-  wsPassword: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  admin: SupabaseClient<any, any, any>
-) {
-  // Dynamic import so the SOAP client is only loaded when credentials exist
-  import("@/lib/compliance/alloggiati-api")
-    .then(({ submitAlloggiatiForBooking }) =>
-      submitAlloggiatiForBooking(bookingId, propertyId, wsUser, wsPassword, admin)
-    )
-    .catch((err) =>
-      console.error("[releaseAccessCodeIfReady] Alloggiati auto-submit failed:", err)
-    );
 }
