@@ -67,7 +67,7 @@ export async function sendBankTransferInstructions(data: Input) {
         <p style="color:#666;line-height:1.6;font-size:14px;margin:0 0 16px">${esc(data.bank.instructions)}</p>
         ` : ""}
 
-        <a href="${BASE_URL}/booking/bank-transfer/${data.bookingRef}"
+        <a href="${BASE_URL}/booking/bank-transfer/${data.bookingRef}?email=${encodeURIComponent(data.guestEmail)}"
            style="display:inline-block;background:#FF385C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:8px">
           View booking & upload receipt
         </a>

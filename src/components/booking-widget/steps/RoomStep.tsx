@@ -522,7 +522,7 @@ export default function RoomStep() {
             {selectedRooms.length === 0
               ? "Select a room"
               : selectedRooms.length === 1
-              ? `Continue with ${selectedRooms[0].name} \u00B7 \u20AC${totalPrice}`
+              ? `Continue \u00B7 \u20AC${totalPrice}`
               : `Continue with ${selectedRooms.length} rooms \u00B7 \u20AC${totalPrice}`}
           </Button>
         </div>

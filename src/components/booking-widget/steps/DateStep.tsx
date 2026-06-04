@@ -205,21 +205,25 @@ export default function DateStep() {
           </div>
           <div className="text-sm text-muted-foreground">
             {nights > 0 ? (
-              <>
-                {tt("widget.date.fromPrefix")}{" "}
-                <span className="font-semibold text-foreground">
-                  &euro;{lowestNightlyForParty * nights}
-                </span>
-                {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
-              </>
+              lowestNightlyForParty > 0 ? (
+                <>
+                  {tt("widget.date.fromPrefix")}{" "}
+                  <span className="font-semibold text-foreground">
+                    &euro;{lowestNightlyForParty * nights}
+                  </span>
+                  {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
+                </>
+              ) : null
             ) : (
-              <>
-                {tt("widget.date.fromPrefix")}{" "}
-                <span className="font-semibold text-foreground">
-                  &euro;{lowestNightlyForParty}
-                </span>
-                {tt("widget.date.perNightSuffix")}
-              </>
+              lowestNightlyForParty > 0 ? (
+                <>
+                  {tt("widget.date.fromPrefix")}{" "}
+                  <span className="font-semibold text-foreground">
+                    &euro;{lowestNightlyForParty}
+                  </span>
+                  {tt("widget.date.perNightSuffix")}
+                </>
+              ) : null
             )}
           </div>
         </div>
@@ -228,7 +232,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue ? tt("widget.date.continueFrom").replace("{total}", String(lowestNightlyForParty * nights)) : tt("widget.common.continue")}
+          {canContinue && lowestNightlyForParty > 0 ? tt("widget.date.continueFrom").replace("{total}", String(lowestNightlyForParty * nights)) : tt("widget.common.continue")}
         </Button>
       </div>
     </div>
