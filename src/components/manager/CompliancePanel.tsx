@@ -75,6 +75,9 @@ export function CompliancePanel({
   const [reason, setReason] = useState("");
   const [overriding, setOverriding] = useState(false);
 
+  // Dry-run test state
+  const [testing, setTesting] = useState(false);
+
   const fetchCompliance = useCallback(() => {
     let cancelled = false;
     setLoading(true);
@@ -107,6 +110,36 @@ export function CompliancePanel({
   }
 
   const entries = [...latestByAuthority.entries()];
+
+  async function handleDryRun() {
+    setTesting(true);
+    try {
+      const res = await fetch(
+        `/api/manager/bookings/${encodeURIComponent(bookingId)}/compliance-test`,
+        { method: "POST" },
+      );
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        rowErrors?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(body.error ?? "Errore durante la prova di invio");
+        return;
+      }
+      if (body.ok) {
+        toast.success("Validazione OK — nessun errore");
+      } else {
+        const errors = body.rowErrors ?? [];
+        const message = body.error ?? (errors.length > 0 ? errors.join(" · ") : "Errori di validazione");
+        toast.error(message);
+      }
+    } catch {
+      toast.error("Errore di rete durante la prova di invio");
+    } finally {
+      setTesting(false);
+    }
+  }
 
   async function handleOverride() {
     setOverriding(true);
@@ -155,9 +188,9 @@ export function CompliancePanel({
     );
   }
 
-  if (entries.length === 0 && !pending) {
-    return null;
-  }
+  // Always render the card so the dry-run button is accessible even before
+  // any submission has been attempted.
+  // (Previously returned null when no entries and not pending.)
 
   return (
     <>
@@ -187,6 +220,20 @@ export function CompliancePanel({
               })}
             </div>
           )}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDryRun}
+              disabled={testing}
+            >
+              {testing && <Loader2 size={14} className="animate-spin" />}
+              Prova invio (test)
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Non registra nulla — valida solo i dati.
+            </span>
+          </div>
           {pending && (
             <div className="pt-1">
               <Button
