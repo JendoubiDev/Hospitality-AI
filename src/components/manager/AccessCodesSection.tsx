@@ -149,7 +149,7 @@ export function AccessCodesSection(props: Props) {
               <div key={u.roomId} className="space-y-2 rounded-xl border border-border p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-foreground">{u.name}</span>
-                  {!v.code && !v.instructions && (
+                  {!v.code && !v.instructions && !(v.photos?.length) && (
                     <span className="text-xs text-muted-foreground">{tt("settings.access.noCodeHint")}</span>
                   )}
                 </div>
