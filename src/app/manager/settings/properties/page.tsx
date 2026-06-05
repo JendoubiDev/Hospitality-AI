@@ -1,20 +1,16 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
 import { FeatureGate } from "@/components/manager/FeatureGate";
 import { toast } from "sonner";
 import { Building2, PlusCircle, AlertCircle, AlertTriangle } from "lucide-react";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { useI18n } from "@/lib/i18n/context";
-import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import { usePlan } from "@/lib/plans/context";
 import { PLAN_LABELS } from "@/lib/plans/config";
 
@@ -29,12 +25,10 @@ type Property = {
 export default function PropertiesPage() {
   const { t } = useI18n();
   const { plan, limits } = usePlan();
+  const router = useRouter();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: "", address: "", description: "" });
   const [switching, setSwitching] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -56,29 +50,9 @@ export default function PropertiesPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function handleAdd() {
-    if (!form.name.trim()) { toast.error(t("properties.toastNameRequired")); return; }
-    setSaving(true);
-    try {
-      const res = await fetch("/api/properties", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.error || "Failed to create");
-      }
-      const created: Property = await res.json();
-      setProperties((prev) => [...prev, created]);
-      setDialogOpen(false);
-      setForm({ name: "", address: "", description: "" });
-      toast.success(t("properties.toastCreated"));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create");
-    } finally {
-      setSaving(false);
-    }
+  function handleAdd() {
+    localStorage.setItem("bedly:setup:intro-seen", "1");
+    router.push("/setup");
   }
 
   async function switchTo(id: string) {
@@ -133,7 +107,7 @@ export default function PropertiesPage() {
                 <Building2 size={18} className="text-primary" />
                 <CardTitle className="text-base">{t("properties.yourProperties")}</CardTitle>
               </div>
-              <Button size="sm" onClick={() => setDialogOpen(true)}>
+              <Button size="sm" onClick={handleAdd}>
                 <PlusCircle size={14} className="mr-1.5" /> {t("properties.addProperty")}
               </Button>
             </div>
@@ -171,45 +145,6 @@ export default function PropertiesPage() {
           </CardContent>
         </Card>
 
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("properties.addProperty")}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.nameLabel")} *</label>
-                <Input
-                  placeholder={t("properties.namePlaceholder")}
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.address")}</label>
-                <AddressAutocomplete
-                  value={form.address}
-                  onChange={(v) => setForm((f) => ({ ...f, address: v }))}
-                  placeholder={t("properties.addressPlaceholder")}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">{t("properties.description")}</label>
-                <Input
-                  placeholder={t("properties.descriptionPlaceholder")}
-                  value={form.description}
-                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
-              <Button onClick={handleAdd} disabled={saving}>
-                {saving ? t("properties.creating") : t("properties.create")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
       </div>
     </FeatureGate>
   );

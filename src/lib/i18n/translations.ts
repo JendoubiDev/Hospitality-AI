@@ -594,14 +594,6 @@ const translations = {
   // Multi-properties page
   "properties.yourProperties":      { en: "Your Properties",      it: "Le tue strutture",       de: "Ihre Unterk\u00fcnfte",         fr: "Vos \u00e9tablissements" },
   "properties.addProperty":         { en: "Add Property",         it: "Aggiungi struttura",     de: "Unterkunft hinzuf\u00fcgen",    fr: "Ajouter un \u00e9tablissement" },
-  "properties.nameLabel":           { en: "Property name",        it: "Nome struttura",         de: "Name der Unterkunft",      fr: "Nom de l'\u00e9tablissement" },
-  "properties.namePlaceholder":     { en: "e.g. Casa Mia",        it: "es. Casa Mia",           de: "z.B. Casa Mia",            fr: "ex. Casa Mia" },
-  "properties.address":             { en: "Address",              it: "Indirizzo",              de: "Adresse",                  fr: "Adresse" },
-  "properties.addressPlaceholder":  { en: "Via Roma 1, Milan",    it: "Via Roma 1, Milano",     de: "Via Roma 1, Mailand",      fr: "Via Roma 1, Milan" },
-  "properties.description":         { en: "Description",          it: "Descrizione",            de: "Beschreibung",             fr: "Description" },
-  "properties.descriptionPlaceholder": { en: "Brief description...", it: "Breve descrizione...", de: "Kurze Beschreibung...",   fr: "Br\u00e8ve description..." },
-  "properties.creating":            { en: "Creating...",          it: "Creazione...",           de: "Wird erstellt...",         fr: "Cr\u00e9ation..." },
-  "properties.create":              { en: "Create Property",      it: "Crea struttura",         de: "Unterkunft erstellen",     fr: "Cr\u00e9er l'\u00e9tablissement" },
   "properties.switching":           { en: "Switching...",         it: "Passaggio in corso...",  de: "Wechseln...",              fr: "Basculement..." },
   "properties.manage":              { en: "Manage",               it: "Gestisci",               de: "Verwalten",                fr: "G\u00e9rer" },
 
@@ -754,8 +746,6 @@ const translations = {
   "property.toastSaveFailed":    { en: "Failed to save settings. Please try again.", it: "Impossibile salvare le impostazioni. Riprova.", de: "Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.", fr: "Impossible d'enregistrer les param\u00e8tres. R\u00e9essayez." },
 
   // Properties list page \u2014 toasts
-  "properties.toastNameRequired":{ en: "Property name is required", it: "Il nome della struttura \u00e8 obbligatorio", de: "Name der Unterkunft ist erforderlich", fr: "Le nom de l'\u00e9tablissement est requis" },
-  "properties.toastCreated":     { en: "Property created",       it: "Struttura creata",          de: "Unterkunft erstellt",     fr: "\u00c9tablissement cr\u00e9\u00e9" },
   "properties.toastSwitched":    { en: "Switched to property",   it: "Passato alla struttura",    de: "Zur Unterkunft gewechselt", fr: "Bascul\u00e9 vers l'\u00e9tablissement" },
   "properties.toastSwitchFailed":{ en: "Failed to switch property", it: "Impossibile cambiare struttura", de: "Wechsel zur Unterkunft fehlgeschlagen", fr: "\u00c9chec du basculement" },
 
@@ -1689,7 +1679,7 @@ const translations = {
   // Setup wizard — narrative (left column per step)
   "setup.step1.label": { en: "Step 1 · About your place", it: "Passo 1 · La tua struttura", de: "Schritt 1 · Über deine Unterkunft", fr: "Étape 1 · Votre établissement" },
   "setup.step1.title": { en: "Tell us about your place", it: "Raccontaci della tua struttura", de: "Erzähl uns von deiner Unterkunft", fr: "Parlez-nous de votre établissement" },
-  "setup.step1.description": { en: "Pick the category that matches best. We'll also ask whether you rent the place whole or room by room — your answer shapes the rest of the setup.", it: "Scegli la categoria che corrisponde meglio. Ti chiederemo anche se affitti la struttura intera o camera per camera — la tua risposta guida il resto della configurazione.", de: "Wähle die passende Kategorie. Wir fragen auch, ob du das Ganze oder Zimmer einzeln vermietest — deine Antwort prägt den Rest des Setups.", fr: "Choisissez la catégorie qui correspond le mieux. Nous demanderons aussi si vous louez l'ensemble ou chambre par chambre — votre réponse guide la suite." },
+  "setup.step1.description": { en: "Pick the category that fits best — it shapes the rest of the setup.", it: "Scegli la categoria che corrisponde meglio — guida il resto della configurazione.", de: "Wähle die passende Kategorie — sie prägt den Rest des Setups.", fr: "Choisissez la catégorie qui correspond le mieux — elle guide la suite de la configuration." },
   "setup.step2.label": { en: "Step 2 · About your place", it: "Passo 2 · La tua struttura", de: "Schritt 2 · Über deine Unterkunft", fr: "Étape 2 · Votre établissement" },
   "setup.step2.title": { en: "A few basics", it: "Qualche informazione di base", de: "Ein paar Eckdaten", fr: "Quelques informations de base" },
   "setup.step2.description": { en: "Name, address, and where you'd like booking notifications sent. You can change any of this later.", it: "Nome, indirizzo e dove vuoi ricevere le notifiche delle prenotazioni. Puoi modificare tutto in seguito.", de: "Name, Adresse und wo Buchungsbenachrichtigungen ankommen sollen. Du kannst alles später ändern.", fr: "Nom, adresse et où recevoir les notifications de réservation. Vous pourrez tout modifier plus tard." },

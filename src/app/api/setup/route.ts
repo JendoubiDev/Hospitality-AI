@@ -57,6 +57,35 @@ export async function POST(request: NextRequest) {
     const email = user.email!;
     const supabase = createAdminClient();
 
+    // Per-plan property limit — mirrors the logic previously in POST /api/properties.
+    // Source of truth: the settings.plan on the user's first existing property.
+    // Brand-new users (count=0) are always allowed through — first setup must succeed.
+    const { count: existingCount } = await supabase
+      .from("properties")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_user_id", user.id);
+
+    if ((existingCount ?? 0) > 0) {
+      const { data: firstProp } = await supabase
+        .from("properties")
+        .select("settings")
+        .eq("owner_user_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .single();
+
+      const plan = ((firstProp?.settings as Record<string, unknown>)?.plan as string) ?? "free";
+      const maxProperties: Record<string, number> = { free: 1, pro: 1, business: 3, enterprise: Infinity };
+      const max = maxProperties[plan] ?? 1;
+
+      if ((existingCount ?? 0) >= max) {
+        return NextResponse.json(
+          { error: `Your plan allows up to ${max} propert${max === 1 ? "y" : "ies"}. Upgrade to add more.` },
+          { status: 403 },
+        );
+      }
+    }
+
     // Normalise the flat V3 units array into insert-ready rows.
     // unit-kind rows carry bedrooms/bathrooms; room-kind rows leave them NULL.
     const roomInserts: RoomInsert[] = [];
