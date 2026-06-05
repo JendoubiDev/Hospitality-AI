@@ -81,6 +81,11 @@ describe("GET /api/manager/pending-reviews", () => {
   });
 
   it("maps DB rows into the response shape", async () => {
+    // Freeze the clock so check_in (now + 3 days) and the route's `today` are
+    // computed from the same instant — deterministic daysUntilCheckIn=3
+    // regardless of when/where the suite runs. Only Date is faked so awaits work.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-05T12:00:00Z"));
     fromMock.mockImplementation(() =>
       buildQueryChain([
         {
@@ -104,6 +109,7 @@ describe("GET /api/manager/pending-reviews", () => {
 
     const res = await GET(makeRequest());
     const body = await res.json();
+    vi.useRealTimers();
     expect(res.status).toBe(200);
     expect(body.items).toHaveLength(1);
     expect(body.items[0]).toMatchObject({

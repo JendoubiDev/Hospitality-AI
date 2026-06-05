@@ -109,13 +109,15 @@ export async function GET(request: NextRequest) {
         row.full_name ||
         "Guest";
 
-      // Calendar-day difference computed from UTC midnights — stable
-      // regardless of the time of day (rounding a sub-day timestamp diff
-      // produced an off-by-one near midnight).
+      // Calendar-day difference, stable regardless of time of day AND timezone.
+      // `today` is at LOCAL midnight (setHours above), so use its LOCAL date
+      // components — NOT toISOString(), which converts to UTC and shifts to the
+      // previous day in timezones ahead of UTC (the midnight off-by-one).
       const [cy, cm, cd] = booking.check_in.split("-").map(Number);
-      const [ty, tm, td] = today.toISOString().slice(0, 10).split("-").map(Number);
       const daysUntilCheckIn = Math.round(
-        (Date.UTC(cy, cm - 1, cd) - Date.UTC(ty, tm - 1, td)) / 86_400_000,
+        (Date.UTC(cy, cm - 1, cd) -
+          Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) /
+          86_400_000,
       );
 
       const verdict = row.liveness_verdict;

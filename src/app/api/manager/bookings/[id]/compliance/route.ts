@@ -29,7 +29,7 @@ export async function GET(
   const { data: booking } = await admin
     .from("bookings")
     .select(
-      "id, rooms!inner(property_id, properties!inner(alloggiati_ws_user, alloggiati_ws_password, ros1000_ws_user, ros1000_ws_password, ros1000_structure_code))",
+      "id, rooms!inner(property_id, properties!inner(alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key, ros1000_ws_user, ros1000_ws_password, ros1000_structure_code))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -44,6 +44,7 @@ export async function GET(
     properties?: {
       alloggiati_ws_user?: string | null;
       alloggiati_ws_password?: string | null;
+      alloggiati_ws_key?: string | null;
       ros1000_ws_user?: string | null;
       ros1000_ws_password?: string | null;
       ros1000_structure_code?: string | null;
