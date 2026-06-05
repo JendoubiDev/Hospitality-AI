@@ -285,6 +285,21 @@ describe("testAlloggiatiCredentials", () => {
     expect(sentBody).toContain("WSKEY-LONG");
   });
 
+  // Live-validated 2026-06-05 against alloggiatiweb.poliziadistato.it (WSDL +
+  // fake-credential probe): the service is ASMX at /service/service.asmx and
+  // SOAPAction has NO interface segment. The old WCF guess
+  // (/PortaleAlloggiati/Service.svc + AlloggiatiService/IAlloggiati/*) was 404.
+  it("calls the real ASMX endpoint with the correct SOAPAction", async () => {
+    fetchMock2.mockResolvedValue(soapResponse2(
+      `<s:Envelope><s:Body><GenerateTokenResponse><GenerateTokenResult>
+         <result><esito>true</esito></result><token>T</token>
+       </GenerateTokenResult></GenerateTokenResponse></s:Body></s:Envelope>`));
+    await testAlloggiatiCredentials("u", "p", "k");
+    const [url, init] = fetchMock2.mock.calls[0];
+    expect(url).toBe("https://alloggiatiweb.poliziadistato.it/service/service.asmx");
+    expect((init.headers as Record<string, string>).SOAPAction).toBe('"AlloggiatiService/GenerateToken"');
+  });
+
   it("returns the raw Alloggiati error on esito=false", async () => {
     fetchMock2.mockResolvedValue(soapResponse2(
       `<s:Envelope><s:Body><GenerateTokenResponse><GenerateTokenResult>

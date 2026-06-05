@@ -1,15 +1,17 @@
 /**
  * Alloggiati Web SOAP API client.
  *
- * Endpoint: https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/Service.svc
- * Protocol: WCF/SOAP 1.1
+ * Endpoint: https://alloggiatiweb.poliziadistato.it/service/service.asmx
+ * Protocol: ASMX/SOAP 1.1 — WSDL at <endpoint>?wsdl (live-validated 2026-06-05;
+ * the earlier WCF guess /PortaleAlloggiati/Service.svc returned 404).
  *
  * Flow:
- *   1. GeneraToken(wsUser, wsPassword) → wsKey  (session token, ~15 min TTL)
- *   2. SendSchedule(wsKey, Content)              Content = base64(txtBuffer)
+ *   1. GenerateToken(Utente, Password, WsKey) → TokenInfo { token, issued, expires }
+ *   2. Test/Send(Utente, token, ElencoSchedine: string[])  one schedina per row
  *
- * Each accommodation operator has their own wsUser + wsPassword issued by
- * their local Questura.  Credentials are stored in properties.alloggiati_ws_*.
+ * Each accommodation operator has their own Utente + Password issued by their
+ * local Questura, plus the WsKey generated in the Alloggiati portal under
+ * Gestione Certificati.  Credentials live in properties.alloggiati_ws_*.
  *
  * Submissions are recorded in the compliance_submissions table (one row per
  * booking per authority).  A successful row short-circuits retry so the same
@@ -24,7 +26,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SubmitResult } from "@/lib/checkin/compliance-gate";
 
 const SOAP_ENDPOINT =
-  "https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/Service.svc";
+  "https://alloggiatiweb.poliziadistato.it/service/service.asmx";
 
 // ── SOAP helpers ──────────────────────────────────────────────────────────────
 
@@ -42,7 +44,9 @@ async function soapCall(action: string, body: string): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "text/xml; charset=utf-8",
-      SOAPAction: `"AlloggiatiService/IAlloggiati/${action}"`,
+      // ASMX SOAPAction = targetNamespace/operation, no interface segment
+      // (per the live WSDL — the IAlloggiati form was a WCF-style guess).
+      SOAPAction: `"AlloggiatiService/${action}"`,
     },
     body: soapEnvelope(body),
   });
@@ -74,7 +78,8 @@ function extractAllTags(xml: string, tag: string): string[] {
 
 // GenerateToken(Utente, Password, WsKey) → session token. WsKey is the host's
 // Web Service key from the Alloggiati portal (Gestione Certificati), NOT the
-// returned token. (Best-effort element names — tune live if needed.)
+// returned token. Element names match the live WSDL (Utente/Password/WsKey →
+// GenerateTokenResult: TokenInfo { issued, expires, token }).
 async function generateToken(utente: string, password: string, wsKey: string): Promise<string> {
   const xml = await soapCall(
     "GenerateToken",
