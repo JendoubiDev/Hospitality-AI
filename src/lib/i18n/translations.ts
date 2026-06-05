@@ -1158,6 +1158,8 @@ const translations = {
   "agreement.resend": { en: "Resend", it: "Reinvia", de: "Erneut senden", fr: "Renvoyer" },
   "agreement.acceptedAt": { en: "Accepted", it: "Accettato", de: "Akzeptiert", fr: "Accepté" },
   "agreement.method": { en: "Method", it: "Metodo", de: "Methode", fr: "Méthode" },
+  "agreement.viewText": { en: "View text", it: "Vedi testo", de: "Text ansehen", fr: "Voir le texte" },
+  "agreement.stayTerms": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
 
   // Review Response Tool
   "reviewTool.title": { en: "AI Review Response", it: "Risposta AI alle recensioni", de: "KI-Bewertungsantwort", fr: "Réponse IA aux avis" },
