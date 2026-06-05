@@ -9,6 +9,8 @@ import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 import { ensureHostHandle } from "@/lib/host-handle/generate";
 import { PLAN_LIMITS, type Plan } from "@/lib/plans/config";
+import { deriveAccountCountry } from "@/lib/stripe/connect";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -130,6 +132,16 @@ export async function POST(request: NextRequest) {
     // property_type persists so Settings > Property-type editing (#21) can read
     // back what the host picked. booking_model is deprecated (mig 097) — the DB
     // default fills the column; unit semantics live on rooms.unit_kind.
+
+    // Derive country + currency from the free-text address.
+    // deriveAccountCountry falls back to "CH" for any unrecognised address —
+    // only trust "CH" when the address explicitly mentions Switzerland.
+    // No explicit match → store NULL so the host can confirm later in Settings.
+    const derivedCountry = deriveAccountCountry(address);
+    const isExplicitCH = /\b(ch|schweiz|suisse|svizzera|switzerland)\b/i.test(address);
+    const country: string | null = isExplicitCH ? "CH" : derivedCountry !== "CH" ? derivedCountry : null;
+    const currency: BookingCurrency = country === "CH" ? "CHF" : "EUR";
+
     const { data: property, error: propError } = await supabase
       .from("properties")
       .insert({
@@ -138,6 +150,8 @@ export async function POST(request: NextRequest) {
         description,
         owner_user_id: user.id,
         property_type: propertyType,
+        country,
+        currency,
         // Inherit the account plan for additional properties; first signups
         // get no plan key (free) exactly as before.
         settings: { owner_user_id: user.id, hostPhone, ...(inheritedPlan ? { plan: inheritedPlan } : {}) },
@@ -220,13 +234,13 @@ export async function POST(request: NextRequest) {
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
       const roomsHtml = roomsSummary.map(r =>
-        `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+        `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">${formatMoney(r.price, currency)}/night</td></tr>`
       ).join("");
 
       const extrasHtml = extrasSummary.length > 0
         ? `<div style="margin-top:16px;">
             <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
-            ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — €${e.price}</p>`).join("")}
+            ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — ${formatMoney(e.price, currency)}</p>`).join("")}
           </div>`
         : "";
 

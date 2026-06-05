@@ -30,6 +30,7 @@ import { PaymentsStep } from "@/components/setup/PaymentsStep";
 import { submitSetup } from "@/lib/api/setup";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 const INTRO_SEEN_KEY = "bedly:setup:intro-seen";
 const DRAFT_KEY = "bedly:setup:draft";
@@ -613,6 +614,8 @@ export default function SetupPage() {
     </div>
   );
 
+  const wizardCurrency: BookingCurrency = /\b(ch|schweiz|suisse|svizzera|switzerland)\b/i.test(address) ? "CHF" : "EUR";
+
   const renderStep4Preview = () => (
     <div className="space-y-4">
       <Card>
@@ -664,7 +667,7 @@ export default function SetupPage() {
                     <div className="text-sm text-muted-foreground">{meta}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-foreground">€{room.price}</div>
+                    <div className="font-bold text-foreground">{formatMoney(Number(room.price), wizardCurrency)}</div>
                     <div className="text-sm text-muted-foreground">{t("setup.review.perNight")}</div>
                   </div>
                 </div>
@@ -690,7 +693,7 @@ export default function SetupPage() {
               <div key={i} className="flex items-center gap-3 py-2">
                 <span className="text-xl">{extra.icon}</span>
                 <span className="flex-1 text-sm text-foreground">{extra.name}</span>
-                <span className="text-sm text-muted-foreground">€{extra.price} / {extra.unit}</span>
+                <span className="text-sm text-muted-foreground">{formatMoney(Number(extra.price), wizardCurrency)} / {extra.unit}</span>
               </div>
             ))}
           </CardContent>
