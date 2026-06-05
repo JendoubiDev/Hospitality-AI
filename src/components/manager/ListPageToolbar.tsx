@@ -47,7 +47,7 @@ export function ListPageToolbar({
 
   const viewToggle =
     view && view.options.length > 0 ? (
-      <div className="inline-flex rounded-full border border-input overflow-hidden shrink-0">
+      <div className="hidden sm:inline-flex rounded-full border border-input overflow-hidden shrink-0">
         {view.options.map((o) => (
           <button
             key={o.value}

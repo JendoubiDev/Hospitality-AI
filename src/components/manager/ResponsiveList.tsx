@@ -8,7 +8,7 @@ export interface ResponsiveColumn<T> {
   header: ReactNode;
   cell: (item: T) => ReactNode;
   hideBelow?: "md" | "lg";
-  align?: "left" | "right";
+  align?: "left" | "right" | "center";
 }
 export interface ResponsiveListProps<T> {
   items: T[];
@@ -30,7 +30,7 @@ export function ResponsiveList<T>({ items, columns, renderCard, rowKey, onRowCli
           <TableHeader>
             <TableRow>
               {columns.map((c) => (
-                <TableHead key={c.key} className={cn(c.hideBelow && hideCls[c.hideBelow], c.align === "right" && "text-right")}>
+                <TableHead key={c.key} className={cn(c.hideBelow && hideCls[c.hideBelow], c.align === "right" && "text-right", c.align === "center" && "text-center")}>
                   {c.header}
                 </TableHead>
               ))}
@@ -44,7 +44,7 @@ export function ResponsiveList<T>({ items, columns, renderCard, rowKey, onRowCli
                 className={cn(onRowClick && "cursor-pointer", "hover:bg-primary/5", i % 2 === 1 && "bg-muted/30")}
               >
                 {columns.map((c) => (
-                  <TableCell key={c.key} className={cn(c.hideBelow && hideCls[c.hideBelow], c.align === "right" && "text-right")}>
+                  <TableCell key={c.key} className={cn(c.hideBelow && hideCls[c.hideBelow], c.align === "right" && "text-right", c.align === "center" && "text-center")}>
                     {c.cell(item)}
                   </TableCell>
                 ))}

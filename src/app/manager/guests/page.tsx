@@ -259,6 +259,7 @@ export default function GuestsPage() {
                   key: "visits",
                   header: t("guests.colVisits"),
                   cell: (guest) => <Badge variant="secondary">{guest.visits_count}</Badge>,
+                  align: "center",
                 },
                 {
                   key: "lastStay",
