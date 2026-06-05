@@ -21,7 +21,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
   // Resolve scope + properties server-side so the client hydrates with
   // the correct state on first paint (no flash, no spinner).
   let initialScope: Scope = "all";
-  let initialProperties: Array<{ id: string; name: string; propertyType?: string | null; unitKinds?: { room: number; unit: number } }> = [];
+  let initialProperties: Array<{ id: string; name: string; propertyType?: string | null; currency?: string | null; unitKinds?: { room: number; unit: number } }> = [];
   try {
     const cookieStore = await cookies();
     const cookieValue = cookieStore.get(ACTIVE_PROPERTY_COOKIE)?.value;
@@ -45,7 +45,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         const admin = createAdminClient();
         const { data: props } = await admin
           .from("properties")
-          .select("id, name, property_type")
+          .select("id, name, property_type, currency")
           .in("id", ownedIds)
           .order("created_at", { ascending: true });
 
@@ -67,6 +67,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
           id: p.id as string,
           name: (p.name as string) ?? "Property",
           propertyType: (p.property_type as string) ?? null,
+          currency: (p.currency as string) ?? null,
           unitKinds: kindCounts.get(p.id as string) ?? { room: 0, unit: 0 },
         }));
         if (cookieValue && ownedIds.includes(cookieValue)) {
