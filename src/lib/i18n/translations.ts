@@ -2020,8 +2020,6 @@ const translations = {
   "widget.review.priceBreakdown":{ en: "Price breakdown",   it: "Dettaglio prezzo",  de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "widget.review.editExtras":    { en: "Edit extras",       it: "Modifica extra",    de: "Extras bearbeiten", fr: "Modifier les extras" },
   "widget.review.noExtras":      { en: "No extras added",   it: "Nessun extra aggiunto", de: "Keine Extras hinzugefügt", fr: "Aucun extra ajouté" },
-  "widget.review.verifyId":      { en: "Verify your ID for instant confirmation", it: "Verifica il tuo documento per conferma istantanea", de: "Bestätigen Sie Ihren Ausweis für sofortige Bestätigung", fr: "Vérifiez votre pièce d'identité pour une confirmation instantanée" },
-  "widget.review.verify":        { en: "Verify",            it: "Verifica",          de: "Verifizieren",      fr: "Vérifier" },
   "widget.review.howToPay":      { en: "How do you want to pay?", it: "Come vuoi pagare?", de: "Wie möchten Sie bezahlen?", fr: "Comment souhaitez-vous payer ?" },
   "widget.review.payOnline":     { en: "Pay online now",    it: "Paga online adesso", de: "Jetzt online bezahlen", fr: "Payer en ligne maintenant" },
   "widget.review.bankTransfer":  { en: "Bank transfer (IBAN)", it: "Bonifico (IBAN)", de: "Banküberweisung (IBAN)", fr: "Virement bancaire (IBAN)" },

@@ -80,7 +80,6 @@ export async function GET(request: NextRequest) {
     has_any_payment_channel: stripeChargesEnabled || allowPayAtProperty || bankTransferEnabled,
     // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
     phone_verification_required: hasFeature(plan, "phone_verification"),
-    id_pre_booking_available: hasFeature(plan, "id_pre_booking"),
     // Late check-in tiers — NULL means the host hasn't enabled the feature.
     late_checkin_tiers: data.late_checkin_tiers ?? null,
     // Migration 075 — host's per-property cap (defaults to global 540).

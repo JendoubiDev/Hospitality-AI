@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { composeStayTerms } from "@/lib/agreements/compose-terms";
 import { describePolicy, type CancellationPolicy } from "@/lib/cancellation-policy";
-import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck, Clock } from "lucide-react";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, Clock } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
@@ -57,7 +57,7 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable, houseRules, agreementTemplate } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate } = useWidgetData();
   const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
@@ -483,32 +483,6 @@ export default function ReviewStep() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Optional ID verification CTA — host trust signal (Pro+ only) */}
-        {idPreBookingAvailable && (
-          <Card className="mb-4 border-dashed">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
-                <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {tt("widget.review.verifyId")}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Optional — adds a verified badge for the host and skips ID checks at check-in.
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" className="shrink-0" onClick={() => {
-                  // Open the existing verification flow in a new tab so the booking flow stays intact
-                  const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
-                  window.open(verifyUrl, "_blank", "noopener,noreferrer");
-                }}>
-                  {tt("widget.review.verify")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Pay option toggle — shown when the host allows pay-at-property or bank transfer */}
         {(allowPayAtProperty || allowBankTransfer) && (

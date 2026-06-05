@@ -82,7 +82,6 @@ interface WidgetDataContextType {
   hasAnyPaymentChannel: boolean;
   propertyLoadFailed: boolean;
   phoneVerificationRequired: boolean;
-  idPreBookingAvailable: boolean;
   unavailableDates: Set<string>;
   /** Map of YYYY-MM-DD → lowest per-night quote. Powers the per-day price
    *  badge on the booking calendar (Airbnb-style). Empty when availability
@@ -126,7 +125,6 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   hasAnyPaymentChannel: false,
   propertyLoadFailed: false,
   phoneVerificationRequired: false,
-  idPreBookingAvailable: false,
   unavailableDates: new Set(),
   dayPrices: new Map(),
   marketingConsentEnabled: false,
@@ -154,7 +152,6 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [hasAnyPaymentChannel, setHasAnyPaymentChannel] = useState(false);
   const [propertyLoadFailed, setPropertyLoadFailed] = useState(false);
   const [phoneVerificationRequired, setPhoneVerificationRequired] = useState(false);
-  const [idPreBookingAvailable, setIdPreBookingAvailable] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const [dayPrices, setDayPrices] = useState<Map<string, number>>(new Map());
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
@@ -227,7 +224,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; id_pre_booking_available?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -239,7 +236,6 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setStripeChargesEnabled(prop?.stripe_charges_enabled === true);
       setHasAnyPaymentChannel(prop?.has_any_payment_channel === true);
       setPhoneVerificationRequired(prop?.phone_verification_required === true);
-      setIdPreBookingAvailable(prop?.id_pre_booking_available === true);
       setLateCheckinTiers(Array.isArray(prop?.late_checkin_tiers) && prop.late_checkin_tiers.length > 0 ? prop.late_checkin_tiers : null);
       if (typeof prop?.max_booking_window_days === "number" && prop.max_booking_window_days > 0) {
         setMaxBookingWindowDays(prop.max_booking_window_days);
@@ -272,7 +268,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, idPreBookingAvailable, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, houseRules, agreementTemplate }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, houseRules, agreementTemplate }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}
