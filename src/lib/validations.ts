@@ -412,11 +412,10 @@ export const setupSchemaV2 = z.discriminatedUnion("bookingModel", [
 ]);
 
 // PATCH /api/properties/[id] — type/model change (owner: Ali).
-// The BE guards with: reject if booking_model changes AND the property has
-// any active bookings (status IN confirmed, pending, checked-in).
+// PATCH /api/properties/[id] — property type is a display category + default
+// unit kind for new units. No structural impact, no booking guard (spec 2026-06-05).
 export const updatePropertyTypeSchema = z.object({
-  propertyType: propertyTypeSchema.optional(),
-  bookingModel: bookingModelSchema.optional(),
+  propertyType: propertyTypeSchema,
 });
 
 // ── Stripe Connect Express (migration 032) ──
