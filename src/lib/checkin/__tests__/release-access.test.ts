@@ -35,7 +35,7 @@ const baseBooking = {
   guests: { name: "G", email: "g@x.com", language: "it" },
   rooms: { name: "R", access_info: null, properties: {
     id: "p1", name: "P", checkin_type: "self", access_info: { code: "1234", instructions: "door" },
-    alloggiati_ws_user: "u" as string | null, alloggiati_ws_password: "p" as string | null,
+    alloggiati_ws_user: "u" as string | null, alloggiati_ws_password: "p" as string | null, alloggiati_ws_key: "k" as string | null,
     ros1000_ws_user: null as string | null, ros1000_ws_password: null as string | null, ros1000_structure_code: null as string | null,
   } },
 };

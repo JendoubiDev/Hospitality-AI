@@ -18,17 +18,19 @@ vi.mock("@/lib/compliance/alloggiati-api", () => ({
   testAlloggiatiSubmission: testAlloggiatiSubmissionMock,
 }));
 
-type FakeProp = { alloggiati_ws_user: string | null; alloggiati_ws_password: string | null };
+type FakeProp = { alloggiati_ws_user: string | null; alloggiati_ws_password: string | null; alloggiati_ws_key: string | null };
 
 // Property with Alloggiati credentials configured
 const fakePropertyWithCreds: FakeProp = {
   alloggiati_ws_user: "user",
   alloggiati_ws_password: "pass",
+  alloggiati_ws_key: "key",
 };
 
 const fakePropertyNoCreds: FakeProp = {
   alloggiati_ws_user: null,
   alloggiati_ws_password: null,
+  alloggiati_ws_key: null,
 };
 
 let currentProperty: FakeProp = fakePropertyWithCreds;
@@ -110,6 +112,7 @@ describe("POST /api/manager/bookings/[id]/compliance-test", () => {
       "bk1",
       "user",
       "pass",
+      "key",
       mockAdmin,
     );
   });

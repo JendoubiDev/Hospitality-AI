@@ -60,7 +60,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
         access_info,
         properties!inner(
           id, name, checkin_type, access_info,
-          alloggiati_ws_user, alloggiati_ws_password,
+          alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key,
           ros1000_ws_user, ros1000_ws_password, ros1000_structure_code
         )
       )
@@ -99,6 +99,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     access_info: { code?: string; instructions?: string; photos?: string[] } | null;
     alloggiati_ws_user: string | null;
     alloggiati_ws_password: string | null;
+    alloggiati_ws_key: string | null;
     ros1000_ws_user: string | null;
     ros1000_ws_password: string | null;
     ros1000_structure_code: string | null;
@@ -127,7 +128,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
       // `!` safe: requiredProviders only returns a provider when its creds are all set.
       results.push({
         provider: "alloggiati_web",
-        res: await submitAlloggiatiForBooking(bookingId, property.id, property.alloggiati_ws_user!, property.alloggiati_ws_password!, admin),
+        res: await submitAlloggiatiForBooking(bookingId, property.id, property.alloggiati_ws_user!, property.alloggiati_ws_password!, property.alloggiati_ws_key!, admin),
       });
     }
     if (providers.includes("ros1000")) {

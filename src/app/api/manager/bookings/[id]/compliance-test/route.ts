@@ -31,7 +31,7 @@ export async function POST(
   const { data: booking } = await admin
     .from("bookings")
     .select(
-      "id, rooms!inner(property_id, properties!inner(alloggiati_ws_user, alloggiati_ws_password))",
+      "id, rooms!inner(property_id, properties!inner(alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -46,6 +46,7 @@ export async function POST(
     properties?: {
       alloggiati_ws_user?: string | null;
       alloggiati_ws_password?: string | null;
+      alloggiati_ws_key?: string | null;
     } | null;
   } | null;
   const propertyId = room?.property_id;
@@ -64,14 +65,15 @@ export async function POST(
   const property = (Array.isArray(propertyRaw) ? propertyRaw[0] : propertyRaw) ?? {};
   const wsUser = property.alloggiati_ws_user;
   const wsPassword = property.alloggiati_ws_password;
+  const wsKey = property.alloggiati_ws_key;
 
-  if (!wsUser || !wsPassword) {
+  if (!wsUser || !wsPassword || !wsKey) {
     return NextResponse.json(
       { error: "Credenziali Alloggiati non configurate" },
       { status: 400 },
     );
   }
 
-  const result = await testAlloggiatiSubmission(bookingId, wsUser, wsPassword, admin);
+  const result = await testAlloggiatiSubmission(bookingId, wsUser, wsPassword, wsKey, admin);
   return NextResponse.json(result);
 }
