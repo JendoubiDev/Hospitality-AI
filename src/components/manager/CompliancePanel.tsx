@@ -234,6 +234,19 @@ export function CompliancePanel({
               Non registra nulla — valida solo i dati.
             </span>
           </div>
+          <div className="flex flex-col gap-1 pt-1">
+            <Button variant="outline" size="sm" className="w-fit" asChild>
+              <a
+                href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/ros1000-export`}
+                download
+              >
+                Scarica file ROS 1000
+              </a>
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Caricalo sul portale della tua regione (login SPID).
+            </span>
+          </div>
           {pending && (
             <div className="pt-1">
               <Button
