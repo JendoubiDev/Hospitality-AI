@@ -902,7 +902,7 @@ const translations = {
   // #309 — extras selector on the manual booking form
   "newBooking.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
   "newBooking.extrasHint": { en: "Optional add-ons. Selecting them updates the suggested total.", it: "Aggiunte opzionali. Selezionandole si aggiorna il totale suggerito.", de: "Optionale Zusätze. Bei Auswahl wird der vorgeschlagene Gesamtbetrag aktualisiert.", fr: "Options facultatives. Les sélectionner met à jour le total suggéré." },
-  "newBooking.extrasNone": { en: "No extras available for this property.", it: "Nessun extra disponibile per questa proprietà.", de: "Keine Extras für diese Unterkunft verfügbar.", fr: "Aucun extra disponible pour cette propriété." },
+  "newBooking.extrasNone": { en: "This property has no extras yet — extras are per-property. Add them on the Extras page.", it: "Questa proprietà non ha ancora extra — gli extra sono per proprietà. Aggiungili dalla pagina Extra.", de: "Diese Unterkunft hat noch keine Extras — Extras sind pro Unterkunft. Füge sie auf der Extras-Seite hinzu.", fr: "Cette propriété n'a pas encore d'extras — les extras sont par propriété. Ajoutez-les sur la page Extras." },
   "newBooking.extrasPickRoom": { en: "Select a room first to see available extras.", it: "Seleziona prima una camera per vedere gli extra disponibili.", de: "Wählen Sie zuerst ein Zimmer, um verfügbare Extras zu sehen.", fr: "Sélectionnez d'abord une chambre pour voir les extras disponibles." },
 
   // Edit room
