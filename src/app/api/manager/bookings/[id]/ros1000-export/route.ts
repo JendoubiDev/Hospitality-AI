@@ -18,7 +18,7 @@ import { generateAlloggiatiTxt } from "@/lib/compliance/alloggiati";
  * generating (same pattern as compliance-test route).
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const auth = await requireAuth();
@@ -61,11 +61,14 @@ export async function GET(
     );
   }
 
+  // ?label=alloggiati → same tracciato, Alloggiati-labelled filename (manual compliance mode)
+  const label = new URL(request.url).searchParams.get("label") === "alloggiati" ? "alloggiati" : "ross1000";
+
   return new NextResponse(content as unknown as BodyInit, {
     status: 200,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Content-Disposition": `attachment; filename="ross1000-${compBooking.bookingRef}.txt"`,
+      "Content-Disposition": `attachment; filename="${label}-${compBooking.bookingRef}.txt"`,
     },
   });
 }

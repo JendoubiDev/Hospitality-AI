@@ -32,6 +32,7 @@ interface ComplianceSubmission {
 interface ComplianceResponse {
   submissions: ComplianceSubmission[];
   pending: boolean;
+  compliance_mode?: "auto" | "manual";
 }
 
 interface CompliancePanelProps {
@@ -69,6 +70,7 @@ export function CompliancePanel({
   const [submissions, setSubmissions] = useState<ComplianceSubmission[] | null>(null);
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [complianceMode, setComplianceMode] = useState<"auto" | "manual">("auto");
 
   // Override dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -88,6 +90,7 @@ export function CompliancePanel({
         const json: ComplianceResponse = await r.json();
         setSubmissions(json.submissions);
         setPending(json.pending ?? false);
+        setComplianceMode(json.compliance_mode === "manual" ? "manual" : "auto");
       })
       .catch(() => { if (!cancelled) { setSubmissions([]); setPending(false); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -234,6 +237,24 @@ export function CompliancePanel({
               Non registra nulla — valida solo i dati.
             </span>
           </div>
+          {complianceMode === "manual" && (
+            <div className="flex flex-col gap-1 pt-1">
+              <p className="text-xs text-muted-foreground">
+                Registrazione in Questura: <span className="font-medium text-foreground">manuale</span> — Bedly non invia automaticamente.
+              </p>
+              <Button variant="outline" size="sm" className="w-fit" asChild>
+                <a
+                  href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/ros1000-export?label=alloggiati`}
+                  download
+                >
+                  Scarica file Alloggiati (.txt)
+                </a>
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Caricalo sul portale Alloggiati Web. Stesso tracciato del file ROS 1000.
+              </span>
+            </div>
+          )}
           <div className="flex flex-col gap-1 pt-1">
             <Button variant="outline" size="sm" className="w-fit" asChild>
               <a
