@@ -332,7 +332,7 @@ export default function BookingsPage() {
           <BookOpen size={40} className="text-muted-foreground" />
           <h3 className="font-semibold text-foreground text-sm">{t("empty.bookingsTitle")}</h3>
           <p className="text-sm text-muted-foreground max-w-xs">{t("empty.bookingsDesc")}</p>
-          <Button size="sm" asChild className="mt-2">
+          <Button variant="outline" size="sm" asChild className="mt-2">
             <Link href="/manager/bookings/new">
               <Plus size={14} className="mr-1" /> {t("empty.bookingsAction")}
             </Link>
@@ -662,10 +662,10 @@ export default function BookingsPage() {
           <div className="flex items-center gap-2">
             {/* View toggle */}
             <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
-              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")}>
+              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")} aria-label={t("bookings.viewList")}>
                 <List size={14} />
               </Button>
-              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "calendar" && "bg-muted")} onClick={() => setView("calendar")}>
+              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "calendar" && "bg-muted")} onClick={() => setView("calendar")} aria-label={t("bookings.viewCalendar")}>
                 <CalendarDays size={14} />
               </Button>
             </div>
@@ -731,6 +731,7 @@ export default function BookingsPage() {
                     {t("bookings.bulk.deselectAll")}
                   </Button>
                   <Button
+                    variant="secondary"
                     size="sm"
                     onClick={() => setBulkDialogOpen(true)}
                   >
@@ -908,13 +909,13 @@ function CalendarView({
     <div className="space-y-4 mt-4">
       {/* Week navigation */}
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }}>
+        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }} aria-label={t("bookings.weekPrev")}>
           <ChevronLeft size={16} />
         </Button>
         <span className="text-sm font-medium text-foreground min-w-[140px] text-center">
           {days[0].toLocaleDateString("en", { month: "short", day: "numeric" })} – {days[6].toLocaleDateString("en", { month: "short", day: "numeric" })}
         </span>
-        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }}>
+        <Button variant="outline" size="icon" onClick={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }} aria-label={t("bookings.weekNext")}>
           <ChevronRight size={16} />
         </Button>
       </div>

@@ -1455,7 +1455,7 @@ export default function PropertySettingsPage() {
                 <Label>{t("property.bookingLink")}</Label>
                 <div className="flex gap-2">
                   <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono" />
-                  <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>
+                  <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }} aria-label={t("common.copy")}>
                     {linkCopied ? <CheckIcon className="text-success-foreground" /> : <Copy />}
                   </Button>
                 </div>

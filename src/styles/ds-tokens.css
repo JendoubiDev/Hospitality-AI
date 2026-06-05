@@ -272,6 +272,13 @@
   --info:             204 94% 95%;
   --info-foreground:  200 80% 35%;
 
+  /* OTA channel brand colors (fixed by the brands; declared once, referenced by name) */
+  --ota-direct:       349 100% 44%;   /* brand primary pink */
+  --ota-airbnb:       358 100% 67%;   /* #FF5A5F */
+  --ota-booking:      215 100% 25%;   /* #003580 */
+  --ota-expedia:      41  96%  53%;   /* #FBAF17 */
+  --ota-vrbo:         219  41%  48%;  /* #3B5998 */
+
   /* Borders */
   --border:           220 13% 91%;
   --input:            220 13% 91%;

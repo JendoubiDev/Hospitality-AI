@@ -225,7 +225,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                   )}
                 </div>
               </div>
-              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => openEdit(p)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => openEdit(p)} aria-label={t("seasonalPricing.editPeriod")}>
                 <Pencil size={14} />
               </Button>
               <Button
@@ -234,6 +234,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                 className="h-7 w-7 shrink-0"
                 onClick={() => remove(p.id)}
                 disabled={deleting === p.id}
+                aria-label={t("seasonalPricing.deletePeriod")}
               >
                 <Trash2 size={14} className="text-destructive" />
               </Button>

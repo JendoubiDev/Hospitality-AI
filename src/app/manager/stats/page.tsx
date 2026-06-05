@@ -19,16 +19,7 @@ import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import Link from "next/link";
 import { CountUp } from "@/components/manager/CountUp";
-
-// Channel brand colors
-const CHANNEL_COLORS: Record<string, string> = {
-  "Direct": "bg-primary",
-  "Airbnb": "bg-[#FF5A5F]",
-  "Booking.com": "bg-[#003580]",
-  "Expedia": "bg-[#FBAF17]",
-  "Vrbo": "bg-[#3B5998]",
-};
-const DEFAULT_CHANNEL_COLOR = "bg-muted-foreground";
+import { channelMeta } from "@/lib/channels";
 
 type StatsData = {
   dailyRevenue: number[];
@@ -348,15 +339,15 @@ export default function StatsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {data.channels.map((ch) => {
-              const barColor = CHANNEL_COLORS[ch.name] || DEFAULT_CHANNEL_COLOR;
+              const meta = channelMeta(ch.name);
               return (
                 <div key={ch.name} className="space-y-1">
                   <div className="flex justify-between text-sm">
-                    <span className="text-foreground font-medium">{ch.name}</span>
+                    <span className="text-foreground font-medium">{meta.label}</span>
                     <span className="text-muted-foreground">€{ch.revenue} ({ch.pct}%)</span>
                   </div>
                   <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full transition-all", barColor)} style={{ width: `${Math.max(ch.pct, 4)}%` }} />
+                    <div className={cn("h-full rounded-full transition-all")} style={{ width: `${Math.max(ch.pct, 4)}%`, backgroundColor: meta.color }} />
                   </div>
                 </div>
               );

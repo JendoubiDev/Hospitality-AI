@@ -89,7 +89,7 @@ function NavGroup({ label, items, pathname, unreadCount, resolveLabel }: {
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">
+      <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </p>
       {items.map((item) => (
