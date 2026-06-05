@@ -43,7 +43,7 @@ async function loadHubData(handle: string): Promise<{
   const { data: properties } = await admin
     .from("properties")
     .select(
-      `id, name, address, photos, booking_model,
+      `id, name, address, photos,
        connect_account:stripe_connect_accounts(charges_enabled)`,
     )
     .eq("owner_user_id", profile.user_id)
@@ -56,7 +56,7 @@ async function loadHubData(handle: string): Promise<{
 
   const { data: rooms } = await admin
     .from("rooms")
-    .select("property_id, price, max_guests, bedrooms, photos, active")
+    .select("property_id, price, max_guests, bedrooms, photos, active, unit_kind")
     .in("property_id", propertyIds)
     .eq("active", true);
 
@@ -95,15 +95,14 @@ async function loadHubData(handle: string): Promise<{
       null,
     );
 
-    const maxGuests =
-      p.booking_model === "room_by_room"
-        ? propertyRooms.reduce((sum, r) => sum + (r.max_guests ?? 0), 0)
-        : propertyRooms.reduce((m, r) => Math.max(m, r.max_guests ?? 0), 0);
-
-    const bedrooms =
-      p.booking_model === "room_by_room"
-        ? propertyRooms.length
-        : propertyRooms.reduce((sum, r) => sum + (r.bedrooms ?? 1), 0);
+    // Aggregation from unit data (spec 2026-06-05): every row is independently
+    // bookable, so capacity is additive. A plain room counts as 1 bedroom; a
+    // self-contained unit contributes its own bedroom count.
+    const maxGuests = propertyRooms.reduce((sum, r) => sum + (r.max_guests ?? 0), 0);
+    const bedrooms = propertyRooms.reduce(
+      (sum, r) => sum + (r.unit_kind === "unit" ? (r.bedrooms ?? 1) : 1),
+      0,
+    );
 
     cards.push({
       id: p.id,
