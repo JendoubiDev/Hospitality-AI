@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { getStripe } from "@/lib/stripe";
+import { normalizeCurrency } from "@/lib/currency";
 import { notifySlack } from "@/lib/slack";
 
 /**
@@ -88,6 +89,7 @@ export async function POST(request: NextRequest) {
       .single();
     if (roomRow?.property_id) {
       type PropWithAccount = {
+        currency?: string | null;
         settings: unknown;
         connect_account?:
           | { stripe_account_id: string | null; charges_enabled: boolean | null }
@@ -97,7 +99,8 @@ export async function POST(request: NextRequest) {
       const { data: propRaw } = await supabase
         .from("properties")
         .select(
-          `settings,
+          `currency,
+           settings,
            connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)`
         )
         .eq("id", roomRow.property_id)
@@ -110,9 +113,9 @@ export async function POST(request: NextRequest) {
         stripeAccountId = connectAccount.stripe_account_id;
       }
       const propSettings = (prop?.settings || {}) as Record<string, unknown>;
-      if (typeof propSettings.currency === "string" && propSettings.currency) {
-        chargeCurrency = propSettings.currency.toLowerCase();
-      }
+      // properties.currency (migration 099) is the source of truth; legacy
+      // settings.currency kept as fallback for rows predating the backfill.
+      chargeCurrency = normalizeCurrency(prop?.currency ?? propSettings.currency).toLowerCase();
     }
   }
 

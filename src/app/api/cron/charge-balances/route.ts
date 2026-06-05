@@ -4,6 +4,7 @@ import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { normalizeCurrency } from "@/lib/currency";
 
 /**
  * Daily cron — charge any scheduled balance payments whose due_at has passed.
@@ -98,6 +99,7 @@ export async function GET(request: NextRequest) {
       const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
       if (room?.property_id) {
         type PropWithAccount = {
+          currency?: string | null;
           settings: unknown;
           connect_account?:
             | { stripe_account_id: string | null; charges_enabled: boolean | null }
@@ -107,7 +109,8 @@ export async function GET(request: NextRequest) {
         const { data: propRaw } = await supabase
           .from("properties")
           .select(
-            `settings,
+            `currency,
+             settings,
              connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)`
           )
           .eq("id", room.property_id)
@@ -120,9 +123,9 @@ export async function GET(request: NextRequest) {
           stripeAccountId = connectAccount.stripe_account_id;
         }
         const propSettings = (prop?.settings || {}) as Record<string, unknown>;
-        if (typeof propSettings.currency === "string" && propSettings.currency) {
-          chargeCurrency = propSettings.currency.toLowerCase();
-        }
+        // properties.currency (migration 099) is the source of truth; legacy
+        // settings.currency kept as fallback for rows predating the backfill.
+        chargeCurrency = normalizeCurrency(prop?.currency ?? propSettings.currency).toLowerCase();
       }
 
       // For Direct Charges, the PaymentIntent must be created on the connected

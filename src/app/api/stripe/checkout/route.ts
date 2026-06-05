@@ -6,6 +6,7 @@ import { calcExtraPrice } from "@/lib/pricing/extras";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
+import { normalizeCurrency } from "@/lib/currency";
 
 export async function POST(request: NextRequest) {
   try {
@@ -82,6 +83,7 @@ export async function POST(request: NextRequest) {
     let stripeAccountId: string | undefined;
     if (room.property_id) {
       type PropWithAccount = {
+        currency?: string | null;
         settings: unknown;
         connect_account?:
           | { stripe_account_id: string | null; charges_enabled: boolean | null }
@@ -91,6 +93,7 @@ export async function POST(request: NextRequest) {
       const { data: propRaw } = await supabase
         .from("properties")
         .select(`
+          currency,
           settings,
           connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)
         `)
@@ -98,10 +101,9 @@ export async function POST(request: NextRequest) {
         .single();
       const prop = propRaw as PropWithAccount | null;
       propSettings = (prop?.settings || {}) as Record<string, unknown>;
-      // settings.currency is set by the geo-pricing middleware ("eur" | "chf")
-      if (typeof propSettings.currency === "string" && propSettings.currency) {
-        propertyCurrency = propSettings.currency.toLowerCase();
-      }
+      // properties.currency (migration 099) is the source of truth; legacy
+      // settings.currency kept as fallback for rows predating the backfill.
+      propertyCurrency = normalizeCurrency(prop?.currency ?? propSettings.currency).toLowerCase();
       // T13: read connected account via FK join. The Supabase JS client returns
       // FK-joined rows as either a single object or an array depending on
       // cardinality inference — guard for both. bookings.stripe_account_id is
