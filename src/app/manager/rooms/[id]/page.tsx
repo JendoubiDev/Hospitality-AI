@@ -270,7 +270,7 @@ export default function EditRoomPage() {
               <CardContent className="flex items-center justify-between">
                 <div>
                   <div className="text-sm font-medium text-foreground">{t("rooms.duplicate.button")}</div>
-                  <div className="text-xs text-muted-foreground">{t("rooms.duplicate.dialogBody")}</div>
+                  <div className="text-xs text-muted-foreground">{tu("rooms.duplicate.dialogBody")}</div>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setDuplicateDialogOpen(true)}>
                   <Copy size={14} /> {t("rooms.duplicate.button")}
@@ -300,7 +300,7 @@ export default function EditRoomPage() {
           <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>{tu("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>{t("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
+              <ResponsiveDialogDescription>{tu("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <div className="py-2">
               <Select value={duplicateTarget} onValueChange={setDuplicateTarget}>
