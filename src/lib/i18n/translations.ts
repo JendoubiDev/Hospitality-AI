@@ -2478,10 +2478,20 @@ const translations = {
 
 export type TranslationKey = keyof typeof translations;
 
-export function t(key: TranslationKey, locale: Locale): string {
+export function t(
+  key: TranslationKey,
+  locale: Locale,
+  params?: Record<string, string | number>
+): string {
   const entry = translations[key];
   if (!entry) return key;
-  return entry[locale] || entry.en;
+  let out: string = entry[locale] || entry.en;
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      out = out.split(`{${k}}`).join(String(v));
+    }
+  }
+  return out;
 }
 
 export default translations;
