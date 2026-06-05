@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
-import { formatMoney } from "@/lib/currency";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
@@ -97,7 +97,7 @@ function RoomCard({
   hasSurcharge: boolean;
   tt: (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) => string;
   locale: Locale;
-  currency: import("@/lib/currency").BookingCurrency;
+  currency: BookingCurrency;
 }) {
 
   return (
