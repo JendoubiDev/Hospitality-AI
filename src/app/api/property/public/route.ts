@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     late_checkin_tiers: unknown;
     max_booking_window_days: number | null;
     checkin_type: string | null;
+    property_type: string | null;
     connect_account?:
       | { charges_enabled: boolean | null; onboarding_status: string | null }
       | { charges_enabled: boolean | null; onboarding_status: string | null }[]
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
   const { data: dataRaw, error } = await supabase
     .from("properties")
     .select(
-      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type,
+      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type, property_type,
        connect_account:stripe_connect_accounts(charges_enabled, onboarding_status)`
     )
     .eq("id", propertyId)
@@ -112,6 +113,9 @@ export async function GET(request: NextRequest) {
     // Guest-facing stay terms inputs (for the widget's terms checkbox).
     house_rules: typeof settings.houseRules === "string" ? settings.houseRules : null,
     agreement_template: typeof settings.agreement_template === "string" ? settings.agreement_template : null,
+    // Unit-inventory lexicon: let the widget derive the right noun ("room" vs
+    // "apartment" vs "unit") from the property type without a second DB call.
+    property_type: typeof data.property_type === "string" ? data.property_type : null,
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );
