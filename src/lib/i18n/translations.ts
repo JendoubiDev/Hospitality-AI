@@ -462,6 +462,8 @@ const translations = {
   "calendar.title": { en: "Calendar", it: "Calendario", de: "Kalender", fr: "Calendrier" },
   "calendar.week": { en: "Week", it: "Settimana", de: "Woche", fr: "Semaine" },
   "calendar.month": { en: "Month", it: "Mese", de: "Monat", fr: "Mois" },
+  "calendar.viewAgenda": { en: "Agenda", it: "Agenda", de: "Agenda", fr: "Agenda" },
+  "calendar.viewDay": { en: "Day", it: "Giorno", de: "Tag", fr: "Jour" },
   "calendar.booked": { en: "Booked", it: "Prenotato", de: "Gebucht", fr: "R\u00e9serv\u00e9" },
   "calendar.otaBlocked": { en: "OTA reservation", it: "Prenotazione OTA", de: "OTA-Reservierung", fr: "R\u00e9servation OTA" },
   "calendar.available": { en: "Available", it: "Disponibile", de: "Verf\u00fcgbar", fr: "Disponible" },
