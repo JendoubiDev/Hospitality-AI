@@ -849,6 +849,7 @@ const translations = {
   "common.actions": { en: "Actions", it: "Azioni", de: "Aktionen", fr: "Actions" },
   "common.date": { en: "Date", it: "Data", de: "Datum", fr: "Date" },
   "common.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
+  "common.filters": { en: "Filters", it: "Filtri", de: "Filter", fr: "Filtres" },
 
   // Booking detail
   "bookingDetail.booking": { en: "Booking", it: "Prenotazione", de: "Buchung", fr: "Réservation" },

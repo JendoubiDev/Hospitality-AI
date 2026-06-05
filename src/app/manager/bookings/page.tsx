@@ -6,9 +6,16 @@ import { useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics/events";
 import { useUndo } from "@/lib/undo/context";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
 import {
   Table,
   TableBody,
@@ -645,74 +652,82 @@ export default function BookingsPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
-      <Tabs
-        value={activeFilter}
-        onValueChange={(v) => {
-          setActiveFilter(v as FilterValue);
-          setCurrentPage(1);
-        }}
-      >
+      <div>
         {/* Header */}
         <PageHeader
           icon={BookOpen}
           title={t("bookings.title")}
           trailing={<Badge variant="secondary">{bookings.length}</Badge>}
         />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 -mt-4 mb-4">
-          <div className="flex items-center gap-2">
-            {/* View toggle */}
-            <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
-              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")} aria-label={t("bookings.viewList")}>
-                <List size={14} />
-              </Button>
-              <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "calendar" && "bg-muted")} onClick={() => setView("calendar")} aria-label={t("bookings.viewCalendar")}>
-                <CalendarDays size={14} />
-              </Button>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const rows = bookings.map((b) => [
-                  b.booking_ref, b.guests?.name || "", b.rooms?.name || "",
-                  b.check_in, b.check_out, b.status, b.total, b.channel,
-                  // #85 — fall back to defaults for legacy rows without the columns
-                  b.adults ?? 2, b.children ?? 0,
-                ]);
-                const csv = ["Ref,Guest,Room,Check-in,Check-out,Status,Total,Channel,Adults,Children", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
-                const blob = new Blob([csv], { type: "text/csv" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `bookings-${localISODate(new Date())}.csv`;
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-              disabled={bookings.length === 0}
-            >
-              <Download size={16} className="mr-1" /> {t("bookings.export")}
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/manager/bookings/new">
-                <Plus size={16} className="mr-1" /> {t("bookings.new")}
-              </Link>
-            </Button>
-          </div>
+        <div className="-mt-4 mb-4">
+          <ListPageToolbar
+            filters={
+              <Select
+                value={activeFilter}
+                onValueChange={(v) => {
+                  setActiveFilter(v as FilterValue);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-36 sm:w-44 shrink-0">
+                  <SelectValue placeholder={t("filter.all")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {filters.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {t(f.labelKey as Parameters<typeof t>[0])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+            activeFilterCount={activeFilter !== "all" ? 1 : 0}
+            filtersLabel={t("common.filters")}
+            view={{
+              value: view,
+              onChange: (v) => setView(v as "list" | "calendar"),
+              options: [
+                { value: "list", icon: <List size={14} />, label: t("bookings.viewList") },
+                { value: "calendar", icon: <CalendarDays size={14} />, label: t("bookings.viewCalendar") },
+              ],
+            }}
+            action={
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const rows = bookings.map((b) => [
+                      b.booking_ref, b.guests?.name || "", b.rooms?.name || "",
+                      b.check_in, b.check_out, b.status, b.total, b.channel,
+                      // #85 — fall back to defaults for legacy rows without the columns
+                      b.adults ?? 2, b.children ?? 0,
+                    ]);
+                    const csv = ["Ref,Guest,Room,Check-in,Check-out,Status,Total,Channel,Adults,Children", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+                    const blob = new Blob([csv], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `bookings-${localISODate(new Date())}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  disabled={bookings.length === 0}
+                >
+                  <Download size={16} className="mr-1" /> {t("bookings.export")}
+                </Button>
+                <Button size="sm" asChild>
+                  <Link href="/manager/bookings/new">
+                    <Plus size={16} className="mr-1" /> {t("bookings.new")}
+                  </Link>
+                </Button>
+              </div>
+            }
+          />
         </div>
 
         {view === "list" ? (
           <>
-            {/* Tabs — scrollable on mobile + multi-property filter */}
-            <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-              <TabsList className="w-max sm:w-auto">
-                {filters.map((f) => (
-                  <TabsTrigger key={f.value} value={f.value} className="text-sm">
-                    {t(f.labelKey as Parameters<typeof t>[0])}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-
             {/* Bulk action toolbar — sticky banner that appears when ≥1 row
                 is checked on the cancelled or archived tabs. Per the UX
                 constraint, the checkbox column doesn't render on other
@@ -767,21 +782,15 @@ export default function BookingsPage() {
                 </CardContent>
               </Card>
             ) : (
-              filters.map((f) => (
-                <TabsContent key={f.value} value={f.value}>
-                  <Card>
-                    <CardContent className="p-0">
-                      {renderTable(
-                        f.value === "all"
-                          ? propertyScopedBookings
-                          : f.value === "archived"
-                            ? propertyScopedBookings
-                            : propertyScopedBookings.filter((b) => b.status === f.value)
-                      )}
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              ))
+              <Card className="mt-4">
+                <CardContent className="p-0">
+                  {renderTable(
+                    activeFilter === "all" || activeFilter === "archived"
+                      ? propertyScopedBookings
+                      : propertyScopedBookings.filter((b) => b.status === activeFilter)
+                  )}
+                </CardContent>
+              </Card>
             )}
           </>
         ) : (
@@ -794,7 +803,7 @@ export default function BookingsPage() {
             router={router}
           />
         )}
-      </Tabs>
+      </div>
 
       {/* Per-row archive / unarchive confirmation. Single AlertDialog
           driven by singleActionRow — the row's kebab menu items just
