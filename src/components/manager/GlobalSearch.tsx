@@ -218,7 +218,7 @@ export default function GlobalSearch() {
   const mobileFullScreen = mobileOpen && (
     <div className="fixed inset-0 z-50 bg-background lg:hidden flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => { setMobileOpen(false); setQuery(""); }}>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => { setMobileOpen(false); setQuery(""); }} aria-label={t("common.back")}>
           <ArrowLeft size={18} />
         </Button>
         <div className="flex-1 relative">

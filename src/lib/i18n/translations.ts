@@ -353,6 +353,10 @@ const translations = {
 
   // Bookings
   "bookings.title": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
+  "bookings.viewList": { en: "List view", it: "Vista elenco", de: "Listenansicht", fr: "Vue liste" },
+  "bookings.viewCalendar": { en: "Calendar view", it: "Vista calendario", de: "Kalenderansicht", fr: "Vue calendrier" },
+  "bookings.weekPrev": { en: "Previous week", it: "Settimana precedente", de: "Vorherige Woche", fr: "Semaine précédente" },
+  "bookings.weekNext": { en: "Next week", it: "Settimana successiva", de: "Nächste Woche", fr: "Semaine suivante" },
   "bookings.new": { en: "New Booking", it: "Nuova prenotazione", de: "Neue Buchung", fr: "Nouvelle réservation" },
   "bookings.export": { en: "Export", it: "Esporta", de: "Exportieren", fr: "Exporter" },
   "bookings.noBookings": { en: "No bookings found", it: "Nessuna prenotazione", de: "Keine Buchungen", fr: "Aucune réservation" },
@@ -407,6 +411,8 @@ const translations = {
 
   // Rooms
   "rooms.title": { en: "{unitsCap}", it: "{unitsCap}", de: "{unitsCap}", fr: "{unitsCap}" },
+  "rooms.viewGrid": { en: "Grid view", it: "Vista griglia", de: "Rasteransicht", fr: "Vue grille" },
+  "rooms.viewList": { en: "List view", it: "Vista elenco", de: "Listenansicht", fr: "Vue liste" },
   "rooms.addRoom": { en: "Add {indefUnit}", it: "Aggiungi {unit}", de: "{unitCap} hinzufügen", fr: "Ajouter {indefUnit}" },
   "rooms.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "rooms.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
@@ -834,6 +840,13 @@ const translations = {
   "common.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "common.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
   "common.close": { en: "Close", it: "Chiudi", de: "Schließen", fr: "Fermer" },
+  "common.previous": { en: "Previous", it: "Precedente", de: "Vorherige", fr: "Précédent" },
+  "common.next": { en: "Next", it: "Successivo", de: "Nächste", fr: "Suivant" },
+  "common.send": { en: "Send", it: "Invia", de: "Senden", fr: "Envoyer" },
+  "common.scrollDown": { en: "Scroll to bottom", it: "Scorri in basso", de: "Nach unten scrollen", fr: "Défiler vers le bas" },
+  "common.resetChat": { en: "Reset chat", it: "Azzera chat", de: "Chat zurücksetzen", fr: "Réinitialiser le chat" },
+  "common.thumbsUp": { en: "Helpful", it: "Utile", de: "Hilfreich", fr: "Utile" },
+  "common.thumbsDown": { en: "Not helpful", it: "Non utile", de: "Nicht hilfreich", fr: "Pas utile" },
   "common.unsavedDiscard": { en: "You have unsaved changes. Discard them?", it: "Hai modifiche non salvate. Vuoi scartarle?", de: "Sie haben nicht gespeicherte Änderungen. Verwerfen?", fr: "Vous avez des modifications non enregistrées. Les abandonner ?" },
   "common.delete": { en: "Delete", it: "Elimina", de: "Löschen", fr: "Supprimer" },
   "common.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
@@ -1143,6 +1156,8 @@ const translations = {
   "seasonalPricing.suggestionsLoading": { en: "Analyzing your occupancy data...",   it: "Analisi dati occupazione...",           de: "Belegungsdaten werden analysiert...",   fr: "Analyse des données d'occupation..." },
   "seasonalPricing.applyToAllRooms":    { en: "Apply to all rooms",                it: "Applica a tutte le camere",             de: "Auf alle Unterkünfte anwenden",        fr: "Appliquer à toutes les chambres" },
   "seasonalPricing.applyToAllRoomsHint": { en: "Creates one period per room with the same price. Edit each room individually to scale proportionally.", it: "Crea un periodo per ogni camera con lo stesso prezzo. Modifica ciascuna camera dopo per scalare proporzionalmente.", de: "Erstellt einen Zeitraum pro Unterkunft mit demselben Preis. Bearbeite jede Unterkunft danach, um proportional anzupassen.", fr: "Crée une période par chambre avec le même prix. Modifiez chaque chambre ensuite pour ajuster proportionnellement." },
+  "seasonalPricing.editPeriod":          { en: "Edit rate period",             it: "Modifica periodo tariffario",   de: "Tarifperiode bearbeiten",      fr: "Modifier la période tarifaire" },
+  "seasonalPricing.deletePeriod":        { en: "Delete rate period",           it: "Elimina periodo tariffario",    de: "Tarifperiode löschen",         fr: "Supprimer la période tarifaire" },
 
   // Agreement
   "agreement.title": { en: "Rental Agreement", it: "Contratto di locazione", de: "Mietvertrag", fr: "Contrat de location" },

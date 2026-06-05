@@ -176,10 +176,10 @@ export default function RoomsPage() {
       <div className="flex items-center justify-end gap-2 -mt-4 mb-4">
         <div className="flex items-center gap-2">
           <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")}>
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")} aria-label={t("rooms.viewGrid")}>
               <LayoutGrid size={14} />
             </Button>
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")}>
+            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")} aria-label={t("rooms.viewList")}>
               <List size={14} />
             </Button>
           </div>

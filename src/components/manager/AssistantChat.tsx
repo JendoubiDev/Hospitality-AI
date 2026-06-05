@@ -71,11 +71,11 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
         </div>
         <div className="flex items-center gap-1">
           {messages.length > 0 && (
-            <Button variant="ghost" size="icon" onClick={handleReset} className="h-8 w-8">
+            <Button variant="ghost" size="icon" onClick={handleReset} className="h-8 w-8" aria-label={t("common.resetChat")}>
               <RotateCcw size={14} />
             </Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+          <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" aria-label={t("common.close")}>
             <X size={16} />
           </Button>
         </div>
@@ -167,7 +167,7 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
           className="flex-1"
           autoFocus
         />
-        <Button type="submit" size="icon" disabled={!input.trim() || status !== "ready"}>
+        <Button type="submit" size="icon" disabled={!input.trim() || status !== "ready"} aria-label={t("common.send")}>
           <Send size={16} />
         </Button>
       </form>
