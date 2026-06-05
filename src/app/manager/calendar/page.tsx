@@ -443,7 +443,9 @@ export default function CalendarPage() {
         {displayedRooms.length === 0 ? emptyState : mobileCalView === "agenda" ? (
           <AgendaView days={days} bookings={displayedBookings} rooms={displayedRooms} onOpenBooking={openBooking} locale={locale} />
         ) : (
-          <DayView days={days} rooms={displayedRooms} bookings={displayedBookings} blocks={displayedBlocks} onOpenBooking={openBooking} locale={locale} />
+          // key by the week's first day → selected-day state resets into the
+          // visible week on prev/next navigation (no stale out-of-week day).
+          <DayView key={localISODate(days[0])} days={days} rooms={displayedRooms} bookings={displayedBookings} blocks={displayedBlocks} onOpenBooking={openBooking} locale={locale} />
         )}
         {legend}
       </div>

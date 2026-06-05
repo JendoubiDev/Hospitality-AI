@@ -41,10 +41,10 @@ export function dayTag(dayISO: string, checkInISO: string, checkOutISO: string):
   return "stay";
 }
 
-// Membership test mirrors getBookingsForDay() on the calendar page: a booking
-// occupies a day when [check_in, check_out) contains it, OR on its check_out
-// day (the departure). Half-open membership = [check_in, check_out]; the
-// check_out day is shown so the host sees the departure in the agenda.
+// Intentionally WIDENS getBookingsForDay() (which is half-open [check_in,
+// check_out)) to the CLOSED range [check_in, check_out] so the departure
+// (check_out) day still surfaces in the agenda. dayTag() correctly tags that
+// day as "departure". Do not "fix" this back to half-open.
 function bookingsForDay(dayISO: string, bookings: Booking[]): Booking[] {
   return bookings.filter(
     (b) =>
