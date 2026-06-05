@@ -411,7 +411,6 @@ export const setupSchemaV2 = z.discriminatedUnion("bookingModel", [
   }),
 ]);
 
-// PATCH /api/properties/[id] — type/model change (owner: Ali).
 // PATCH /api/properties/[id] — property type is a display category + default
 // unit kind for new units. No structural impact, no booking guard (spec 2026-06-05).
 export const updatePropertyTypeSchema = z.object({

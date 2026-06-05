@@ -6,7 +6,8 @@ import type { setupSchemaV2 } from "@/lib/validations";
  * `@/lib/mocks/setup` so the wizard swaps the import without further changes.
  *
  * The BE endpoint `/api/setup` now parses `setupSchemaV2` natively (#26):
- * property_type and booking_model land on the properties row directly, and
+ * property_type lands on the properties row directly (booking_model is
+ * deprecated — unit semantics live on rooms.unit_kind, mig 097), and
  * the entire_unit vs room_by_room branching happens server-side. This
  * wrapper just forwards the raw payload — the previous flattenToV1 adapter
  * is gone.
