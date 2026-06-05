@@ -1523,6 +1523,21 @@ const translations = {
 
   // Account
   "account.currentPasswordIncorrect": { en: "Current password is incorrect", it: "Password attuale non corretta", de: "Aktuelles Passwort ist nicht korrekt", fr: "Mot de passe actuel incorrect" },
+  "account.deleteTitle": { en: "Delete account", it: "Elimina account", de: "Konto löschen", fr: "Supprimer le compte" },
+  "account.deleteDesc": { en: "Permanently delete your account. This cannot be undone.", it: "Elimina definitivamente il tuo account. L'operazione è irreversibile.", de: "Lösche dein Konto endgültig. Dies kann nicht rückgängig gemacht werden.", fr: "Supprimez définitivement votre compte. Cette action est irréversible." },
+  "account.deleteButton": { en: "Delete my account", it: "Elimina il mio account", de: "Mein Konto löschen", fr: "Supprimer mon compte" },
+  "account.deleteDialogTitle": { en: "Delete your account?", it: "Eliminare il tuo account?", de: "Konto wirklich löschen?", fr: "Supprimer votre compte ?" },
+  "account.deleteDialogDesc": { en: "Your subscription will be cancelled and you'll be signed out. Records required by law (invoices, guest/police registrations) are kept anonymized as required.", it: "L'abbonamento verrà disdetto e verrai disconnesso. I documenti obbligatori per legge (fatture, registrazioni ospiti/autorità) sono conservati in forma anonimizzata come richiesto.", de: "Dein Abonnement wird gekündigt und du wirst abgemeldet. Gesetzlich vorgeschriebene Unterlagen (Rechnungen, Gäste-/Behördenmeldungen) werden anonymisiert aufbewahrt.", fr: "Votre abonnement sera résilié et vous serez déconnecté. Les documents requis par la loi (factures, déclarations clients/autorités) sont conservés de façon anonymisée." },
+  "account.deleteSendCode": { en: "Send confirmation code", it: "Invia codice di conferma", de: "Bestätigungscode senden", fr: "Envoyer le code de confirmation" },
+  "account.deleteCodeSent": { en: "We sent a code to your email.", it: "Abbiamo inviato un codice alla tua email.", de: "Wir haben dir einen Code per E-Mail gesendet.", fr: "Nous avons envoyé un code à votre adresse e-mail." },
+  "account.deleteCodeLabel": { en: "Confirmation code", it: "Codice di conferma", de: "Bestätigungscode", fr: "Code de confirmation" },
+  "account.deleteConfirmLabel": { en: "Type DELETE to confirm", it: "Digita ELIMINA per confermare", de: "Gib LÖSCHEN ein, um zu bestätigen", fr: "Tapez SUPPRIMER pour confirmer" },
+  "account.deleteConfirmWord": { en: "DELETE", it: "ELIMINA", de: "LÖSCHEN", fr: "SUPPRIMER" },
+  "account.deleteConfirmButton": { en: "Delete permanently", it: "Elimina definitivamente", de: "Endgültig löschen", fr: "Supprimer définitivement" },
+  "account.deleteFailed": { en: "Could not delete the account. Please try again.", it: "Impossibile eliminare l'account. Riprova.", de: "Konto konnte nicht gelöscht werden. Bitte versuche es erneut.", fr: "Impossible de supprimer le compte. Veuillez réessayer." },
+  "accountDeleted.title": { en: "Your account has been deleted", it: "Il tuo account è stato eliminato", de: "Dein Konto wurde gelöscht", fr: "Votre compte a été supprimé" },
+  "accountDeleted.body": { en: "Records required by law are retained anonymized. You can sign up again anytime.", it: "I documenti obbligatori per legge sono conservati in forma anonimizzata. Puoi registrarti di nuovo quando vuoi.", de: "Gesetzlich vorgeschriebene Unterlagen werden anonymisiert aufbewahrt. Du kannst dich jederzeit neu registrieren.", fr: "Les documents requis par la loi sont conservés de façon anonymisée. Vous pouvez vous réinscrire à tout moment." },
+  "accountDeleted.home": { en: "Back to homepage", it: "Torna alla homepage", de: "Zur Startseite", fr: "Retour à l'accueil" },
 
   // Verify (guest-facing identity verification flow)
   "verify.badge": { en: "Verification", it: "Verifica", de: "Verifizierung", fr: "Vérification" },
