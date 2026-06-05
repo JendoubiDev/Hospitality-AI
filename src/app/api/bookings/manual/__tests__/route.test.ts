@@ -14,6 +14,10 @@ const guestInsertMock = vi.fn();
 const guestUpdateMock = vi.fn();
 const propertySettingsMock = vi.fn();
 const bookingInsertMock = vi.fn();
+// #309 — extras integrity guard: the property's valid extra ids, + a spy that
+// captures the booking insert payload so we can assert extras are persisted.
+const extrasValidateMock = vi.fn();
+const bookingInsertSpy = vi.fn();
 
 vi.mock("@/lib/supabase/api-client", () => ({
   createApiClient: async () => ({
@@ -39,7 +43,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         let isInsert = false;
         const b: Record<string, unknown> = {
           select: () => b,
-          insert: () => { isInsert = true; return b; },
+          insert: (row: unknown) => { isInsert = true; bookingInsertSpy(row); return b; },
           eq: () => b,
           in: () => b,
           lt: () => b,
@@ -69,6 +73,13 @@ vi.mock("@/lib/supabase/admin", () => ({
         const b: Record<string, unknown> = {
           select: () => b, eq: () => b,
           maybeSingle: () => Promise.resolve(propertySettingsMock()),
+        };
+        return b;
+      }
+      if (table === "extras") {
+        const b: Record<string, unknown> = {
+          select: () => b, eq: () => b,
+          in: () => Promise.resolve(extrasValidateMock()),
         };
         return b;
       }
@@ -114,6 +125,8 @@ beforeEach(() => {
   guestUpdateMock.mockReset();
   propertySettingsMock.mockReset();
   bookingInsertMock.mockReset();
+  extrasValidateMock.mockReset();
+  bookingInsertSpy.mockReset();
 
   // Defaults for the happy path — each test overrides only what differs.
   getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
@@ -123,6 +136,7 @@ beforeEach(() => {
   guestLookupMock.mockResolvedValue({ data: null, error: null });
   guestUpdateMock.mockResolvedValue({ error: null });
   propertySettingsMock.mockResolvedValue({ data: { settings: {} }, error: null });
+  extrasValidateMock.mockResolvedValue({ data: [], error: null });
 });
 
 describe("POST /api/bookings/manual", () => {
@@ -208,5 +222,32 @@ describe("POST /api/bookings/manual", () => {
     // The full DB error is still logged server-side.
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+
+  // #309 — extras integrity guard (the security-critical cross-property check)
+  const EXTRA_ID = "880f8400-e29b-41d4-a716-446655440003";
+
+  it("returns 400 when an extra does not belong to the room's property", async () => {
+    // The guard query returns NO matching extras for this property → rejected.
+    extrasValidateMock.mockResolvedValue({ data: [], error: null });
+    const res = await POST(req({
+      ...validBody,
+      extras: [{ id: EXTRA_ID, name: "Breakfast", price: 30 }],
+    }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/do not belong/i);
+    expect(bookingInsertSpy).not.toHaveBeenCalled();
+  });
+
+  it("persists valid extras on the booking", async () => {
+    extrasValidateMock.mockResolvedValue({ data: [{ id: EXTRA_ID }], error: null });
+    guestLookupMock.mockResolvedValue({ data: null, error: null });
+    guestInsertMock.mockResolvedValue({ data: { id: "g1" }, error: null });
+    bookingInsertMock.mockResolvedValue({ data: { id: "booking-x", booking_ref: "CG-XX" }, error: null });
+
+    const extras = [{ id: EXTRA_ID, name: "Breakfast", price: 30 }];
+    const res = await POST(req({ ...validBody, extras }));
+    expect(res.status).toBe(200);
+    expect(bookingInsertSpy).toHaveBeenCalledWith(expect.objectContaining({ extras }));
   });
 });

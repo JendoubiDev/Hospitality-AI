@@ -899,6 +899,11 @@ const translations = {
   "newBooking.errorConflictDesc": { en: "This {unit} is already booked for part of those dates. Choose different dates or pick another one.", it: "Le date scelte sono già in parte occupate. Scegli date diverse o seleziona un'altra unità.", de: "Für einen Teil dieser Daten liegt bereits eine Buchung vor. Wählen Sie andere Daten oder eine andere Einheit.", fr: "Une partie de ces dates est déjà réservée. Choisissez d'autres dates ou un autre hébergement." },
   "newBooking.errorRetry": { en: "Try again", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },
   "newBooking.errorContactSupport": { en: "Contact support", it: "Contatta il supporto", de: "Support kontaktieren", fr: "Contacter le support" },
+  // #309 — extras selector on the manual booking form
+  "newBooking.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "newBooking.extrasHint": { en: "Optional add-ons. Selecting them updates the suggested total.", it: "Aggiunte opzionali. Selezionandole si aggiorna il totale suggerito.", de: "Optionale Zusätze. Bei Auswahl wird der vorgeschlagene Gesamtbetrag aktualisiert.", fr: "Options facultatives. Les sélectionner met à jour le total suggéré." },
+  "newBooking.extrasNone": { en: "No extras available for this property.", it: "Nessun extra disponibile per questa proprietà.", de: "Keine Extras für diese Unterkunft verfügbar.", fr: "Aucun extra disponible pour cette propriété." },
+  "newBooking.extrasPickRoom": { en: "Select a room first to see available extras.", it: "Seleziona prima una camera per vedere gli extra disponibili.", de: "Wählen Sie zuerst ein Zimmer, um verfügbare Extras zu sehen.", fr: "Sélectionnez d'abord une chambre pour voir les extras disponibles." },
 
   // Edit room
   "editRoom.title": { en: "Edit {unitCap}", it: "Modifica {unit}", de: "{unitCap} bearbeiten", fr: "Modifier {indefUnit}" },

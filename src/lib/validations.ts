@@ -20,6 +20,14 @@ export const manualBookingSchema = z.object({
   // #85 Phase 1: simple counts. Server enforces adults+children <= room.max_guests.
   adults: z.number().int().min(1).max(20).default(2),
   children: z.number().int().min(0).max(20).default(0),
+  // #309: extras attached at manual-booking time. Same shape the widget
+  // persists — { id, name, price } where price is the COMPUTED line total
+  // (unit × nights already folded in by the client). Defaults to none.
+  extras: z.array(z.object({
+    id: z.string().uuid(),
+    name: z.string().max(200),
+    price: z.number().min(0).max(999999),
+  })).optional().default([]),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }
