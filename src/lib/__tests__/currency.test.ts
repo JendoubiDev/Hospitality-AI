@@ -36,4 +36,12 @@ describe("formatMoney", () => {
   it("groups EUR thousands", () => {
     expect(formatMoney(1250, "EUR")).toBe("€1,250");
   });
+  it("guards non-finite amounts", () => {
+    expect(formatMoney(NaN, "EUR")).toBe("€—");
+    expect(formatMoney(Infinity, "CHF")).toBe("CHF —");
+  });
+  it("renders negatives with the documented symbol-first layout", () => {
+    expect(formatMoney(-50, "EUR")).toBe("€-50");
+    expect(formatMoney(-50, "CHF")).toBe("CHF -50.00");
+  });
 });
