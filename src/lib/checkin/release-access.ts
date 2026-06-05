@@ -59,7 +59,8 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
         access_info,
         properties!inner(
           id, name, checkin_type, access_info,
-          alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key
+          alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key,
+          compliance_mode
         )
       )
     `)
@@ -98,6 +99,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     alloggiati_ws_user: string | null;
     alloggiati_ws_password: string | null;
     alloggiati_ws_key: string | null;
+    compliance_mode: string | null;
   } | null;
 
   if (!property || property.checkin_type !== "self") {

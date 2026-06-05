@@ -68,4 +68,14 @@ describe("releaseAccessCodeIfReady — compliance gate", () => {
     expect(r.released).toBe(true);
     expect(submitAlloggiati).not.toHaveBeenCalled();
   });
+
+  it("skips the gate and releases when compliance_mode is manual (creds present)", async () => {
+    const b = structuredClone(baseBooking);
+    (b.rooms.properties as Record<string, unknown>).compliance_mode = "manual";
+    const admin = makeAdmin(b);
+    const r = await releaseAccessCodeIfReady("bk1", admin as never);
+    expect(r.released).toBe(true);
+    expect(submitAlloggiati).not.toHaveBeenCalled();
+    expect(alertHost).not.toHaveBeenCalled();
+  });
 });
