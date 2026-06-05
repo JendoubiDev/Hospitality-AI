@@ -7,7 +7,10 @@ import { deleteAccount } from "@/lib/account/delete-account";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  const auth = await requireAuth();
+  // Most destructive endpoint in the app. requireMfa forces AAL2 for
+  // MFA-enrolled users (non-MFA users are unaffected) on top of the email-OTP
+  // re-auth below.
+  const auth = await requireAuth({ requireMfa: true });
   if (auth.error) return auth.error;
   const { user } = auth;
   if (!user.email) {
@@ -29,7 +32,14 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const result = await deleteAccount(admin, getStripe(), { userId: user.id, email: user.email });
+  try {
+    await deleteAccount(admin, getStripe(), { userId: user.id, email: user.email });
+  } catch (err) {
+    // deleteAccount throws (before deleting the owner) if any step fails, so the
+    // account is still intact and the user can retry. Surface a clean 500.
+    console.error("[api/account/delete]", err);
+    return NextResponse.json({ error: "Deletion failed. Please try again." }, { status: 500 });
+  }
 
-  return NextResponse.json({ ok: true, branch: result.branch });
+  return NextResponse.json({ ok: true });
 }

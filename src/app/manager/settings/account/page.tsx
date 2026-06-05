@@ -85,13 +85,20 @@ export default function AccountSettingsPage() {
   async function sendDeleteCode() {
     setDelSending(true);
     try {
-      await fetch("/api/auth/send-otp", {
+      const res = await fetch("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: currentEmail }),
       });
-      setDelCodeSent(true);
-      toast.success(t("account.deleteCodeSent"));
+      const data = (await res.json().catch(() => ({}))) as { otpSent?: boolean };
+      // send-otp returns 200 with otpSent:false when rate-limited or the
+      // address is a Google-only account — don't claim a code was sent.
+      if (!res.ok || !data.otpSent) {
+        toast.error(t("common.error"));
+      } else {
+        setDelCodeSent(true);
+        toast.success(t("account.deleteCodeSent"));
+      }
     } catch {
       toast.error(t("common.error"));
     }

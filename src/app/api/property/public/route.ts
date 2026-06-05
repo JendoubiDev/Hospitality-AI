@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   const { data: dataRaw, error } = await supabase
     .from("properties")
     .select(
-      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type,
+      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type, archived_at,
        connect_account:stripe_connect_accounts(charges_enabled, onboarding_status)`
     )
     .eq("id", propertyId)
@@ -41,6 +41,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     console.error("[api/property/public GET]", error);
     return NextResponse.json({ error: "Failed to load property" }, { status: 500 });
+  }
+
+  // Archived (e.g. the owner deleted their account) → the public booking page
+  // must not be live, so guests can't book an ownerless property.
+  if (dataRaw && (dataRaw as { archived_at?: string | null }).archived_at) {
+    return NextResponse.json({ error: "Property not found" }, { status: 404 });
   }
 
   if (!dataRaw) {

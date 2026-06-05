@@ -40,5 +40,5 @@ it("deletes the account on valid OTP", async () => {
   expect(res.status).toBe(200);
   expect(deleteAccount).toHaveBeenCalledWith(expect.anything(), null, { userId: "u1", email: "h@x.com" });
   const json = await res.json();
-  expect(json).toMatchObject({ ok: true, branch: "A" });
+  expect(json).toMatchObject({ ok: true });
 });

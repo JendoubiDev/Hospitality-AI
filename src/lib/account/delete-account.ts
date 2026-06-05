@@ -30,6 +30,19 @@ async function roomIdsForProperties(admin: Admin, propertyIds: string[]): Promis
   return (data ?? []).map((r: { id: string }) => r.id);
 }
 
+/**
+ * True when the owner's properties have ANY booking. `bookings.room_id`
+ * references rooms with RESTRICT (no cascade), so a property with bookings
+ * cannot be hard-deleted — those accounts must take the archive path (Branch B).
+ */
+async function hasAnyBooking(admin: Admin, propertyIds: string[]): Promise<boolean> {
+  if (propertyIds.length === 0) return false;
+  const roomIds = await roomIdsForProperties(admin, propertyIds);
+  if (roomIds.length === 0) return false;
+  const { data } = await admin.from("bookings").select("id").in("room_id", roomIds).limit(1);
+  return (data ?? []).length > 0;
+}
+
 async function cancelStripeForCustomer(stripe: Stripe | null, customerId: string | undefined): Promise<void> {
   if (!stripe || !customerId) return;
   try {
@@ -70,24 +83,34 @@ export async function deleteAccount(
     .find((c): c is string => !!c);
   await cancelStripeForCustomer(stripe, customerId);
 
-  const retained = await hasRetainedData(admin, propertyIds);
+  // Branch B (archive + keep) whenever the account has retained legal data OR
+  // any booking at all — hard-delete (Branch A) is reserved for empty accounts
+  // so the properties→rooms cascade can never hit the bookings.room_id RESTRICT
+  // FK and half-delete the account.
+  const retained = (await hasRetainedData(admin, propertyIds)) || (await hasAnyBooking(admin, propertyIds));
   const branch: "A" | "B" = retained ? "B" : "A";
 
+  // Every mutating step checks its error and THROWS before any auth user is
+  // deleted — the owner (deleted last) must survive a partial failure so the
+  // operation is retryable rather than leaving an orphaned, locked-out account.
   if (branch === "A") {
     if (propertyIds.length > 0) {
-      await admin.from("properties").delete().eq("owner_user_id", userId);
+      const { error } = await admin.from("properties").delete().eq("owner_user_id", userId);
+      if (error) throw new Error(`[deleteAccount] property delete failed: ${error.message}`);
     }
   } else {
     for (const p of properties) {
       const settings = { ...(p.settings ?? {}) } as Record<string, unknown>;
       delete settings.hostPhone;
       delete settings.emergencyContact;
-      await admin.from("properties")
+      const { error } = await admin.from("properties")
         .update({ archived_at: new Date().toISOString(), settings, stripe_connect_account_id: null })
         .eq("id", p.id);
+      if (error) throw new Error(`[deleteAccount] property archive failed: ${error.message}`);
     }
   }
 
+  // Audit is best-effort — a failed audit write must not block the erasure.
   await admin.from("audit_logs").insert({
     action: "account.delete",
     user_id: userId,
@@ -96,10 +119,14 @@ export async function deleteAccount(
     metadata: { branch, property_count: propertyIds.length, email_domain: email.split("@")[1] ?? null },
   });
 
+  // Collaborators best-effort (an already-removed user erroring must not wedge
+  // a retry); the owner is the final, must-succeed step.
   for (const id of collaboratorAuthIds) {
-    await admin.auth.admin.deleteUser(id);
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) console.error("[deleteAccount] collaborator delete failed (continuing):", id, error.message);
   }
-  await admin.auth.admin.deleteUser(userId);
+  const { error: ownerErr } = await admin.auth.admin.deleteUser(userId);
+  if (ownerErr) throw new Error(`[deleteAccount] owner delete failed: ${ownerErr.message}`);
 
   return { branch, propertyCount: propertyIds.length };
 }

@@ -4,6 +4,7 @@ import { hasRetainedData, deleteAccount } from "../delete-account";
 function makeAdmin(opts: {
   properties?: Array<{ id: string; settings: Record<string, unknown> }>;
   retained?: Partial<Record<"payments" | "compliance_submissions" | "booking_guests" | "rental_agreements", number>>;
+  bookings?: number;
   collaboratorAuthIds?: string[];
 }) {
   const calls = {
@@ -13,6 +14,10 @@ function makeAdmin(opts: {
     auditInserts: [] as Array<Record<string, unknown>>,
   };
   const props = opts.properties ?? [];
+  // bookings exist if explicitly set OR implied by any retained legal rows
+  // (payments/booking_guests/rental_agreements all hang off a booking).
+  const bookingsPresent =
+    (opts.bookings ?? 0) > 0 || Object.values(opts.retained ?? {}).some((n) => (n ?? 0) > 0);
 
   const admin = {
     from(table: string) {
@@ -31,7 +36,13 @@ function makeAdmin(opts: {
             return { in: () => Promise.resolve({ data: props.map((p) => ({ id: "room-" + p.id })), error: null }) };
           }
           if (table === "bookings") {
-            return { in: () => Promise.resolve({ data: [{ id: "bk-1" }], error: null }) };
+            const rows = bookingsPresent ? [{ id: "bk-1" }] : [];
+            const result = { data: rows, error: null };
+            // hasRetainedData awaits `.in()` directly; hasAnyBooking uses
+            // `.in().limit(1)` — return a Promise that also carries `.limit()`.
+            const p = Promise.resolve(result) as Promise<typeof result> & { limit?: () => Promise<typeof result> };
+            p.limit = () => Promise.resolve(result);
+            return { in: () => p };
           }
           // retained probes: payments / compliance_submissions / booking_guests / rental_agreements
           const n = opts.retained?.[table as keyof typeof opts.retained] ?? 0;
@@ -94,6 +105,37 @@ describe("deleteAccount", () => {
     expect(settings.hostPhone).toBeUndefined();
     expect(settings.emergencyContact).toBeUndefined();
     expect(calls.deletedUsers).toEqual(["owner-1"]);
+  });
+
+  it("Branch B when bookings exist even without fiscal/compliance rows (avoids the room_id RESTRICT FK)", async () => {
+    const { admin, calls } = makeAdmin({
+      properties: [{ id: "p1", settings: {} }],
+      bookings: 1, // a pending/free booking, no payments/compliance/guests
+    });
+    const res = await deleteAccount(admin, noStripe, { userId: "owner-1", email: "h@x.com" });
+    expect(res.branch).toBe("B");
+    expect(calls.propertiesDeleted).toBe(false);
+    expect(calls.propertyUpdates[0]).toMatchObject({ archived_at: expect.any(String) });
+    expect(calls.deletedUsers).toEqual(["owner-1"]);
+  });
+
+  it("aborts before deleting the owner if a property mutation fails", async () => {
+    const { admin, calls } = makeAdmin({ properties: [{ id: "p1", settings: {} }] });
+    // Force the Branch A properties.delete() to error.
+    const adminMut = admin as unknown as { from: (t: string) => Record<string, unknown> };
+    const orig = adminMut.from.bind(adminMut);
+    adminMut.from = (table: string) => {
+      const builder = orig(table);
+      if (table === "properties") {
+        return {
+          ...builder,
+          delete: () => ({ eq: () => Promise.resolve({ error: { message: "FK violation" } }) }),
+        };
+      }
+      return builder;
+    };
+    await expect(deleteAccount(admin, noStripe, { userId: "owner-1", email: "h@x.com" })).rejects.toThrow();
+    expect(calls.deletedUsers).not.toContain("owner-1");
   });
 
   it("cancels active Stripe subscriptions when a customer id is present", async () => {
