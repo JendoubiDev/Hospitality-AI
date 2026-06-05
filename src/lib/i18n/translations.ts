@@ -110,6 +110,7 @@ const translations = {
   "tasks.completed": { en: "Completed", it: "Completate", de: "Erledigt", fr: "Terminées" },
   "tasks.show": { en: "Show", it: "Mostra", de: "Anzeigen", fr: "Afficher" },
   "tasks.hide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
+  "tasks.showCompleted": { en: "Show completed", it: "Mostra completate", de: "Erledigte anzeigen", fr: "Afficher terminées" },
   "tasks.newTask": { en: "New Task", it: "Nuova attività", de: "Neue Aufgabe", fr: "Nouvelle tâche" },
   "tasks.editTask": { en: "Edit Task", it: "Modifica attività", de: "Aufgabe bearbeiten", fr: "Modifier la tâche" },
   "tasks.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
