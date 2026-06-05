@@ -72,37 +72,19 @@ export default function AccountSettingsPage() {
   const router = useRouter();
   const [currentEmail, setCurrentEmail] = useState("");
   const [delOpen, setDelOpen] = useState(false);
-  const [delCodeSent, setDelCodeSent] = useState(false);
-  const [delSending, setDelSending] = useState(false);
-  const [delCode, setDelCode] = useState("");
-  const [delConfirmWord, setDelConfirmWord] = useState("");
+  const [delEmail, setDelEmail] = useState("");
   const [delBusy, setDelBusy] = useState(false);
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setCurrentEmail(data.user?.email ?? ""));
   }, []);
 
-  async function sendDeleteCode() {
-    setDelSending(true);
-    try {
-      const res = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: currentEmail }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { otpSent?: boolean };
-      // send-otp returns 200 with otpSent:false when rate-limited or the
-      // address is a Google-only account — don't claim a code was sent.
-      if (!res.ok || !data.otpSent) {
-        toast.error(t("common.error"));
-      } else {
-        setDelCodeSent(true);
-        toast.success(t("account.deleteCodeSent"));
-      }
-    } catch {
-      toast.error(t("common.error"));
-    }
-    setDelSending(false);
+  const delEmailMatches =
+    currentEmail.length > 0 && delEmail.trim().toLowerCase() === currentEmail.toLowerCase();
+
+  function closeDeleteDialog() {
+    setDelOpen(false);
+    setDelEmail("");
   }
 
   async function confirmDelete() {
@@ -111,7 +93,7 @@ export default function AccountSettingsPage() {
       const res = await fetch("/api/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: delCode.trim() }),
+        body: JSON.stringify({ email: delEmail.trim() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -348,38 +330,30 @@ export default function AccountSettingsPage() {
         </CardContent>
       </Card>
 
-      <ResponsiveDialog open={delOpen} onOpenChange={(o) => { if (!delBusy) { setDelOpen(o); if (!o) { setDelCodeSent(false); setDelCode(""); setDelConfirmWord(""); } } }}>
+      <ResponsiveDialog open={delOpen} onOpenChange={(o) => { if (!delBusy) { if (o) { setDelOpen(true); } else { closeDeleteDialog(); } } }}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{t("account.deleteDialogTitle")}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>{t("account.deleteDialogDesc")}</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <div className="px-4 pb-2 space-y-3">
-            {!delCodeSent ? (
-              <Button variant="outline" onClick={sendDeleteCode} disabled={delSending || !currentEmail}>
-                {delSending ? "..." : t("account.deleteSendCode")}
-              </Button>
-            ) : (
-              <>
-                <div className="space-y-1.5">
-                  <Label>{t("account.deleteCodeLabel")}</Label>
-                  <Input value={delCode} onChange={(e) => setDelCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("account.deleteConfirmLabel")}</Label>
-                  <Input value={delConfirmWord} onChange={(e) => setDelConfirmWord(e.target.value)} />
-                </div>
-              </>
-            )}
+          <div className="px-4 pb-2 space-y-1.5">
+            <Label>{t("account.deleteEmailLabel")}</Label>
+            <Input
+              type="email"
+              value={delEmail}
+              onChange={(e) => setDelEmail(e.target.value)}
+              placeholder={currentEmail}
+              autoComplete="off"
+            />
           </div>
           <ResponsiveDialogFooter>
-            <Button variant="outline" onClick={() => { setDelOpen(false); setDelCodeSent(false); setDelCode(""); setDelConfirmWord(""); }} disabled={delBusy}>
+            <Button variant="outline" onClick={closeDeleteDialog} disabled={delBusy}>
               {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={confirmDelete}
-              disabled={delBusy || !delCodeSent || delCode.trim().length === 0 || delConfirmWord.trim().toUpperCase() !== t("account.deleteConfirmWord").toUpperCase()}
+              disabled={delBusy || !delEmailMatches}
             >
               {delBusy ? "..." : t("account.deleteConfirmButton")}
             </Button>
