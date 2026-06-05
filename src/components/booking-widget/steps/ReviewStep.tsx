@@ -693,8 +693,9 @@ export default function ReviewStep() {
         ) : (
           <>
         <div className="space-y-1.5">
-          <label className="flex items-start gap-2 text-sm text-foreground">
+          <div className="flex items-start gap-2 text-sm text-foreground">
             <Checkbox
+              id="accept-terms"
               checked={termsAccepted}
               onCheckedChange={(v) => {
                 const next = v === true;
@@ -703,15 +704,22 @@ export default function ReviewStep() {
               }}
               className="mt-0.5"
             />
-            <span>{translate("widget.review.termsAcceptLabel", locale)}</span>
-          </label>
-          <button
-            type="button"
-            onClick={() => setTermsOpen((o) => !o)}
-            className="text-xs text-muted-foreground underline underline-offset-2"
-          >
-            {translate(termsOpen ? "widget.review.termsHide" : "widget.review.termsRead", locale)}
-          </button>
+            <label htmlFor="accept-terms" className="cursor-pointer">
+              {translate("widget.review.termsAcceptLabel", locale)}{" "}
+              <button
+                type="button"
+                onClick={(e) => {
+                  // Inline link inside the label — preventDefault stops the
+                  // label from toggling the checkbox when "Leggi" is tapped.
+                  e.preventDefault();
+                  setTermsOpen((o) => !o);
+                }}
+                className="font-semibold text-primary underline underline-offset-2"
+              >
+                {translate(termsOpen ? "widget.review.termsHide" : "widget.review.termsRead", locale)}
+              </button>
+            </label>
+          </div>
           {termsOpen && (
             <pre className="whitespace-pre-wrap rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground max-h-48 overflow-auto font-sans">
               {termsText}
