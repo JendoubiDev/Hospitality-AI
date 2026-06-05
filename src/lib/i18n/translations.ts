@@ -1158,6 +1158,8 @@ const translations = {
   "agreement.resend": { en: "Resend", it: "Reinvia", de: "Erneut senden", fr: "Renvoyer" },
   "agreement.acceptedAt": { en: "Accepted", it: "Accettato", de: "Akzeptiert", fr: "Accepté" },
   "agreement.method": { en: "Method", it: "Metodo", de: "Methode", fr: "Méthode" },
+  "agreement.viewText": { en: "View text", it: "Vedi testo", de: "Text ansehen", fr: "Voir le texte" },
+  "agreement.stayTerms": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
 
   // Review Response Tool
   "reviewTool.title": { en: "AI Review Response", it: "Risposta AI alle recensioni", de: "KI-Bewertungsantwort", fr: "Réponse IA aux avis" },
@@ -2029,6 +2031,10 @@ const translations = {
   "widget.review.paymentPlan":   { en: "Payment plan",      it: "Piano di pagamento", de: "Zahlungsplan",     fr: "Plan de paiement" },
   "widget.review.payNowDeposit": { en: "Pay now (deposit)", it: "Paga ora (acconto)", de: "Jetzt zahlen (Anzahlung)", fr: "Payer maintenant (acompte)" },
   "widget.review.total":         { en: "Total",             it: "Totale",            de: "Gesamt",            fr: "Total" },
+  "widget.review.termsTitle": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
+  "widget.review.termsAcceptLabel": { en: "I accept the house rules, stay terms and cancellation policy", it: "Accetto le regole della casa, i termini del soggiorno e la politica di cancellazione", de: "Ich akzeptiere die Hausordnung, die Aufenthaltsbedingungen und die Stornierungsbedingungen", fr: "J'accepte le règlement intérieur, les conditions du séjour et la politique d'annulation" },
+  "widget.review.termsRead": { en: "Read", it: "Leggi", de: "Lesen", fr: "Lire" },
+  "widget.review.termsHide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
   "widget.review.extraAdultPlural":{ en: "{n} extra adult", it: "{n} adulto extra",  de: "{n} zusätzlicher Erwachsener", fr: "{n} adulte supplémentaire" },
   "widget.review.extraAdultsPlural":{ en: "{n} extra adults", it: "{n} adulti extra", de: "{n} zusätzliche Erwachsene", fr: "{n} adultes supplémentaires" },
   "widget.review.childrenPlural":{ en: "{n} children",      it: "{n} bambini",       de: "{n} Kinder",        fr: "{n} enfants" },

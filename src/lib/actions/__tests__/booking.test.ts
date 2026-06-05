@@ -4,6 +4,8 @@ const getPropertyByRoomIdMock = vi.fn();
 const findOrCreateGuestMock = vi.fn();
 const createBookingMock = vi.fn();
 const adminFromMock = vi.fn();
+// Captured stay-terms acceptance writer so tests can assert on the upsert call.
+let rentalAgreementsUpsertMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyByRoomId: (roomId: string) => getPropertyByRoomIdMock(roomId),
@@ -25,13 +27,9 @@ vi.mock("@/lib/email-verification", () => ({
   createEmailVerification: vi.fn().mockResolvedValue("tok_123"),
 }));
 
-vi.mock("@/lib/agreements/generate-pdf", () => ({
-  generateAgreementPdf: vi.fn().mockResolvedValue(Buffer.alloc(0)),
-}));
-
-vi.mock("@/lib/agreements/templates", () => ({
-  DEFAULT_TEMPLATES: { en: "template" },
-}));
+// compose-terms + templates are NOT mocked — submitBooking now records a
+// real stay-terms snapshot (the old generate-pdf / DEFAULT_TEMPLATES path is
+// gone), so the tests exercise the genuine composeStayTerms output.
 
 // Admin client is used for price recalculation + the submit_booking RPC.
 vi.mock("@/lib/supabase/admin", () => ({
@@ -84,6 +82,8 @@ beforeEach(() => {
     eq: () => roomsForEmail,
     single: () => Promise.resolve({ data: { name: "Camera Rossa", emoji: "🌹" } }),
   };
+  rentalAgreementsUpsertMock = vi.fn().mockResolvedValue({ error: null });
+  const rentalAgreements = { upsert: (...args: unknown[]) => rentalAgreementsUpsertMock(...args) };
   adminFromMock.mockImplementation((table: string) => {
     if (table === "rooms") {
       return {
@@ -94,6 +94,7 @@ beforeEach(() => {
     }
     if (table === "extras") return extras;
     if (table === "bookings") return bookings;
+    if (table === "rental_agreements") return rentalAgreements;
     return { select: () => ({}), eq: () => ({}) };
   });
 
@@ -167,5 +168,35 @@ describe("submitBooking — payment-channel gate (#48)", () => {
       /Unable to find the property/i
     );
     expect(findOrCreateGuestMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("submitBooking — stay-terms acceptance", () => {
+  it("records an accepted rental_agreements row when terms_accepted is true", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, terms_accepted: true });
+
+    expect(rentalAgreementsUpsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "accepted",
+        accepted_method: "widget",
+        pdf_url: null,
+        template_snapshot: expect.stringContaining("STAY TERMS"),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("still resolves with a bookingRef when the acceptance write rejects", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+    rentalAgreementsUpsertMock.mockRejectedValue(new Error("db down"));
+
+    const res = await submitBooking({ ...BASE_REQUEST, terms_accepted: true });
+    expect(res.bookingRef).toBe("CG-XXX");
   });
 });

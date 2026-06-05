@@ -6,7 +6,10 @@ import { useBookingStore, saveReturningGuest } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
+import { composeStayTerms } from "@/lib/agreements/compose-terms";
+import { describePolicy, type CancellationPolicy } from "@/lib/cancellation-policy";
 import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck, Clock } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
@@ -54,13 +57,16 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable, houseRules, agreementTemplate } = useWidgetData();
+  const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
   // → localStorage → property default → browser → "en"). SSR-safe.
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
+  const [termsAccepted, setLocalTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -125,6 +131,16 @@ export default function ReviewStep() {
     ? new Date(checkIn.getTime() - paymentPolicy.balance_due_days_before_checkin * 86400000)
     : null;
 
+  const cancellationText = cancellationPolicy?.tiers && cancellationPolicy.tiers.length > 0 && checkIn
+    ? describePolicy(cancellationPolicy as CancellationPolicy, localISODate(checkIn)).join(" · ")
+    : "";
+  const termsText = composeStayTerms({
+    locale,
+    houseRules,
+    cancellationText,
+    override: agreementTemplate,
+  });
+
   const handlePay = async () => {
     if (selectedRooms.length === 0 || !checkIn || !checkOut) return;
     setIsProcessing(true);
@@ -159,7 +175,7 @@ export default function ReviewStep() {
         price: calcExtraPrice(e, nights),
       }));
 
-      await confirmBooking(extrasForBooking);
+      await confirmBooking(extrasForBooking, locale);
 
       // Get the bookingRef that was just created
       const currentBookingId = useBookingStore.getState().bookingId;
@@ -675,8 +691,35 @@ export default function ReviewStep() {
             </Button>
           </div>
         ) : (
+          <>
+        <div className="space-y-1.5">
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <Checkbox
+              checked={termsAccepted}
+              onCheckedChange={(v) => {
+                const next = v === true;
+                setLocalTermsAccepted(next);
+                setTermsAccepted(next);
+              }}
+              className="mt-0.5"
+            />
+            <span>{translate("widget.review.termsAcceptLabel", locale)}</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => setTermsOpen((o) => !o)}
+            className="text-xs text-muted-foreground underline underline-offset-2"
+          >
+            {translate(termsOpen ? "widget.review.termsHide" : "widget.review.termsRead", locale)}
+          </button>
+          {termsOpen && (
+            <pre className="whitespace-pre-wrap rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground max-h-48 overflow-auto font-sans">
+              {termsText}
+            </pre>
+          )}
+        </div>
           <Button
-            disabled={isProcessing}
+            disabled={isProcessing || !termsAccepted}
             onClick={handlePay}
             className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
           >
@@ -690,6 +733,7 @@ export default function ReviewStep() {
                     ? `Pay deposit \u20AC${depositAmount}`
                     : `Pay \u20AC${grandTotal}`}
           </Button>
+          </>
         )}
 
         {/* Stripe branding */}

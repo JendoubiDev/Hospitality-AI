@@ -241,7 +241,6 @@ interface BookingEmailData {
   extras: Array<{ name: string; price: number }>;
   propertyName: string;
   propertyAddress: string;
-  agreementPdf?: Buffer;
   /** When set, a "Verify your email" call-to-action is prepended to the email body. */
   emailVerificationToken?: string;
   /** Guest's preferred language. Falls back to "en" when not provided. */
@@ -434,9 +433,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
     return;
   }
 
-  const attachments = data.agreementPdf
-    ? [{ filename: `rental-agreement-${data.bookingRef}.pdf`, content: data.agreementPdf }]
-    : [];
+  const attachments: { filename: string; content: Buffer }[] = [];
 
   await resend.emails.send({
     from: `${safeFromName(data.propertyName)} <booking@bedly.io>`,

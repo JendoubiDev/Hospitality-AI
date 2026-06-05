@@ -37,14 +37,6 @@ vi.mock("@/lib/email/payment-receipt", () => ({
   sendPaymentReceipt: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/lib/agreements/generate-pdf", () => ({
-  generateAgreementPdf: vi.fn().mockResolvedValue(Buffer.from("pdf")),
-}));
-
-vi.mock("@/lib/agreements/templates", () => ({
-  DEFAULT_TEMPLATES: { en: "template text" },
-}));
-
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => makeTableBuilder(table),

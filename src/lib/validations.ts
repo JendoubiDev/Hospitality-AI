@@ -220,6 +220,12 @@ export const guestBookingSchema = z.object({
   // `.default()` only fires on undefined, so a client sending `null`
   // (e.g. an uninitialised store value) used to fail validation.
   payMethod: z.preprocess((v) => (v == null ? "card" : v), z.string().max(50)),
+  // Stay-terms acceptance — the widget blocks pay until ticked; recorded
+  // server-side as a rental_agreements row (status=accepted, method=widget).
+  terms_accepted: z.boolean().optional().default(false),
+  // Widget UI locale — used as the locale of the stored stay-terms snapshot so
+  // the persisted consent record matches exactly what the guest was shown.
+  locale: z.enum(["en", "it", "de", "fr"]).optional(),
   group_ref: z.string().max(100).optional(),
   // #85 Phase 1
   adults: z.number().int().min(1).max(20).default(2),

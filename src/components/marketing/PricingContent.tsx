@@ -96,7 +96,7 @@ const translations: Record<Locale, {
             { name: "Task management", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Full analytics + CSV export", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Email confirmations", free: "\u2713", pro: "\u2713", business: "\u2713" },
-            { name: "Auto rental agreement", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Digital house-rules & terms acceptance", free: "\u2713", pro: "\u2713", business: "\u2713" },
           ],
         },
         {
@@ -203,7 +203,7 @@ const translations: Record<Locale, {
             { name: "Gestione attivit\u00e0", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Analisi complete + CSV", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Conferme email", free: "\u2713", pro: "\u2713", business: "\u2713" },
-            { name: "Contratto di locazione automatico", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Accettazione digitale regole & termini", free: "\u2713", pro: "\u2713", business: "\u2713" },
           ],
         },
         {
@@ -310,7 +310,7 @@ const translations: Record<Locale, {
             { name: "Aufgabenverwaltung", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Vollst\u00e4ndige Analysen + CSV", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "E-Mail-Best\u00e4tigungen", free: "\u2713", pro: "\u2713", business: "\u2713" },
-            { name: "Automatischer Mietvertrag", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Digitale Hausordnung & AGB-Zustimmung", free: "\u2713", pro: "\u2713", business: "\u2713" },
           ],
         },
         {
@@ -417,7 +417,7 @@ const translations: Record<Locale, {
             { name: "Gestion des t\u00e2ches", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Analyses compl\u00e8tes + CSV", free: "\u2014", pro: "\u2713", business: "\u2713" },
             { name: "Confirmations email", free: "\u2713", pro: "\u2713", business: "\u2713" },
-            { name: "Contrat de location automatique", free: "\u2014", pro: "\u2713", business: "\u2713" },
+            { name: "Acceptation num\u00e9rique du r\u00e8glement & conditions", free: "\u2713", pro: "\u2713", business: "\u2713" },
           ],
         },
         {
