@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { MessageCircle, CalendarPlus, Copy, Check as CheckIcon } from "lucide-react";
 import { buildTimeline } from "./timeline";
+import { formatMoney } from "@/lib/currency";
 import { useWidgetLocale } from "../use-widget-locale";
 
 const LOCALE_TO_BCP47: Record<Locale, string> = {
@@ -46,7 +47,7 @@ export default function ConfirmationStep() {
   // shows the booking-id and room summary, not the booker's personal fields.
   const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, reset, close } =
     useBookingStore();
-  const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime } = useWidgetData();
+  const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime, currency } = useWidgetData();
   const [copied, setCopied] = useState(false);
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
@@ -152,7 +153,7 @@ export default function ConfirmationStep() {
                 {tt("widget.confirmation.totalPaid")}
               </span>
               <span className="text-xl font-bold text-foreground">
-                &euro;{grandTotal}
+                {formatMoney(grandTotal, currency)}
               </span>
             </div>
           </CardContent>

@@ -532,7 +532,7 @@ export default function RoomStep() {
                   <Separator />
                   <div className="flex items-center justify-between text-sm font-semibold">
                     <span className="text-foreground">Total</span>
-                    <span className="text-foreground">&euro;{totalPrice}</span>
+                    <span className="text-foreground">{formatMoney(totalPrice, currency)}</span>
                   </div>
                 </CardContent>
               </Card>

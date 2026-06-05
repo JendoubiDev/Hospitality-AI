@@ -12,6 +12,7 @@ import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { formatMoney } from "@/lib/currency";
 import { useWidgetLocale } from "../use-widget-locale";
 
 function formatDate(d: Date | null): string {
@@ -210,7 +211,7 @@ export default function DateStep() {
                 <>
                   {tt("widget.date.fromPrefix")}{" "}
                   <span className="font-semibold text-foreground">
-                    &euro;{lowestNightlyForParty * nights}
+                    {formatMoney(lowestNightlyForParty * nights, currency)}
                   </span>
                   {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
                 </>
@@ -220,7 +221,7 @@ export default function DateStep() {
                 <>
                   {tt("widget.date.fromPrefix")}{" "}
                   <span className="font-semibold text-foreground">
-                    &euro;{lowestNightlyForParty}
+                    {formatMoney(lowestNightlyForParty, currency)}
                   </span>
                   {tt("widget.date.perNightSuffix")}
                 </>
