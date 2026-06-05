@@ -28,6 +28,7 @@ type RoomInsert = {
   max_guests: number;
   size_sqm: number | null;
   bedrooms: number | null;
+  unit_kind: "room" | "unit";
   amenities: string[];
   description: string | null;
   photos: string[];
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { propertyName, address, description, hostPhone, propertyType, bookingModel, extras } = parsed.data;
+    const { propertyName, address, description, hostPhone, propertyType, extras } = parsed.data;
     const email = user.email!;
     const supabase = createAdminClient();
 
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
           max_guests: toPositiveNumber(u.maxGuests, "unit.maxGuests"),
           size_sqm: u.sizeSqm !== undefined ? toPositiveNumber(u.sizeSqm, "unit.sizeSqm") : null,
           bedrooms: toPositiveNumber(u.bedrooms, "unit.bedrooms"),
+          unit_kind: "unit",
           amenities: u.amenities,
           description: u.description || null,
           photos: u.photos ?? [],
@@ -89,6 +91,7 @@ export async function POST(request: NextRequest) {
             // `bedrooms` is an entire_unit concept; a B&B room is one by
             // definition, so we leave it NULL here.
             bedrooms: null,
+            unit_kind: "room",
             amenities: (r.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
             description: r.description || null,
             photos: r.photos ?? [],
@@ -111,7 +114,6 @@ export async function POST(request: NextRequest) {
         description,
         owner_user_id: user.id,
         property_type: propertyType,
-        booking_model: bookingModel,
         settings: { owner_user_id: user.id, hostPhone },
       })
       .select("id")
@@ -152,6 +154,7 @@ export async function POST(request: NextRequest) {
           max_guests: room.max_guests,
           size_sqm: room.size_sqm,
           bedrooms: room.bedrooms,
+          unit_kind: room.unit_kind,
           amenities: room.amenities,
           description: room.description,
           photos: room.photos,

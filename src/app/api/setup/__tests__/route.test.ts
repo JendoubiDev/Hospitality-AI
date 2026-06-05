@@ -139,25 +139,28 @@ describe("POST /api/setup — native setupSchemaV2 (#26)", () => {
     expect(res.status).toBe(401);
   });
 
-  it("persists property_type and booking_model on the properties row (room_by_room)", async () => {
+  it("persists property_type on the properties row and does NOT write booking_model (room_by_room)", async () => {
     const res = await POST(req(ROOM_BY_ROOM_PAYLOAD));
     expect(res.status).toBe(200);
     expect(propertyInsertPayloadMock).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Casa Test",
         property_type: "bnb",
-        booking_model: "room_by_room",
       })
+    );
+    expect(propertyInsertPayloadMock).toHaveBeenCalledWith(
+      expect.not.objectContaining({ booking_model: expect.anything() })
     );
   });
 
-  it("inserts one room per entry in the room_by_room branch", async () => {
+  it("inserts one room per entry in the room_by_room branch with unit_kind='room'", async () => {
     await POST(req(ROOM_BY_ROOM_PAYLOAD));
     expect(roomsCaptured).toHaveLength(2);
-    const first = roomsCaptured[0] as { name: string; bedrooms: number | null };
+    const first = roomsCaptured[0] as { name: string; bedrooms: number | null; unit_kind: string };
     expect(first.name).toBe("Lavender");
     // B&B rooms have no bedrooms concept — NULL per the migration comment.
     expect(first.bedrooms).toBeNull();
+    expect(first.unit_kind).toBe("room");
   });
 
   it("inserts a single synthetic room in the entire_unit branch with bedrooms populated", async () => {
@@ -179,14 +182,21 @@ describe("POST /api/setup — native setupSchemaV2 (#26)", () => {
     expect(room.amenities).toEqual(["Wi-Fi", "Pool"]);
   });
 
-  it("persists property_type=apartment and booking_model=entire_unit for villas/apartments", async () => {
+  it("persists property_type=apartment for villas/apartments and does NOT write booking_model", async () => {
     await POST(req(ENTIRE_UNIT_PAYLOAD));
     expect(propertyInsertPayloadMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        property_type: "apartment",
-        booking_model: "entire_unit",
-      })
+      expect.objectContaining({ property_type: "apartment" })
     );
+    expect(propertyInsertPayloadMock).toHaveBeenCalledWith(
+      expect.not.objectContaining({ booking_model: expect.anything() })
+    );
+  });
+
+  it("inserts entire_unit room with unit_kind='unit'", async () => {
+    await POST(req(ENTIRE_UNIT_PAYLOAD));
+    expect(roomsCaptured).toHaveLength(1);
+    const room = roomsCaptured[0] as { unit_kind: string };
+    expect(room.unit_kind).toBe("unit");
   });
 
   it("returns 400 on an invalid payload (missing unit on entire_unit)", async () => {
