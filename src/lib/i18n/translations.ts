@@ -219,7 +219,6 @@ const translations = {
   "property.checkOutTime": { en: "Check-out Time", it: "Orario check-out", de: "Check-out-Zeit", fr: "Heure de check-out" },
   "property.taxVat": { en: "Tax / VAT", it: "IVA / Tasse", de: "MwSt. / Steuer", fr: "TVA / Taxe" },
   "property.typeLabel": { en: "Property type", it: "Tipo di struttura", de: "Unterkunftsart", fr: "Type d'établissement" },
-  "property.typeBlockedNote": { en: "Changing the type or booking model is blocked if you have active bookings. Cancel or complete them first.", it: "Non puoi cambiare tipo o modello di prenotazione se hai prenotazioni attive. Annullale o completale prima.", de: "Art und Buchungsmodell können bei aktiven Buchungen nicht geändert werden. Stornieren oder abschließen Sie diese zuerst.", fr: "Impossible de modifier le type ou le modèle de réservation si vous avez des réservations actives. Annulez-les ou terminez-les d'abord." },
   "property.saveType": { en: "Save property type", it: "Salva tipo struttura", de: "Unterkunftsart speichern", fr: "Enregistrer le type" },
   "property.typeUpdated": { en: "Property type updated", it: "Tipo struttura aggiornato", de: "Unterkunftsart aktualisiert", fr: "Type d'établissement mis à jour" },
   "property.vatRate": { en: "VAT Rate (%)", it: "Aliquota IVA (%)", de: "MwSt.-Satz (%)", fr: "Taux TVA (%)" },
@@ -1719,11 +1718,6 @@ const translations = {
   "setup.types.farm_stay.description": { en: "Farm stay with rooms", it: "Soggiorno in fattoria con camere", de: "Bauernhof-Aufenthalt mit Zimmern", fr: "Séjour à la ferme avec chambres" },
   "setup.types.other.label": { en: "Other", it: "Altro", de: "Andere", fr: "Autre" },
   "setup.types.other.description": { en: "Cabin, boat, treehouse, etc.", it: "Baita, barca, casa sull'albero, ecc.", de: "Hütte, Boot, Baumhaus usw.", fr: "Cabane, bateau, cabane perchée, etc." },
-  "setup.bookingModel.question": { en: "How do guests book it?", it: "Come prenotano gli ospiti?", de: "Wie buchen Gäste?", fr: "Comment les invités réservent-ils ?" },
-  "setup.bookingModel.entire": { en: "Whole place", it: "Struttura intera", de: "Ganze Unterkunft", fr: "Établissement entier" },
-  "setup.bookingModel.entireHint": { en: "One booking for the entire property", it: "Una prenotazione per l'intera struttura", de: "Eine Buchung für die gesamte Unterkunft", fr: "Une réservation pour tout l'établissement" },
-  "setup.bookingModel.rooms": { en: "Individual rooms", it: "Camere singole", de: "Einzelne Zimmer", fr: "Chambres individuelles" },
-  "setup.bookingModel.roomsHint": { en: "One booking per room", it: "Una prenotazione per camera", de: "Eine Buchung pro Zimmer", fr: "Une réservation par chambre" },
   "setup.typeRequired": { en: "Please pick a property type to continue.", it: "Scegli un tipo di struttura per continuare.", de: "Bitte wähle eine Kategorie, um fortzufahren.", fr: "Choisissez un type d'établissement pour continuer." },
 
   // Setup wizard — Step 2 basics form

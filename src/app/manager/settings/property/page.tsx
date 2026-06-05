@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon, KeyRound, ShieldCheck, Loader2 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { PropertyType, BookingModel } from "@/lib/supabase/types";
+import type { PropertyType } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import { toast } from "sonner";
@@ -68,7 +68,6 @@ type PropertyData = {
   address: string | null;
   description: string | null;
   property_type?: PropertyType;
-  booking_model?: BookingModel;
   settings: {
     checkInTime?: string;
     checkOutTime?: string;
@@ -97,12 +96,9 @@ export default function PropertySettingsPage() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
-  // Property type + booking model. Separate save path (PATCH /api/properties/[id])
-  // because the BE rejects changes when active bookings exist.
+  // Property type — separate save path (PATCH /api/properties/[id]).
   const [propertyType, setPropertyType] = useState<PropertyType>("bnb");
-  const [bookingModel, setBookingModel] = useState<BookingModel>("room_by_room");
   const [originalType, setOriginalType] = useState<PropertyType>("bnb");
-  const [originalModel, setOriginalModel] = useState<BookingModel>("room_by_room");
   const [savingType, setSavingType] = useState(false);
   const [checkInTime, setCheckInTime] = useState("15:00");
   const [checkOutTime, setCheckOutTime] = useState("11:00");
@@ -220,11 +216,8 @@ export default function PropertySettingsPage() {
           setAddress(data.address || "");
           setDescription(data.description || "");
           const hydratedType: PropertyType = data.property_type || "bnb";
-          const hydratedModel: BookingModel = data.booking_model || "room_by_room";
           setPropertyType(hydratedType);
-          setBookingModel(hydratedModel);
           setOriginalType(hydratedType);
-          setOriginalModel(hydratedModel);
           setCheckInTime(data.settings?.checkInTime || "15:00");
           setCheckOutTime(data.settings?.checkOutTime || "11:00");
           setHouseRules(data.settings?.houseRules || "");
@@ -353,7 +346,7 @@ export default function PropertySettingsPage() {
     maxBookingWindowDays]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
-  const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
+  const typeDirty = propertyType !== originalType;
 
   const handleSaveType = async () => {
     if (!property || !typeDirty) return;
@@ -362,16 +355,14 @@ export default function PropertySettingsPage() {
       const res = await fetch(`/api/properties/${property.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyType, bookingModel }),
+        body: JSON.stringify({ propertyType }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        // Common failure: booking-guard rejection when active bookings exist.
         toast.error(data.error || "Couldn't update property type. Please try again.");
         return;
       }
       setOriginalType(propertyType);
-      setOriginalModel(bookingModel);
       toast.success(t("property.typeUpdated"));
     } catch {
       toast.error(t("property.toastNetworkError"));
@@ -582,14 +573,10 @@ export default function PropertySettingsPage() {
             <div className="space-y-3">
               <div>
                 <Label>{t("property.typeLabel")}</Label>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t("property.typeBlockedNote")}
-                </p>
               </div>
               <PropertyTypePicker
                 selectedType={propertyType}
-                selectedModel={bookingModel}
-                onChange={(t, m) => { setPropertyType(t); setBookingModel(m); }}
+                onChange={(typ) => setPropertyType(typ)}
               />
               {typeDirty && (
                 <div className="flex justify-end">

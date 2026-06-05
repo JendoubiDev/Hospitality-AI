@@ -22,8 +22,8 @@ import { Sparkles, Plus, Trash2, Lock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
-import type { PropertyType, BookingModel } from "@/lib/supabase/types";
-import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
+import type { PropertyType } from "@/lib/supabase/types";
+import PropertyTypePicker, { DEFAULT_UNIT_KIND } from "@/components/setup/PropertyTypePicker";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import EntireUnitForm, {
   emptyUnit,
@@ -128,7 +128,6 @@ export default function SetupPage() {
 
   // Step 0 — type
   const [propertyType, setPropertyType] = useState<PropertyType | null>(null);
-  const [bookingModel, setBookingModel] = useState<BookingModel | null>(null);
 
   // Step 1 — property
   const [propertyName, setPropertyName] = useState("");
@@ -169,7 +168,7 @@ export default function SetupPage() {
   // property without re-fetching.
   const [createdPropertyId, setCreatedPropertyId] = useState<string | null>(null);
 
-  const isEntireUnit = bookingModel === "entire_unit";
+  const isEntireUnit = propertyType != null && DEFAULT_UNIT_KIND[propertyType] === "unit";
 
   const updateRoom = (i: number, field: string, value: any) => {
     const updated = [...rooms];
@@ -184,7 +183,7 @@ export default function SetupPage() {
   };
 
   const canProceed = () => {
-    if (step === 0) return propertyType !== null && bookingModel !== null;
+    if (step === 0) return propertyType !== null;
     if (step === 1) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@") && /^[+\d][\d\s().-]{5,}$/.test(hostPhone);
     if (step === 2) {
       if (isEntireUnit) {
@@ -228,7 +227,6 @@ export default function SetupPage() {
     const payload = {
       step,
       propertyType,
-      bookingModel,
       propertyName,
       address,
       description,
@@ -246,7 +244,7 @@ export default function SetupPage() {
   };
 
   const handleCreate = async () => {
-    if (!propertyType || !bookingModel) return;
+    if (!propertyType) return;
     setCreating(true);
     setCreateError(null);
     try {
@@ -332,10 +330,9 @@ export default function SetupPage() {
     <div className="space-y-6">
       <PropertyTypePicker
         selectedType={propertyType}
-        selectedModel={bookingModel}
-        onChange={(typ, m) => { setPropertyType(typ); setBookingModel(m); }}
+        onChange={(typ) => setPropertyType(typ)}
       />
-      {showErrors && (!propertyType || !bookingModel) && (
+      {showErrors && !propertyType && (
         <p className="text-sm text-destructive">{t("setup.typeRequired")}</p>
       )}
     </div>
