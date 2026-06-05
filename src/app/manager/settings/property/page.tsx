@@ -148,10 +148,6 @@ export default function PropertySettingsPage() {
   const [alloggiatiRef, setAlloggiatiRef] = useState<string | null>(null);
   const [alloggiatiTestStatus, setAlloggiatiTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [alloggiatiTestError, setAlloggiatiTestError] = useState<string | null>(null);
-  const [ros1000User, setRos1000User] = useState("");
-  const [ros1000Password, setRos1000Password] = useState("");
-  const [ros1000StructureCode, setRos1000StructureCode] = useState("");
-  const [ros1000TestStatus, setRos1000TestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -271,8 +267,6 @@ export default function PropertySettingsPage() {
           setAlloggiatiWsKey((data as Record<string, unknown>).alloggiati_ws_key as string || "");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
-          setRos1000User((data as Record<string, unknown>).ros1000_ws_user as string || "");
-          setRos1000StructureCode((data as Record<string, unknown>).ros1000_structure_code as string || "");
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
             ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
             : [];
@@ -429,9 +423,6 @@ export default function PropertySettingsPage() {
           alloggiati_ws_user: alloggiatiUser || null,
           ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
           alloggiati_ws_key: alloggiatiWsKey || null,
-          ros1000_ws_user: ros1000User || null,
-          ...(ros1000Password ? { ros1000_ws_password: ros1000Password } : {}),
-          ros1000_structure_code: ros1000StructureCode || null,
         }),
       });
       if (!res.ok) {
@@ -1331,96 +1322,6 @@ export default function PropertySettingsPage() {
                 {alloggiatiRef && <> · Ref: <span className="font-mono text-xs">{alloggiatiRef}</span></>}
               </div>
             )}
-          </CardContent>
-          </details>
-        </Card>
-      </div>
-
-      {/* ══════ ROS 1000 (Tuscany) ══════ */}
-      <div className="scroll-mt-24">
-        <Card>
-          <details className="group">
-          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
-            <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
-              <ShieldCheck size={18} className="text-violet-500" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground text-base">{t("ros1000.title")}</h3>
-              <p className="text-sm text-muted-foreground">{t("ros1000.desc")}</p>
-            </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
-          </summary>
-          <CardContent className="px-5 pb-5 pt-2 space-y-5">
-            <p className="text-sm text-muted-foreground">
-              {t("ros1000.intro")}
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="ros1000-user">{t("alloggiati.username")}</Label>
-                <Input
-                  id="ros1000-user"
-                  value={ros1000User}
-                  onChange={(e) => setRos1000User(e.target.value)}
-                  placeholder={t("ros1000.usernameHint")}
-                  autoComplete="off"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ros1000-password">{t("alloggiati.password")}</Label>
-                <Input
-                  id="ros1000-password"
-                  type="password"
-                  value={ros1000Password}
-                  onChange={(e) => setRos1000Password(e.target.value)}
-                  placeholder={ros1000User ? t("alloggiati.passwordKeep") : t("ros1000.passwordHint")}
-                  autoComplete="new-password"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ros1000-structure">{t("ros1000.structureCode")}</Label>
-              <Input
-                id="ros1000-structure"
-                value={ros1000StructureCode}
-                onChange={(e) => setRos1000StructureCode(e.target.value)}
-                placeholder={t("ros1000.structureHint")}
-                autoComplete="off"
-                className="max-w-xs"
-              />
-            </div>
-
-            <div className="flex items-center gap-3 flex-wrap">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={ros1000TestStatus === "testing" || !ros1000User || !ros1000Password}
-                onClick={async () => {
-                  setRos1000TestStatus("testing");
-                  try {
-                    const res = await fetch("/api/settings/ros1000/test", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
-                    });
-                    setRos1000TestStatus(res.ok ? "ok" : "fail");
-                  } catch {
-                    setRos1000TestStatus("fail");
-                  }
-                }}
-              >
-                {ros1000TestStatus === "testing" ? (
-                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
-                ) : t("alloggiati.testConnection")}
-              </Button>
-              {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-              {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              {ros1000TestStatus === "idle" && (!ros1000User || !ros1000Password) && (
-                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
-              )}
-            </div>
           </CardContent>
           </details>
         </Card>
