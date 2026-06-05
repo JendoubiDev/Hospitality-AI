@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { it, expect, vi, beforeEach } from "vitest";
 const requireAuth = vi.fn();
 vi.mock("@/lib/supabase/auth-guard", () => ({ requireAuth: () => requireAuth() }));
 const getOwned = vi.fn();
