@@ -258,51 +258,22 @@ export default function SetupPage() {
         })),
       };
 
-      // V2 BRIDGE (temporary — Task 14 replaces the API with a flat `units`
-      // array that carries kind/bedrooms/bathrooms natively).
-      //   • EXACTLY ONE unit-kind entry  → V2 `entire_unit` shape.
-      //   • anything else                → V2 `room_by_room` shape, all entries
-      //     mapped as rooms (unit-kind entries get type "Entire place").
-      // V2 has no bedrooms/bathrooms fields, so for now: a single entire-unit
-      // loses its bathrooms count, and multi-unit setups lose bedrooms AND
-      // bathrooms. Acceptable for the few days until Task 14 lands.
-      const filled = rooms.filter(r => r.name.trim());
-      const allUnits = filled.length > 0 && filled.every(r => r.kind === "unit");
-      const singleUnit = filled.length === 1 && allUnits;
-
-      const payload = singleUnit
-        ? (() => {
-            const u = filled[0];
-            return {
-              ...basePayload,
-              bookingModel: "entire_unit" as const,
-              unit: {
-                name: u.name,
-                maxGuests: Number(u.maxGuests) || 2,
-                bedrooms: Number(u.bedrooms) || 1,
-                sizeSqm: u.sizeSqm ? Number(u.sizeSqm) : undefined,
-                // V2 entire_unit amenities is string[] — split the comma string.
-                amenities: u.amenities.split(",").map(a => a.trim()).filter(Boolean),
-                description: u.description,
-                pricePerNight: Number(u.price) || 0,
-                photos: u.photos,
-              },
-            };
-          })()
-        : {
-            ...basePayload,
-            bookingModel: "room_by_room" as const,
-            rooms: filled.map(r => ({
-              name: r.name,
-              type: r.kind === "unit" ? "Entire place" : r.type,
-              price: r.price,
-              maxGuests: r.maxGuests,
-              sizeSqm: r.sizeSqm,
-              amenities: r.amenities,
-              description: r.description,
-              photos: r.photos,
-            })),
-          };
+      const payload = {
+        ...basePayload,
+        units: rooms.filter(r => r.name.trim()).map(r => ({
+          name: r.name,
+          unitKind: r.kind,
+          type: r.kind === "room" ? r.type : undefined,
+          bedrooms: r.kind === "unit" ? r.bedrooms : undefined,
+          bathrooms: r.kind === "unit" ? r.bathrooms : undefined,
+          price: r.price,
+          maxGuests: r.maxGuests,
+          sizeSqm: r.sizeSqm,
+          amenities: r.amenities,
+          description: r.description,
+          photos: r.photos,
+        })),
+      };
 
       const data = await submitSetup(payload);
       // Wipe the draft on successful submit so a future /setup visit starts clean.

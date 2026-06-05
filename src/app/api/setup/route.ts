@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { resend } from "@/lib/email/resend";
-import { setupSchemaV2 } from "@/lib/validations";
+import { setupSchemaV3 } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
@@ -18,9 +18,8 @@ function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}
   return n;
 }
 
-// Normalise the two room shapes (entire_unit vs room_by_room) into one
-// insert-ready row. Only the entire_unit branch sets bedrooms; B&B rooms
-// leave it NULL per migration 034.
+// Normalise each unit entry into one insert-ready row.
+// unit-kind rows carry bedrooms/bathrooms; room-kind rows leave them NULL.
 type RoomInsert = {
   name: string;
   type: string;
@@ -28,6 +27,7 @@ type RoomInsert = {
   max_guests: number;
   size_sqm: number | null;
   bedrooms: number | null;
+  bathrooms: number | null;
   unit_kind: "room" | "unit";
   amenities: string[];
   description: string | null;
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const parsed = setupSchemaV2.safeParse(body);
+    const parsed = setupSchemaV3.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
@@ -57,49 +57,38 @@ export async function POST(request: NextRequest) {
     const email = user.email!;
     const supabase = createAdminClient();
 
-    // Normalise the two branches of the v2 schema into one list of insert-
-    // ready rows. entire_unit => one synthetic "Entire place" room carrying
-    // `bedrooms`; room_by_room => the existing list of rooms unchanged.
+    // Normalise the flat V3 units array into insert-ready rows.
+    // unit-kind rows carry bedrooms/bathrooms; room-kind rows leave them NULL.
     const roomInserts: RoomInsert[] = [];
     try {
-      if (parsed.data.bookingModel === "entire_unit") {
-        const u = parsed.data.unit;
+      for (const [i, u] of parsed.data.units.entries()) {
+        const isUnit = u.unitKind === "unit";
+        // bathrooms accepts 0 — use { min: -1 } so toPositiveNumber allows n > -1 (i.e. ≥ 0).
+        const bathroomsVal = isUnit && u.bathrooms !== undefined && u.bathrooms !== ""
+          ? toPositiveNumber(u.bathrooms, `units[${i}].bathrooms`, { min: -1 })
+          : null;
         roomInserts.push({
           name: u.name,
-          type: "Entire place",
-          price: toPositiveNumber(u.pricePerNight, "unit.pricePerNight"),
-          max_guests: toPositiveNumber(u.maxGuests, "unit.maxGuests"),
-          size_sqm: u.sizeSqm !== undefined ? toPositiveNumber(u.sizeSqm, "unit.sizeSqm") : null,
-          bedrooms: toPositiveNumber(u.bedrooms, "unit.bedrooms"),
-          unit_kind: "unit",
-          amenities: u.amenities,
+          unit_kind: u.unitKind,
+          type: isUnit ? "Entire place" : (u.type || "Double"),
+          price: toPositiveNumber(u.price, `units[${i}].price`),
+          max_guests: u.maxGuests !== undefined && u.maxGuests !== ""
+            ? toPositiveNumber(u.maxGuests, `units[${i}].maxGuests`)
+            : 2,
+          size_sqm: u.sizeSqm !== undefined && u.sizeSqm !== ""
+            ? toPositiveNumber(u.sizeSqm, `units[${i}].sizeSqm`)
+            : null,
+          bedrooms: isUnit && u.bedrooms !== undefined && u.bedrooms !== ""
+            ? toPositiveNumber(u.bedrooms, `units[${i}].bedrooms`)
+            : null,
+          bathrooms: bathroomsVal,
+          amenities: (u.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
           description: u.description || null,
           photos: u.photos ?? [],
         });
-      } else {
-        for (const [i, r] of parsed.data.rooms.entries()) {
-          roomInserts.push({
-            name: r.name,
-            type: r.type,
-            price: toPositiveNumber(r.price, `rooms[${i}].price`),
-            max_guests: r.maxGuests !== undefined && r.maxGuests !== ""
-              ? toPositiveNumber(r.maxGuests, `rooms[${i}].maxGuests`)
-              : 2,
-            size_sqm: r.sizeSqm !== undefined && r.sizeSqm !== ""
-              ? toPositiveNumber(r.sizeSqm, `rooms[${i}].sizeSqm`)
-              : null,
-            // `bedrooms` is an entire_unit concept; a B&B room is one by
-            // definition, so we leave it NULL here.
-            bedrooms: null,
-            unit_kind: "room",
-            amenities: (r.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
-            description: r.description || null,
-            photos: r.photos ?? [],
-          });
-        }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Invalid room input";
+      const msg = err instanceof Error ? err.message : "Invalid unit input";
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
@@ -155,6 +144,7 @@ export async function POST(request: NextRequest) {
           max_guests: room.max_guests,
           size_sqm: room.size_sqm,
           bedrooms: room.bedrooms,
+          bathrooms: room.bathrooms,
           unit_kind: room.unit_kind,
           amenities: room.amenities,
           description: room.description,
@@ -234,7 +224,7 @@ export async function POST(request: NextRequest) {
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
         <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your property</p>
         <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${escapeHtml(propertyName)}</p>
-        <p style="margin:0;font-size:14px;color:#888;">${roomInserts.length} room${roomInserts.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
+        <p style="margin:0;font-size:14px;color:#888;">${roomInserts.length} unit${roomInserts.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
 
         <div style="margin-top:16px;">
           <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Rooms</p>

@@ -332,12 +332,12 @@ export const setupSchema = z.object({
   })),
 });
 
-// ── Setup v2: property type + booking model ──
-// Contract between FE and BE for the redesigned onboarding wizard.
-// See: Notion spec "Bedly — Setup Wizard Redesign (v2, Airbnb-style)".
-// Discriminated union on `bookingModel` so the BE can route to the right
-// insert path (single synthetic room for entire_unit, loop for room_by_room)
-// without runtime shape guessing.
+// ── Setup v3: property type + flat units array ──
+// Contract between FE and BE for the redesigned onboarding wizard (V3).
+// Replaces the V2 discriminated union on `bookingModel` with a flat
+// `units` array where each entry carries its own `unitKind` ("room"|"unit").
+// This allows mixed setups (e.g. a property with both B&B rooms and an
+// entire apartment) and preserves bedrooms/bathrooms per unit natively.
 
 export const propertyTypeSchema = z.enum([
   "bnb",
@@ -348,7 +348,11 @@ export const propertyTypeSchema = z.enum([
   "other",
 ]);
 
+// bookingModelSchema kept for backward-compatibility with types.ts BookingModel
+// (which is deprecated-documented). No longer consumed by setupSchemaV3.
 export const bookingModelSchema = z.enum(["entire_unit", "room_by_room"]);
+
+export const unitKindSchema = z.enum(["room", "unit"]);
 
 // Shared amenity/extra shape.
 const extraV2Schema = z.object({
@@ -358,25 +362,15 @@ const extraV2Schema = z.object({
   icon: z.string().optional(),
 });
 
-// Single-unit form for Apartment / Villa / Other-entire.
-// Per Ali's decision: require BOTH max_guests AND bedrooms (max_guests alone
-// is not enough for accurate filtering once search is added post-launch).
-const entireUnitSchema = z.object({
+// Per-unit shape for the V3 flat array. Both room-kind and unit-kind entries
+// share the same schema; BE applies kind-specific defaults (type, bedrooms,
+// bathrooms) during insert.
+const unitV3Schema = z.object({
   name: z.string().min(1).max(200),
-  maxGuests: z.number().int().positive().max(50),
-  bedrooms: z.number().int().positive().max(50),
-  sizeSqm: z.number().int().positive().max(10000).optional(),
-  amenities: z.array(z.string().max(S)).default([]),
-  description: z.string().max(2000).optional().default(""),
-  pricePerNight: z.number().positive().max(999999),
-  photos: z.array(z.string().max(500)).optional().default([]),
-});
-
-// Multi-room form for B&B / Boutique hotel / Agriturismo — mirrors the
-// existing v1 room shape so BE can reuse its room-insert loop unchanged.
-const roomV2Schema = z.object({
-  name: z.string().min(1).max(200),
-  type: z.string().min(1).max(100),
+  unitKind: unitKindSchema,
+  type: z.string().max(50).optional(),                        // room-kind: e.g. "Double", "Suite"
+  bedrooms: z.union([z.string(), z.number()]).optional(),     // unit-kind only
+  bathrooms: z.union([z.string(), z.number()]).optional(),    // unit-kind only
   price: z.union([z.string(), z.number()]),
   maxGuests: z.union([z.string(), z.number()]).optional(),
   sizeSqm: z.union([z.string(), z.number()]).optional(),
@@ -385,7 +379,7 @@ const roomV2Schema = z.object({
   photos: z.array(z.string().max(500)).optional(),
 });
 
-const setupV2Base = {
+const setupBase = {
   propertyType: propertyTypeSchema,
   propertyName: z.string().min(1).max(200),
   address: z.string().min(1).max(500),
@@ -398,18 +392,10 @@ const setupV2Base = {
   extras: z.array(extraV2Schema).default([]),
 };
 
-export const setupSchemaV2 = z.discriminatedUnion("bookingModel", [
-  z.object({
-    ...setupV2Base,
-    bookingModel: z.literal("entire_unit"),
-    unit: entireUnitSchema,
-  }),
-  z.object({
-    ...setupV2Base,
-    bookingModel: z.literal("room_by_room"),
-    rooms: z.array(roomV2Schema).min(1),
-  }),
-]);
+export const setupSchemaV3 = z.object({
+  ...setupBase,
+  units: z.array(unitV3Schema).min(1),
+});
 
 // PATCH /api/properties/[id] — property type is a display category + default
 // unit kind for new units. No structural impact, no booking guard (spec 2026-06-05).
