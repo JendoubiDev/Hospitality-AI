@@ -406,8 +406,8 @@ const translations = {
   "guests.searchAria":   { en: "Search guests", it: "Cerca ospiti", de: "Gäste suchen", fr: "Rechercher des clients" },
 
   // Rooms
-  "rooms.title": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
-  "rooms.addRoom": { en: "Add Room", it: "Aggiungi camera", de: "Zimmer hinzufügen", fr: "Ajouter chambre" },
+  "rooms.title": { en: "{unitsCap}", it: "{unitsCap}", de: "{unitsCap}", fr: "{unitsCap}" },
+  "rooms.addRoom": { en: "Add {indefUnit}", it: "Aggiungi {unit}", de: "{unitCap} hinzufügen", fr: "Ajouter {indefUnit}" },
   "rooms.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "rooms.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
   "rooms.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
@@ -713,7 +713,7 @@ const translations = {
   "bookingDetail.toastActionFailed":   { en: "Action failed. Please try again.", it: "Azione fallita. Riprova.", de: "Aktion fehlgeschlagen. Bitte erneut versuchen.", fr: "Action \u00e9chou\u00e9e. R\u00e9essayez." },
 
   // Rooms list extras
-  "rooms.emptyDesc":   { en: "Create your first room to start accepting bookings.", it: "Crea la prima camera per iniziare ad accettare prenotazioni.", de: "Erstellen Sie Ihr erstes Zimmer, um Buchungen anzunehmen.", fr: "Cr\u00e9ez votre premi\u00e8re chambre pour commencer \u00e0 accepter des r\u00e9servations." },
+  "rooms.emptyDesc":   { en: "Add your first {unit} to start receiving bookings.", it: "Aggiungi la tua prima unit\u00e0 per iniziare a ricevere prenotazioni.", de: "F\u00fcgen Sie Ihre erste Einheit hinzu, um Buchungen zu erhalten.", fr: "Ajoutez votre premier h\u00e9bergement pour commencer \u00e0 recevoir des r\u00e9servations." },
   "rooms.colName":     { en: "Name",  it: "Nome",  de: "Name", fr: "Nom" },
   "rooms.colType":     { en: "Type",  it: "Tipo",  de: "Typ",  fr: "Type" },
   "rooms.colPrice":    { en: "Price", it: "Prezzo",de: "Preis",fr: "Prix" },

@@ -50,6 +50,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
 
@@ -78,6 +79,7 @@ const ITEMS_PER_PAGE = 9;
 
 export default function RoomsPage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { canAdd, has } = usePlan();
   const isMulti = has("multi_property");
   const { scope } = useScope();
@@ -167,7 +169,7 @@ export default function RoomsPage() {
       {/* Header */}
       <PageHeader
         icon={BedDouble}
-        title={t("rooms.title")}
+        title={tu("rooms.title")}
         trailing={<Badge variant="secondary">{rooms.length}</Badge>}
       />
       <div className="flex items-center justify-end gap-2 -mt-4 mb-4">
@@ -181,7 +183,7 @@ export default function RoomsPage() {
             </Button>
           </div>
           <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
-            <Plus size={16} /> {t("rooms.addRoom")}
+            <Plus size={16} /> {tu("rooms.addRoom")}
           </Button>
         </div>
       </div>
@@ -228,10 +230,10 @@ export default function RoomsPage() {
             <BedDouble size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">{t("rooms.noRooms")}</h3>
             <p className="text-base text-muted-foreground max-w-xs">
-              {t("rooms.emptyDesc")}
+              {tu("rooms.emptyDesc")}
             </p>
             <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
-              <Plus size={16} /> {t("rooms.addRoom")}
+              <Plus size={16} /> {tu("rooms.addRoom")}
             </Button>
           </CardContent>
         </Card>

@@ -22,6 +22,7 @@ import {
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useUserRole } from "@/lib/hooks/useUserRole";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { PropertySwitcher } from "@/components/manager/PropertySwitcher";
 
 type NavItemDef = { href: string; labelKey: TranslationKey; icon: React.ComponentType<{ size?: number }> };
@@ -79,12 +80,12 @@ function NavItem({
   );
 }
 
-function NavGroup({ label, items, pathname, unreadCount, t }: {
+function NavGroup({ label, items, pathname, unreadCount, resolveLabel }: {
   label: string;
   items: NavItemDef[];
   pathname: string;
   unreadCount: number;
-  t: (key: TranslationKey) => string;
+  resolveLabel: (key: TranslationKey) => string;
 }) {
   return (
     <div className="space-y-0.5">
@@ -95,7 +96,7 @@ function NavGroup({ label, items, pathname, unreadCount, t }: {
         <div key={item.href} className="relative">
           <NavItem
             href={item.href}
-            label={t(item.labelKey)}
+            label={resolveLabel(item.labelKey)}
             icon={item.icon}
             active={pathname.startsWith(item.href)}
           />
@@ -186,11 +187,15 @@ function UserMenuPopover({ t, pathname }: { t: (key: TranslationKey) => string; 
 export default function Sidebar() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const { forms } = useUnitLexicon();
   const { userRole, loading: roleLoading } = useUserRole();
   const { propertyId, propertyName, propertyInitials, propertyTagline, propertyLogo } = usePlan();
   const [unreadCount, setUnreadCount] = useState(0);
 
   const isCollaborator = !roleLoading && userRole?.role === "collaborator";
+
+  const resolveLabel = (key: TranslationKey) =>
+    key === "nav.rooms" ? forms.pluralCap : t(key);
 
   const refetchUnread = useCallback(() => {
     fetch("/api/messages/unread")
@@ -257,12 +262,12 @@ export default function Sidebar() {
       <ScrollArea className="flex-1">
         <nav className="space-y-5 px-3 py-4" aria-label="Main navigation">
           {isCollaborator ? (
-            <NavGroup label={t("nav.menu")} items={collaboratorNavItems} pathname={pathname} unreadCount={0} t={t} />
+            <NavGroup label={t("nav.menu")} items={collaboratorNavItems} pathname={pathname} unreadCount={0} resolveLabel={resolveLabel} />
           ) : (
             <>
-              <NavGroup label={t("nav.main")} items={mainNav} pathname={pathname} unreadCount={unreadCount} t={t} />
-              <NavGroup label={t("nav.manage")} items={manageNav} pathname={pathname} unreadCount={unreadCount} t={t} />
-              <NavGroup label={t("nav.insights")} items={insightsNav} pathname={pathname} unreadCount={unreadCount} t={t} />
+              <NavGroup label={t("nav.main")} items={mainNav} pathname={pathname} unreadCount={unreadCount} resolveLabel={resolveLabel} />
+              <NavGroup label={t("nav.manage")} items={manageNav} pathname={pathname} unreadCount={unreadCount} resolveLabel={resolveLabel} />
+              <NavGroup label={t("nav.insights")} items={insightsNav} pathname={pathname} unreadCount={unreadCount} resolveLabel={resolveLabel} />
             </>
           )}
         </nav>

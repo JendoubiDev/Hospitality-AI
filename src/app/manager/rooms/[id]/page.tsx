@@ -27,6 +27,7 @@ import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import {
   Select,
@@ -54,6 +55,7 @@ type PropertyOption = { id: string; name: string };
 
 export default function EditRoomPage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has, propertyId: activePropertyId } = usePlan();
   const params = useParams();
   const router = useRouter();
@@ -153,7 +155,7 @@ export default function EditRoomPage() {
       <div className="p-2 lg:p-0 space-y-4">
         <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
           <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
-            {t("rooms.title")}
+            {tu("rooms.title")}
           </Link>
           <ChevronRight size={14} className="text-muted-foreground" />
           <span className="font-medium text-foreground">{t("common.notFound")}</span>
@@ -173,7 +175,7 @@ export default function EditRoomPage() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
         <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
-          {t("rooms.title")}
+          {tu("rooms.title")}
         </Link>
         <ChevronRight size={14} className="text-muted-foreground" />
         <span className="font-medium text-foreground">{room.name}</span>
