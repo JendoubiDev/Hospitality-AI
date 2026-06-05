@@ -302,7 +302,17 @@ export default function RoomStep() {
 
   useEffect(() => {
     if (!checkIn || !checkOut) return;
-    requestAnimationFrame(() => {
+    // Arm the skeleton via queueMicrotask, NOT requestAnimationFrame. The old
+    // rAF deferred setLoading(true) to the next frame (~16ms); when the rooms
+    // fetch resolved before that frame (fast / cached responses), the
+    // .finally(setLoading(false)) ran first and the queued rAF re-set
+    // loading=true last → skeleton stuck forever. A microtask runs at the end
+    // of the current tick — always before the network fetch (a macrotask) can
+    // resolve — so setLoading(false) is guaranteed to win. (A deferred callback
+    // also keeps the react-hooks/set-state-in-effect lint rule happy.)
+    // Surfaced on multi-unit apartment properties — the room-step's first real
+    // render, since single-unit listings auto-skip the picker.
+    queueMicrotask(() => {
       setLoading(true);
       setLoadError(false);
       setAlternatives([]);
