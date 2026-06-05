@@ -155,7 +155,7 @@ const ACTIVE_PROPERTY_COOKIE = "bedly-active-property";
  *
  * Name is preserved for caller compatibility; semantics widened so collaborators
  * stop seeing empty results from aggregate routes (/api/tasks, /api/bookings-list,
- * /api/conversations, /api/rooms, /api/stats, /api/guests, /api/agreements/download).
+ * /api/conversations, /api/rooms, /api/stats, /api/guests).
  */
 export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
   const admin = createAdminClient();

@@ -51,7 +51,8 @@ export async function POST(request: NextRequest) {
       late_checkin_fee: parsed.data.late_checkin_fee,
       additional_guests: parsed.data.additional_guests,
       terms_accepted: parsed.data.terms_accepted,
-      client_ip: ip,
+      client_locale: parsed.data.locale,
+      client_ip: ip === "unknown" ? undefined : ip,
       client_user_agent: request.headers.get("user-agent")?.slice(0, 500),
     });
 

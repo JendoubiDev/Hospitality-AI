@@ -160,7 +160,7 @@ export interface BookingState {
   bookingId: string | null;
 
   /* actions */
-  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>) => void;
+  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr") => void;
   reset: () => void;
 
   /* persistence */
@@ -351,7 +351,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   bookingId: null,
 
-  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>) => {
+  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr") => {
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
@@ -390,6 +390,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // a string with default "card") doesn't reject the payload.
       payMethod: s.paymentMethod ?? "card",
       terms_accepted: s.termsAccepted,
+      locale,
       group_ref: groupRef,
       adults: s.adults,
       children: s.children,

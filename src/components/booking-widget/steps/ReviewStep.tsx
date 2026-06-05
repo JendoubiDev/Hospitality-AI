@@ -175,7 +175,7 @@ export default function ReviewStep() {
         price: calcExtraPrice(e, nights),
       }));
 
-      await confirmBooking(extrasForBooking);
+      await confirmBooking(extrasForBooking, locale);
 
       // Get the bookingRef that was just created
       const currentBookingId = useBookingStore.getState().bookingId;

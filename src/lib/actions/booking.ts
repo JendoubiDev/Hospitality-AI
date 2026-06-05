@@ -67,6 +67,7 @@ export async function submitBooking(data: {
   }>;
   // Stay-terms acceptance (widget-only path).
   terms_accepted?: boolean;
+  client_locale?: "en" | "it" | "de" | "fr";
   client_ip?: string;
   client_user_agent?: string;
 }) {
@@ -361,7 +362,9 @@ export async function submitBooking(data: {
       const override = typeof settingsObj.agreement_template === "string" ? settingsObj.agreement_template : null;
       const cancellationText = describePolicy(cancellationSnapshot, data.check_in).join(" · ");
       const snapshot = composeStayTerms({
-        locale: guestLanguage,
+        // Prefer the widget UI locale (what the guest actually saw); fall back
+        // to the guest record language / "en" only if the widget didn't send it.
+        locale: data.client_locale ?? guestLanguage,
         houseRules,
         cancellationText,
         override,
