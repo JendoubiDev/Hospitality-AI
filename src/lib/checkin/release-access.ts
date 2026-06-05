@@ -14,7 +14,6 @@
 
 import { requiredProviders, type SubmitResult } from "@/lib/checkin/compliance-gate";
 import { submitAlloggiatiForBooking } from "@/lib/compliance/alloggiati-api";
-import { submitRos1000ForBooking } from "@/lib/compliance/ros1000-api";
 import { alertHostComplianceFailure } from "@/lib/checkin/compliance-alert";
 import { generateGuideToken } from "@/lib/guide-token";
 import { sendNotification } from "@/lib/notifications/send";
@@ -60,8 +59,7 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
         access_info,
         properties!inner(
           id, name, checkin_type, access_info,
-          alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key,
-          ros1000_ws_user, ros1000_ws_password, ros1000_structure_code
+          alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key
         )
       )
     `)
@@ -100,9 +98,6 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
     alloggiati_ws_user: string | null;
     alloggiati_ws_password: string | null;
     alloggiati_ws_key: string | null;
-    ros1000_ws_user: string | null;
-    ros1000_ws_password: string | null;
-    ros1000_structure_code: string | null;
   } | null;
 
   if (!property || property.checkin_type !== "self") {
@@ -129,12 +124,6 @@ export async function releaseAccessCodeIfReady(bookingId: string, admin: Supabas
       results.push({
         provider: "alloggiati_web",
         res: await submitAlloggiatiForBooking(bookingId, property.id, property.alloggiati_ws_user!, property.alloggiati_ws_password!, property.alloggiati_ws_key!, admin),
-      });
-    }
-    if (providers.includes("ros1000")) {
-      results.push({
-        provider: "ros1000",
-        res: await submitRos1000ForBooking(bookingId, property.id, property.ros1000_ws_user!, property.ros1000_ws_password!, property.ros1000_structure_code!, admin),
       });
     }
     const failures = results.filter((r) => !r.res.ok);

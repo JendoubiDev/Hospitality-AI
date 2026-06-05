@@ -1,4 +1,4 @@
-export type Provider = "alloggiati_web" | "ros1000";
+export type Provider = "alloggiati_web";
 
 export interface SubmitResult {
   ok: boolean;
@@ -11,15 +11,17 @@ export interface ProviderCreds {
   alloggiati_ws_user?: string | null;
   alloggiati_ws_password?: string | null;
   alloggiati_ws_key?: string | null;
-  ros1000_ws_user?: string | null;
-  ros1000_ws_password?: string | null;
-  ros1000_structure_code?: string | null;
 }
 
-/** Providers a property is required to submit to, derived from its credentials. */
+/**
+ * Providers a property is required to submit to, derived from its credentials.
+ *
+ * Only Alloggiati Web is an automated channel. Regional ROS 1000 reporting is
+ * SPID-gated (human-only) and handled via the assisted export download — it
+ * never gates the access-code release.
+ */
 export function requiredProviders(p: ProviderCreds): Provider[] {
   const out: Provider[] = [];
   if (p.alloggiati_ws_user && p.alloggiati_ws_password && p.alloggiati_ws_key) out.push("alloggiati_web");
-  if (p.ros1000_ws_user && p.ros1000_ws_password && p.ros1000_structure_code) out.push("ros1000");
   return out;
 }
