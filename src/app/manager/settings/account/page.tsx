@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useI18n } from "@/lib/i18n/context";
+import { createClient } from "@/lib/supabase/client";
 import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { AlertCircle, CheckCircle2, ShieldCheck, ShieldOff, Shield, Mail, Globe, UserCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ShieldCheck, ShieldOff, Shield, Mail, Globe, UserCircle, Trash2 } from "lucide-react";
+import {
+  ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader,
+  ResponsiveDialogTitle, ResponsiveDialogDescription, ResponsiveDialogFooter,
+} from "@/components/ui/responsive-dialog";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -61,6 +67,63 @@ export default function AccountSettingsPage() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaError, setMfaError] = useState("");
   const [mfaEnrolling, setMfaEnrolling] = useState(false);
+
+  // Delete account state
+  const router = useRouter();
+  const [currentEmail, setCurrentEmail] = useState("");
+  const [delOpen, setDelOpen] = useState(false);
+  const [delCodeSent, setDelCodeSent] = useState(false);
+  const [delSending, setDelSending] = useState(false);
+  const [delCode, setDelCode] = useState("");
+  const [delConfirmWord, setDelConfirmWord] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
+
+  useEffect(() => {
+    createClient().auth.getUser().then(({ data }) => setCurrentEmail(data.user?.email ?? ""));
+  }, []);
+
+  async function sendDeleteCode() {
+    setDelSending(true);
+    try {
+      const res = await fetch("/api/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: currentEmail }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { otpSent?: boolean };
+      // send-otp returns 200 with otpSent:false when rate-limited or the
+      // address is a Google-only account — don't claim a code was sent.
+      if (!res.ok || !data.otpSent) {
+        toast.error(t("common.error"));
+      } else {
+        setDelCodeSent(true);
+        toast.success(t("account.deleteCodeSent"));
+      }
+    } catch {
+      toast.error(t("common.error"));
+    }
+    setDelSending(false);
+  }
+
+  async function confirmDelete() {
+    setDelBusy(true);
+    try {
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: delCode.trim() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || t("account.deleteFailed"));
+      }
+      await createClient().auth.signOut();
+      router.push("/account-deleted");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("account.deleteFailed"));
+      setDelBusy(false);
+    }
+  }
 
   useEffect(() => {
     fetch("/api/auth/mfa")
@@ -270,6 +333,59 @@ export default function AccountSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ══════ DANGER ZONE ══════ */}
+      <Card>
+        <CardContent className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Trash2 size={16} className="text-destructive" />
+            <h4 className="text-sm font-medium text-foreground">{t("account.deleteTitle")}</h4>
+          </div>
+          <p className="text-sm text-muted-foreground">{t("account.deleteDesc")}</p>
+          <Button variant="destructive" onClick={() => setDelOpen(true)}>
+            {t("account.deleteButton")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <ResponsiveDialog open={delOpen} onOpenChange={(o) => { if (!delBusy) { setDelOpen(o); if (!o) { setDelCodeSent(false); setDelCode(""); setDelConfirmWord(""); } } }}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{t("account.deleteDialogTitle")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t("account.deleteDialogDesc")}</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <div className="px-4 pb-2 space-y-3">
+            {!delCodeSent ? (
+              <Button variant="outline" onClick={sendDeleteCode} disabled={delSending || !currentEmail}>
+                {delSending ? "..." : t("account.deleteSendCode")}
+              </Button>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <Label>{t("account.deleteCodeLabel")}</Label>
+                  <Input value={delCode} onChange={(e) => setDelCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("account.deleteConfirmLabel")}</Label>
+                  <Input value={delConfirmWord} onChange={(e) => setDelConfirmWord(e.target.value)} />
+                </div>
+              </>
+            )}
+          </div>
+          <ResponsiveDialogFooter>
+            <Button variant="outline" onClick={() => { setDelOpen(false); setDelCodeSent(false); setDelCode(""); setDelConfirmWord(""); }} disabled={delBusy}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={delBusy || !delCodeSent || delCode.trim().length === 0 || delConfirmWord.trim().toUpperCase() !== t("account.deleteConfirmWord").toUpperCase()}
+            >
+              {delBusy ? "..." : t("account.deleteConfirmButton")}
+            </Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }
