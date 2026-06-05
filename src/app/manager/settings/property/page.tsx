@@ -144,6 +144,8 @@ export default function PropertySettingsPage() {
   const [alloggiatiRef, setAlloggiatiRef] = useState<string | null>(null);
   const [alloggiatiTestStatus, setAlloggiatiTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [alloggiatiTestError, setAlloggiatiTestError] = useState<string | null>(null);
+  // Migration 098 — Questura registration mode (auto = gate on submission)
+  const [complianceMode, setComplianceMode] = useState<"auto" | "manual">("manual");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -258,6 +260,7 @@ export default function PropertySettingsPage() {
           // Alloggiati Web credentials
           setAlloggiatiUser((data as Record<string, unknown>).alloggiati_ws_user as string || "");
           setAlloggiatiWsKey((data as Record<string, unknown>).alloggiati_ws_key as string || "");
+          setComplianceMode((((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
@@ -287,6 +290,7 @@ export default function PropertySettingsPage() {
             accessMode: "shared",
             perUnit: "{}",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
+            complianceMode: (((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual",
           }));
         }
       })
@@ -336,14 +340,14 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
     checkinType, accessCode, accessInstructions, accessPhotos: JSON.stringify(accessPhotos), accessMode, perUnit: JSON.stringify(perUnit),
-    maxBookingWindowDays,
+    maxBookingWindowDays, complianceMode,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
-    maxBookingWindowDays]);
+    maxBookingWindowDays, complianceMode]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
   const typeDirty = propertyType !== originalType;
@@ -414,6 +418,7 @@ export default function PropertySettingsPage() {
           alloggiati_ws_user: alloggiatiUser || null,
           ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
           alloggiati_ws_key: alloggiatiWsKey || null,
+          compliance_mode: complianceMode,
         }),
       });
       if (!res.ok) {
@@ -1301,6 +1306,39 @@ export default function PropertySettingsPage() {
               {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword || !alloggiatiWsKey) && (
                 <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
               )}
+            </div>
+
+            {/* Migration 098 — Questura registration mode (auto vs manual) */}
+            <div className="space-y-3 border-t border-border pt-4">
+              <Label>{t("alloggiati.modeTitle")}</Label>
+              <RadioGroup
+                value={complianceMode}
+                onValueChange={(v) => setComplianceMode(v === "auto" ? "auto" : "manual")}
+              >
+                <div className="flex items-start gap-3">
+                  <RadioGroupItem
+                    value="auto"
+                    id="compliance-auto"
+                    disabled={!alloggiatiUser || !alloggiatiWsKey}
+                    className="mt-1"
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="compliance-auto" className="font-medium">{t("alloggiati.modeAuto")}</Label>
+                    <p className="text-xs text-muted-foreground">{t("alloggiati.modeAutoDesc")}</p>
+                    {(!alloggiatiUser || !alloggiatiWsKey) && (
+                      <p className="text-xs text-muted-foreground italic">{t("alloggiati.modeAutoHint")}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <RadioGroupItem value="manual" id="compliance-manual" className="mt-1" />
+                  <div className="space-y-1">
+                    <Label htmlFor="compliance-manual" className="font-medium">{t("alloggiati.modeManual")}</Label>
+                    <p className="text-xs text-muted-foreground">{t("alloggiati.modeManualDesc")}</p>
+                  </div>
+                </div>
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">{t("alloggiati.modeDisclaimer")}</p>
             </div>
 
             {alloggiatiSubmittedAt && (
