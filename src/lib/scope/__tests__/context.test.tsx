@@ -25,6 +25,11 @@ beforeEach(() => {
   toastErrorMock.mockReset();
 });
 
+function CurrencyProbe({ propertyId }: { propertyId: string | null | undefined }) {
+  const { currencyFor } = useScope();
+  return <span data-testid="currency">{currencyFor(propertyId)}</span>;
+}
+
 function Probe() {
   const { scope, properties, isLoading } = useScope();
   return (
@@ -140,6 +145,49 @@ describe("PropertyScopeProvider", () => {
     expect(toastErrorMock).toHaveBeenCalledWith("scope.switchFailed");
     expect(refreshMock).not.toHaveBeenCalled();
     expect(screen.getByTestId("scope")).toHaveTextContent("all");
+  });
+
+  describe("currencyFor", () => {
+    const chfProps = [
+      { id: "eur-id", name: "Casa EUR", currency: "EUR" },
+      { id: "chf-id", name: "Casa CHF", currency: "CHF" },
+    ];
+
+    it("returns CHF for a CHF property", () => {
+      render(
+        <PropertyScopeProvider initialScope="all" initialProperties={chfProps}>
+          <CurrencyProbe propertyId="chf-id" />
+        </PropertyScopeProvider>
+      );
+      expect(screen.getByTestId("currency")).toHaveTextContent("CHF");
+    });
+
+    it("returns EUR for an EUR property", () => {
+      render(
+        <PropertyScopeProvider initialScope="all" initialProperties={chfProps}>
+          <CurrencyProbe propertyId="eur-id" />
+        </PropertyScopeProvider>
+      );
+      expect(screen.getByTestId("currency")).toHaveTextContent("EUR");
+    });
+
+    it("returns EUR for an unknown id", () => {
+      render(
+        <PropertyScopeProvider initialScope="all" initialProperties={chfProps}>
+          <CurrencyProbe propertyId="missing" />
+        </PropertyScopeProvider>
+      );
+      expect(screen.getByTestId("currency")).toHaveTextContent("EUR");
+    });
+
+    it("returns EUR for null", () => {
+      render(
+        <PropertyScopeProvider initialScope="all" initialProperties={chfProps}>
+          <CurrencyProbe propertyId={null} />
+        </PropertyScopeProvider>
+      );
+      expect(screen.getByTestId("currency")).toHaveTextContent("EUR");
+    });
   });
 
   it("setScope keeps scope unchanged and toasts when fetch throws", async () => {

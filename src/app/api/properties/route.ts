@@ -18,7 +18,7 @@ export async function GET() {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("properties")
-      .select("id, name, address, description, settings, created_at, stripe_connect_account_id, property_type")
+      .select("id, name, address, description, settings, created_at, stripe_connect_account_id, property_type, currency")
       .eq("owner_user_id", user.id)
       .order("created_at", { ascending: true });
 

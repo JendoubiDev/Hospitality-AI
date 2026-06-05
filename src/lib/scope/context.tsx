@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { type BookingCurrency, normalizeCurrency } from "@/lib/currency";
 
 export type Scope = "all" | string;
 export type PropertyOption = {
@@ -11,6 +12,7 @@ export type PropertyOption = {
   name: string;
   propertyType?: string | null;
   unitKinds?: { room: number; unit: number };
+  currency?: string | null;
 };
 
 type ScopeContext = {
@@ -18,6 +20,8 @@ type ScopeContext = {
   properties: PropertyOption[];
   setScope: (next: Scope) => Promise<void>;
   isLoading: boolean;
+  /** Booking currency for a property in scope; EUR fallback for unknown ids. */
+  currencyFor: (propertyId: string | null | undefined) => BookingCurrency;
 };
 
 const Ctx = createContext<ScopeContext | null>(null);
@@ -74,9 +78,15 @@ export function PropertyScopeProvider({ children, initialScope, initialPropertie
     [router, t]
   );
 
+  const currencyFor = useCallback(
+    (propertyId: string | null | undefined): BookingCurrency =>
+      normalizeCurrency(properties.find((p) => p.id === propertyId)?.currency),
+    [properties],
+  );
+
   const value = useMemo<ScopeContext>(
-    () => ({ scope, properties, setScope, isLoading }),
-    [scope, properties, setScope, isLoading]
+    () => ({ scope, properties, setScope, isLoading, currencyFor }),
+    [scope, properties, setScope, isLoading, currencyFor]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
