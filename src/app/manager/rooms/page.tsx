@@ -228,7 +228,7 @@ export default function RoomsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BedDouble size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground text-sm">{t("rooms.noRooms")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tu("rooms.noRooms")}</h3>
             <p className="text-base text-muted-foreground max-w-xs">
               {tu("rooms.emptyDesc")}
             </p>
@@ -239,7 +239,7 @@ export default function RoomsPage() {
         </Card>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center text-muted-foreground">
-          {t("rooms.noMatch")}
+          {tu("rooms.noMatch")}
         </div>
       ) : view === "grid" ? (
         /* ─── GRID VIEW ─── */
@@ -407,10 +407,10 @@ export default function RoomsPage() {
       <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <ResponsiveDialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{t("rooms.addNewRoom")}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t("rooms.addNewRoomDesc")}</ResponsiveDialogDescription>
+            <ResponsiveDialogTitle>{tu("rooms.addNewRoom")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{tu("rooms.addNewRoomDesc")}</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(t("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(tu("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </div>

@@ -25,6 +25,7 @@ import { ExternalLink, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { SendReceiptButton } from "@/components/manager/SendReceiptButton";
 import { BookingBackLink } from "@/components/manager/BookingBackLink";
 import { BookingStickyHeader } from "@/components/manager/BookingStickyHeader";
@@ -71,6 +72,7 @@ type BookingDetail = {
 
 export default function BookingDetailPage() {
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
@@ -412,7 +414,7 @@ export default function BookingDetailPage() {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{t("bookingDetail.cancelConfirm")}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {t("bookingDetail.cancelDesc")}
+              {tu("bookingDetail.cancelDesc")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="flex flex-col gap-2 pt-2">

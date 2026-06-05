@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { analytics } from "@/lib/analytics/events";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useUndo } from "@/lib/undo/context";
 
 export function RoomToggle({
@@ -18,6 +19,7 @@ export function RoomToggle({
   onToggle?: (active: boolean) => void;
 }) {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { pushUndo } = useUndo();
   const [active, setActive] = useState(initialActive);
   const [loading, setLoading] = useState(false);
@@ -41,7 +43,7 @@ export function RoomToggle({
 
   const handleToggle = async (checked: boolean) => {
     await applyToggle(checked);
-    const name = roomName || t("common.room");
+    const name = roomName || tu("common.room");
     const label = `${name} ${checked ? t("rooms.activated") : t("rooms.deactivated")}`;
 
     pushUndo({

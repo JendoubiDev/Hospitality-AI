@@ -108,7 +108,7 @@ export default function EditRoomPage() {
         toast.error(json.error || "Failed");
         return;
       }
-      toast.success(t("rooms.duplicate.success"));
+      toast.success(tu("rooms.duplicate.success"));
       setDuplicateDialogOpen(false);
       setDuplicateTarget("");
     } finally {
@@ -125,7 +125,7 @@ export default function EditRoomPage() {
       setDeleting(false);
       return;
     }
-    toast.success(t("rooms.deleted"));
+    toast.success(tu("rooms.deleted"));
     router.push("/manager/rooms");
   };
 
@@ -163,7 +163,7 @@ export default function EditRoomPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-semibold text-foreground text-sm">{t("rooms.notFound")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tu("rooms.notFound")}</h3>
           </CardContent>
         </Card>
       </div>
@@ -283,7 +283,7 @@ export default function EditRoomPage() {
           <Card className="border-destructive/20">
             <CardContent className="flex items-center justify-between">
               <div>
-                <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
+                <div className="text-sm font-medium text-foreground">{tu("editRoom.deleteRoom")}</div>
                 <div className="text-xs text-muted-foreground">{t("editRoom.deleteDesc")}</div>
               </div>
               <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
@@ -299,13 +299,13 @@ export default function EditRoomPage() {
         <ResponsiveDialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
           <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle>{t("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
+              <ResponsiveDialogTitle>{tu("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <div className="py-2">
               <Select value={duplicateTarget} onValueChange={setDuplicateTarget}>
                 <SelectTrigger>
-                  <SelectValue placeholder={t("rooms.duplicate.dialogTitle")} />
+                  <SelectValue placeholder={tu("rooms.duplicate.dialogTitle")} />
                 </SelectTrigger>
                 <SelectContent>
                   {otherProperties.map((p) => (
@@ -332,7 +332,7 @@ export default function EditRoomPage() {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{t("rooms.deleteConfirmTitle").replace("{name}", room.name)}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {t("rooms.deleteConfirmDesc")}
+              {tu("rooms.deleteConfirmDesc")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <ResponsiveDialogFooter className="gap-2 sm:gap-0">
@@ -340,7 +340,7 @@ export default function EditRoomPage() {
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
-              {deleting ? "..." : t("editRoom.deleteConfirm")}
+              {deleting ? "..." : tu("editRoom.deleteConfirm")}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

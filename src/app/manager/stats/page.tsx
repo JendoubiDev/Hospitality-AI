@@ -13,6 +13,7 @@ import { BarChart3, TrendingUp, TrendingDown, Euro, Percent, CalendarDays, Clock
 import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
@@ -84,6 +85,7 @@ type RoomWithProperty = {
 
 export default function StatsPage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has } = usePlan();
   const isMulti = has("multi_property");
   const { scope } = useScope();
@@ -178,10 +180,10 @@ export default function StatsPage() {
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BarChart3 size={40} className="text-muted-foreground" />
             <h3 className="font-semibold text-foreground text-sm">{t("stats.noData")}</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">{hasRooms ? t("empty.statsShareDesc") : t("empty.statsDesc")}</p>
+            <p className="text-sm text-muted-foreground max-w-xs">{hasRooms ? tu("empty.statsShareDesc") : tu("empty.statsDesc")}</p>
             <Button size="sm" asChild className="mt-2">
               <Link href={hasRooms ? "/manager/settings/visibility" : "/manager/rooms"}>
-                {hasRooms ? t("empty.statsShareAction") : t("empty.statsAction")}
+                {hasRooms ? t("empty.statsShareAction") : tu("empty.statsAction")}
               </Link>
             </Button>
           </CardContent>
@@ -372,7 +374,7 @@ export default function StatsPage() {
         {data.topRooms.length > 1 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t("stats.topRooms")}</CardTitle>
+            <CardTitle className="text-base">{tu("stats.topRooms")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
             {data.topRooms.map((room, i) => (

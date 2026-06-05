@@ -9,6 +9,7 @@ import { BookOpen, Users, BedDouble, Search, Clock, X, ArrowLeft } from "lucide-
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 
 type SearchResults = {
   bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string }>;
@@ -37,6 +38,7 @@ function clearRecentSearches() {
 
 export default function GlobalSearch() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>({ bookings: [], guests: [], rooms: [] });
@@ -187,7 +189,7 @@ export default function GlobalSearch() {
               </ResultGroup>
             )}
             {results.rooms.length > 0 && (
-              <ResultGroup title={t("search.rooms")} icon={BedDouble}>
+              <ResultGroup title={tu("search.rooms")} icon={BedDouble}>
                 {results.rooms.map((r) => (
                   <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                     <span className="font-medium">{r.name}</span>
@@ -290,7 +292,7 @@ export default function GlobalSearch() {
         {/* Placeholder when empty */}
         {query.length < 2 && recentSearches.length === 0 && (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            {t("search.emptyHint")}
+            {tu("search.emptyHint")}
           </div>
         )}
       </div>

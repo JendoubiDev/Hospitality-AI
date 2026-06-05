@@ -20,6 +20,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { ChevronLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 
 type FormError =
   | { kind: "validation"; titleKey: "newBooking.errorRoomTitle"; descKey: "newBooking.errorRoomDesc"; focusFieldId?: string }
@@ -42,6 +43,7 @@ export default function NewBookingPage() {
 
 function NewBookingForm() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -204,8 +206,8 @@ function NewBookingForm() {
                   <AlertDescription>{error.message}</AlertDescription>
                 ) : (
                   <>
-                    <AlertTitle>{t(error.titleKey)}</AlertTitle>
-                    <AlertDescription>{t(error.descKey)}</AlertDescription>
+                    <AlertTitle>{tu(error.titleKey)}</AlertTitle>
+                    <AlertDescription>{tu(error.descKey)}</AlertDescription>
                   </>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -216,7 +218,7 @@ function NewBookingForm() {
                       variant="outline"
                       onClick={() => focusFormField(error.focusFieldId)}
                     >
-                      {t("newBooking.errorRoomAction")}
+                      {tu("newBooking.errorRoomAction")}
                     </Button>
                   )}
                   {error.kind === "server" && (
@@ -249,10 +251,10 @@ function NewBookingForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="room">{t("newBooking.room")}</Label>
+              <Label htmlFor="room">{tu("newBooking.room")}</Label>
               <Select value={roomId} onValueChange={setRoomId}>
                 <SelectTrigger ref={roomTriggerRef} id="room">
-                  <SelectValue placeholder={t("newBooking.selectRoom")} />
+                  <SelectValue placeholder={tu("newBooking.selectRoom")} />
                 </SelectTrigger>
                 <SelectContent>
                   {rooms.map((r) => (

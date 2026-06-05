@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import { Building2 } from "lucide-react";
 import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
@@ -52,6 +53,7 @@ type RoomData = {
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
   const router = useRouter();
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has, propertyId: activePropertyId } = usePlan();
   const isEdit = !!room?.id;
   const isMulti = has("multi_property");
@@ -166,7 +168,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     setLoading(false);
     // Re-baseline so isDirty flips to false after a successful save
     setFormBaseline(currentSnapshot);
-    toast.success(isEdit ? t("rooms.toastUpdated") : t("rooms.toastCreated"));
+    toast.success(isEdit ? tu("rooms.toastUpdated") : tu("rooms.toastCreated"));
     if (onSuccess) {
       onSuccess();
     } else {
@@ -204,7 +206,7 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{t("rooms.targetPropertyHelp")}</p>
+              <p className="text-xs text-muted-foreground">{tu("rooms.targetPropertyHelp")}</p>
             </div>
           ) : isMulti && editingPropertyName ? (
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-primary/20 bg-primary/5 text-sm">

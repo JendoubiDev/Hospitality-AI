@@ -9,6 +9,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Send, Sparkles, RotateCcw, ArrowDown, AlertCircle, Copy, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import ReactMarkdown from "react-markdown";
 
 const SUGGESTIONS: Record<string, string[]> = {
@@ -112,6 +113,7 @@ function MessageActions({ text, messageId }: { text: string; messageId: string }
 
 export default function AIPage() {
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [input, setInput] = useState("");
@@ -219,7 +221,7 @@ export default function AIPage() {
               <div>
                 <h1 className="text-xl font-semibold text-foreground">{t("nav.ai")}</h1>
                 <p className="text-sm text-muted-foreground mt-1.5 max-w-sm">
-                  {t("assistant.helpText")}
+                  {tu("assistant.helpText")}
                 </p>
               </div>
 

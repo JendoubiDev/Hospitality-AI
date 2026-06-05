@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/manager/PageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScope } from "@/lib/scope/context";
@@ -211,6 +212,7 @@ function BookingPopover({
 export default function CalendarPage() {
   const router = useRouter();
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has } = usePlan();
   const isMulti = has("multi_property");
   const { scope } = useScope();
@@ -345,8 +347,8 @@ export default function CalendarPage() {
     <Card>
       <CardContent className="py-12 flex flex-col items-center text-center gap-3">
         <BedDouble size={40} className="text-muted-foreground" />
-        <h3 className="font-semibold text-foreground text-sm">{t("calendar.noRooms")}</h3>
-        <p className="text-sm text-muted-foreground">{t("calendar.noRoomsDesc")}</p>
+        <h3 className="font-semibold text-foreground text-sm">{tu("calendar.noRooms")}</h3>
+        <p className="text-sm text-muted-foreground">{tu("calendar.noRoomsDesc")}</p>
       </CardContent>
     </Card>
   );

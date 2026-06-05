@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Send, X, Sparkles, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 
 const placeholders: Record<string, string> = {
   en: "Ask anything about your property...",
@@ -23,6 +24,7 @@ interface AssistantChatProps {
 
 export function AssistantChat({ onClose }: AssistantChatProps) {
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
 
@@ -91,7 +93,7 @@ export function AssistantChat({ onClose }: AssistantChatProps) {
                 {t("assistant.greeting")}
               </p>
               <p className="text-xs text-muted-foreground mt-1 max-w-[280px]">
-                {t("assistant.helpText")}
+                {tu("assistant.helpText")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 mt-2 justify-center">
