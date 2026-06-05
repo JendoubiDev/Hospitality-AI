@@ -16,6 +16,8 @@ import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType } from "@/lib/supabase/types";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -57,13 +59,25 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType } = useWidgetData();
   const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
   // → localStorage → property default → browser → "en"). SSR-safe.
   const locale: Locale = useWidgetLocale();
-  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+  const unitForms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: widgetRooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: widgetRooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(unitForms);
+  const tt = (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) =>
+    translate(key, locale, { ...up, ...extra });
 
   const [termsAccepted, setLocalTermsAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -260,7 +274,7 @@ export default function ReviewStep() {
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  {selectedRooms.length > 1 ? tt("widget.review.roomsCount").replace("{n}", String(selectedRooms.length)) : tt("widget.review.room")}
+                  {selectedRooms.length > 1 ? tt("widget.review.roomsCount", { n: selectedRooms.length }) : tt("widget.review.room")}
                 </span>
                 <span className="text-sm text-primary">{tt("widget.common.edit")}</span>
               </div>

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useBookingStore } from "../store";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType } from "@/lib/supabase/types";
 import { type Room } from "../data";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
@@ -48,6 +50,9 @@ function mapRoom(r: Record<string, unknown>): Room {
     childFreeUnderAge: num(r.child_free_under_age),
     weekendPrice: num(r.weekend_price),
     weekendDays: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
+    unit_kind: r.unit_kind === "unit" ? "unit" : "room",
+    bedrooms: num(r.bedrooms),
+    bathrooms: num(r.bathrooms),
     ratePeriods: Array.isArray(r.room_rate_periods)
       ? (r.room_rate_periods as Array<Record<string, unknown>>).map((p) => ({
           id: p.id as string,
@@ -72,6 +77,7 @@ function RoomCard({
   partyTotal,
   hasSurcharge,
   tt,
+  locale,
 }: {
   room: Room;
   nights: number;
@@ -87,7 +93,8 @@ function RoomCard({
   /** True when the per-night total is higher than the base — used to
    *  show the small "from €X base" caption explaining the surcharge. */
   hasSurcharge: boolean;
-  tt: (key: Parameters<typeof translate>[0]) => string;
+  tt: (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) => string;
+  locale: Locale;
 }) {
 
   return (
@@ -144,9 +151,26 @@ function RoomCard({
         </p>
 
         <div className="flex items-center gap-3 text-sm text-muted-foreground mb-3">
-          <span>{room.sizeSqm}m&sup2;</span>
-          <span>&middot;</span>
-          <span>Max {room.maxGuests} guests</span>
+          {room.unit_kind === "unit" ? (
+            <>
+              <span>{tt("widget.room.guestsMeta", { n: room.maxGuests })}</span>
+              {room.bedrooms != null && room.bedrooms > 0 && (
+                <><span>&middot;</span><span>{room.bedrooms} {translate("rooms.formBedrooms", locale).toLowerCase()}</span></>
+              )}
+              {room.bathrooms != null && room.bathrooms > 0 && (
+                <><span>&middot;</span><span>{room.bathrooms} {translate("rooms.formBathrooms", locale).toLowerCase()}</span></>
+              )}
+              {room.sizeSqm > 0 && (
+                <><span>&middot;</span><span>{room.sizeSqm}m&sup2;</span></>
+              )}
+            </>
+          ) : (
+            <>
+              <span>{room.sizeSqm}m&sup2;</span>
+              <span>&middot;</span>
+              <span>Max {room.maxGuests} guests</span>
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-3">
@@ -197,9 +221,21 @@ export default function RoomStep() {
     next, setCheckIn, setCheckOut, goTo,
     adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
-  const { propertyId } = useWidgetData();
+  const { propertyId, rooms: widgetRooms, propertyType } = useWidgetData();
   const locale: Locale = useWidgetLocale();
-  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+  const unitForms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: widgetRooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: widgetRooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(unitForms);
+  const tt = (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) =>
+    translate(key, locale, { ...up, ...extra });
 
   // Helper: per-night total + flag-if-surcharge for a single room at the
   // current party size. Returns the legacy flat price when the room has
@@ -503,6 +539,7 @@ export default function RoomStep() {
                     partyTotal={pricing.total}
                     hasSurcharge={pricing.hasSurcharge}
                     tt={tt}
+                    locale={locale}
                   />
                 );
               })}

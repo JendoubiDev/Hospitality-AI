@@ -1939,7 +1939,7 @@ const translations = {
   // console warning radix-ui emits when DialogContent has no description
   // (audit G2-001).
   "widget.dialog.dates":         { en: "Select dates",      it: "Seleziona le date", de: "Daten auswählen",   fr: "Sélectionner les dates" },
-  "widget.dialog.rooms":         { en: "Choose a room",     it: "Scegli una camera", de: "Zimmer wählen",     fr: "Choisir une chambre" },
+  "widget.dialog.rooms":         { en: "Choose {indefUnit}", it: "Scegli {indefUnit}", de: "{unitCap} wählen",   fr: "Choisir {indefUnit}" },
   "widget.dialog.extras":        { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
   "widget.dialog.arrivalTime":   { en: "Arrival time",      it: "Orario di arrivo",  de: "Ankunftszeit",      fr: "Heure d'arrivée" },
   "widget.dialog.guestInfo":     { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
@@ -1954,7 +1954,7 @@ const translations = {
   // placeholders so each locale can re-order the numbers naturally.
   "widget.progress.stepIndicator":   { en: "Step {current} of {total}", it: "Passo {current} di {total}", de: "Schritt {current} von {total}", fr: "Étape {current} sur {total}" },
   "widget.progress.step.dates":      { en: "Dates",   it: "Date",     de: "Daten",    fr: "Dates" },
-  "widget.progress.step.rooms":      { en: "Room",    it: "Camera",   de: "Zimmer",   fr: "Chambre" },
+  "widget.progress.step.rooms":      { en: "{unitCap}", it: "{unitCap}", de: "{unitCap}", fr: "{unitCap}" },
   "widget.progress.step.extras":     { en: "Extras",  it: "Extra",    de: "Extras",   fr: "Extras" },
   "widget.progress.step.arrivalTime":{ en: "Arrival", it: "Arrivo",   de: "Ankunft",  fr: "Arrivée" },
   "widget.progress.step.guestInfo":  { en: "Details", it: "Dati",     de: "Daten",    fr: "Coordonnées" },
@@ -1994,13 +1994,14 @@ const translations = {
   // Widget — RoomStep
   "widget.room.bestValue":       { en: "Best value",        it: "Miglior prezzo",    de: "Bestes Angebot",    fr: "Meilleur rapport" },
   "widget.room.errorLoad":       { en: "Something went wrong loading availability. Please try again.", it: "Errore nel caricamento della disponibilità. Riprova.", de: "Beim Laden der Verfügbarkeit ist ein Fehler aufgetreten. Bitte erneut versuchen.", fr: "Erreur lors du chargement de la disponibilité. Réessayez." },
-  "widget.room.noRooms":         { en: "No rooms available for these dates", it: "Nessuna camera disponibile per queste date", de: "Keine Zimmer für diese Daten verfügbar", fr: "Aucune chambre disponible pour ces dates" },
+  "widget.room.noRooms":         { en: "No {units} available for these dates", it: "Nessuna disponibilità per queste date", de: "Keine Verfügbarkeit für diese Daten", fr: "Aucune disponibilité pour ces dates" },
   "widget.room.changeDates":     { en: "Change dates",      it: "Cambia date",       de: "Daten ändern",      fr: "Changer les dates" },
   "widget.room.checkingNearby":  { en: "Checking nearby dates...", it: "Controllo date vicine...", de: "Suche nahegelegene Daten...", fr: "Recherche de dates proches..." },
   "widget.room.availableNearby": { en: "Available nearby dates", it: "Date vicine disponibili", de: "Verfügbare nahe Daten", fr: "Dates proches disponibles" },
   "widget.room.noAvailNearby":   { en: "No availability found nearby. Try changing your dates.", it: "Nessuna disponibilità trovata nelle vicinanze. Prova a cambiare le date.", de: "Keine Verfügbarkeit in der Nähe gefunden. Versuchen Sie, die Daten zu ändern.", fr: "Aucune disponibilité trouvée à proximité. Essayez de changer vos dates." },
-  "widget.room.needMultiple":    { en: "Need multiple rooms?", it: "Servono più camere?", de: "Mehrere Zimmer benötigt?", fr: "Besoin de plusieurs chambres ?" },
-  "widget.room.singleMode":      { en: "Single room mode",  it: "Modalità camera singola", de: "Einzelzimmer-Modus", fr: "Mode chambre unique" },
+  "widget.room.needMultiple":    { en: "Need more than one?", it: "Te ne servono più di una?", de: "Mehr als eine Einheit benötigt?", fr: "Besoin de plusieurs ?" },
+  "widget.room.singleMode":      { en: "Single room mode",  it: "Prenotazione singola", de: "Einzelzimmer-Modus", fr: "Mode chambre unique" },
+  "widget.room.guestsMeta":      { en: "{n} guests", it: "{n} ospiti", de: "{n} Gäste", fr: "{n} voyageurs" },
 
   // Widget — GuestInfoStep
   "widget.guestInfo.title":      { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
@@ -2017,8 +2018,8 @@ const translations = {
 
   // Widget — ReviewStep
   "widget.review.title":         { en: "Review your booking", it: "Rivedi la prenotazione", de: "Überprüfen Sie Ihre Buchung", fr: "Vérifiez votre réservation" },
-  "widget.review.room":          { en: "Room",              it: "Camera",            de: "Zimmer",            fr: "Chambre" },
-  "widget.review.roomsCount":    { en: "Rooms ({n})",       it: "Camere ({n})",      de: "Zimmer ({n})",      fr: "Chambres ({n})" },
+  "widget.review.room":          { en: "{unitCap}",         it: "{unitCap}",         de: "{unitCap}",         fr: "{unitCap}" },
+  "widget.review.roomsCount":    { en: "{unitsCap} ({n})",  it: "{unitsCap} ({n})",  de: "{unitsCap} ({n})",  fr: "{unitsCap} ({n})" },
   "widget.review.maxGuests":     { en: "Max {n} guests",    it: "Max {n} ospiti",    de: "Max. {n} Gäste",    fr: "Max. {n} invités" },
   "widget.review.priceBreakdown":{ en: "Price breakdown",   it: "Dettaglio prezzo",  de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "widget.review.editExtras":    { en: "Edit extras",       it: "Modifica extra",    de: "Extras bearbeiten", fr: "Modifier les extras" },

@@ -5,6 +5,8 @@ import { useWidgetData } from "../WidgetDataProvider";
 import { cn } from "@/lib/utils";
 import { t as translate, type Locale, type TranslationKey } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType } from "@/lib/supabase/types";
 
 // Step → translation-key map. The progress bar previously held English
 // labels inline; routing them through the widget i18n layer closes part
@@ -45,8 +47,20 @@ export default function ProgressBar() {
   const children = useBookingStore((s) => s.children);
   const { rooms } = useWidgetData();
 
+  const { propertyType } = useWidgetData();
   const locale: Locale = useWidgetLocale();
-  const tt = (key: TranslationKey) => translate(key, locale);
+  const unitForms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: rooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: rooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(unitForms);
+  const tt = (key: TranslationKey) => translate(key, locale, up);
 
   if (step === "confirmation") return null;
 
