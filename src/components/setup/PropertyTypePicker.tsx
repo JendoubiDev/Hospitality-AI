@@ -1,6 +1,7 @@
 "use client";
 
-import type { PropertyType, UnitKind } from "@/lib/supabase/types";
+import type { PropertyType } from "@/lib/supabase/types";
+export { DEFAULT_UNIT_KIND } from "@/lib/i18n/unit-lexicon";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
@@ -21,16 +22,6 @@ const CATEGORIES: Category[] = [
   { type: "other",          labelKey: "setup.types.other.label",          icon: "✨", descriptionKey: "setup.types.other.description" },
 ];
 
-// Default kind for NEW units of a property of this type. Each unit can
-// override in its own form — that's what enables mixed inventory.
-export const DEFAULT_UNIT_KIND: Record<PropertyType, UnitKind> = {
-  bnb: "room",
-  boutique_hotel: "room",
-  farm_stay: "room",
-  apartment: "unit",
-  villa: "unit",
-  other: "unit",
-};
 
 interface Props {
   selectedType: PropertyType | null;
