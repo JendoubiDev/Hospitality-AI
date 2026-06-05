@@ -143,9 +143,11 @@ export default function PropertySettingsPage() {
   // Alloggiati Web API credentials (IT police registration)
   const [alloggiatiUser, setAlloggiatiUser] = useState("");
   const [alloggiatiPassword, setAlloggiatiPassword] = useState("");
+  const [alloggiatiWsKey, setAlloggiatiWsKey] = useState("");
   const [alloggiatiSubmittedAt, setAlloggiatiSubmittedAt] = useState<string | null>(null);
   const [alloggiatiRef, setAlloggiatiRef] = useState<string | null>(null);
   const [alloggiatiTestStatus, setAlloggiatiTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
+  const [alloggiatiTestError, setAlloggiatiTestError] = useState<string | null>(null);
   const [ros1000User, setRos1000User] = useState("");
   const [ros1000Password, setRos1000Password] = useState("");
   const [ros1000StructureCode, setRos1000StructureCode] = useState("");
@@ -266,6 +268,7 @@ export default function PropertySettingsPage() {
           }
           // Alloggiati Web credentials
           setAlloggiatiUser((data as Record<string, unknown>).alloggiati_ws_user as string || "");
+          setAlloggiatiWsKey((data as Record<string, unknown>).alloggiati_ws_key as string || "");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
           setRos1000User((data as Record<string, unknown>).ros1000_ws_user as string || "");
@@ -425,6 +428,7 @@ export default function PropertySettingsPage() {
           // Alloggiati Web credentials (only save user; password only sent if changed)
           alloggiati_ws_user: alloggiatiUser || null,
           ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
+          alloggiati_ws_key: alloggiatiWsKey || null,
           ros1000_ws_user: ros1000User || null,
           ...(ros1000Password ? { ros1000_ws_password: ros1000Password } : {}),
           ros1000_structure_code: ros1000StructureCode || null,
@@ -1264,26 +1268,43 @@ export default function PropertySettingsPage() {
                   autoComplete="new-password"
                 />
               </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="alloggiati-ws-key">{t("settings.alloggiati.wsKeyLabel")}</Label>
+                <Input
+                  id="alloggiati-ws-key"
+                  value={alloggiatiWsKey}
+                  onChange={(e) => setAlloggiatiWsKey(e.target.value)}
+                  placeholder="—"
+                />
+                <p className="text-xs text-muted-foreground">{t("settings.alloggiati.wsKeyHint")}</p>
+              </div>
             </div>
 
             {/* Always render the test button so hosts discover the feature
-                even before they've typed anything. Disabled until both user
-                and password are present. */}
+                even before they've typed anything. Disabled until user,
+                password AND wsKey are all non-empty. */}
             <div className="flex items-center gap-3 flex-wrap">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword}
+                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword || !alloggiatiWsKey}
                 onClick={async () => {
                   setAlloggiatiTestStatus("testing");
+                  setAlloggiatiTestError(null);
                   try {
                     const res = await fetch("/api/settings/alloggiati/test", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
+                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword, wsKey: alloggiatiWsKey }),
                     });
-                    setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
+                    if (res.ok) {
+                      setAlloggiatiTestStatus("ok");
+                    } else {
+                      const json = await res.json().catch(() => ({}));
+                      setAlloggiatiTestError((json as Record<string, unknown>).error as string || null);
+                      setAlloggiatiTestStatus("fail");
+                    }
                   } catch {
                     setAlloggiatiTestStatus("fail");
                   }
@@ -1294,8 +1315,12 @@ export default function PropertySettingsPage() {
                 ) : t("alloggiati.testConnection")}
               </Button>
               {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-              {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword) && (
+              {alloggiatiTestStatus === "fail" && (
+                alloggiatiTestError
+                  ? <span className="text-sm text-destructive font-medium">✗ {alloggiatiTestError}</span>
+                  : <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>
+              )}
+              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword || !alloggiatiWsKey) && (
                 <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
               )}
             </div>

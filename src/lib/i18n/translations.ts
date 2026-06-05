@@ -629,6 +629,8 @@ const translations = {
   "alloggiati.invalid":        { en: "Invalid credentials",  it: "Credenziali non valide", de: "Ung\u00fcltige Zugangsdaten", fr: "Identifiants invalides" },
   "alloggiati.testHint":       { en: "Enter username and password to test the connection", it: "Inserisci nome utente e password per verificare la connessione", de: "Geben Sie Benutzername und Passwort ein, um die Verbindung zu testen", fr: "Saisissez l'identifiant et le mot de passe pour tester la connexion" },
   "alloggiati.lastSubmission": { en: "Last submission",      it: "Ultima trasmissione",    de: "Letzte \u00dcbermittlung",  fr: "Dernier envoi" },
+  "settings.alloggiati.wsKeyLabel": { en: "Web Service Key", it: "Chiave Web Service", de: "Web-Service-Schl\u00fcssel", fr: "Cl\u00e9 Web Service" },
+  "settings.alloggiati.wsKeyHint":  { en: "Generate it in the Alloggiati portal under Gestione Certificati.", it: "Generala nel portale Alloggiati in Gestione Certificati.", de: "Im Alloggiati-Portal unter Gestione Certificati generieren.", fr: "G\u00e9n\u00e9rez-la dans le portail Alloggiati sous Gestione Certificati." },
 
   // ROS 1000 (Tuscany regional compliance)
   "ros1000.title":         { en: "Guest Register \u2014 ROS 1000 (Tuscany)", it: "Registro Ospiti \u2014 ROS 1000 (Toscana)", de: "G\u00e4steregister \u2014 ROS 1000 (Toskana)", fr: "Registre des clients \u2014 ROS 1000 (Toscane)" },

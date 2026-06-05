@@ -38,6 +38,7 @@ let fakeSubmissions = [
 const fakeProperty = {
   alloggiati_ws_user: "user",
   alloggiati_ws_password: "pass",
+  alloggiati_ws_key: "key",
   ros1000_ws_user: null,
   ros1000_ws_password: null,
   ros1000_structure_code: null,

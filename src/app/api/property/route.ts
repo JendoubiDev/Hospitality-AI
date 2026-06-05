@@ -92,6 +92,9 @@ export async function PUT(request: NextRequest) {
     if ("alloggiati_ws_password" in parsed.data && parsed.data.alloggiati_ws_password) {
       updatePayload.alloggiati_ws_password = parsed.data.alloggiati_ws_password;
     }
+    if ("alloggiati_ws_key" in parsed.data) {
+      updatePayload.alloggiati_ws_key = parsed.data.alloggiati_ws_key ?? null;
+    }
     // ROS 1000 credentials (migration 079)
     if ("ros1000_ws_user" in parsed.data) {
       updatePayload.ros1000_ws_user = parsed.data.ros1000_ws_user ?? null;

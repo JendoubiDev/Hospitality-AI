@@ -69,65 +69,73 @@ function extractAllTags(xml: string, tag: string): string[] {
   return results;
 }
 
-// ── GeneraToken ───────────────────────────────────────────────────────────────
+// ── GenerateToken ─────────────────────────────────────────────────────────────
 
-async function generaToken(wsUser: string, wsPassword: string): Promise<string> {
+// GenerateToken(Utente, Password, WsKey) → session token. WsKey is the host's
+// Web Service key from the Alloggiati portal (Gestione Certificati), NOT the
+// returned token. (Best-effort element names — tune live if needed.)
+async function generateToken(utente: string, password: string, wsKey: string): Promise<string> {
   const xml = await soapCall(
-    "GeneraToken",
-    `<tns:GeneraToken>
-      <tns:Utente>${wsUser}</tns:Utente>
-      <tns:Password>${wsPassword}</tns:Password>
-    </tns:GeneraToken>`
+    "GenerateToken",
+    `<tns:GenerateToken>
+      <tns:Utente>${utente}</tns:Utente>
+      <tns:Password>${password}</tns:Password>
+      <tns:WsKey>${wsKey}</tns:WsKey>
+    </tns:GenerateToken>`,
   );
-
-  const esito = extractTag(xml, "EsitoOperazione");
-  if (esito !== "OK") {
-    const msg = extractTag(xml, "DescrizioneEsitoOperazione") ?? "Unknown error";
-    throw new Error(`[alloggiati-api] GeneraToken failed: ${msg}`);
-  }
-
   const token = extractTag(xml, "token");
-  if (!token) throw new Error("[alloggiati-api] GeneraToken returned no token");
+  const esito = extractTag(xml, "esito");
+  if (!token || esito === "false") {
+    const msg =
+      extractTag(xml, "ErroreDes") ??
+      extractTag(xml, "ErroreDettaglio") ??
+      extractTag(xml, "DescrizioneEsitoOperazione") ??
+      "GenerateToken failed";
+    throw new Error(msg);
+  }
   return token;
 }
 
-// ── SendSchedule ──────────────────────────────────────────────────────────────
+// ── Send / Test (token + ElencoSchedine array) ────────────────────────────────
 
-async function sendSchedule(wsKey: string, content: Buffer): Promise<string> {
-  const b64 = content.toString("base64");
-  const xml = await soapCall(
-    "SendSchedule",
-    `<tns:SendSchedule>
-      <tns:Utente>${wsKey}</tns:Utente>
-      <tns:Content>${b64}</tns:Content>
-    </tns:SendSchedule>`
-  );
-
-  const esito = extractTag(xml, "EsitoOperazione");
-  if (esito !== "OK") {
-    const msg = extractTag(xml, "DescrizioneEsitoOperazione") ?? "Unknown error";
-    throw new Error(`[alloggiati-api] SendSchedule failed: ${msg}`);
-  }
-
-  return extractTag(xml, "IdOperazione") ?? "";
+function serializeSchedine(schedine: string[]): string {
+  // WCF ArrayOfString. <string> elements nested inside ElencoSchedine.
+  return `<tns:ElencoSchedine>${schedine.map((s) => `<tns:string>${s}</tns:string>`).join("")}</tns:ElencoSchedine>`;
 }
 
-// ── TestSchedule (dry-run validation — does NOT register) ────────────────────
+async function sendSchedine(utente: string, token: string, schedine: string[]): Promise<string> {
+  const xml = await soapCall(
+    "Send",
+    `<tns:Send><tns:Utente>${utente}</tns:Utente><tns:token>${token}</tns:token>${serializeSchedine(schedine)}</tns:Send>`,
+  );
+  if (extractTag(xml, "esito") === "false") {
+    const errDes = extractTag(xml, "ErroreDes");
+    const errDetails = extractAllTags(xml, "ErroreDettaglio").join("; ");
+    throw new Error(errDes ?? errDetails ?? "Send failed");
+  }
+  return extractTag(xml, "IdOperazione") ?? extractTag(xml, "ricevuta") ?? "";
+}
 
-async function testSchedule(wsKey: string, content: Buffer): Promise<string> {
-  const b64 = content.toString("base64");
-  // The Alloggiati WCF service exposes a `Test` operation with the same
-  // body shape as SendSchedule but tagged as "Test". It validates each
-  // schedina row and returns per-row error details in ErroreDettaglio
-  // elements without persisting anything to the Questura registry.
+async function testSchedine(
+  utente: string,
+  token: string,
+  schedine: string[],
+): Promise<{ ok: boolean; rowErrors: string[] }> {
   const xml = await soapCall(
     "Test",
-    `<tns:Test>
-      <tns:Utente>${wsKey}</tns:Utente>
-      <tns:Content>${b64}</tns:Content>
-    </tns:Test>`
+    `<tns:Test><tns:Utente>${utente}</tns:Utente><tns:token>${token}</tns:token>${serializeSchedine(schedine)}</tns:Test>`,
   );
-  return xml;
+  const rowErrors = extractAllTags(xml, "ErroreDettaglio").filter(Boolean);
+  return { ok: rowErrors.length === 0 && extractTag(xml, "esito") !== "false", rowErrors };
+}
+
+async function buildSchedineForBooking(
+  bookingId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: SupabaseClient<any, any, any>,
+): Promise<string[]> {
+  const buf = await buildTxtForBooking(bookingId, admin);
+  return buf.toString("latin1").split("\r\n").filter((s) => s.length > 0);
 }
 
 // ── Private: fetch booking + build txt buffer (shared by submit + test) ───────
@@ -279,30 +287,24 @@ async function recordFailure(
 /**
  * testAlloggiatiSubmission — calls the Alloggiati WCF `Test` operation.
  *
- * Builds the same .txt buffer as a real submission but sends it to the
- * `Test` endpoint which validates all schedina rows and returns per-row
- * errors WITHOUT persisting anything to the Questura registry.
+ * Builds the schedine rows for the booking and sends them to the `Test`
+ * endpoint which validates all rows and returns per-row errors WITHOUT
+ * persisting anything to the Questura registry.
  *
  * Does NOT write to compliance_submissions.
  */
 export async function testAlloggiatiSubmission(
   bookingId: string,
-  wsUser: string,
-  wsPassword: string,
+  utente: string,
+  password: string,
+  wsKey: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: SupabaseClient<any, any, any>,
 ): Promise<{ ok: boolean; rowErrors: string[]; error?: string }> {
   try {
-    const content = await buildTxtForBooking(bookingId, admin);
-    const wsKey = await generaToken(wsUser, wsPassword);
-    const xml = await testSchedule(wsKey, content);
-    // Collect per-row error detail tags defensively — the WCF Test op may
-    // use ErroreDettaglio, Errore, or similar tags depending on the version.
-    const rowErrors = [
-      ...extractAllTags(xml, "ErroreDettaglio"),
-      ...extractAllTags(xml, "Errore"),
-    ].filter(Boolean);
-    return { ok: rowErrors.length === 0, rowErrors };
+    const token = await generateToken(utente, password, wsKey);
+    const schedine = await buildSchedineForBooking(bookingId, admin);
+    return await testSchedine(utente, token, schedine);
   } catch (err) {
     return { ok: false, rowErrors: [], error: err instanceof Error ? err.message : String(err) };
   }
@@ -311,11 +313,12 @@ export async function testAlloggiatiSubmission(
 // ── Public: test credentials ──────────────────────────────────────────────────
 
 export async function testAlloggiatiCredentials(
-  wsUser: string,
-  wsPassword: string
+  utente: string,
+  password: string,
+  wsKey: string,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    await generaToken(wsUser, wsPassword);
+    await generateToken(utente, password, wsKey);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -327,32 +330,30 @@ export async function testAlloggiatiCredentials(
 export async function submitAlloggiatiForBooking(
   bookingId: string,
   propertyId: string,
-  wsUser: string,
-  wsPassword: string,
+  utente: string,
+  password: string,
+  wsKey: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  admin: SupabaseClient<any, any, any>
+  admin: SupabaseClient<any, any, any>,
 ): Promise<SubmitResult> {
   // Idempotency: do not re-submit if a successful record already exists.
-  // The unique index on (booking_id, authority) WHERE success=true enforces
-  // this at the DB layer too, but checking here avoids a wasted SOAP call.
   if (await hasSuccessfulSubmission(bookingId, admin)) {
     console.info(`[alloggiati-api] Booking ${bookingId} already submitted — skipping`);
     return { ok: true };
   }
 
-  // Build the .txt buffer (fetches booking, blocks IT-born, formats rows).
-  // buildTxtForBooking throws on fetch failure or IT-born guests; we catch
-  // those and map them to a recorded failure + SubmitResult.
-  let content: Buffer;
+  // Build schedine rows (fetches booking, blocks IT-born guests).
+  // Throws on fetch failure or IT-born guests; we catch and map to SubmitResult.
+  let schedine: string[];
   try {
-    content = await buildTxtForBooking(bookingId, admin);
+    schedine = await buildSchedineForBooking(bookingId, admin);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    // IT-born guests: needsManual flag, no DB record (consistent with old behaviour)
+    // IT-born guests: needsManual flag, no DB record
     if (msg.includes("nati in Italia")) {
       console.warn(
         `[alloggiati-api] Skipping auto-submit for booking ${bookingId}: ` +
-        `Italian-born guest(s) require manual submission`
+        `Italian-born guest(s) require manual submission`,
       );
       return { ok: false, needsManual: true, error: msg };
     }
@@ -362,8 +363,8 @@ export async function submitAlloggiatiForBooking(
 
   let ref = "";
   try {
-    const wsKey = await generaToken(wsUser, wsPassword);
-    ref = await sendSchedule(wsKey, content);
+    const token = await generateToken(utente, password, wsKey);
+    ref = await sendSchedine(utente, token, schedine);
     await recordSubmission(bookingId, propertyId, ref, admin);
     return { ok: true, ref };
   } catch (err) {
