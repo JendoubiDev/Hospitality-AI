@@ -134,7 +134,9 @@ function RoomCard({
             <div>
               <div className="font-semibold text-foreground">{room.name}</div>
               <Badge variant="secondary" className="mt-1">
-                {room.type}
+                {/* Unit rows carry the legacy synthetic type "Entire place" —
+                    show the localized kind label instead of raw English. */}
+                {room.unit_kind === "unit" ? tt("rooms.unitKind.unit") : room.type}
               </Badge>
             </div>
           </div>
