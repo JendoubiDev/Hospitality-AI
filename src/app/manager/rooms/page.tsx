@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -39,8 +38,9 @@ import {
 } from "@/components/ui/pagination";
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
-import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import { BedDouble, Plus, LayoutGrid, List, ArrowUpDown } from "lucide-react";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Image from "next/image";
 import { getAmenityIcon } from "@/lib/amenities";
@@ -173,49 +173,57 @@ export default function RoomsPage() {
         title={tu("rooms.title")}
         trailing={<Badge variant="secondary">{rooms.length}</Badge>}
       />
-      <div className="flex items-center justify-end gap-2 -mt-4 mb-4">
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")} aria-label={t("rooms.viewGrid")}>
-              <LayoutGrid size={14} />
-            </Button>
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")} aria-label={t("rooms.viewList")}>
-              <List size={14} />
-            </Button>
-          </div>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
-            <Plus size={16} /> {tu("rooms.addRoom")}
-          </Button>
-        </div>
-      </div>
 
-      {/* Filters — single row on all screens */}
+      {/* Filter / header-actions row */}
       {rooms.length > 0 && (
-        <div className="flex gap-2 items-center">
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("rooms.search")} className="pl-9" aria-label="Search rooms" />
-          </div>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-28 sm:w-36 shrink-0">
-              <SelectValue placeholder={t("rooms.filterType")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
-              {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-20 sm:w-28 shrink-0">
-              <SelectValue placeholder={t("rooms.filterStatus")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
-              <SelectItem value="active">{t("common.active")}</SelectItem>
-              <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <ListPageToolbar
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: t("rooms.search"),
+            ariaLabel: "Search rooms",
+          }}
+          filtersLabel={t("common.filters")}
+          activeFilterCount={
+            (typeFilter !== "all" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)
+          }
+          filters={
+            <>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-28 sm:w-36 shrink-0">
+                  <SelectValue placeholder={t("rooms.filterType")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
+                  {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
+                </SelectContent>
+              </Select>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-20 sm:w-28 shrink-0">
+                  <SelectValue placeholder={t("rooms.filterStatus")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("common.all")}</SelectItem>
+                  <SelectItem value="active">{t("common.active")}</SelectItem>
+                  <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          }
+          view={{
+            value: view,
+            onChange: (v) => setView(v as "grid" | "list"),
+            options: [
+              { value: "grid", icon: <LayoutGrid size={14} />, label: t("rooms.viewGrid") },
+              { value: "list", icon: <List size={14} />, label: t("rooms.viewList") },
+            ],
+          }}
+          action={
+            <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
+              <Plus size={16} /> {tu("rooms.addRoom")}
+            </Button>
+          }
+        />
       )}
 
       {/* Content */}

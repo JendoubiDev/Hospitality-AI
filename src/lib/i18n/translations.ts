@@ -110,6 +110,7 @@ const translations = {
   "tasks.completed": { en: "Completed", it: "Completate", de: "Erledigt", fr: "Terminées" },
   "tasks.show": { en: "Show", it: "Mostra", de: "Anzeigen", fr: "Afficher" },
   "tasks.hide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
+  "tasks.showCompleted": { en: "Show completed", it: "Mostra completate", de: "Erledigte anzeigen", fr: "Afficher terminées" },
   "tasks.newTask": { en: "New Task", it: "Nuova attività", de: "Neue Aufgabe", fr: "Nouvelle tâche" },
   "tasks.editTask": { en: "Edit Task", it: "Modifica attività", de: "Aufgabe bearbeiten", fr: "Modifier la tâche" },
   "tasks.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
@@ -849,6 +850,7 @@ const translations = {
   "common.actions": { en: "Actions", it: "Azioni", de: "Aktionen", fr: "Actions" },
   "common.date": { en: "Date", it: "Data", de: "Datum", fr: "Date" },
   "common.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
+  "common.filters": { en: "Filters", it: "Filtri", de: "Filter", fr: "Filtres" },
 
   // Booking detail
   "bookingDetail.booking": { en: "Booking", it: "Prenotazione", de: "Buchung", fr: "Réservation" },

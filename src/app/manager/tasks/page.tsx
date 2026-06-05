@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/manager/FeatureGate";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
 
@@ -380,10 +381,28 @@ export default function TasksPage() {
         title={t("nav.tasks")}
         trailing={<Badge variant="secondary">{tasks.filter((t) => t.status !== "done").length}</Badge>}
       />
-      <div className="flex justify-end items-center gap-2 -mt-4 mb-4">
-        <Button size="sm" onClick={openNewDialog}>
-          <Plus size={16} className="mr-1" /> {t("tasks.newTask")}
-        </Button>
+      {/* Filter / header-actions row */}
+      <div className="-mt-4 mb-4">
+        <ListPageToolbar
+          filtersLabel={t("common.filters")}
+          activeFilterCount={showCompleted ? 1 : 0}
+          filters={
+            completed.length > 0 ? (
+              <label className="flex items-center gap-2 text-sm cursor-pointer shrink-0 whitespace-nowrap">
+                <Checkbox
+                  checked={showCompleted}
+                  onCheckedChange={(v) => setShowCompleted(v === true)}
+                />
+                {t("tasks.showCompleted")} ({completed.length})
+              </label>
+            ) : undefined
+          }
+          action={
+            <Button size="sm" onClick={openNewDialog}>
+              <Plus size={16} className="mr-1" /> {t("tasks.newTask")}
+            </Button>
+          }
+        />
       </div>
 
       {/* Overdue alert */}
@@ -402,15 +421,8 @@ export default function TasksPage() {
       {renderSection(t("tasks.upcoming"), upcoming)}
       {noDate.length > 0 && renderSection(t("tasks.noDate"), noDate)}
 
-      {/* Completed */}
-      {completed.length > 0 && (
-        <div>
-          <Button variant="ghost" size="sm" className="text-muted-foreground mb-2" onClick={() => setShowCompleted(!showCompleted)}>
-            {showCompleted ? t("tasks.hide") : t("tasks.show")} {t("tasks.completed").toLowerCase()} ({completed.length})
-          </Button>
-          {showCompleted && renderSection(t("tasks.completed"), completed)}
-        </div>
-      )}
+      {/* Completed — toggled via the show-completed filter in the toolbar */}
+      {completed.length > 0 && showCompleted && renderSection(t("tasks.completed"), completed)}
 
       {tasks.filter((t) => t.status !== "done").length === 0 && (
         <Card>
