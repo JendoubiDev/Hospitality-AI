@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
+import { AgendaView } from "@/components/manager/calendar/AgendaView";
 import {
   Table,
   TableBody,
@@ -903,7 +904,7 @@ function CalendarView({
   setWeekStart: (d: Date) => void;
   router: ReturnType<typeof useRouter>;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const days = getWeekDays(weekStart);
   const todayStr = localISODate(new Date());
 
@@ -929,7 +930,19 @@ function CalendarView({
         </Button>
       </div>
 
-      <Card>
+      {/* Mobile: reuse the calendar Agenda pattern instead of the cramped grid */}
+      <div className="lg:hidden">
+        <AgendaView
+          days={days}
+          bookings={bookings}
+          rooms={rooms}
+          onOpenBooking={(b) => router.push(`/manager/bookings/${b.id}`)}
+          locale={locale}
+        />
+      </div>
+
+      {/* Desktop: the week grid */}
+      <Card className="hidden lg:block">
         <CardContent className="p-2 sm:p-4 overflow-x-auto">
           <div className="min-w-[420px] sm:min-w-[480px]">
             {/* Day headers */}
@@ -977,8 +990,8 @@ function CalendarView({
         </CardContent>
       </Card>
 
-      {/* Legend */}
-      <div className="flex gap-4 text-xs text-muted-foreground">
+      {/* Legend — grid only (desktop) */}
+      <div className="hidden lg:flex gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <div className="h-3 w-3 rounded bg-primary/15 border border-primary/20" /> {t("bookings.booked")}
         </div>

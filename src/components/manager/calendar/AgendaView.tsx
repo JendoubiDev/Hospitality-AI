@@ -8,16 +8,12 @@ import { localISODate } from "@/lib/utils/local-date";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
-// ── Shared types (mirror src/app/manager/calendar/page.tsx — do NOT redefine
-// the canonical shapes elsewhere; these are the same fields the page fetches) ──
+// ── Minimal structural shapes — only the fields AgendaView reads, so it's
+// reusable by any page with bookings + rooms (calendar page, bookings page).
+// Richer Room/Booking types (e.g. the calendar page's) are still assignable. ──
 type Room = {
   id: string;
   name: string;
-  emoji: string;
-  photos: string[];
-  price: number;
-  property_id?: string;
-  properties?: { id: string; name: string } | null;
 };
 type Booking = {
   id: string;
