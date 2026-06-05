@@ -12,6 +12,9 @@ const extraInsertMock = vi.fn();
 const roomsCaptured: unknown[] = [];
 const extrasCaptured: unknown[] = [];
 const propertyInsertPayloadMock = vi.fn();
+// Owned-properties rows the route reads for plan inheritance + cap. Default []
+// = brand-new user (no existing property). Tests override for existing hosts.
+const ownedPropsMock = vi.fn<() => Array<{ settings: Record<string, unknown> }>>();
 
 vi.mock("@/lib/supabase/api-client", () => ({
   createApiClient: async () => ({
@@ -30,12 +33,17 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       if (table === "properties") {
+        // Chainable + thenable: the owned-props read ends in .order() (resolves
+        // the rows), the insert ends in .single(), and the rollback awaits
+        // .delete().eq() directly (uses `then`).
         const b: Record<string, unknown> = {
           insert: (payload: unknown) => { propertyInsertPayloadMock(payload); return b; },
           select: () => b,
           delete: () => b,
-          eq: () => Promise.resolve({ error: null }),
+          eq: () => b,
+          order: () => Promise.resolve({ data: ownedPropsMock() }),
           single: () => Promise.resolve(propertyInsertMock()),
+          then: (resolve: (v: unknown) => void) => resolve({ error: null }),
         };
         return b;
       }
@@ -73,6 +81,8 @@ beforeEach(() => {
   roomInsertMock.mockReset();
   extraInsertMock.mockReset();
   propertyInsertPayloadMock.mockReset();
+  ownedPropsMock.mockReset();
+  ownedPropsMock.mockReturnValue([]); // default: brand-new user, no existing property
   roomsCaptured.length = 0;
   extrasCaptured.length = 0;
 
@@ -270,5 +280,41 @@ describe("POST /api/setup — setupSchemaV3 flat units array", () => {
     expect(res.status).toBe(500);
     const body = await res.json();
     expect(body.error).toMatch(/Failed to save/);
+  });
+
+  // ── Plan inheritance + per-plan property cap ──────────────────────────────
+
+  it("first property (no existing): no plan key, allowed through", async () => {
+    ownedPropsMock.mockReturnValue([]);
+    const res = await POST(req(V3_ROOM_ONLY_PAYLOAD));
+    expect(res.status).toBe(200);
+    const payload = propertyInsertPayloadMock.mock.calls[0][0] as { settings: Record<string, unknown> };
+    expect(payload.settings.plan).toBeUndefined();
+  });
+
+  it("additional property inherits the account plan from the oldest property", async () => {
+    ownedPropsMock.mockReturnValue([{ settings: { plan: "business" } }]);
+    const res = await POST(req(V3_ROOM_ONLY_PAYLOAD));
+    expect(res.status).toBe(200);
+    const payload = propertyInsertPayloadMock.mock.calls[0][0] as { settings: Record<string, unknown> };
+    expect(payload.settings.plan).toBe("business");
+  });
+
+  it("blocks with 403 when the plan property cap is reached", async () => {
+    // business caps at 3 properties; host already owns 3 → 4th is rejected.
+    ownedPropsMock.mockReturnValue([
+      { settings: { plan: "business" } },
+      { settings: { plan: "business" } },
+      { settings: { plan: "business" } },
+    ]);
+    const res = await POST(req(V3_ROOM_ONLY_PAYLOAD));
+    expect(res.status).toBe(403);
+    expect(propertyInsertPayloadMock).not.toHaveBeenCalled();
+  });
+
+  it("free host (1 existing) is blocked from a 2nd property", async () => {
+    ownedPropsMock.mockReturnValue([{ settings: {} }]); // no plan → free, cap 1
+    const res = await POST(req(V3_ROOM_ONLY_PAYLOAD));
+    expect(res.status).toBe(403);
   });
 });

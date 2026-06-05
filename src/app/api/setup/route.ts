@@ -58,28 +58,32 @@ export async function POST(request: NextRequest) {
     const email = user.email!;
     const supabase = createAdminClient();
 
-    // Per-plan property limit — mirrors the logic previously in POST /api/properties.
-    // Cap is single-sourced from PLAN_LIMITS[plan].maxProperties. Plan read from
-    // settings.plan on the user's first existing property. Brand-new users
-    // (count=0) are always allowed through — first setup must succeed.
-    const { count: existingCount } = await supabase
+    // Per-plan property cap + plan inheritance for additional properties.
+    // One query: the user's owned properties, oldest first. The plan lives on
+    // settings.plan of the first (oldest) property — Stripe billing keeps every
+    // owned property's plan in sync, so the oldest is a faithful source.
+    //   - cap is single-sourced from PLAN_LIMITS[plan].maxProperties
+    //   - a Business host adding their Nth property must INHERIT that plan, or
+    //     the new property lands on free and gates the multi-property surface
+    //     (the old POST /api/properties path inherited it; /setup must too)
+    // Brand-new users (no existing property) always pass and get no plan key —
+    // first signups start free exactly as before.
+    const { data: ownedProps } = await supabase
       .from("properties")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_user_id", user.id);
+      .select("settings")
+      .eq("owner_user_id", user.id)
+      .order("created_at", { ascending: true });
 
-    if ((existingCount ?? 0) > 0) {
-      const { data: firstProp } = await supabase
-        .from("properties")
-        .select("settings")
-        .eq("owner_user_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .single();
+    const existingCount = ownedProps?.length ?? 0;
+    const inheritedPlan: Plan | null =
+      existingCount > 0
+        ? (((ownedProps![0].settings as Record<string, unknown>)?.plan as Plan | undefined) ?? null)
+        : null;
 
-      const plan = ((firstProp?.settings as Record<string, unknown>)?.plan as Plan) ?? "free";
-      const max = (PLAN_LIMITS[plan] ?? PLAN_LIMITS.free).maxProperties;
-
-      if ((existingCount ?? 0) >= max) {
+    if (existingCount > 0) {
+      const planForCap = inheritedPlan ?? "free";
+      const max = (PLAN_LIMITS[planForCap] ?? PLAN_LIMITS.free).maxProperties;
+      if (existingCount >= max) {
         return NextResponse.json(
           { error: `Your plan allows up to ${max} propert${max === 1 ? "y" : "ies"}. Upgrade to add more.` },
           { status: 403 },
@@ -134,7 +138,9 @@ export async function POST(request: NextRequest) {
         description,
         owner_user_id: user.id,
         property_type: propertyType,
-        settings: { owner_user_id: user.id, hostPhone },
+        // Inherit the account plan for additional properties; first signups
+        // get no plan key (free) exactly as before.
+        settings: { owner_user_id: user.id, hostPhone, ...(inheritedPlan ? { plan: inheritedPlan } : {}) },
       })
       .select("id")
       .single();
