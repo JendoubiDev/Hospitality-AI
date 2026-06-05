@@ -83,7 +83,19 @@ export default async function ManagerLayout({ children }: { children: React.Reac
     <PlanProvider>
     <UndoWrapper>
     <PropertyScopeProvider initialScope={initialScope} initialProperties={initialProperties}>
-      <div className="min-h-screen bg-muted/30">
+      <div
+        className="min-h-screen bg-muted/30"
+        style={
+          {
+            // Named offsets for full-bleed `fixed` manager surfaces (e.g. the
+            // Inbox split view) so they clear the sticky header (top) and the
+            // mobile bottom-tab-bar (bottom) without re-hardcoding pixel
+            // literals at each call site. Single source of truth — change here.
+            "--manager-header-h": "73px",
+            "--manager-bottombar-h": "73px",
+          } as React.CSSProperties
+        }
+      >
         <Sidebar />
         <div className="lg:pl-64">
           <ManagerHeader />

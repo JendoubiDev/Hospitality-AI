@@ -22,6 +22,8 @@ import { usePlan } from "@/lib/plans/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
+import { AgendaView } from "@/components/manager/calendar/AgendaView";
+import { DayView } from "@/components/manager/calendar/DayView";
 
 type Room = {
   id: string;
@@ -238,6 +240,23 @@ export default function CalendarPage() {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Mobile-only Agenda/Day toggle (desktop ignores it). SSR-safe: never read
+  // localStorage during render — initialise to the default, then hydrate from
+  // localStorage on mount, and persist on every change.
+  const [mobileCalView, setMobileCalView] = useState<"agenda" | "day">("agenda");
+  useEffect(() => {
+    const saved = window.localStorage.getItem("calendar_mobile_view");
+    if (saved === "agenda" || saved === "day") setMobileCalView(saved);
+  }, []);
+  const setMobileView = (v: "agenda" | "day") => {
+    setMobileCalView(v);
+    window.localStorage.setItem("calendar_mobile_view", v);
+  };
+
+  // Navigate to a booking detail — the right mobile affordance (the desktop
+  // grid keeps its popover; mobile Agenda/Day rows push to the detail page).
+  const openBooking = (b: Booking) => router.push(`/manager/bookings/${b.id}`);
+
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
     bookingId: string; guest: string; roomName: string; roomPrice: number;
@@ -389,7 +408,50 @@ export default function CalendarPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-4">
-      <Tabs defaultValue="week">
+      {/* ══════════════════ MOBILE (<lg): Agenda / Day ══════════════════ */}
+      {/* The desktop 7-col grid is too cramped on phones — mobile gets the
+          week-scoped Agenda/Day views instead. Week nav drives the same
+          `weekStart` the desktop week-grid uses, so prev/next/today move both. */}
+      <div className="lg:hidden space-y-4">
+        <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
+        <div className="flex items-center justify-between gap-3 flex-wrap -mt-4">
+          <CalendarNav
+            label={`${days[0].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}`}
+            onPrev={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }}
+            onNext={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }}
+            onToday={() => setWeekStart(getMonday(new Date()))}
+            todayLabel={t("calendar.today")}
+          />
+          <div className="flex items-center gap-2">
+            <Button
+              variant={mobileCalView === "agenda" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setMobileView("agenda")}
+            >
+              {t("calendar.viewAgenda")}
+            </Button>
+            <Button
+              variant={mobileCalView === "day" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setMobileView("day")}
+            >
+              {t("calendar.viewDay")}
+            </Button>
+          </div>
+        </div>
+
+        {displayedRooms.length === 0 ? emptyState : mobileCalView === "agenda" ? (
+          <AgendaView days={days} bookings={displayedBookings} rooms={displayedRooms} onOpenBooking={openBooking} locale={locale} />
+        ) : (
+          // key by the week's first day → selected-day state resets into the
+          // visible week on prev/next navigation (no stale out-of-week day).
+          <DayView key={localISODate(days[0])} days={days} rooms={displayedRooms} bookings={displayedBookings} blocks={displayedBlocks} onOpenBooking={openBooking} locale={locale} />
+        )}
+        {legend}
+      </div>
+
+      {/* ══════════════════ DESKTOP (lg+): week / month grid ══════════════════ */}
+      <Tabs defaultValue="week" className="hidden lg:block">
         <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
         <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
