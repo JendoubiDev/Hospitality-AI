@@ -52,7 +52,9 @@ export default function PropertiesPage() {
 
   function handleAdd() {
     localStorage.setItem("bedly:setup:intro-seen", "1");
-    router.push("/setup");
+    // ?return=manager so the wizard's "Save & exit" sends an existing host
+    // back to the dashboard instead of the marketing home (SetupShell).
+    router.push("/setup?return=manager");
   }
 
   async function switchTo(id: string) {
