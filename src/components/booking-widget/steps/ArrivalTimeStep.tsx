@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useBookingStore } from "../store";
 import { useWidgetData } from "../WidgetDataProvider";
+import { formatMoney } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import { AlertTriangle, Clock } from "lucide-react";
@@ -34,7 +35,7 @@ export default function ArrivalTimeStep() {
     setHasLateCheckinTiers,
   } = useBookingStore();
 
-  const { lateCheckinTiers } = useWidgetData();
+  const { lateCheckinTiers, currency } = useWidgetData();
 
   // Sync tiers into the store so next()/back() can skip this step correctly.
   useEffect(() => {
@@ -75,7 +76,7 @@ export default function ArrivalTimeStep() {
     if (isAfterLastTier(time)) return time;
     const fee = getFeeForSlot(time);
     if (fee === null || fee === 0) return time;
-    return `${time} — +€${fee}`;
+    return `${time} — +${formatMoney(fee, currency)}`;
   };
 
   return (
@@ -101,7 +102,7 @@ export default function ArrivalTimeStep() {
             if (afterLast) {
               badgeText = "!";
             } else if (fee !== null && fee > 0) {
-              badgeText = `+€${fee}`;
+              badgeText = `+${formatMoney(fee, currency)}`;
             }
 
             return (

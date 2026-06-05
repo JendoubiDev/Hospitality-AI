@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
+import { formatMoney } from "@/lib/currency";
 import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
@@ -78,6 +79,7 @@ function RoomCard({
   hasSurcharge,
   tt,
   locale,
+  currency,
 }: {
   room: Room;
   nights: number;
@@ -95,6 +97,7 @@ function RoomCard({
   hasSurcharge: boolean;
   tt: (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) => string;
   locale: Locale;
+  currency: import("@/lib/currency").BookingCurrency;
 }) {
 
   return (
@@ -192,17 +195,17 @@ function RoomCard({
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-lg font-bold text-foreground">
-              &euro;{partyTotalPerNight}
+              {formatMoney(partyTotalPerNight, currency)}
             </span>
             <span className="text-sm text-muted-foreground">/night</span>
             {hasSurcharge && (
               <span className="text-xs text-muted-foreground ml-1">
-                (base &euro;{room.pricePerNight})
+                (base {formatMoney(room.pricePerNight, currency)})
               </span>
             )}
           </div>
           <div className="text-sm font-semibold text-foreground">
-            Total &euro;{partyTotal}
+            Total {formatMoney(partyTotal, currency)}
           </div>
         </div>
       </CardContent>
@@ -223,7 +226,7 @@ export default function RoomStep() {
     next, setCheckIn, setCheckOut, goTo,
     adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
-  const { propertyId, rooms: widgetRooms, propertyType } = useWidgetData();
+  const { propertyId, rooms: widgetRooms, propertyType, currency } = useWidgetData();
   const locale: Locale = useWidgetLocale();
   const unitForms = getUnitForms(
     deriveUnitTerm([{
@@ -519,7 +522,7 @@ export default function RoomStep() {
                     <div key={r.id} className="flex items-center justify-between text-sm">
                       <span className="text-foreground">{r.name}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">&euro;{r.pricePerNight * nights}</span>
+                        <span className="text-muted-foreground">{formatMoney(r.pricePerNight * nights, currency)}</span>
                         <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); toggleRoom(r); }}>
                           <X size={14} />
                         </Button>
@@ -552,6 +555,7 @@ export default function RoomStep() {
                     hasSurcharge={pricing.hasSurcharge}
                     tt={tt}
                     locale={locale}
+                    currency={currency}
                   />
                 );
               })}

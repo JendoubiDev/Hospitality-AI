@@ -17,6 +17,7 @@ import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
 import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import { formatMoney } from "@/lib/currency";
 import type { PropertyType } from "@/lib/supabase/types";
 
 function formatDate(d: Date | null): string {
@@ -59,7 +60,7 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency } = useWidgetData();
   const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
@@ -363,7 +364,7 @@ export default function ReviewStep() {
                     {room.name} &times; {nights} night{nights !== 1 ? "s" : ""}
                   </span>
                   <span className="text-foreground font-medium">
-                    &euro;{breakdown.base}
+                    {formatMoney(breakdown.base, currency)}
                   </span>
                 </div>
                 {breakdown.weekend_nights > 0 && (
@@ -371,12 +372,12 @@ export default function ReviewStep() {
                     {breakdown.weekday_nights > 0 && (
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>{breakdown.weekday_nights} {breakdown.weekday_nights === 1 ? tt("widget.review.weekdayNight") : tt("widget.review.weekdayNights")}</span>
-                        <span>&euro;{breakdown.weekday_total}</span>
+                        <span>{formatMoney(breakdown.weekday_total, currency)}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{breakdown.weekend_nights} {breakdown.weekend_nights === 1 ? tt("widget.review.weekendNight") : tt("widget.review.weekendNights")}</span>
-                      <span>&euro;{breakdown.weekend_total}</span>
+                      <span>{formatMoney(breakdown.weekend_total, currency)}</span>
                     </div>
                   </div>
                 )}
@@ -385,7 +386,7 @@ export default function ReviewStep() {
                     <span>
                       + {breakdown.extra_adults} extra adult{breakdown.extra_adults > 1 ? "s" : ""}
                     </span>
-                    <span>&euro;{breakdown.extra_adults_total}</span>
+                    <span>{formatMoney(breakdown.extra_adults_total, currency)}</span>
                   </div>
                 )}
                 {breakdown.paying_children > 0 && breakdown.paying_children_total > 0 && (
@@ -393,7 +394,7 @@ export default function ReviewStep() {
                     <span>
                       + {breakdown.paying_children} child{breakdown.paying_children > 1 ? "ren" : ""}
                     </span>
-                    <span>&euro;{breakdown.paying_children_total}</span>
+                    <span>{formatMoney(breakdown.paying_children_total, currency)}</span>
                   </div>
                 )}
                 {breakdown.free_children > 0 && (
@@ -402,7 +403,7 @@ export default function ReviewStep() {
                       − {breakdown.free_children} child{breakdown.free_children > 1 ? "ren" : ""} free
                       {room.childFreeUnderAge ? ` under ${room.childFreeUnderAge}y` : ""}
                     </span>
-                    <span>&euro;0</span>
+                    <span>{formatMoney(0, currency)}</span>
                   </div>
                 )}
               </div>
@@ -462,7 +463,7 @@ export default function ReviewStep() {
                   {e.icon || "✨"} {e.name}
                 </span>
                 <span className="text-foreground font-medium">
-                  &euro;{calcExtraPrice(e, nights)}
+                  {formatMoney(calcExtraPrice(e, nights), currency)}
                 </span>
               </div>
             ))}
@@ -479,7 +480,7 @@ export default function ReviewStep() {
                   {tt("review.lateCheckinFee")}
                 </span>
                 <span className="text-foreground font-medium">
-                  &euro;{lateCheckinFee}
+                  {formatMoney(lateCheckinFee, currency)}
                 </span>
               </div>
             )}
@@ -492,7 +493,7 @@ export default function ReviewStep() {
             <div className="flex items-center justify-between">
               <span className="text-base font-bold text-foreground">{tt("widget.review.total")}</span>
               <span className="text-xl font-bold text-foreground">
-                &euro;{grandTotal}
+                {formatMoney(grandTotal, currency)}
               </span>
             </div>
           </CardContent>
@@ -572,13 +573,13 @@ export default function ReviewStep() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-foreground">{tt("widget.review.payNowDeposit")}</span>
-                <span className="font-medium text-foreground">&euro;{depositAmount}</span>
+                <span className="font-medium text-foreground">{formatMoney(depositAmount, currency)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   Balance due {balanceDueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                 </span>
-                <span className="font-medium text-foreground">&euro;{balanceAmount}</span>
+                <span className="font-medium text-foreground">{formatMoney(balanceAmount, currency)}</span>
               </div>
               <p className="text-xs text-muted-foreground pt-1">
                 We&apos;ll automatically charge the balance with the same card. You&apos;ll get a reminder 3 days before.
@@ -668,7 +669,7 @@ export default function ReviewStep() {
               disabled
               className="w-full rounded-xl py-3.5 h-auto text-base font-semibold opacity-50"
             >
-              Pay €{grandTotal}
+              Pay {formatMoney(grandTotal, currency, { decimals: 2 })}
             </Button>
             <Button
               variant="outline"
@@ -726,8 +727,8 @@ export default function ReviewStep() {
                 : payOption === "bank_transfer"
                   ? "Reserve & get IBAN"
                   : hasBalance
-                    ? `Pay deposit \u20AC${depositAmount}`
-                    : `Pay \u20AC${grandTotal}`}
+                    ? `Pay deposit ${formatMoney(depositAmount, currency, { decimals: 2 })}`
+                    : `Pay ${formatMoney(grandTotal, currency, { decimals: 2 })}`}
           </Button>
           </>
         )}

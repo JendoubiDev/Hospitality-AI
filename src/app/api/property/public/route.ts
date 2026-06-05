@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readPaymentPolicy } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { hasFeature, type Plan } from "@/lib/plans/config";
+import { normalizeCurrency } from "@/lib/currency";
 
 export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     max_booking_window_days: number | null;
     checkin_type: string | null;
     property_type: string | null;
+    currency?: string | null;
     connect_account?:
       | { charges_enabled: boolean | null; onboarding_status: string | null }
       | { charges_enabled: boolean | null; onboarding_status: string | null }[]
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
   const { data: dataRaw, error } = await supabase
     .from("properties")
     .select(
-      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type, property_type, archived_at,
+      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type, property_type, currency, archived_at,
        connect_account:stripe_connect_accounts(charges_enabled, onboarding_status)`
     )
     .eq("id", propertyId)
@@ -122,6 +124,9 @@ export async function GET(request: NextRequest) {
     // Unit-inventory lexicon: let the widget derive the right noun ("room" vs
     // "apartment" vs "unit") from the property type without a second DB call.
     property_type: typeof data.property_type === "string" ? data.property_type : null,
+    // Per-property billing currency ("EUR" | "CHF"). Normalized to ensure
+    // legacy null / unexpected values default to EUR.
+    currency: normalizeCurrency((data as { currency?: string }).currency),
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );

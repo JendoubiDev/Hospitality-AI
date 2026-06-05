@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, type ReactNode } from "
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import type { Locale } from "@/lib/i18n/translations";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
+import { type BookingCurrency, normalizeCurrency } from "@/lib/currency";
 
 const SUPPORTED_LOCALES: readonly Locale[] = ["en", "it", "de", "fr"] as const;
 
@@ -109,6 +110,8 @@ interface WidgetDataContextType {
   propertyLocale: Locale | null;
   /** property.property_type — used by the unit lexicon to derive the right noun. */
   propertyType: string | null;
+  /** Per-property billing currency. "EUR" (default) or "CHF". */
+  currency: BookingCurrency;
   /** property.settings.houseRules — shown in the terms checkbox disclosure. */
   houseRules: string | null;
   /** property.settings.agreement_template — host override of the standard terms. */
@@ -141,6 +144,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   checkOutTime: "11:00",
   propertyLocale: null,
   propertyType: null,
+  currency: "EUR",
   houseRules: null,
   agreementTemplate: null,
 });
@@ -169,6 +173,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [brandColor, setBrandColor] = useState<string | null>(null);
   const [propertyLocale, setPropertyLocale] = useState<Locale | null>(null);
   const [propertyType, setPropertyType] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<BookingCurrency>("EUR");
   const [houseRules, setHouseRules] = useState<string | null>(null);
   const [agreementTemplate, setAgreementTemplate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -234,7 +239,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null; property_type?: string | null } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; phone_verification_required?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null; property_type?: string | null; currency?: string | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -260,6 +265,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setBrandColor(typeof prop?.brand_color === "string" ? prop.brand_color : null);
       setPropertyLocale(asLocale(prop?.default_language));
       setPropertyType(typeof prop?.property_type === "string" ? prop.property_type : null);
+      setCurrency(normalizeCurrency(prop?.currency));
       setHouseRules(typeof prop?.house_rules === "string" ? prop.house_rules : null);
       setAgreementTemplate(typeof prop?.agreement_template === "string" ? prop.agreement_template : null);
       if (policyData?.label) setCancellationPolicy(policyData);
@@ -279,7 +285,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, propertyType, houseRules, agreementTemplate }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, phoneVerificationRequired, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, propertyType, currency, houseRules, agreementTemplate }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}
