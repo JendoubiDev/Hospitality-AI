@@ -39,6 +39,7 @@ const fakeProperty = {
   alloggiati_ws_user: "user",
   alloggiati_ws_password: "pass",
   alloggiati_ws_key: "key",
+  compliance_mode: "auto",
   ros1000_ws_user: null,
   ros1000_ws_password: null,
   ros1000_structure_code: null,
@@ -97,6 +98,7 @@ beforeEach(() => {
   requireAuthMock.mockResolvedValue({ user: { id: "user1" }, error: null });
   getOwnedPropertyIdsMock.mockResolvedValue(["prop1"]);
   // Reset to default fixtures
+  fakeProperty.compliance_mode = "auto";
   fakeSubmissions = [
     {
       authority: "alloggiati_web",
@@ -172,6 +174,19 @@ describe("GET /api/manager/bookings/[id]/compliance", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.pending).toBe(true);
+  });
+
+  it("returns compliance_mode and pending=false for manual-mode properties", async () => {
+    // Arrange: full alloggiati creds + compliance_mode=manual, no successful submissions
+    fakeProperty.compliance_mode = "manual";
+    fakeSubmissions = [];
+
+    const res = await GET(makeRequest(), { params: fakeParams });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body.compliance_mode).toBe("manual");
+    expect(body.pending).toBe(false);
   });
 
   it("returns pending:false when no providers are required (no credentials)", async () => {
