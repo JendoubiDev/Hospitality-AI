@@ -1745,7 +1745,7 @@ const translations = {
   "setup.opt": { en: "opt.", it: "opz.", de: "opt.", fr: "opt." },
 
   // Setup wizard — Step 3 rooms (room_by_room branch)
-  "setup.room.title": { en: "Room {n}", it: "Camera {n}", de: "Zimmer {n}", fr: "Chambre {n}" },
+  "setup.room.title": { en: "Unit {n}", it: "Unità {n}", de: "Einheit {n}", fr: "Unité {n}" },
   "setup.room.name": { en: "Room Name", it: "Nome camera", de: "Zimmername", fr: "Nom de la chambre" },
   "setup.room.namePlaceholder": { en: "e.g. Olive Suite", it: "es. Suite Oliva", de: "z.B. Oliven-Suite", fr: "ex. Suite Olivier" },
   "setup.room.type": { en: "Type", it: "Tipo", de: "Typ", fr: "Type" },
@@ -1791,8 +1791,11 @@ const translations = {
   "setup.review.wholeUnit": { en: "Whole unit", it: "Struttura intera", de: "Ganze Einheit", fr: "Unité entière" },
   "setup.review.rooms": { en: "Rooms ({n})", it: "Camere ({n})", de: "Zimmer ({n})", fr: "Chambres ({n})" },
   "setup.review.extras": { en: "Extras ({n})", it: "Extra ({n})", de: "Extras ({n})", fr: "Extras ({n})" },
+  "setup.review.units": { en: "Accommodations ({n})", it: "Alloggi ({n})", de: "Unterkünfte ({n})", fr: "Hébergements ({n})" },
   "setup.review.bedroomsOne": { en: "{n} bedroom", it: "{n} camera da letto", de: "{n} Schlafzimmer", fr: "{n} chambre" },
   "setup.review.bedroomsMany": { en: "{n} bedrooms", it: "{n} camere da letto", de: "{n} Schlafzimmer", fr: "{n} chambres" },
+  "setup.review.bathroomsOne": { en: "{n} bathroom", it: "{n} bagno", de: "{n} Badezimmer", fr: "{n} salle de bain" },
+  "setup.review.bathroomsMany": { en: "{n} bathrooms", it: "{n} bagni", de: "{n} Badezimmer", fr: "{n} salles de bain" },
   "setup.review.maxGuests": { en: "Max {n} guests", it: "Max {n} ospiti", de: "Max. {n} Gäste", fr: "Max {n} invités" },
   "setup.review.perNight": { en: "/night", it: "/notte", de: "/Nacht", fr: "/nuit" },
 
