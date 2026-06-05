@@ -138,6 +138,12 @@ export async function PUT(request: NextRequest) {
     if ("region_code" in parsed.data) {
       updatePayload.region_code = parsed.data.region_code ?? null;
     }
+    if ("country" in parsed.data) {
+      updatePayload.country = parsed.data.country ? String(parsed.data.country).toUpperCase().slice(0, 2) : null;
+    }
+    if ("currency" in parsed.data && parsed.data.currency) {
+      updatePayload.currency = parsed.data.currency;
+    }
 
     const { data, error } = await supabase
       .from("properties")

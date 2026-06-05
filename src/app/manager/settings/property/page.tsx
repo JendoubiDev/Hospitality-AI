@@ -146,6 +146,9 @@ export default function PropertySettingsPage() {
   const [alloggiatiTestError, setAlloggiatiTestError] = useState<string | null>(null);
   // Migration 098 — Questura registration mode (auto = gate on submission)
   const [complianceMode, setComplianceMode] = useState<"auto" | "manual">("manual");
+  // CHF end-to-end — property country + currency
+  const [country, setCountry] = useState<string>("");
+  const [currency, setCurrency] = useState<"EUR" | "CHF">("EUR");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -261,6 +264,8 @@ export default function PropertySettingsPage() {
           setAlloggiatiUser((data as Record<string, unknown>).alloggiati_ws_user as string || "");
           setAlloggiatiWsKey((data as Record<string, unknown>).alloggiati_ws_key as string || "");
           setComplianceMode((((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual");
+          setCountry((data as Record<string, unknown>).country as string || "");
+          setCurrency((data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
@@ -291,6 +296,8 @@ export default function PropertySettingsPage() {
             perUnit: "{}",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
             complianceMode: (((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual",
+            country: (data as Record<string, unknown>).country as string || "",
+            currency: (data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR",
           }));
         }
       })
@@ -340,14 +347,14 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
     checkinType, accessCode, accessInstructions, accessPhotos: JSON.stringify(accessPhotos), accessMode, perUnit: JSON.stringify(perUnit),
-    maxBookingWindowDays, complianceMode,
+    maxBookingWindowDays, complianceMode, country, currency,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
-    maxBookingWindowDays, complianceMode]);
+    maxBookingWindowDays, complianceMode, country, currency]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
   const typeDirty = propertyType !== originalType;
@@ -419,6 +426,8 @@ export default function PropertySettingsPage() {
           ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
           alloggiati_ws_key: alloggiatiWsKey || null,
           compliance_mode: complianceMode,
+          country: country || null,
+          currency,
         }),
       });
       if (!res.ok) {
@@ -571,6 +580,50 @@ export default function PropertySettingsPage() {
             <div className="space-y-2">
               <Label htmlFor="prop-description">{t("property.description")}</Label>
               <Textarea id="prop-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="prop-country">{t("property.country")}</Label>
+                <Select
+                  value={country || "__none__"}
+                  onValueChange={(v) => {
+                    const val = v === "__none__" ? "" : v;
+                    setCountry(val);
+                    if (val === "CH") setCurrency("CHF");
+                    else if (val !== "") setCurrency("EUR");
+                  }}
+                >
+                  <SelectTrigger id="prop-country">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">—</SelectItem>
+                    <SelectItem value="IT">Italia</SelectItem>
+                    <SelectItem value="CH">Svizzera / Switzerland</SelectItem>
+                    <SelectItem value="DE">Deutschland / Germany</SelectItem>
+                    <SelectItem value="FR">France</SelectItem>
+                    <SelectItem value="AT">Österreich / Austria</SelectItem>
+                    <SelectItem value="ES">España / Spain</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="prop-currency">{t("property.currency")}</Label>
+                <Select
+                  value={currency}
+                  onValueChange={(v) => setCurrency(v as "EUR" | "CHF")}
+                >
+                  <SelectTrigger id="prop-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="EUR">EUR — Euro</SelectItem>
+                    <SelectItem value="CHF">CHF — Swiss Franc</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t("property.currencyHint")}</p>
+              </div>
             </div>
 
             <Separator className="my-2" />

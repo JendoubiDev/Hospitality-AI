@@ -182,6 +182,8 @@ export const updatePropertySchema = z.object({
   ros1000_ws_password: z.string().max(200).optional(),
   ros1000_structure_code: z.string().max(50).nullable().optional(),
   region_code: z.string().max(10).nullable().optional(),
+  country: z.string().length(2).nullable().optional(),
+  currency: z.enum(["EUR", "CHF"]).optional(),
 });
 
 // ── Messages ──
