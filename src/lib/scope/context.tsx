@@ -6,7 +6,12 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 
 export type Scope = "all" | string;
-export type PropertyOption = { id: string; name: string };
+export type PropertyOption = {
+  id: string;
+  name: string;
+  propertyType?: string | null;
+  unitKinds?: { room: number; unit: number };
+};
 
 type ScopeContext = {
   scope: Scope;
