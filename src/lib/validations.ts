@@ -175,6 +175,8 @@ export const updatePropertySchema = z.object({
   alloggiati_ws_user: z.string().max(100).nullable().optional(),
   alloggiati_ws_password: z.string().max(200).optional(),
   alloggiati_ws_key: z.string().max(500).nullable().optional(),
+  // Migration 098 — Questura registration mode
+  compliance_mode: z.enum(["auto", "manual"]).optional(),
   // ROS 1000 credentials — Tuscany regional reporting (migration 079)
   ros1000_ws_user: z.string().max(100).nullable().optional(),
   ros1000_ws_password: z.string().max(200).optional(),

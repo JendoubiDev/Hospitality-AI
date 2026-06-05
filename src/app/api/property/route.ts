@@ -4,6 +4,7 @@ import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { updatePropertySchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import { validateTiers } from "@/lib/types/late-checkin";
+import { hasCompleteAlloggiatiCreds } from "@/lib/checkin/compliance-gate";
 
 export async function GET() {
   try {
@@ -94,6 +95,35 @@ export async function PUT(request: NextRequest) {
     }
     if ("alloggiati_ws_key" in parsed.data) {
       updatePayload.alloggiati_ws_key = parsed.data.alloggiati_ws_key ?? null;
+    }
+    // Migration 098 — Questura registration mode. 'auto' is only valid when
+    // the effective (incoming ∪ stored) Alloggiati credentials are complete:
+    // the gate would otherwise silently never fire.
+    if ("compliance_mode" in parsed.data && parsed.data.compliance_mode) {
+      if (parsed.data.compliance_mode === "auto") {
+        const { data: current } = await supabase
+          .from("properties")
+          .select("alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key")
+          .eq("id", propertyId)
+          .single();
+        const effective = {
+          alloggiati_ws_user: "alloggiati_ws_user" in parsed.data
+            ? parsed.data.alloggiati_ws_user
+            : current?.alloggiati_ws_user,
+          // password is never echoed to the client; an empty incoming value means "keep existing"
+          alloggiati_ws_password: parsed.data.alloggiati_ws_password || current?.alloggiati_ws_password,
+          alloggiati_ws_key: "alloggiati_ws_key" in parsed.data
+            ? parsed.data.alloggiati_ws_key
+            : current?.alloggiati_ws_key,
+        };
+        if (!hasCompleteAlloggiatiCreds(effective)) {
+          return NextResponse.json(
+            { error: "Alloggiati Web credentials (username, password, WS key) are required for automatic registration" },
+            { status: 400 },
+          );
+        }
+      }
+      updatePayload.compliance_mode = parsed.data.compliance_mode;
     }
     // ROS 1000 credentials (migration 079)
     if ("ros1000_ws_user" in parsed.data) {
