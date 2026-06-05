@@ -481,6 +481,8 @@ const translations = {
   "calendar.tagDeparture": { en: "Departure", it: "Partenza", de: "Abreise", fr: "Départ" },
   "calendar.tagStay": { en: "Staying", it: "In corso", de: "Aufenthalt", fr: "En cours" },
   "calendar.agendaEmpty": { en: "No bookings this week", it: "Nessuna prenotazione questa settimana", de: "Keine Buchungen diese Woche", fr: "Aucune réservation cette semaine" },
+  "calendar.free": { en: "Free", it: "Libera", de: "Frei", fr: "Libre" },
+  "calendar.blocked": { en: "Blocked", it: "Bloccato", de: "Blockiert", fr: "Bloqué" },
   "calendar.noRooms": { en: "No {units} added yet", it: "Nessuna unit\u00e0 aggiunta", de: "Noch keine {units}", fr: "Aucun h\u00e9bergement ajout\u00e9" },
   "calendar.noRoomsDesc": { en: "Add {units} to see the calendar.", it: "Aggiungi {units} per vedere il calendario.", de: "{unitsCap} hinzuf\u00fcgen, um den Kalender zu sehen.", fr: "Ajoutez des {units} pour voir le calendrier." },
   "calendar.current": { en: "Current", it: "Attuale", de: "Aktuell", fr: "Actuel" },
