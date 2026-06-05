@@ -296,6 +296,18 @@ smart_lock_codes  — id, room_id, booking_id, code, valid_from, valid_to, statu
 - [x] **#295 save-docs hardening shipped** (`1c65271`) — closes my own follow-up issue from PR #294 review. 4 gaps fixed: per-field size caps (5MB image / 30MB video → clean 413), MIME allowlist mirror of bucket policy (415 at route boundary), already-shipped MIME→ext map, multi-guest row selection via `?guestId=` param (StepShare flow can pin each companion's docs to their own row instead of clobbering the booker's via "most-recent" selection).
 - [x] **AI pricing hardening** (`eab762b` + `a16f84d`) — non-blocking follow-ups from #300 review: Zod schema for `parseSuggestions` output (replaces ad-hoc String/Number coercions, rejects unexpected field types), `roomName` fenced as `<room_name>...</room_name>` in Claude prompt (defense against host-controlled prompt injection on their own room name), route-level try/catch returning clean 503 JSON on AI provider outage instead of Next's default HTML 500.
 
+### Session 10 — completed (5 June 2026)
+- [x] **Unit inventory (#unit-inventory)** — spec `docs/superpowers/specs/2026-06-05-unit-inventory-design.md`, plan `docs/superpowers/plans/2026-06-05-unit-inventory.md`. Adds first-class "unit" kind alongside "room" so boutique properties (separate apartments, chalets) show unit-appropriate labels everywhere.
+- [x] **Migration 097** — `rooms.unit_kind` ('room'|'unit', default 'room') + `rooms.bathrooms` integer; backfilled from `properties.booking_model` ('rooms_only' → 'room', anything else → 'unit'). Applied to staging; production pending at promote. `properties.booking_model` DEPRECATED in place (no code reads/writes it; kept like `ros1000_*` columns — not dropped).
+- [x] **Unit-lexicon module** (`src/lib/i18n/unit-lexicon.ts`) — pure fns `deriveUnitTerm`, `getUnitForms`, `unitParams`, `DEFAULT_UNIT_KIND`. `useUnitLexicon` hook (`src/lib/i18n/use-unit-lexicon.ts`) is the manager-side entry point (scope-aware, reads unit_kind from rooms via PropertyScopeProvider).
+- [x] **`t()` params interpolation** — translation helper extended to accept a `params` record for `{{key}}` substitution; used throughout the lexicon system.
+- [x] **Manager UI lexicon-dynamic** — nav, rooms page, and ~40 translation keys swap between "camera/stanza" and "unità/appartamento" based on property inventory mix. Kind badge shown on room cards in mixed inventories.
+- [x] **RoomForm kind-adaptive** — unit kind selector (room | unit), bedrooms + bathrooms fields shown/required for units; `src/app/manager/rooms/` updated.
+- [x] **Setup wizard V2→V3** — `setupSchemaV3` uses a flat `units[]` array (one schema for rooms and apartments alike). `EntireUnitForm` component deleted. Booking-model toggle removed from wizard UI.
+- [x] **`GET /api/properties` un-gated** — was multi_property-plan only; now returns for all authenticated users. `/api/property/public` enriched with `property_type` derived from unit inventory.
+- [x] **Widget unit-aware** — unit card metadata shows guests · bedrooms · bathrooms · sqm; labels driven by pure lexicon fns (no hook dependency in widget layer); localized kind badge.
+- [x] **Hub + `/h/[handle]` aggregate from unit data** — property hub pages derive type labels from room `unit_kind` instead of the deprecated `booking_model`.
+
 ### Pilot Phase — May 2026 (3 hosts onboarded: Nadia, Andrea, Oscar)
 **Target launch:** 1 June 2026 (public). Pilot is private — bedly.io marketing site stays behind coming-soon until pilot validates.
 
