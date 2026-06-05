@@ -155,10 +155,10 @@ function RoomCard({
             <>
               <span>{tt("widget.room.guestsMeta", { n: room.maxGuests })}</span>
               {room.bedrooms != null && room.bedrooms > 0 && (
-                <><span>&middot;</span><span>{room.bedrooms} {translate("rooms.formBedrooms", locale).toLowerCase()}</span></>
+                <><span>&middot;</span><span>{tt(room.bedrooms === 1 ? "setup.review.bedroomsOne" : "setup.review.bedroomsMany", { n: room.bedrooms })}</span></>
               )}
               {room.bathrooms != null && room.bathrooms > 0 && (
-                <><span>&middot;</span><span>{room.bathrooms} {translate("rooms.formBathrooms", locale).toLowerCase()}</span></>
+                <><span>&middot;</span><span>{tt(room.bathrooms === 1 ? "setup.review.bathroomsOne" : "setup.review.bathroomsMany", { n: room.bathrooms })}</span></>
               )}
               {room.sizeSqm > 0 && (
                 <><span>&middot;</span><span>{room.sizeSqm}m&sup2;</span></>
