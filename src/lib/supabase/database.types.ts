@@ -1095,10 +1095,12 @@ export type Database = {
         Row: {
           access_info: Json | null
           address: string | null
+          alloggiati_ws_key: string | null
           alloggiati_ws_password: string | null
           alloggiati_ws_user: string | null
           booking_model: string
           checkin_type: string
+          compliance_mode: string
           created_at: string | null
           description: string | null
           id: string
@@ -1126,10 +1128,12 @@ export type Database = {
         Insert: {
           access_info?: Json | null
           address?: string | null
+          alloggiati_ws_key?: string | null
           alloggiati_ws_password?: string | null
           alloggiati_ws_user?: string | null
           booking_model?: string
           checkin_type?: string
+          compliance_mode?: string
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1157,10 +1161,12 @@ export type Database = {
         Update: {
           access_info?: Json | null
           address?: string | null
+          alloggiati_ws_key?: string | null
           alloggiati_ws_password?: string | null
           alloggiati_ws_user?: string | null
           booking_model?: string
           checkin_type?: string
+          compliance_mode?: string
           created_at?: string | null
           description?: string | null
           id?: string
