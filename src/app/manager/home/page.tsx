@@ -139,10 +139,15 @@ export default function HomePage() {
     return "available";
   }
 
-  const roomStatusColors: Record<string, string> = {
-    occupied: "bg-destructive",
-    cleaning: "bg-primary",
-    available: "bg-green-600",
+  // Colorblind-safe room status: states differ by FILL/SHAPE, hue is secondary.
+  // Available  → hollow ring (border, transparent fill) — empty circle
+  // Occupied   → solid filled dot                       — full circle
+  // Cleaning   → solid dot + inset white ring (bullseye) — ringed circle
+  // Grayscale: hollow / solid / solid-with-ring are distinct without any color.
+  const roomStatusDot: Record<string, string> = {
+    available: "border-2 border-green-600 bg-transparent",
+    occupied:  "bg-destructive",
+    cleaning:  "bg-primary ring-2 ring-white ring-offset-[1.5px] ring-offset-background",
   };
 
   // Count alerts
@@ -414,17 +419,29 @@ export default function HomePage() {
                 const status = getRoomStatus(room.id);
                 return (
                   <div key={room.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
-                    <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", roomStatusColors[status])} />
+                    <span
+                      className={cn("h-3 w-3 rounded-full shrink-0", roomStatusDot[status])}
+                      aria-hidden="true"
+                    />
                     <span className="text-sm font-medium text-foreground truncate">{room.name}</span>
                   </div>
                 );
               })}
             </div>
-            {/* Legend */}
+            {/* Legend — mirrors dot shapes so color is never the sole channel */}
             <div className="flex gap-4 mt-3 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> {t("home.available")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-destructive" /> {t("home.occupied")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> {t("home.cleaning")}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 border-2 border-green-600 bg-transparent" aria-hidden="true" />
+                {t("home.available")}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-destructive" aria-hidden="true" />
+                {t("home.occupied")}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-primary ring-2 ring-white ring-offset-[1.5px] ring-offset-background" aria-hidden="true" />
+                {t("home.cleaning")}
+              </div>
             </div>
           </CardContent>
         </Card>
