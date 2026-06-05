@@ -42,6 +42,10 @@ export type Property = {
   // payouts_enabled / onboarding_status columns which are kept temporarily
   // for backward compat and dropped in migration 088.
   stripe_connect_account_id: string | null;
+  // Swiss market support (migration 099). country drives compliance gating;
+  // currency ('EUR'|'CHF') is the source of truth for the whole money chain.
+  country: string | null;
+  currency: "EUR" | "CHF";
 };
 
 export type Room = {
