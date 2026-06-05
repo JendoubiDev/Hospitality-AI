@@ -158,27 +158,29 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   // Default unit_kind for NEW rooms from the target property's type.
   // Runs after propertyOptions loads. Only fires for new rooms (!isEdit).
   // kindDefaultApplied ref gates to a single run.
+  // We patch ONLY unitKind into the existing baseline (instead of replacing
+  // the whole snapshot) so that any field edits the user made before the
+  // async fetch resolved are preserved as dirty.
   useEffect(() => {
     if (isEdit || !effectiveTargetId || propertyOptions.length === 0) return;
     if (kindDefaultApplied.current) return;
     kindDefaultApplied.current = true;
     const target = propertyOptions.find((p) => p.id === effectiveTargetId);
     if (target?.property_type) {
-      setUnitKind(DEFAULT_UNIT_KIND[target.property_type as PropertyType]);
+      const nextKind = DEFAULT_UNIT_KIND[target.property_type as PropertyType];
+      setUnitKind(nextKind);
+      // Patch only the unitKind field so user edits in other fields remain dirty.
+      setFormBaseline((prev) => {
+        if (!prev) return prev;
+        try {
+          return JSON.stringify({ ...JSON.parse(prev), unitKind: nextKind });
+        } catch {
+          return prev;
+        }
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, effectiveTargetId, propertyOptions]);
-
-  // Re-baseline once after the property-type default has been applied so the
-  // automatically-set unitKind doesn't make the form appear dirty. Triggered
-  // by the kindDefaultApplied ref flipping, signalled via a boolean state.
-  const [kindDefaultDone, setKindDefaultDone] = useState(false);
-  useEffect(() => {
-    if (!kindDefaultApplied.current || kindDefaultDone) return;
-    setKindDefaultDone(true);
-    setFormBaseline(currentSnapshot);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unitKind]);
 
   const showPropertyPicker = isMulti && !isEdit && propertyOptions.length > 1;
   const editingPropertyName = isEdit

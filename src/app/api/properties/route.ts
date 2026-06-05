@@ -12,14 +12,14 @@ const createSchema = z.object({
   description: z.string().max(2000).optional(),
 });
 
-/** GET /api/properties — list all properties owned by the current user */
+/** GET /api/properties — list all properties owned by the current user.
+ *  NOTE: no multi_property gate here — listing your own properties is not a
+ *  multi-property privilege. RoomForm needs property_type to derive the
+ *  unit-kind default on every plan, even for single-property hosts. */
 export async function GET() {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
-
-    const gate = await requireFeature("multi_property");
-    if (gate) return gate;
 
     const { supabase } = auth;
     const { data: { user } } = await supabase.auth.getUser();
