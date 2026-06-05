@@ -409,6 +409,7 @@ All UI must use components from `src/components/ui/*` — no custom alternatives
 2. **No hardcoded values** — all colors, radius, spacing via CSS variables/tokens
 3. **Alert + Toast for states** — use Alert (destructive/success/warning/info) and Sonner toast() for feedback
 4. **Consistency** — same patterns everywhere (same component for same purpose)
+5. **One primary per view** — exactly one pink `Button variant="default"` (the main action) per screen; secondary actions use `outline`/`secondary`/`ghost`. Never demote/restyle `destructive`.
 
 ---
 

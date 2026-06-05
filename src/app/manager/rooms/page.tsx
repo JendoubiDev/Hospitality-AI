@@ -233,7 +233,7 @@ export default function RoomsPage() {
             <p className="text-base text-muted-foreground max-w-xs">
               {tu("rooms.emptyDesc")}
             </p>
-            <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
               <Plus size={16} /> {tu("rooms.addRoom")}
             </Button>
           </CardContent>

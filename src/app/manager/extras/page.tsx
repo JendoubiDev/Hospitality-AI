@@ -221,7 +221,7 @@ export default function ExtrasPage() {
             <p className="text-sm text-muted-foreground max-w-xs">
               {t("extras.noExtrasDesc")}
             </p>
-            <Button size="sm" className="mt-2" onClick={openAdd}>
+            <Button variant="outline" size="sm" className="mt-2" onClick={openAdd}>
               <Plus size={16} /> {t("extras.addExtra")}
             </Button>
           </CardContent>
