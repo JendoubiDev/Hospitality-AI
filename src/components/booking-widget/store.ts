@@ -137,6 +137,8 @@ export interface BookingState {
   setGuestInfo: (info: Partial<GuestInfo>) => void;
   marketingConsent: boolean;
   setMarketingConsent: (v: boolean) => void;
+  termsAccepted: boolean;
+  setTermsAccepted: (v: boolean) => void;
 
   /* guest manifest (additional party members beyond the booker) */
   additionalGuests: AdditionalGuest[];
@@ -331,6 +333,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ guestInfo: { ...get().guestInfo, ...info } }),
   marketingConsent: false,
   setMarketingConsent: (v) => set({ marketingConsent: v }),
+  termsAccepted: false,
+  setTermsAccepted: (v) => set({ termsAccepted: v }),
 
   additionalGuests: [],
   setAdditionalGuests: (g) => set({ additionalGuests: g }),
@@ -385,6 +389,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // store still has its initial null so the server schema (which expects
       // a string with default "card") doesn't reject the payload.
       payMethod: s.paymentMethod ?? "card",
+      terms_accepted: s.termsAccepted,
       group_ref: groupRef,
       adults: s.adults,
       children: s.children,
@@ -464,6 +469,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       savedAt: null,
       expectedArrivalTime: null,
       lateCheckinFee: 0,
+      termsAccepted: false,
     });
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_KEY);

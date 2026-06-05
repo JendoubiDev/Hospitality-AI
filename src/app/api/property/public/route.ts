@@ -110,6 +110,9 @@ export async function GET(request: NextRequest) {
     // this to a column, the API contract here (`default_language`) and
     // the widget client stay unchanged.
     default_language: typeof settings.language === "string" ? settings.language : null,
+    // Guest-facing stay terms inputs (for the widget's terms checkbox).
+    house_rules: typeof settings.houseRules === "string" ? settings.houseRules : null,
+    agreement_template: typeof settings.agreement_template === "string" ? settings.agreement_template : null,
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );
