@@ -1386,6 +1386,7 @@ export type Database = {
           active: boolean | null
           amenities: string[] | null
           base_guests: number | null
+          bathrooms: number | null
           bedrooms: number | null
           child_fee: number | null
           child_free_under_age: number | null
@@ -1401,6 +1402,7 @@ export type Database = {
           property_id: string
           size_sqm: number | null
           type: string
+          unit_kind: string
           weekend_days: number[]
           weekend_price: number | null
         }
@@ -1409,6 +1411,7 @@ export type Database = {
           active?: boolean | null
           amenities?: string[] | null
           base_guests?: number | null
+          bathrooms?: number | null
           bedrooms?: number | null
           child_fee?: number | null
           child_free_under_age?: number | null
@@ -1424,6 +1427,7 @@ export type Database = {
           property_id: string
           size_sqm?: number | null
           type: string
+          unit_kind?: string
           weekend_days?: number[]
           weekend_price?: number | null
         }
@@ -1432,6 +1436,7 @@ export type Database = {
           active?: boolean | null
           amenities?: string[] | null
           base_guests?: number | null
+          bathrooms?: number | null
           bedrooms?: number | null
           child_fee?: number | null
           child_free_under_age?: number | null
@@ -1447,6 +1452,7 @@ export type Database = {
           property_id?: string
           size_sqm?: number | null
           type?: string
+          unit_kind?: string
           weekend_days?: number[]
           weekend_price?: number | null
         }

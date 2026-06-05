@@ -11,7 +11,12 @@ export type PropertyType =
   | "farm_stay"
   | "other";
 
+/** @deprecated 2026-06 — no code reads or writes booking_model. Use rooms.unit_kind. */
 export type BookingModel = "entire_unit" | "room_by_room";
+
+/** Structural kind of a bookable inventory row (migration 097).
+ *  'room' = camera inside a hosted structure; 'unit' = self-contained accommodation. */
+export type UnitKind = "room" | "unit";
 
 export type Property = {
   id: string;
