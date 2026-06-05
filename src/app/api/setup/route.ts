@@ -8,6 +8,7 @@ import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 import { ensureHostHandle } from "@/lib/host-handle/generate";
+import { PLAN_LIMITS, type Plan } from "@/lib/plans/config";
 
 function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -58,8 +59,9 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
 
     // Per-plan property limit — mirrors the logic previously in POST /api/properties.
-    // Source of truth: the settings.plan on the user's first existing property.
-    // Brand-new users (count=0) are always allowed through — first setup must succeed.
+    // Cap is single-sourced from PLAN_LIMITS[plan].maxProperties. Plan read from
+    // settings.plan on the user's first existing property. Brand-new users
+    // (count=0) are always allowed through — first setup must succeed.
     const { count: existingCount } = await supabase
       .from("properties")
       .select("id", { count: "exact", head: true })
@@ -74,9 +76,8 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .single();
 
-      const plan = ((firstProp?.settings as Record<string, unknown>)?.plan as string) ?? "free";
-      const maxProperties: Record<string, number> = { free: 1, pro: 1, business: 3, enterprise: Infinity };
-      const max = maxProperties[plan] ?? 1;
+      const plan = ((firstProp?.settings as Record<string, unknown>)?.plan as Plan) ?? "free";
+      const max = (PLAN_LIMITS[plan] ?? PLAN_LIMITS.free).maxProperties;
 
       if ((existingCount ?? 0) >= max) {
         return NextResponse.json(
