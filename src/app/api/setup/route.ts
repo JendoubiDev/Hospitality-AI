@@ -104,8 +104,9 @@ export async function POST(request: NextRequest) {
     }
 
     // 1. Create property linked to the current session user so RLS grants access.
-    // property_type + booking_model (migration 031) now persist natively so
-    // Settings > Property-type editing (#21) can read back what the host picked.
+    // property_type persists so Settings > Property-type editing (#21) can read
+    // back what the host picked. booking_model is deprecated (mig 097) — the DB
+    // default fills the column; unit semantics live on rooms.unit_kind.
     const { data: property, error: propError } = await supabase
       .from("properties")
       .insert({
