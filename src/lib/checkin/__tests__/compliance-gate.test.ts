@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { requiredProviders } from "../compliance-gate";
+import { requiredProviders, hasCompleteAlloggiatiCreds } from "../compliance-gate";
 
 describe("requiredProviders", () => {
   it("returns [] when no credentials configured", () => {
@@ -15,5 +15,28 @@ describe("requiredProviders", () => {
     expect(requiredProviders({
       alloggiati_ws_user: "u", alloggiati_ws_password: "p", alloggiati_ws_key: "k",
     } as never)).toEqual(["alloggiati_web"]);
+  });
+});
+
+describe("requiredProviders — compliance_mode", () => {
+  const fullCreds = { alloggiati_ws_user: "u", alloggiati_ws_password: "p", alloggiati_ws_key: "k" };
+
+  it("returns [] in manual mode even with complete credentials", () => {
+    expect(requiredProviders({ ...fullCreds, compliance_mode: "manual" })).toEqual([]);
+  });
+  it("gates in auto mode with complete credentials", () => {
+    expect(requiredProviders({ ...fullCreds, compliance_mode: "auto" })).toEqual(["alloggiati_web"]);
+  });
+  it("back-compat: undefined mode behaves as before (credentials-driven)", () => {
+    expect(requiredProviders(fullCreds)).toEqual(["alloggiati_web"]);
+    expect(requiredProviders({ compliance_mode: undefined })).toEqual([]);
+  });
+});
+
+describe("hasCompleteAlloggiatiCreds", () => {
+  it("requires user, password AND ws_key", () => {
+    expect(hasCompleteAlloggiatiCreds({})).toBe(false);
+    expect(hasCompleteAlloggiatiCreds({ alloggiati_ws_user: "u", alloggiati_ws_password: "p" })).toBe(false);
+    expect(hasCompleteAlloggiatiCreds({ alloggiati_ws_user: "u", alloggiati_ws_password: "p", alloggiati_ws_key: "k" })).toBe(true);
   });
 });
