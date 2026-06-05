@@ -62,6 +62,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { usePlan } from "@/lib/plans/context";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
+import { formatMoney } from "@/lib/currency";
 import {
   archiveBooking,
   archiveBookingsBulk,
@@ -131,7 +132,7 @@ export default function BookingsPage() {
   const { pushUndo } = useUndo();
   const { has } = usePlan();
   const isMulti = has("multi_property");
-  const { scope } = useScope();
+  const { scope, currencyFor } = useScope();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   // Archived rows live in a separate bucket so the "Archived" tab can show
   // them without polluting the default counts/badges. We load them lazily —
@@ -439,7 +440,7 @@ export default function BookingsPage() {
                     <Badge variant="secondary" className="capitalize">{b.channel}</Badge>
                   </TableCell>
 
-                  <TableCell className="text-right font-bold">&euro;{Number(b.total)}</TableCell>
+                  <TableCell className="text-right font-bold">{formatMoney(Number(b.total), currencyFor(b.rooms?.properties?.id ?? b.rooms?.property_id))}</TableCell>
 
                   <TableCell className="text-right">
                     <StatusBadge status={b.status} />
@@ -562,7 +563,7 @@ export default function BookingsPage() {
 
               {/* Amount + kebab */}
               <div className="text-right shrink-0 pt-0.5 flex items-start gap-1">
-                <div className="font-bold text-foreground">&euro;{Number(b.total)}</div>
+                <div className="font-bold text-foreground">{formatMoney(Number(b.total), currencyFor(b.rooms?.properties?.id ?? b.rooms?.property_id))}</div>
                 {showKebab && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

@@ -22,6 +22,8 @@ import { toast } from "sonner";
 import { ChevronLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 type FormError =
@@ -78,6 +80,7 @@ export default function NewBookingPage() {
 function NewBookingForm() {
   const { t } = useI18n();
   const { tu } = useUnitLexicon();
+  const { currencyFor } = useScope();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -112,6 +115,7 @@ function NewBookingForm() {
 
   const selectedRoom = rooms.find((r) => r.id === roomId);
   const selectedPropertyId = selectedRoom?.property_id ?? "";
+  const formCurrency = currencyFor(selectedPropertyId || undefined);
 
   // Fetch extras for the selected room's property. Reset selection when the
   // property changes so a stale pick from another property can't leak through.
@@ -339,7 +343,7 @@ function NewBookingForm() {
                 <SelectContent>
                   {rooms.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
-                      {r.name} — €{r.price}{t("common.perNight")}
+                      {r.name} — {formatMoney(r.price, currencyFor(r.property_id))}{t("common.perNight")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -457,10 +461,10 @@ function NewBookingForm() {
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-foreground">{extra.name}</div>
                           <div className="text-xs text-muted-foreground">
-                            €{extra.price} · {t(extraUnitKey(extra.unit))}
+                            {formatMoney(extra.price, formCurrency)} · {t(extraUnitKey(extra.unit))}
                           </div>
                         </div>
-                        <div className="text-sm font-semibold text-foreground shrink-0">€{lineTotal}</div>
+                        <div className="text-sm font-semibold text-foreground shrink-0">{formatMoney(lineTotal, formCurrency)}</div>
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => toggleExtra(extra.id)}
@@ -471,7 +475,7 @@ function NewBookingForm() {
                   })}
                   {extrasTotal > 0 && (
                     <p className="text-xs text-right text-muted-foreground">
-                      {t("newBooking.extras")}: <span className="font-semibold text-foreground">€{extrasTotal}</span>
+                      {t("newBooking.extras")}: <span className="font-semibold text-foreground">{formatMoney(extrasTotal, formCurrency)}</span>
                     </p>
                   )}
                 </div>

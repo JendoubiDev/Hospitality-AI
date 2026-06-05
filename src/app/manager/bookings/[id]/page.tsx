@@ -26,6 +26,8 @@ import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/boo
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { SendReceiptButton } from "@/components/manager/SendReceiptButton";
 import { BookingBackLink } from "@/components/manager/BookingBackLink";
 import { BookingStickyHeader } from "@/components/manager/BookingStickyHeader";
@@ -62,6 +64,7 @@ type BookingDetail = {
     price: number;
     size_sqm: number;
     photos: string[];
+    property_id?: string | null;
     base_guests?: number | null;
     extra_adult_fee?: number | null;
     child_fee?: number | null;
@@ -73,6 +76,7 @@ type BookingDetail = {
 export default function BookingDetailPage() {
   const { t, locale } = useI18n();
   const { tu } = useUnitLexicon();
+  const { currencyFor } = useScope();
   const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
@@ -232,6 +236,8 @@ export default function BookingDetailPage() {
     // Token mint failed (missing GUIDE_TOKEN_SECRET in env). Skip the menu item.
   }
 
+  const bookingCurrency = currencyFor(booking.rooms?.property_id);
+
   // Tiered pricing breakdown (reused below)
   const pricingBreakdown = booking.rooms && (booking.rooms.base_guests || booking.rooms.extra_adult_fee || booking.rooms.child_fee) && nights > 0
     ? calculateRoomTotalLocal(
@@ -279,6 +285,7 @@ export default function BookingDetailPage() {
           paid={Number(booking.paid) || 0}
           refunded={Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0)}
           refundedAt={(booking as { refunded_at?: string }).refunded_at ?? null}
+          currency={bookingCurrency}
         />
 
         {(booking.status === "checked-in" || booking.status === "checked-out") &&
@@ -327,14 +334,14 @@ export default function BookingDetailPage() {
                 <span className="text-muted-foreground">
                   {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
                 </span>
-                <span className="text-foreground">&euro;{pricingBreakdown.base}</span>
+                <span className="text-foreground">{formatMoney(pricingBreakdown.base, bookingCurrency)}</span>
               </div>
               {pricingBreakdown.extra_adults > 0 && pricingBreakdown.extra_adults_total > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
                     + {pricingBreakdown.extra_adults} {pricingBreakdown.extra_adults > 1 ? t("widget.review.extraAdults") : t("widget.review.extraAdult")}
                   </span>
-                  <span className="text-foreground">&euro;{pricingBreakdown.extra_adults_total}</span>
+                  <span className="text-foreground">{formatMoney(pricingBreakdown.extra_adults_total, bookingCurrency)}</span>
                 </div>
               )}
               {pricingBreakdown.paying_children > 0 && pricingBreakdown.paying_children_total > 0 && (
@@ -342,7 +349,7 @@ export default function BookingDetailPage() {
                   <span className="text-muted-foreground">
                     + {pricingBreakdown.paying_children} {pricingBreakdown.paying_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
                   </span>
-                  <span className="text-foreground">&euro;{pricingBreakdown.paying_children_total}</span>
+                  <span className="text-foreground">{formatMoney(pricingBreakdown.paying_children_total, bookingCurrency)}</span>
                 </div>
               )}
               {pricingBreakdown.free_children > 0 && (
@@ -353,7 +360,7 @@ export default function BookingDetailPage() {
                       ? ` (${t("widget.review.freeChildren").replace("{age}", String(booking.rooms.child_free_under_age))})`
                       : ""}
                   </span>
-                  <span className="text-success-foreground">&euro;0</span>
+                  <span className="text-success-foreground">{formatMoney(0, bookingCurrency)}</span>
                 </div>
               )}
             </CardContent>
@@ -368,7 +375,7 @@ export default function BookingDetailPage() {
               {booking.extras.map((extra) => (
                 <div key={extra.id} className="flex justify-between text-base py-1">
                   <span className="text-foreground">{extra.name}</span>
-                  <span className="font-semibold text-foreground">&euro;{extra.price}</span>
+                  <span className="font-semibold text-foreground">{formatMoney(extra.price, bookingCurrency)}</span>
                 </div>
               ))}
             </CardContent>
@@ -383,9 +390,9 @@ export default function BookingDetailPage() {
         />
 
         <BookingSection title={t("bookingDetail.documentsSection")}>
-          <BankTransferPending bookingId={params.id as string} />
+          <BankTransferPending bookingId={params.id as string} currency={bookingCurrency} />
           <AgreementCard bookingId={params.id as string} />
-          <PaymentSchedule bookingId={params.id as string} />
+          <PaymentSchedule bookingId={params.id as string} currency={bookingCurrency} />
         </BookingSection>
 
         {booking.status !== "cancelled" && (
