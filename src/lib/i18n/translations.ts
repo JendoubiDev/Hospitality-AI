@@ -1354,6 +1354,12 @@ const translations = {
   "rooms.formDescriptionPlaceholder": { en: "A cozy room with beautiful views…", it: "Una camera accogliente con una bella vista…", de: "Ein gemütliches Zimmer mit schöner Aussicht…", fr: "Une chambre confortable avec une belle vue…" },
   "rooms.createButton": { en: "Create room", it: "Crea camera", de: "Zimmer erstellen", fr: "Créer la chambre" },
   "rooms.updateButton": { en: "Update room", it: "Aggiorna camera", de: "Zimmer aktualisieren", fr: "Mettre à jour" },
+  "rooms.unitKind.label": { en: "Unit type", it: "Tipo di unità", de: "Einheitstyp", fr: "Type d'unité" },
+  "rooms.unitKind.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
+  "rooms.unitKind.unit": { en: "Entire accommodation", it: "Alloggio intero", de: "Ganze Unterkunft", fr: "Logement entier" },
+  "rooms.unitKind.hint": { en: "A room lives inside your structure; an entire accommodation is self-contained (apartment, villa, annex).", it: "Una camera è dentro la struttura; un alloggio intero è indipendente (appartamento, villa, dependance).", de: "Ein Zimmer liegt in der Unterkunft; eine ganze Unterkunft ist eigenständig (Wohnung, Villa, Nebengebäude).", fr: "Une chambre fait partie de la structure ; un logement entier est indépendant (appartement, villa, dépendance)." },
+  "rooms.formBedrooms": { en: "Bedrooms", it: "Camere da letto", de: "Schlafzimmer", fr: "Chambres à coucher" },
+  "rooms.formBathrooms": { en: "Bathrooms", it: "Bagni", de: "Badezimmer", fr: "Salles de bain" },
   "common.saving": { en: "Saving…", it: "Salvataggio…", de: "Wird gespeichert…", fr: "Enregistrement…" },
 
   // Bottom tab / Sidebar

@@ -23,6 +23,8 @@ import { AMENITIES } from "@/lib/amenities";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 import { useI18n } from "@/lib/i18n/context";
 import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { DEFAULT_UNIT_KIND } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType, UnitKind } from "@/lib/supabase/types";
 import { usePlan } from "@/lib/plans/context";
 import { Building2 } from "lucide-react";
 import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
@@ -48,6 +50,9 @@ type RoomData = {
   weekend_price?: number | null;
   weekend_days?: number[] | null;
   access_info?: { code?: string | null; instructions?: string | null } | null;
+  unit_kind?: UnitKind;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
 };
 
 export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSuccess?: () => void }) {
@@ -82,7 +87,10 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(room?.amenities || []);
   const [weekendEnabled, setWeekendEnabled] = useState(room?.weekend_price != null);
   const [weekendDays, setWeekendDays] = useState<number[]>(room?.weekend_days || [5, 6]);
-  const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string }>>([]);
+  const [unitKind, setUnitKind] = useState<UnitKind>(room?.unit_kind ?? "room");
+  const [bedrooms, setBedrooms] = useState(room?.bedrooms?.toString() ?? "1");
+  const [bathrooms, setBathrooms] = useState(room?.bathrooms?.toString() ?? "1");
+  const [propertyOptions, setPropertyOptions] = useState<Array<{ id: string; name: string; property_type?: string }>>([]);
   const [pickedPropertyId, setPickedPropertyId] = useState<string>("");
   const effectiveTargetId = pickedPropertyId || activePropertyId;
 
@@ -110,16 +118,24 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
         pickedPropertyId,
         accessCode,
         accessInstructions,
+        unitKind,
+        bedrooms,
+        bathrooms,
       }),
     [
       name, price, maxGuests, sizeSqm, description, baseGuests,
       extraAdultFee, childFee, childFreeUnderAge, weekendPrice,
       roomType, photos, selectedAmenities, weekendEnabled, weekendDays, pickedPropertyId,
-      accessCode, accessInstructions,
+      accessCode, accessInstructions, unitKind, bedrooms, bathrooms,
     ],
   );
 
-  // Capture baseline once on mount (after initial state is set)
+  // Capture baseline once on mount. For new rooms, we re-capture after the
+  // property-type default is applied (the fetch is async, so the unitKind
+  // state may change shortly after mount). We track whether we've applied
+  // the kind default via a ref so the re-baseline only happens once.
+  const kindDefaultApplied = useRef(false);
+
   useEffect(() => {
     setFormBaseline(currentSnapshot);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,15 +143,42 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
 
   const isDirty = useDirtyForm(currentSnapshot, formBaseline);
 
+  // Fetch properties unconditionally so we can read property_type for all hosts,
+  // not only multi-property hosts. The endpoint returns [] for non-multi plans
+  // (the feature gate returns 403) — that's fine; we just won't auto-default kind.
   useEffect(() => {
-    if (!isMulti) return;
     fetch("/api/properties")
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
         if (Array.isArray(data)) setPropertyOptions(data);
       })
       .catch(() => {});
-  }, [isMulti]);
+  }, []);
+
+  // Default unit_kind for NEW rooms from the target property's type.
+  // Runs after propertyOptions loads. Only fires for new rooms (!isEdit).
+  // kindDefaultApplied ref gates to a single run.
+  useEffect(() => {
+    if (isEdit || !effectiveTargetId || propertyOptions.length === 0) return;
+    if (kindDefaultApplied.current) return;
+    kindDefaultApplied.current = true;
+    const target = propertyOptions.find((p) => p.id === effectiveTargetId);
+    if (target?.property_type) {
+      setUnitKind(DEFAULT_UNIT_KIND[target.property_type as PropertyType]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit, effectiveTargetId, propertyOptions]);
+
+  // Re-baseline once after the property-type default has been applied so the
+  // automatically-set unitKind doesn't make the form appear dirty. Triggered
+  // by the kindDefaultApplied ref flipping, signalled via a boolean state.
+  const [kindDefaultDone, setKindDefaultDone] = useState(false);
+  useEffect(() => {
+    if (!kindDefaultApplied.current || kindDefaultDone) return;
+    setKindDefaultDone(true);
+    setFormBaseline(currentSnapshot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unitKind]);
 
   const showPropertyPicker = isMulti && !isEdit && propertyOptions.length > 1;
   const editingPropertyName = isEdit
@@ -148,7 +191,16 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    formData.set("type", roomType);
+    formData.set("unit_kind", unitKind);
+    if (unitKind === "unit") {
+      formData.set("type", "Entire place");
+      formData.set("bedrooms", bedrooms);
+      formData.set("bathrooms", bathrooms);
+    } else {
+      formData.set("type", roomType);
+      formData.delete("bedrooms");
+      formData.delete("bathrooms");
+    }
     formData.set("weekend_enabled", weekendEnabled ? "1" : "0");
     formData.set("weekend_days", weekendDays.join(","));
     if (!isEdit && effectiveTargetId) {
@@ -220,6 +272,19 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
             </div>
           ) : null}
 
+          {/* Unit kind selector */}
+          <div className="flex flex-col gap-1.5">
+            <Label>{t("rooms.unitKind.label")}</Label>
+            <Select value={unitKind} onValueChange={(v) => setUnitKind(v as UnitKind)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="room">{t("rooms.unitKind.room")}</SelectItem>
+                <SelectItem value="unit">{t("rooms.unitKind.unit")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{t("rooms.unitKind.hint")}</p>
+          </div>
+
           {/* Photos */}
           <div>
             <Label className="mb-2 block">{t("rooms.formPhotos")}</Label>
@@ -239,21 +304,36 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("rooms.formType")}</Label>
-              <Select value={roomType} onValueChange={setRoomType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Double">{t("rooms.typeDouble")}</SelectItem>
-                  <SelectItem value="Twin">{t("rooms.typeTwin")}</SelectItem>
-                  <SelectItem value="Single">{t("rooms.typeSingle")}</SelectItem>
-                  <SelectItem value="Family">{t("rooms.typeFamily")}</SelectItem>
-                  <SelectItem value="Suite">{t("rooms.typeSuite")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {unitKind === "room" ? (
+              <div className="flex flex-col gap-1.5">
+                <Label>{t("rooms.formType")}</Label>
+                <Select value={roomType} onValueChange={setRoomType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Double">{t("rooms.typeDouble")}</SelectItem>
+                    <SelectItem value="Twin">{t("rooms.typeTwin")}</SelectItem>
+                    <SelectItem value="Single">{t("rooms.typeSingle")}</SelectItem>
+                    <SelectItem value="Family">{t("rooms.typeFamily")}</SelectItem>
+                    <SelectItem value="Suite">{t("rooms.typeSuite")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bedrooms">{t("rooms.formBedrooms")}</Label>
+                <Input
+                  id="bedrooms"
+                  name="bedrooms"
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={bedrooms}
+                  onChange={(e) => setBedrooms(e.target.value)}
+                />
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="price">{t("rooms.formPrice")}</Label>
               <Input
@@ -296,6 +376,20 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
                 placeholder="28"
               />
             </div>
+            {unitKind === "unit" && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bathrooms">{t("rooms.formBathrooms")}</Label>
+                <Input
+                  id="bathrooms"
+                  name="bathrooms"
+                  type="number"
+                  min="0"
+                  max="20"
+                  value={bathrooms}
+                  onChange={(e) => setBathrooms(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">

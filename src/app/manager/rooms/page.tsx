@@ -70,6 +70,7 @@ type Room = {
   // Joined from /api/rooms?all=true so we can label cards with the
   // property name when the host runs multi-property.
   properties?: { id: string; name: string } | null;
+  unit_kind?: "room" | "unit";
 };
 
 type SortKey = "name" | "price" | "type";
@@ -79,7 +80,7 @@ const ITEMS_PER_PAGE = 9;
 
 export default function RoomsPage() {
   const { t } = useI18n();
-  const { tu } = useUnitLexicon();
+  const { tu, term } = useUnitLexicon();
   const { canAdd, has } = usePlan();
   const isMulti = has("multi_property");
   const { scope } = useScope();
@@ -261,6 +262,11 @@ export default function RoomsPage() {
                 {isMulti && room.properties?.id && (
                   <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} />
                 )}
+                {term === "accommodation" && (
+                  <Badge variant="secondary">
+                    {room.unit_kind === "unit" ? t("rooms.unitKind.unit") : t("rooms.unitKind.room")}
+                  </Badge>
+                )}
                 <div className="text-sm text-muted-foreground">
                   {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                 </div>
@@ -337,6 +343,11 @@ export default function RoomsPage() {
                       <div className="text-sm text-muted-foreground sm:hidden">{room.type}</div>
                       {isMulti && room.properties?.id && (
                         <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-0.5" />
+                      )}
+                      {term === "accommodation" && (
+                        <Badge variant="secondary" className="mt-0.5">
+                          {room.unit_kind === "unit" ? t("rooms.unitKind.unit") : t("rooms.unitKind.room")}
+                        </Badge>
                       )}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
