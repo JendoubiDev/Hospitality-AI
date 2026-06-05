@@ -6,8 +6,8 @@ import { findOrCreateGuest } from "@/lib/data/guests";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
-import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
-import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
+import { composeStayTerms } from "@/lib/agreements/compose-terms";
+import { describePolicy } from "@/lib/cancellation-policy";
 import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
@@ -65,6 +65,10 @@ export async function submitBooking(data: {
     docNumber?: string;
     docIssuingCountry?: string;
   }>;
+  // Stay-terms acceptance (widget-only path).
+  terms_accepted?: boolean;
+  client_ip?: string;
+  client_user_agent?: string;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -336,25 +340,51 @@ export async function submitBooking(data: {
     .eq("id", data.room_id)
     .single();
 
-  // Generate rental agreement PDF
-  let agreementPdf: Buffer | undefined;
-  try {
-    const template = DEFAULT_TEMPLATES[("en" as string)] || DEFAULT_TEMPLATES.en;
-    agreementPdf = await generateAgreementPdf({
-      propertyName: property.name,
-      propertyAddress: property.address,
-      guestName: data.guest.name,
-      guestEmail: data.guest.email,
-      roomName: roomDetails?.name || "Room",
-      checkIn: data.check_in,
-      checkOut: data.check_out,
-      nights,
-      total: serverTotal,
-      bookingRef: bookingRef,
-      agreementText: template,
-    });
-  } catch {
-    // PDF failure should not block booking
+  // Guest language — resolved from the guest record (defaults to "en").
+  // Computed here (ahead of the acceptance block below) because the
+  // stay-terms snapshot is localized to it.
+  type GuestLang = "en" | "it" | "de" | "fr";
+  const rawGuestLang = (guest as { language?: string | null }).language;
+  const guestLanguage: GuestLang =
+    rawGuestLang === "it" || rawGuestLang === "de" || rawGuestLang === "fr"
+      ? rawGuestLang
+      : "en";
+
+  // Record stay-terms acceptance (replaces the old auto-generated PDF).
+  // Widget-only path; the pay button is gated on the guest ticking the box,
+  // so terms_accepted is expected true. Best-effort: a failure here must
+  // never block a booking that already succeeded.
+  if (data.terms_accepted) {
+    try {
+      const settingsObj = property.settings as Record<string, unknown>;
+      const houseRules = typeof settingsObj.houseRules === "string" ? settingsObj.houseRules : null;
+      const override = typeof settingsObj.agreement_template === "string" ? settingsObj.agreement_template : null;
+      const cancellationText = describePolicy(cancellationSnapshot, data.check_in).join(" · ");
+      const snapshot = composeStayTerms({
+        locale: guestLanguage,
+        houseRules,
+        cancellationText,
+        override,
+      });
+      await supabaseAdmin
+        .from("rental_agreements")
+        .upsert(
+          {
+            booking_id: bookingId,
+            property_id: property.id,
+            template_snapshot: snapshot,
+            status: "accepted",
+            accepted_at: new Date().toISOString(),
+            accepted_ip: data.client_ip ?? null,
+            accepted_user_agent: data.client_user_agent ?? null,
+            accepted_method: "widget",
+            pdf_url: null,
+          },
+          { onConflict: "booking_id" },
+        );
+    } catch (err) {
+      console.error("[submitBooking] terms acceptance write failed:", err);
+    }
   }
 
   // Generate an email verification token. If the guest has not previously verified
@@ -400,12 +430,6 @@ export async function submitBooking(data: {
   //     Removes the smart-lock/WhatsApp lie that was in the old template.
   //   - checkInTime / checkOutTime: read from property.settings, same source
   //     of truth the manager settings page writes to.
-  type GuestLang = "en" | "it" | "de" | "fr";
-  const rawGuestLang = (guest as { language?: string | null }).language;
-  const guestLanguage: GuestLang =
-    rawGuestLang === "it" || rawGuestLang === "de" || rawGuestLang === "fr"
-      ? rawGuestLang
-      : "en";
   const propSettings = property.settings as Record<string, unknown>;
   const checkInTime = typeof propSettings.checkInTime === "string" ? propSettings.checkInTime : "15:00";
   const checkOutTime = typeof propSettings.checkOutTime === "string" ? propSettings.checkOutTime : "11:00";
@@ -425,7 +449,6 @@ export async function submitBooking(data: {
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,
-      agreementPdf,
       emailVerificationToken,
       language: guestLanguage,
       checkinType: property.checkin_type,
