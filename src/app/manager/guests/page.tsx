@@ -5,7 +5,6 @@ import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -25,8 +24,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Users, Search, AlertCircle, Download } from "lucide-react";
+import { Users, AlertCircle, Download } from "lucide-react";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
+import { ResponsiveList } from "@/components/manager/ResponsiveList";
 import { cn } from "@/lib/utils";
 import type { Guest } from "@/lib/supabase/types";
 import { useI18n } from "@/lib/i18n/context";
@@ -119,44 +120,35 @@ export default function GuestsPage() {
         title={t("guests.title")}
         trailing={<Badge variant="secondary">{guests.length}</Badge>}
       />
-      <div className="flex justify-end -mt-4 mb-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            const rows = guests.map((g) => [g.name, g.email, g.phone || "", g.language, g.visits_count, g.last_stay || ""]);
-            const csv = ["Name,Email,Phone,Language,Visits,Last Stay", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
-            const blob = new Blob([csv], { type: "text/csv" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `guests-${localISODate(new Date())}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            analytics.csvExported("guests");
-          }}
-          disabled={guests.length === 0}
-        >
-          <Download size={16} className="mr-1" /> {t("bookings.export")}
-        </Button>
-      </div>
-
-      {/* Search + multi-property filter */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative max-w-sm flex-1 min-w-[220px]">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            placeholder={t("guests.search")}
-            className="pl-9"
-            aria-label={t("guests.searchAria")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-      </div>
+      <ListPageToolbar
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("guests.search"),
+          ariaLabel: t("guests.searchAria"),
+        }}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const rows = guests.map((g) => [g.name, g.email, g.phone || "", g.language, g.visits_count, g.last_stay || ""]);
+              const csv = ["Name,Email,Phone,Language,Visits,Last Stay", ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+              const blob = new Blob([csv], { type: "text/csv" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `guests-${localISODate(new Date())}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+              analytics.csvExported("guests");
+            }}
+            disabled={guests.length === 0}
+          >
+            <Download size={16} className="mr-1" /> {t("bookings.export")}
+          </Button>
+        }
+      />
 
       {error ? (
         <Alert variant="destructive">
@@ -216,70 +208,93 @@ export default function GuestsPage() {
       ) : (
         <Card>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("guests.colGuest")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("guests.colEmail")}</TableHead>
-                  <TableHead className="hidden lg:table-cell">{t("guests.colPhone")}</TableHead>
-                  <TableHead className="text-center">{t("guests.colVisits")}</TableHead>
-                  <TableHead className="text-right">{t("guests.colLastStay")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginated.map((guest, i) => (
-                  <TableRow
-                    key={guest.id}
-                    className={cn(i % 2 === 1 && "bg-muted/30", "hover:bg-primary/5")}
-                  >
-                    {/* Guest name + avatar */}
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div aria-label={"Avatar for " + guest.name} className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
-                          {getInitials(guest.name)}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-medium text-foreground">
-                            {guest.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground md:hidden">
-                            {guest.email}
-                          </div>
-                          {isMulti && guest.primary_property_id && (
-                            <PropertyBadge
-                              propertyId={guest.primary_property_id}
-                              propertyName={guest.property_names?.[0]}
-                              size="sm"
-                              className="mt-1"
-                            />
-                          )}
-                        </div>
+            <ResponsiveList<GuestRow>
+              items={paginated}
+              rowKey={(g) => g.id}
+              columns={[
+                {
+                  key: "guest",
+                  header: t("guests.colGuest"),
+                  cell: (guest) => (
+                    <div className="flex items-center gap-3">
+                      <div aria-label={"Avatar for " + guest.name} className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                        {getInitials(guest.name)}
                       </div>
-                    </TableCell>
-
-                    {/* Email */}
-                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                      {guest.email}
-                    </TableCell>
-
-                    {/* Phone */}
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
-                      {guest.phone || "—"}
-                    </TableCell>
-
-                    {/* Visits */}
-                    <TableCell className="text-center">
-                      <Badge variant="secondary">{guest.visits_count}</Badge>
-                    </TableCell>
-
-                    {/* Last Stay */}
-                    <TableCell className="text-right text-sm text-muted-foreground">
-                      {formatDate(guest.last_stay)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                      <div className="min-w-0">
+                        <div className="font-medium text-foreground">
+                          {guest.name}
+                        </div>
+                        <div className="text-sm text-muted-foreground md:hidden">
+                          {guest.email}
+                        </div>
+                        {isMulti && guest.primary_property_id && (
+                          <PropertyBadge
+                            propertyId={guest.primary_property_id}
+                            propertyName={guest.property_names?.[0]}
+                            size="sm"
+                            className="mt-1"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: "email",
+                  header: t("guests.colEmail"),
+                  hideBelow: "md",
+                  cell: (guest) => (
+                    <span className="text-sm text-muted-foreground">{guest.email}</span>
+                  ),
+                },
+                {
+                  key: "phone",
+                  header: t("guests.colPhone"),
+                  hideBelow: "lg",
+                  cell: (guest) => (
+                    <span className="text-sm text-muted-foreground">{guest.phone || "—"}</span>
+                  ),
+                },
+                {
+                  key: "visits",
+                  header: t("guests.colVisits"),
+                  cell: (guest) => <Badge variant="secondary">{guest.visits_count}</Badge>,
+                },
+                {
+                  key: "lastStay",
+                  header: t("guests.colLastStay"),
+                  align: "right",
+                  cell: (guest) => (
+                    <span className="text-sm text-muted-foreground">{formatDate(guest.last_stay)}</span>
+                  ),
+                },
+              ]}
+              renderCard={(guest) => (
+                <div className="flex items-center gap-3">
+                  <div aria-label={"Avatar for " + guest.name} className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                    {getInitials(guest.name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-medium text-foreground truncate">{guest.name}</div>
+                      <Badge variant="secondary" className="shrink-0">{guest.visits_count}</Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground truncate">{guest.email}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {guest.phone || "—"} · {formatDate(guest.last_stay)}
+                    </div>
+                    {isMulti && guest.primary_property_id && (
+                      <PropertyBadge
+                        propertyId={guest.primary_property_id}
+                        propertyName={guest.property_names?.[0]}
+                        size="sm"
+                        className="mt-1"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+            />
 
             {/* Pagination */}
             {totalPages > 1 && (
