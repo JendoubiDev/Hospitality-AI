@@ -166,6 +166,7 @@ export const updatePropertySchema = z.object({
   // Alloggiati Web credentials (migration 077)
   alloggiati_ws_user: z.string().max(100).nullable().optional(),
   alloggiati_ws_password: z.string().max(200).optional(),
+  alloggiati_ws_key: z.string().max(500).nullable().optional(),
   // ROS 1000 credentials — Tuscany regional reporting (migration 079)
   ros1000_ws_user: z.string().max(100).nullable().optional(),
   ros1000_ws_password: z.string().max(200).optional(),
