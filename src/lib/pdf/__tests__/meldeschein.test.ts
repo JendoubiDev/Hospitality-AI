@@ -35,7 +35,7 @@ describe("buildMeldescheinModel", () => {
       name: "Rossi Mario", birthDate: "01.05.1984", nationality: "IT",
       document: "Reisepass / Passeport · YA1234567", lead: true,
     });
-    expect(m.guests[1].document).toBe("Identitaetskarte / Carte d'identite · CA9876543");
+    expect(m.guests[1].document).toBe("Identitätskarte / Carte d'identité · CA9876543");
   });
   it("formats dates dd.mm.yyyy (Swiss convention)", () => {
     const m = buildMeldescheinModel(BOOKING, { canton: "ZH" });

@@ -6,16 +6,6 @@
 //
 // NOTE: pdf-lib's WinAnsi encoder does not support ä/ö/ü/é/è in StandardFonts.
 // Labels using those characters are replaced with ASCII equivalents:
-//   Identitätskarte → Identitaetskarte
-//   Führerausweis   → Fuhrerausweis
-//   Aufenthaltsbewilligung → Aufenthaltsbewilligung (no umlauts — safe)
-//   Séjour          → Sejour
-//   Établissement   → Etablissement
-//   Départ          → Depart
-//   Déclaration     → Declaration
-//   Arrivée         → Arrivee
-//   prénom          → prenom
-//   Hôte            → Hote
 // French accented characters in document-type labels: stripped inline.
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -24,9 +14,9 @@ import type { ComplianceBooking } from "@/lib/compliance/types";
 // ASCII-safe bilingual DE/FR document-type labels (WinAnsi fallback)
 const DOC_LABELS: Record<string, string> = {
   passport: "Reisepass / Passeport",
-  identity_card: "Identitaetskarte / Carte d'identite",
-  drivers_license: "Fuhrerausweis / Permis de conduire",
-  residence_permit: "Aufenthaltsbewilligung / Permis de sejour",
+  identity_card: "Identitätskarte / Carte d'identité",
+  drivers_license: "Führerausweis / Permis de conduire",
+  residence_permit: "Aufenthaltsbewilligung / Permis de séjour",
 };
 
 export interface MeldescheinModel {
@@ -78,26 +68,26 @@ export async function generateMeldescheinPdf(model: MeldescheinModel): Promise<B
   const hr = () => { page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.5, color: rgb(0.85, 0.85, 0.85) }); };
 
   // Title (ASCII-safe: no accented chars in StandardFonts WinAnsi)
-  text("Meldeschein / Bulletin d'arrivee", { size: 18, bold: true }); y -= 16;
-  text("Gaestemeldung Beherbergungsbetrieb / Declaration des hotes", { size: 10, color: gray }); y -= 24;
+  text("Meldeschein / Bulletin d'arrivée", { size: 18, bold: true }); y -= 16;
+  text("Gästemeldung Beherbergungsbetrieb / Déclaration des hôtes", { size: 10, color: gray }); y -= 24;
   hr(); y -= 20;
 
   // Property
-  text("Betrieb / Etablissement", { size: 8, color: gray }); y -= 13;
+  text("Betrieb / Établissement", { size: 8, color: gray }); y -= 13;
   text(model.property.name, { bold: true, size: 12 }); y -= 14;
   text(model.property.address); y -= 14;
   if (model.property.canton) { text(`Kanton / Canton: ${model.property.canton}`); y -= 14; }
   y -= 8; hr(); y -= 20;
 
   // Stay
-  text("Aufenthalt / Sejour", { size: 8, color: gray }); y -= 13;
-  text(`Ankunft / Arrivee: ${model.stay.checkIn}`); text(`Abreise / Depart: ${model.stay.checkOut}`, { x: 250 }); y -= 14;
-  text(`Naechte / Nuits: ${model.stay.nights}`); text(`Referenz: ${model.stay.bookingRef}`, { x: 250 }); y -= 14;
+  text("Aufenthalt / Séjour", { size: 8, color: gray }); y -= 13;
+  text(`Ankunft / Arrivée: ${model.stay.checkIn}`); text(`Abreise / Départ: ${model.stay.checkOut}`, { x: 250 }); y -= 14;
+  text(`Nächte / Nuits: ${model.stay.nights}`); text(`Referenz: ${model.stay.bookingRef}`, { x: 250 }); y -= 14;
   y -= 8; hr(); y -= 20;
 
   // Guests
-  text("Gaeste / Hotes", { size: 8, color: gray }); y -= 16;
-  text("Name, Vorname / Nom, prenom", { size: 8, bold: true });
+  text("Gäste / Hôtes", { size: 8, color: gray }); y -= 16;
+  text("Name, Vorname / Nom, prénom", { size: 8, bold: true });
   text("Geburtsdatum", { x: 240, size: 8, bold: true });
   text("Nationalitaet", { x: 330, size: 8, bold: true });
   text("Ausweis / Document", { x: 395, size: 8, bold: true });
@@ -111,7 +101,7 @@ export async function generateMeldescheinPdf(model: MeldescheinModel): Promise<B
     if (y < 120) break; // generic form; >40 guests is out of scope
   }
   y -= 4;
-  text("* Hauptgast / Hote principal", { size: 7, color: gray }); y -= 30;
+  text("* Hauptgast / Hôte principal", { size: 7, color: gray }); y -= 30;
   hr(); y -= 30;
 
   text("Unterschrift Gast / Signature de l'hote: ____________________________", { size: 9 }); y -= 24;
