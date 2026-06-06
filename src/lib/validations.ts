@@ -151,6 +151,12 @@ export const propertySettingsSchema = z.object({
   bank_transfer: bankTransferSchema,
   concierge_faq: conciergeFaqSchema,
   google_review_link: z.string().url().max(500).optional().or(z.literal("")),
+  city_tax: z.object({
+    enabled: z.boolean(),
+    adult_rate: z.coerce.number().min(0).max(100),
+    child_rate: z.coerce.number().min(0).max(100),
+    collect: z.enum(["online", "onsite"]),
+  }).optional(),
   // Written by Stripe portal route only — preserved across partial saves
   owner_user_id: z.string().uuid().optional(),
   // #171 Late check-in pricing tiers (stored inside settings JSONB for reads,

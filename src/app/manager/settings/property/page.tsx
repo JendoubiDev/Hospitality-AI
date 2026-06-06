@@ -114,6 +114,10 @@ export default function PropertySettingsPage() {
   const [emergencyContact, setEmergencyContact] = useState("");
   const [vatRate, setVatRate] = useState("0");
   const [vatNumber, setVatNumber] = useState("");
+  const [cityTaxEnabled, setCityTaxEnabled] = useState(false);
+  const [cityTaxAdultRate, setCityTaxAdultRate] = useState("");
+  const [cityTaxChildRate, setCityTaxChildRate] = useState("0");
+  const [cityTaxCollect, setCityTaxCollect] = useState<"online" | "onsite">("online");
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
   const [lateCheckinEnabled, setLateCheckinEnabled] = useState(false);
@@ -236,6 +240,11 @@ export default function PropertySettingsPage() {
           setEmergencyContact(data.settings?.emergencyContact || "");
           setVatRate(data.settings?.vatRate?.toString() || "0");
           setVatNumber(data.settings?.vatNumber || "");
+          const ct = data.settings?.city_tax as { enabled?: boolean; adult_rate?: number; child_rate?: number; collect?: string } | undefined;
+          setCityTaxEnabled(ct?.enabled === true);
+          setCityTaxAdultRate(ct?.adult_rate != null ? String(ct.adult_rate) : "");
+          setCityTaxChildRate(ct?.child_rate != null ? String(ct.child_rate) : "0");
+          setCityTaxCollect(ct?.collect === "onsite" ? "onsite" : "online");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(readPolicy(data.settings || {}));
           const storedTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
@@ -279,7 +288,12 @@ export default function PropertySettingsPage() {
             wifiName: data.settings?.wifiName || "", wifiPassword: data.settings?.wifiPassword || "",
             localTips: data.settings?.localTips || "", hostPhone: data.settings?.hostPhone || "",
             emergencyContact: data.settings?.emergencyContact || "", vatRate: data.settings?.vatRate?.toString() || "0",
-            vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
+            vatNumber: data.settings?.vatNumber || "",
+            cityTaxEnabled: (data.settings?.city_tax as { enabled?: boolean } | undefined)?.enabled === true,
+            cityTaxAdultRate: (data.settings?.city_tax as { adult_rate?: number } | undefined)?.adult_rate != null ? String((data.settings?.city_tax as { adult_rate?: number }).adult_rate) : "",
+            cityTaxChildRate: (data.settings?.city_tax as { child_rate?: number } | undefined)?.child_rate != null ? String((data.settings?.city_tax as { child_rate?: number }).child_rate) : "0",
+            cityTaxCollect: (data.settings?.city_tax as { collect?: string } | undefined)?.collect === "onsite" ? "onsite" : "online",
+            marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
             cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
             paymentPolicy: JSON.stringify(readPaymentPolicy(data.settings || {})),
             allowPayAtProperty: data.settings?.allow_pay_at_property === true,
@@ -338,7 +352,7 @@ export default function PropertySettingsPage() {
   const currentSnapshot = useMemo(() => JSON.stringify({
     name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
-    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    emergencyContact, vatRate, vatNumber, cityTaxEnabled, cityTaxAdultRate, cityTaxChildRate, cityTaxCollect, marketingConsentEnabled,
     cancellationPolicy: JSON.stringify(cancellationPolicy),
     paymentPolicy: JSON.stringify(paymentPolicy),
     allowPayAtProperty,
@@ -350,7 +364,7 @@ export default function PropertySettingsPage() {
     maxBookingWindowDays, complianceMode, country, currency,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
-    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    emergencyContact, vatRate, vatNumber, cityTaxEnabled, cityTaxAdultRate, cityTaxChildRate, cityTaxCollect, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
@@ -413,7 +427,7 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink, city_tax: cityTaxEnabled ? { enabled: true, adult_rate: Number(cityTaxAdultRate) || 0, child_rate: Number(cityTaxChildRate) || 0, collect: cityTaxCollect } : { enabled: false, adult_rate: 0, child_rate: 0, collect: cityTaxCollect } },
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
@@ -1630,6 +1644,55 @@ export default function PropertySettingsPage() {
                 <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
               </div>
             </div>
+          </CardContent>
+          </details>
+        </Card>
+
+        {/* ── Tourist tax (Kurtaxe / Tassa di soggiorno) ── */}
+        <Card>
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+            <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
+              <Receipt size={18} className="text-orange-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-base">{t("cityTax.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("cityTax.desc")}</p>
+            </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <CardContent className="px-5 pb-5 pt-2 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="city-tax-enabled">{t("cityTax.enable")}</Label>
+              <Switch id="city-tax-enabled" checked={cityTaxEnabled} onCheckedChange={setCityTaxEnabled} />
+            </div>
+            {cityTaxEnabled && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city-tax-adult-rate">{t("cityTax.adultRate")}</Label>
+                    <Input id="city-tax-adult-rate" type="number" min="0" max="100" step="0.10" value={cityTaxAdultRate} onChange={(e) => setCityTaxAdultRate(e.target.value)} placeholder="0.00" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="city-tax-child-rate">{t("cityTax.childRate")}</Label>
+                    <Input id="city-tax-child-rate" type="number" min="0" max="100" step="0.10" value={cityTaxChildRate} onChange={(e) => setCityTaxChildRate(e.target.value)} placeholder="0" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("cityTax.collectOnline").split(" ")[0]}</Label>
+                  <Select value={cityTaxCollect} onValueChange={(v) => setCityTaxCollect(v as "online" | "onsite")}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="online">{t("cityTax.collectOnline")}</SelectItem>
+                      <SelectItem value="onsite">{t("cityTax.collectOnsite")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="text-sm text-muted-foreground">{t("cityTax.hint")}</p>
+              </div>
+            )}
           </CardContent>
           </details>
         </Card>
