@@ -15,6 +15,7 @@ import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, Clock } from "
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { calcCityTax } from "@/lib/pricing/city-tax";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
 import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
@@ -61,7 +62,7 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency, cityTax } = useWidgetData();
   const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
@@ -138,7 +139,8 @@ export default function ReviewStep() {
     0
   );
 
-  const grandTotal = roomTotal + extrasTotal + lateCheckinFee;
+  const cityTaxAmount = cityTax ? calcCityTax(cityTax, { adults, children: childrenCount }, nights) : 0;
+  const grandTotal = roomTotal + extrasTotal + lateCheckinFee + (cityTax?.collect === "online" ? cityTaxAmount : 0);
 
   // Compute deposit/balance split from the property's payment policy.
   // Default to full payment when policy is missing (legacy widget).
@@ -497,6 +499,22 @@ export default function ReviewStep() {
               </div>
             )}
 
+            {/* City tax — online collection: breakdown row */}
+            {cityTax?.collect === "online" && cityTaxAmount > 0 && (() => {
+              const detail = `${formatMoney(cityTax.adult_rate, currency)} × ${adults} × ${nights}` +
+                (cityTax.child_rate > 0 && childrenCount > 0
+                  ? ` + ${formatMoney(cityTax.child_rate, currency)} × ${childrenCount} × ${nights}`
+                  : "");
+              return (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {tt("widget.review.cityTax").replace("{detail}", detail)}
+                  </span>
+                  <span className="text-foreground font-medium">{formatMoney(cityTaxAmount, currency)}</span>
+                </div>
+              );
+            })()}
+
             <div className="mt-3 mb-2">
               <Separator />
             </div>
@@ -510,6 +528,13 @@ export default function ReviewStep() {
             </div>
           </CardContent>
         </Card>
+
+        {/* City tax — onsite collection: amber notice below the total card */}
+        {cityTax?.collect === "onsite" && cityTaxAmount > 0 && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-700 mb-4">
+            {tt("widget.review.cityTaxOnsite").replace("{amount}", formatMoney(cityTaxAmount, currency))}
+          </div>
+        )}
 
         {/* Pay option toggle — shown when the host allows pay-at-property or bank transfer */}
         {(allowPayAtProperty || allowBankTransfer) && (

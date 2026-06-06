@@ -2083,6 +2083,8 @@ const translations = {
   "widget.review.paymentPlan":   { en: "Payment plan",      it: "Piano di pagamento", de: "Zahlungsplan",     fr: "Plan de paiement" },
   "widget.review.payNowDeposit": { en: "Pay now (deposit)", it: "Paga ora (acconto)", de: "Jetzt zahlen (Anzahlung)", fr: "Payer maintenant (acompte)" },
   "widget.review.total":         { en: "Total",             it: "Totale",            de: "Gesamt",            fr: "Total" },
+  "widget.review.cityTax":       { en: "Tourist tax ({detail})", it: "Tassa di soggiorno ({detail})", de: "Kurtaxe ({detail})", fr: "Taxe de séjour ({detail})" },
+  "widget.review.cityTaxOnsite": { en: "Tourist tax not included: {amount} — to be paid at the property.", it: "Tassa di soggiorno esclusa: {amount} — da pagare in struttura.", de: "Kurtaxe nicht inbegriffen: {amount} — vor Ort zu bezahlen.", fr: "Taxe de séjour non incluse : {amount} — à régler sur place." },
   "widget.review.termsTitle": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
   "widget.review.termsAcceptLabel": { en: "I accept the house rules, stay terms and cancellation policy", it: "Accetto le regole della casa, i termini del soggiorno e la politica di cancellazione", de: "Ich akzeptiere die Hausordnung, die Aufenthaltsbedingungen und die Stornierungsbedingungen", fr: "J'accepte le règlement intérieur, les conditions du séjour et la politique d'annulation" },
   "widget.review.termsRead": { en: "Read", it: "Leggi", de: "Lesen", fr: "Lire" },
