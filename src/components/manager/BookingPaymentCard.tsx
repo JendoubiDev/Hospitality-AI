@@ -81,14 +81,15 @@ export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt, curr
           )}
           {variant === "partial" && (
             <Badge variant="warning">
-              {t("bookingDetail.paidOf")
-                .replace("{paid}", String(safePaid))
-                .replace("{total}", String(safeTotal))}
+              {t("bookingDetail.paidOf", {
+                paid: formatMoney(safePaid, currency),
+                total: formatMoney(safeTotal, currency),
+              })}
             </Badge>
           )}
           {variant === "refunded" && (
             <Badge variant="outline">
-              {t("bookingDetail.refunded").replace("{amount}", String(safeRefunded))}
+              {t("bookingDetail.refunded", { amount: formatMoney(safeRefunded, currency) })}
             </Badge>
           )}
         </div>
@@ -97,9 +98,10 @@ export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt, curr
         )}
         {variant === "refunded" && safeRefunded > 0 && (
           <p className="text-xs text-muted-foreground">
-            {t("bookingDetail.refundedOn")
-              .replace("{amount}", String(safeRefunded))
-              .replace("{date}", formattedDate)}
+            {t("bookingDetail.refundedOn", {
+              amount: formatMoney(safeRefunded, currency),
+              date: formattedDate,
+            })}
           </p>
         )}
       </CardContent>

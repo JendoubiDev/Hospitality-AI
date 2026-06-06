@@ -8,9 +8,9 @@ vi.mock("@/lib/i18n/context", () => ({
       const m: Record<string, string> = {
         "bookingDetail.toPay": "Da incassare",
         "bookingDetail.fullyPaid": "Pagamento completo",
-        "bookingDetail.paidOf": "€{paid} pagati di €{total}",
-        "bookingDetail.refundedOn": "−€{amount} rimborsato il {date}",
-        "bookingDetail.refunded": "€{amount} rimborsati",
+        "bookingDetail.paidOf": "{paid} pagati di {total}",
+        "bookingDetail.refundedOn": "−{amount} rimborsato il {date}",
+        "bookingDetail.refunded": "{amount} rimborsati",
         "bookingDetail.total": "Totale",
       };
       let s = m[k] ?? k;
