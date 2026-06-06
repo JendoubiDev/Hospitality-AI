@@ -2,6 +2,7 @@ import { z } from "zod";
 import { aiProviderManager } from "@/lib/ai/provider-manager";
 import { type RatePeriod } from "./booking-total";
 import { type OccupancySummary } from "./room-occupancy";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -63,8 +64,7 @@ export function parseSuggestions(rawText: string): RatePeriod[] {
 }
 
 function buildPrompt(roomName: string, basePrice: number, summary: OccupancySummary, currency: string = "EUR"): string {
-  const cur = currency === "CHF" ? "CHF" : "€";
-  const priceLabel = (n: number) => cur === "CHF" ? `CHF ${n}` : `€${n}`;
+  const priceLabel = (n: number) => formatMoney(n, normalizeCurrency(currency));
   const monthLines = summary.months
     .map(
       (m) =>

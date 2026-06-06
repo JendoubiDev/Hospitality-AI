@@ -3,6 +3,8 @@
  * See Notion: Bedly — Deposit & Balance Payments — Product Spec.
  */
 
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
+
 export type PaymentPolicyType = "full" | "deposit_pct" | "deposit_fixed";
 
 export interface PaymentPolicy {
@@ -140,8 +142,6 @@ export function describePolicy(policy: PaymentPolicy, currency: string = "EUR"):
   const amountStr =
     policy.type === "deposit_pct"
       ? `${policy.deposit_amount}%`
-      : currency === "CHF"
-        ? `CHF ${policy.deposit_amount}`
-        : `€${policy.deposit_amount}`;
+      : formatMoney(policy.deposit_amount, normalizeCurrency(currency));
   return `${amountStr} deposit at booking, balance ${policy.balance_due_days_before_checkin} days before check-in`;
 }

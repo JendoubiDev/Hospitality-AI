@@ -5,6 +5,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser } from "./server";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 /**
  * Resolve the property owner's user_id. Two storage shapes coexist:
@@ -210,9 +211,7 @@ export function notifyHostPaymentReceived(
     const userId = await resolveOwnerUserId(propertyId);
     if (!userId) return;
     // Use currency-aware compact format; default EUR so existing callers need no changes.
-    const amountLabel = args.currency === "CHF"
-      ? `CHF ${Math.abs(args.amount).toFixed(0)}`
-      : `€${Math.abs(args.amount).toFixed(0)}`;
+    const amountLabel = formatMoney(Math.abs(args.amount), normalizeCurrency(args.currency));
     await sendPushToUser(userId, {
       category: "payment_received",
       title: args.isRefund ? `Refund issued ${amountLabel}` : `Payment received ${amountLabel}`,

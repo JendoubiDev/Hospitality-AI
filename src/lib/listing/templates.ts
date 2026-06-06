@@ -3,6 +3,8 @@
  * Used by the AI Listing Generator to format content correctly per platform.
  */
 
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
+
 export type Platform = "booking" | "airbnb";
 
 export interface ListingContent {
@@ -102,8 +104,7 @@ RULES:
 }
 
 export function buildUserPrompt(property: PropertyData): string {
-  const cur = property.currency === "CHF" ? "CHF" : "€";
-  const priceLabel = (price: number) => cur === "CHF" ? `CHF ${price}` : `€${price}`;
+  const priceLabel = (price: number) => formatMoney(price, normalizeCurrency(property.currency));
   const rooms = property.rooms.map((r) =>
     `- ${r.name} (${r.type}): ${priceLabel(r.price)}/night, max ${r.max_guests} guests${r.size_sqm ? `, ${r.size_sqm}m²` : ""}, amenities: ${r.amenities.join(", ")}${r.description ? `. ${r.description}` : ""}`
   ).join("\n");
