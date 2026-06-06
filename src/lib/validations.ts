@@ -159,6 +159,8 @@ export const propertySettingsSchema = z.object({
   }).optional(),
   // Written by Stripe portal route only — preserved across partial saves
   owner_user_id: z.string().uuid().optional(),
+  // Swiss Meldewesen — canton stored in settings JSONB (no migration needed)
+  canton: z.string().length(2).optional(),
   // #171 Late check-in pricing tiers (stored inside settings JSONB for reads,
   // but also exposed as top-level column via late_checkin_tiers below)
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
