@@ -39,12 +39,17 @@ vi.mock("@/lib/twilio", () => ({
 // real stay-terms snapshot (the old generate-pdf / DEFAULT_TEMPLATES path is
 // gone), so the tests exercise the genuine composeStayTerms output.
 
+// Captured submit_booking RPC call so tests can assert on p_total + the
+// city-tax snapshot params.
+const rpcMock = vi.fn((_fn: string, _args: unknown) =>
+  Promise.resolve({ data: { booking_id: "booking-1", booking_ref: "CG-XXX" }, error: null })
+);
+
 // Admin client is used for price recalculation + the submit_booking RPC.
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => adminFromMock(table),
-    rpc: (_fn: string, _args: unknown) =>
-      Promise.resolve({ data: { booking_id: "booking-1", booking_ref: "CG-XXX" }, error: null }),
+    rpc: (fn: string, args: unknown) => rpcMock(fn, args),
   }),
 }));
 
@@ -82,6 +87,7 @@ beforeEach(() => {
   findOrCreateGuestMock.mockReset();
   createBookingMock.mockReset();
   adminFromMock.mockReset();
+  rpcMock.mockClear();
   isTwilioVerifyConfiguredMock.mockReturnValue(true);
   guestsHealRows = [];
 
@@ -343,5 +349,64 @@ describe("submitBooking — unpaid-booking phone-verification gate", () => {
 
     const res = await submitBooking({ ...BASE_REQUEST, pay_option: "now" });
     expect(res.bookingRef).toBe("CG-XXX");
+  });
+});
+
+describe("submitBooking — city tax (Kurtaxe / tassa di soggiorno)", () => {
+  // 3 nights × 2 adults × 4.30 = 25.80 tax. Base room is price 120 × 3 = 360.
+  // BASE_REQUEST is 4 nights; override to 3 here so the math matches the plan.
+  const THREE_NIGHTS = { check_in: "2026-05-10", check_out: "2026-05-13" };
+  const CITY_TAX = { enabled: true, adult_rate: 4.3, child_rate: 0, collect: "online" as const };
+
+  function rpcArgs() {
+    // First (and only) RPC call is submit_booking.
+    return rpcMock.mock.calls[0][1] as Record<string, unknown>;
+  }
+
+  it("online: folds the tax into p_total and snapshots amount + collect", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({
+        stripe_charges_enabled: true,
+        stripe_onboarding_status: "completed",
+        settings: { city_tax: { ...CITY_TAX, collect: "online" } },
+      })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(385.8); // 360 base + 25.80 tax
+    expect(args.p_city_tax_amount).toBe(25.8);
+    expect(args.p_city_tax_collect).toBe("online");
+  });
+
+  it("onsite: leaves p_total unchanged but still snapshots the tax", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({
+        stripe_charges_enabled: true,
+        stripe_onboarding_status: "completed",
+        settings: { city_tax: { ...CITY_TAX, collect: "onsite" } },
+      })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(360); // base only — tax due at arrival
+    expect(args.p_city_tax_amount).toBe(25.8);
+    expect(args.p_city_tax_collect).toBe("onsite");
+  });
+
+  it("no config: leaves p_total unchanged and snapshots null", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(360);
+    expect(args.p_city_tax_amount).toBeNull();
+    expect(args.p_city_tax_collect).toBeNull();
   });
 });

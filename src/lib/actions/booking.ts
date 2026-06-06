@@ -12,6 +12,7 @@ import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { readCityTaxConfig, calcCityTax } from "@/lib/pricing/city-tax";
 import { isWithinBookingWindow } from "@/lib/booking-window";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
@@ -253,8 +254,24 @@ export async function submitBooking(data: {
   const lateCheckinFeeAmount = verifiedLateCheckinFee ?? 0;
   const serverTotal = roomTotal + extrasTotal + lateCheckinFeeAmount;
 
+  // City tax (Kurtaxe / tassa di soggiorno) — computed server-side from the
+  // property's own DB-loaded settings (never a client-supplied value) so the
+  // server is the source of truth for what gets charged. The widget's
+  // ReviewStep computes the same grandTotal via the same pure module + the
+  // same adults/children/nights, so client and server agree by construction.
+  // collect="online" → the tax is money the guest pays now, folded into the
+  // charged total (and into the Stripe line item in Task 7). collect="onsite"
+  // → excluded from the total (due at arrival), but still snapshotted.
+  const cityTaxConfig = readCityTaxConfig(property?.settings);
+  const cityTaxAmount = cityTaxConfig
+    ? calcCityTax(cityTaxConfig, { adults, children }, nights)
+    : null;
+  const chargedTotal =
+    serverTotal +
+    (cityTaxConfig?.collect === "online" && cityTaxAmount ? cityTaxAmount : 0);
+
   // Compute deposit/balance split based on the property's payment policy.
-  const split = calculateSplit(paymentPolicy, serverTotal, data.check_in);
+  const split = calculateSplit(paymentPolicy, chargedTotal, data.check_in);
 
   // Atomically create the booking + payment schedule in one transaction.
   // submit_booking() returns { booking_id, booking_ref } or throws on overlap/payment failure.
@@ -266,7 +283,7 @@ export async function submitBooking(data: {
       p_guest_id: guest.id,
       p_check_in: data.check_in,
       p_check_out: data.check_out,
-      p_total: serverTotal,
+      p_total: chargedTotal,
       p_extras: data.extras,
       p_has_balance: split.has_balance,
       p_deposit_amount: split.deposit_amount,
@@ -278,6 +295,8 @@ export async function submitBooking(data: {
       p_adults: adults,
       p_children: children,
       p_children_under_age_count: childrenUnderAgeCount,
+      p_city_tax_amount: cityTaxAmount,
+      p_city_tax_collect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
     });
     if (rpcError) {
       // 23P01 = exclusion_violation (overlap constraint on room + dates)
@@ -496,7 +515,7 @@ export async function submitBooking(data: {
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: serverTotal,
+      total: chargedTotal,
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,
