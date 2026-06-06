@@ -1679,7 +1679,7 @@ export default function PropertySettingsPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>{t("cityTax.collectOnline").split(" ")[0]}</Label>
+                  <Label>{t("cityTax.collectLabel")}</Label>
                   <Select value={cityTaxCollect} onValueChange={(v) => setCityTaxCollect(v as "online" | "onsite")}>
                     <SelectTrigger>
                       <SelectValue />

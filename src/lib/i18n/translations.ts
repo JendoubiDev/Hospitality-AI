@@ -252,6 +252,7 @@ const translations = {
   "cityTax.enable": { en: "Charge tourist tax", it: "Applica la tassa di soggiorno", de: "Kurtaxe erheben", fr: "Appliquer la taxe de séjour" },
   "cityTax.adultRate": { en: "Adults (per person / night)", it: "Adulti (a persona / notte)", de: "Erwachsene (pro Person / Nacht)", fr: "Adultes (par personne / nuit)" },
   "cityTax.childRate": { en: "Children (per child / night, 0 = exempt)", it: "Bambini (a bambino / notte, 0 = esenti)", de: "Kinder (pro Kind / Nacht, 0 = befreit)", fr: "Enfants (par enfant / nuit, 0 = exonérés)" },
+  "cityTax.collectLabel": { en: "Collection method", it: "Modalità di riscossione", de: "Erhebungsart", fr: "Mode de perception" },
   "cityTax.collectOnline": { en: "Collect online with the booking", it: "Incassa online con la prenotazione", de: "Online mit der Buchung einziehen", fr: "Encaisser en ligne avec la réservation" },
   "cityTax.collectOnsite": { en: "Guest pays on arrival", it: "L'ospite paga all'arrivo", de: "Gast zahlt bei Ankunft", fr: "Le client paie à l'arrivée" },
   "cityTax.hint": { en: "Your commune sets the rate — check its website or your tourist board.", it: "La tariffa la decide il tuo comune — la trovi sul sito comunale o dall'ente turistico.", de: "Den Tarif legt deine Gemeinde fest — siehe Gemeinde-Website oder Tourismusbüro.", fr: "Le tarif est fixé par votre commune — voir son site web ou l'office de tourisme." },
