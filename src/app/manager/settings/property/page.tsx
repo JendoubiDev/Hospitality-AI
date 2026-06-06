@@ -118,6 +118,14 @@ export default function PropertySettingsPage() {
   const [cityTaxAdultRate, setCityTaxAdultRate] = useState("");
   const [cityTaxChildRate, setCityTaxChildRate] = useState("0");
   const [cityTaxCollect, setCityTaxCollect] = useState<"online" | "onsite">("online");
+  // Report month for the city-tax CSV download — not part of the dirty-form
+  // (it's a query param, not saved settings). Defaults to the previous month.
+  const [cityTaxReportMonth, setCityTaxReportMonth] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
   const [lateCheckinEnabled, setLateCheckinEnabled] = useState(false);
@@ -1691,6 +1699,29 @@ export default function PropertySettingsPage() {
                   </Select>
                 </div>
                 <p className="text-sm text-muted-foreground">{t("cityTax.hint")}</p>
+
+                {/* Monthly report download (Task 9) */}
+                <div className="border-t border-border pt-4 space-y-2">
+                  <Label htmlFor="city-tax-report-month">{t("cityTax.reportMonth")}</Label>
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <Input
+                      id="city-tax-report-month"
+                      type="month"
+                      value={cityTaxReportMonth}
+                      onChange={(e) => setCityTaxReportMonth(e.target.value)}
+                      className="sm:w-48"
+                    />
+                    <Button variant="outline" asChild>
+                      <a
+                        href={`/api/manager/city-tax-report?month=${encodeURIComponent(cityTaxReportMonth)}&format=csv`}
+                        download
+                      >
+                        {t("cityTax.downloadReport")}
+                      </a>
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{t("cityTax.reportHint")}</p>
+                </div>
               </div>
             )}
           </CardContent>
