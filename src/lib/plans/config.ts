@@ -26,7 +26,6 @@ export type Feature =
   | "audit_trail"
   | "sla_guarantee"
   | "multi_property"
-  | "phone_verification"
   | "id_pre_booking"
   | "automated_checkin";  // PR 073 — auto-send access info, compliance export, binary switcher
 
@@ -55,7 +54,6 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "priority_support",
     "team_management",
     "custom_branding",
-    "phone_verification",
     "id_pre_booking",
     "automated_checkin",
   ],
@@ -79,7 +77,6 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "dedicated_support",
     "team_management",
     "multi_property",
-    "phone_verification",
     "id_pre_booking",
     "automated_checkin",
   ],
@@ -109,7 +106,6 @@ export const PLAN_FEATURES: Record<Plan, Feature[]> = {
     "audit_trail",
     "sla_guarantee",
     "multi_property",
-    "phone_verification",
     "id_pre_booking",
     "automated_checkin",
   ],

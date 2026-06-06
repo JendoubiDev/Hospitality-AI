@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readPaymentPolicy } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
-import { hasFeature, type Plan } from "@/lib/plans/config";
 
 export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
@@ -61,7 +60,6 @@ export async function GET(request: NextRequest) {
     : data.connect_account;
 
   const bank = readBankTransfer(settings);
-  const plan = ((settings.plan as Plan) || "free") as Plan;
   const allowPayAtProperty = settings.allow_pay_at_property === true;
   const bankTransferEnabled = bank.enabled;
   const stripeChargesEnabled = connectAccount?.charges_enabled === true;
@@ -85,8 +83,6 @@ export async function GET(request: NextRequest) {
     stripe_charges_enabled: stripeChargesEnabled,
     stripe_onboarding_status: stripeOnboardingStatus,
     has_any_payment_channel: stripeChargesEnabled || allowPayAtProperty || bankTransferEnabled,
-    // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
-    phone_verification_required: hasFeature(plan, "phone_verification"),
     // Late check-in tiers — NULL means the host hasn't enabled the feature.
     late_checkin_tiers: data.late_checkin_tiers ?? null,
     // Migration 075 — host's per-property cap (defaults to global 540).
