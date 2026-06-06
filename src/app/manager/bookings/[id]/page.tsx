@@ -296,6 +296,7 @@ export default function BookingDetailPage() {
               bookingId={booking.id}
               guestEmail={booking.guests?.email ?? null}
               amount={Number(booking.paid) || 0}
+              currency={bookingCurrency}
             />
           )}
 

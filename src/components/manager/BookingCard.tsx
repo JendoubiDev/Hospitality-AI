@@ -3,6 +3,7 @@ import StatusBadge from "./StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { BookingStatus } from "@/lib/supabase/types";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 export default function BookingCard({
   id,
@@ -14,6 +15,7 @@ export default function BookingCard({
   checkOut,
   status,
   total,
+  currency = "EUR",
 }: {
   id: string;
   bookingRef: string;
@@ -24,6 +26,7 @@ export default function BookingCard({
   checkOut: string;
   status: BookingStatus;
   total: number;
+  currency?: BookingCurrency;
 }) {
   return (
     <Card className="transition-colors hover:bg-muted/50 active:bg-muted">
@@ -41,7 +44,7 @@ export default function BookingCard({
             </div>
             <div className="text-right space-y-1.5">
               <StatusBadge status={status} />
-              <div className="text-sm font-bold text-card-foreground">&euro;{total}</div>
+              <div className="text-sm font-bold text-card-foreground">{formatMoney(total, currency)}</div>
               <div className="text-sm text-muted-foreground">#{bookingRef}</div>
             </div>
           </div>

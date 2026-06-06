@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useUndo } from "@/lib/undo/context";
 import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import type { Extra } from "@/lib/supabase/types";
 
@@ -56,7 +57,7 @@ export default function ExtrasPage() {
   // Extras are per-property — attribute each one to its property so a
   // multi-property host sees they belong to a specific property (not the
   // account), matching the other aggregate pages.
-  const { properties } = useScope();
+  const { properties, currencyFor } = useScope();
   const multiProperty = properties.length > 1;
   const propertyName = (id: string) => properties.find((p) => p.id === id)?.name ?? null;
 
@@ -262,7 +263,7 @@ export default function ExtrasPage() {
 
                 {/* Price */}
                 <div className="text-sm font-bold text-primary shrink-0">
-                  &euro;{extra.price}
+                  {formatMoney(extra.price, currencyFor(extra.property_id))}
                 </div>
 
                 {/* Actions */}

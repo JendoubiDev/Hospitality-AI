@@ -53,6 +53,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
+import { formatMoney } from "@/lib/currency";
 
 type Room = {
   id: string;
@@ -83,7 +84,7 @@ export default function RoomsPage() {
   const { tu, term } = useUnitLexicon();
   const { canAdd, has } = usePlan();
   const isMulti = has("multi_property");
-  const { scope } = useScope();
+  const { scope, currencyFor } = useScope();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -279,7 +280,7 @@ export default function RoomsPage() {
                   {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                 </div>
                 <div className="text-lg font-bold text-primary">
-                  &euro;{room.price}
+                  {formatMoney(room.price, currencyFor(room.property_id))}
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -365,7 +366,7 @@ export default function RoomsPage() {
                       {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                     </TableCell>
                     <TableCell>
-                      <span className="font-bold text-foreground">€{room.price}</span>
+                      <span className="font-bold text-foreground">{formatMoney(room.price, currencyFor(room.property_id))}</span>
                       <span className="text-xs text-muted-foreground">/{t("rooms.night")}</span>
                     </TableCell>
                     <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

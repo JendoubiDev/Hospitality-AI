@@ -29,6 +29,8 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import {
   Select,
   SelectContent,
@@ -49,6 +51,7 @@ type RoomData = {
   description: string | null;
   emoji: string | null;
   active: boolean;
+  property_id: string;
 };
 
 type PropertyOption = { id: string; name: string };
@@ -57,6 +60,7 @@ export default function EditRoomPage() {
   const { t } = useI18n();
   const { tu } = useUnitLexicon();
   const { has, propertyId: activePropertyId } = usePlan();
+  const { currencyFor } = useScope();
   const params = useParams();
   const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
@@ -203,7 +207,7 @@ export default function EditRoomPage() {
                   <div className="text-xl font-bold text-foreground">{room.name}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold text-primary">€{room.price}</div>
+                  <div className="text-xl font-bold text-primary">{formatMoney(room.price, currencyFor(room.property_id))}</div>
                   <div className="text-xs text-muted-foreground">/{t("rooms.night")}</div>
                 </div>
               </div>
@@ -251,7 +255,7 @@ export default function EditRoomPage() {
           {/* Seasonal Pricing */}
           <Card>
             <CardContent className="space-y-4 pt-5">
-              <SeasonalPricing roomId={params.id as string} />
+              <SeasonalPricing roomId={params.id as string} currency={room ? currencyFor(room.property_id) : "EUR"} />
             </CardContent>
           </Card>
 

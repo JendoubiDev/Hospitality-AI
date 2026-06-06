@@ -21,6 +21,7 @@ import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import { AgendaView } from "@/components/manager/calendar/AgendaView";
 
@@ -216,7 +217,7 @@ export default function CalendarPage() {
   const { tu } = useUnitLexicon();
   const { has } = usePlan();
   const isMulti = has("multi_property");
-  const { scope } = useScope();
+  const { scope, currencyFor } = useScope();
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
@@ -246,6 +247,7 @@ export default function CalendarPage() {
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
     bookingId: string; guest: string; roomName: string; roomPrice: number;
+    roomPropertyId: string | undefined;
     checkIn: string; checkOut: string; nights: number; days: number;
   } | null>(null);
   const [paymentOption, setPaymentOption] = useState<"payment-link" | "paid-in-person" | "courtesy">("paid-in-person");
@@ -306,7 +308,7 @@ export default function CalendarPage() {
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
     const room = rooms.find((r) => r.id === roomId);
-    setExtendDialog({ bookingId, guest, roomName: room?.name || "Room", roomPrice: room?.price || 0, checkIn, checkOut, nights, days: daysDelta });
+    setExtendDialog({ bookingId, guest, roomName: room?.name || "Room", roomPrice: room?.price || 0, roomPropertyId: room?.property_id, checkIn, checkOut, nights, days: daysDelta });
     setPaymentOption(daysDelta < 0 ? "courtesy" : "paid-in-person");
   }
 
@@ -673,7 +675,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <span className="text-sm text-muted-foreground">{isExtending ? t("calendar.extraCost") : t("calendar.refundAmount")}</span>
-                  <span className="text-lg font-bold text-foreground">€{extraCost}</span>
+                  <span className="text-lg font-bold text-foreground">{formatMoney(extraCost, currencyFor(extendDialog.roomPropertyId))}</span>
                 </div>
                 <Separator />
                 {isExtending && (
