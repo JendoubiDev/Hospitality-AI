@@ -2045,7 +2045,6 @@ const translations = {
   "widget.guestInfo.email":      { en: "Email",             it: "Email",             de: "E-Mail",            fr: "Email" },
   "widget.guestInfo.phone":      { en: "Phone (WhatsApp)",  it: "Telefono (WhatsApp)", de: "Telefon (WhatsApp)", fr: "Téléphone (WhatsApp)" },
   "widget.guestInfo.privacy":    { en: "Your information is only used for this booking. We never share your data with third parties.", it: "I tuoi dati sono usati solo per questa prenotazione. Non condividiamo mai i dati con terze parti.", de: "Ihre Daten werden ausschließlich für diese Buchung verwendet. Wir geben Ihre Daten niemals an Dritte weiter.", fr: "Vos informations sont utilisées uniquement pour cette réservation. Nous ne partageons jamais vos données avec des tiers." },
-  "widget.guestInfo.skipPhoneVerify":{ en: "Skip phone verification", it: "Salta verifica telefono", de: "Telefonverifizierung überspringen", fr: "Ignorer la vérification du téléphone" },
 
   // Widget — GuestListStep (Alloggiati manifest fields, mostly reuse manifest.*)
   "widget.guestList.title":      { en: "Guest manifest",    it: "Anagrafica ospiti", de: "Gästeliste",        fr: "Liste des clients" },
