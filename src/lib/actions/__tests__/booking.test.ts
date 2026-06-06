@@ -7,9 +7,6 @@ const createBookingMock = vi.fn();
 const adminFromMock = vi.fn();
 // Captured stay-terms acceptance writer so tests can assert on the upsert call.
 let rentalAgreementsUpsertMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
-// Captured email-verification mock so tests can assert the fallback cascade.
-let createEmailVerificationMock: ReturnType<typeof vi.fn>;
-
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyByRoomId: (roomId: string) => getPropertyByRoomIdMock(roomId),
 }));
@@ -49,7 +46,8 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 const { submitBooking } = await import("../booking");
 const { createEmailVerification } = await import("@/lib/email-verification");
-createEmailVerificationMock = vi.mocked(createEmailVerification);
+// Captured email-verification mock so tests can assert the fallback cascade.
+const createEmailVerificationMock = vi.mocked(createEmailVerification);
 
 const BASE_REQUEST = {
   room_id: "550e8400-e29b-41d4-a716-446655440000",
