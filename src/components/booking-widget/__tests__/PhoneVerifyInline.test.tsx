@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import PhoneVerifyInline from "../PhoneVerifyInline";
 
@@ -24,6 +24,8 @@ const baseProps = {
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+afterAll(() => vi.unstubAllGlobals());
 
 describe("PhoneVerifyInline", () => {
   it("short-circuits to onVerified for a returning verified guest", async () => {

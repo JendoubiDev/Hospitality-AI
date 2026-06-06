@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,14 @@ export default function PhoneVerifyInline({
 
   const tt = (key: Parameters<typeof t>[0]) => t(key, locale);
 
+  // Callback refs — keep async work calling the latest prop values.
+  const onVerifiedRef = useRef(onVerified);
+  const onUnavailableRef = useRef(onUnavailable);
+  useEffect(() => {
+    onVerifiedRef.current = onVerified;
+    onUnavailableRef.current = onUnavailable;
+  });
+
   // Returning-guest short-circuit: already phone-verified → zero friction.
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +62,7 @@ export default function PhoneVerifyInline({
         if (!cancelled && res.ok) {
           const data = await res.json();
           if (data.phone_verified) {
-            onVerified();
+            onVerifiedRef.current();
             return;
           }
         }
@@ -66,7 +74,6 @@ export default function PhoneVerifyInline({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email]);
 
   useEffect(() => {
@@ -76,6 +83,7 @@ export default function PhoneVerifyInline({
   }, [resendCooldown]);
 
   const sendCode = async () => {
+    setCode("");
     setError(null);
     setStage("sending");
     try {
@@ -88,7 +96,8 @@ export default function PhoneVerifyInline({
       if (res.status === 503) {
         // Twilio down in production — never block the funnel for an SMS
         // outage; the server falls back to email verification.
-        onUnavailable();
+        setStage("idle");
+        onUnavailableRef.current();
         return;
       }
       if (!res.ok) throw new Error(data.error || "Failed to send code");
@@ -112,7 +121,7 @@ export default function PhoneVerifyInline({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invalid code");
-      onVerified();
+      onVerifiedRef.current();
     } catch (err) {
       setError((err as Error).message);
       setStage("code");
