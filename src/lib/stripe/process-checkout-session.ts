@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
 import { notifyHostNewBooking, notifyHostPaymentReceived } from "@/lib/push/notify-host";
-import { normalizeCurrency } from "@/lib/currency";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -219,9 +219,7 @@ export async function processCheckoutSession(
           bookingRef,
           bookingId: pushBooking.id as string,
         });
-        const amountLabel = pushPropertyCurrency === "CHF"
-          ? `CHF ${amountPaid}`
-          : `€${amountPaid}`;
+        const amountLabel = formatMoney(amountPaid, normalizeCurrency(pushPropertyCurrency));
         notifySlackForHost(
           { propertyId: pushPropertyId },
           `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · ${amountLabel}`,
