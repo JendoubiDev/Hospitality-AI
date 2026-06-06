@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Building2, Copy, Check as CheckIcon, Clock, Upload, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatMoney, normalizeCurrency, type BookingCurrency } from "@/lib/currency";
 
 interface TransferInfo {
   booking_ref: string;
@@ -18,6 +19,7 @@ interface TransferInfo {
   property_name: string;
   check_in: string;
   amount_due: number;
+  currency?: BookingCurrency;
   payment_due_at: string | null;
   receipt_uploaded: boolean;
   bank: {
@@ -178,7 +180,7 @@ function BankTransferContent() {
           <CardContent className="p-5 space-y-4">
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Amount to transfer</div>
-              <div className="text-3xl font-bold text-foreground mt-1">&euro;{info.amount_due}</div>
+              <div className="text-3xl font-bold text-foreground mt-1">{formatMoney(info.amount_due, info.currency ?? "EUR", { decimals: 2 })}</div>
             </div>
 
             <div className="pt-3 border-t border-border space-y-3">

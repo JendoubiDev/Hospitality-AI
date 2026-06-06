@@ -5,6 +5,7 @@ import { notifySlack } from "@/lib/slack";
 import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyHostBookingCancelled } from "@/lib/push/notify-host";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 export async function POST(request: NextRequest) {
   // Rate limit cancellation attempts
@@ -52,19 +53,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cannot cancel a booking that is already checked in" }, { status: 400 });
   }
 
-  // Resolve policy: prefer snapshot, fall back to current property policy
+  // Resolve policy and property currency
+  const cancelRoom = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  let propertyCurrency = "EUR";
+
   let policy = booking.cancellation_policy_snapshot
     ? readPolicy({ cancellation_policy: booking.cancellation_policy_snapshot })
     : null;
-  if (!policy) {
-    const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
-    if (room?.property_id) {
-      const { data: prop } = await supabase
-        .from("properties")
-        .select("settings")
-        .eq("id", room.property_id)
-        .single();
+  if (cancelRoom?.property_id) {
+    const { data: prop } = await supabase
+      .from("properties")
+      .select("settings, currency")
+      .eq("id", cancelRoom.property_id)
+      .single();
+    if (!policy) {
       policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    }
+    if ((prop as { currency?: string | null } | null)?.currency) {
+      propertyCurrency = (prop as { currency?: string | null }).currency!;
     }
   }
   if (!policy) policy = readPolicy({});
@@ -140,7 +146,7 @@ export async function POST(request: NextRequest) {
     .eq("status", "scheduled");
 
   const refundMsg = refundedAmount > 0
-    ? `(refunded €${refundedAmount} / ${refundCalc.refund_percent}%)`
+    ? `(refunded ${formatMoney(refundedAmount, normalizeCurrency(propertyCurrency))} / ${refundCalc.refund_percent}%)`
     : refundFailed
     ? "(refund FAILED — manual intervention needed)"
     : "(no refund — outside policy)";
@@ -149,7 +155,6 @@ export async function POST(request: NextRequest) {
   // Push the host. This route is the guest-initiated cancel path (verified by
   // matching guest email), so the host learns about it from us — they need
   // to know a room just opened up.
-  const cancelRoom = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
   const cancelPropertyId = cancelRoom?.property_id;
   if (cancelPropertyId) {
     const { data: cancelGuest } = await supabase

@@ -21,7 +21,7 @@ import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
-import { normalizeCurrency } from "@/lib/currency";
+import { normalizeCurrency, formatMoney } from "@/lib/currency";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -157,8 +157,9 @@ export async function submitBooking(data: {
     const clientFee = data.late_checkin_fee ?? 0;
     const serverFee = verifiedLateCheckinFee ?? 0;
     if (clientFee !== serverFee) {
+      const cur = normalizeCurrency(property.currency);
       throw new Error(
-        `Late check-in fee mismatch (client: €${clientFee}, server: €${serverFee}). Please refresh and try again.`
+        `Late check-in fee mismatch (client: ${formatMoney(clientFee, cur)}, server: ${formatMoney(serverFee, cur)}). Please refresh and try again.`
       );
     }
   }

@@ -24,6 +24,8 @@ export interface PropertyData {
   description: string;
   photos: string[];
   settings: Record<string, unknown>;
+  /** ISO currency code — used to label prices in AI prompts. Defaults to EUR. */
+  currency?: string;
   rooms: {
     name: string;
     type: string;
@@ -100,8 +102,10 @@ RULES:
 }
 
 export function buildUserPrompt(property: PropertyData): string {
+  const cur = property.currency === "CHF" ? "CHF" : "€";
+  const priceLabel = (price: number) => cur === "CHF" ? `CHF ${price}` : `€${price}`;
   const rooms = property.rooms.map((r) =>
-    `- ${r.name} (${r.type}): €${r.price}/night, max ${r.max_guests} guests${r.size_sqm ? `, ${r.size_sqm}m²` : ""}, amenities: ${r.amenities.join(", ")}${r.description ? `. ${r.description}` : ""}`
+    `- ${r.name} (${r.type}): ${priceLabel(r.price)}/night, max ${r.max_guests} guests${r.size_sqm ? `, ${r.size_sqm}m²` : ""}, amenities: ${r.amenities.join(", ")}${r.description ? `. ${r.description}` : ""}`
   ).join("\n");
 
   const settings = property.settings || {};

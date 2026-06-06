@@ -16,6 +16,8 @@ import type { Metadata } from "next";
 // Aggregation logic is duplicated from /api/host/[handle] for SSR speed —
 // we pass the same shape the client component expects, no extra fetch.
 
+import type { BookingCurrency } from "@/lib/currency";
+
 type PropertyCardData = {
   id: string;
   name: string;
@@ -25,6 +27,7 @@ type PropertyCardData = {
   maxGuests: number;
   bedrooms: number;
   bookable: boolean;
+  currency?: BookingCurrency;
 };
 
 async function loadHubData(handle: string): Promise<{
@@ -43,7 +46,7 @@ async function loadHubData(handle: string): Promise<{
   const { data: properties } = await admin
     .from("properties")
     .select(
-      `id, name, address, photos,
+      `id, name, address, photos, currency,
        connect_account:stripe_connect_accounts(charges_enabled)`,
     )
     .eq("owner_user_id", profile.user_id)
@@ -113,6 +116,7 @@ async function loadHubData(handle: string): Promise<{
       maxGuests,
       bedrooms,
       bookable: Boolean(connectAccount?.charges_enabled),
+      currency: ((p as { currency?: string | null }).currency as BookingCurrency) || "EUR",
     });
   }
 

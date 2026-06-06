@@ -170,6 +170,8 @@ export async function processCheckoutSession(
       }
     });
 
+    // NOTE: property currency not yet resolved here (push block below resolves it);
+    // defaulting to EUR for this generic payment Slack ping.
     notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
 
     // Web Push to host (respects payment_received preference). Done before
@@ -187,11 +189,25 @@ export async function processCheckoutSession(
       const pushPropertyId = (Array.isArray(pushRoom) ? pushRoom[0]?.property_id : pushRoom?.property_id) ?? null;
       const pushRoomName = (Array.isArray(pushRoom) ? pushRoom[0]?.name : pushRoom?.name) ?? null;
       if (pushPropertyId && pushBooking?.id) {
+        // Resolve property currency for push/Slack labels.
+        let pushPropertyCurrency = "EUR";
+        try {
+          const { data: pushProp } = await supabase
+            .from("properties")
+            .select("currency")
+            .eq("id", pushPropertyId)
+            .single();
+          if ((pushProp as { currency?: string | null } | null)?.currency) {
+            pushPropertyCurrency = (pushProp as { currency?: string }).currency!;
+          }
+        } catch { /* non-critical */ }
+
         notifyHostPaymentReceived(pushPropertyId, {
           guestName: pushGuestName,
           amount: amountPaid,
           bookingRef,
           bookingId: pushBooking.id as string,
+          currency: pushPropertyCurrency,
         });
         // Also fire "new booking" push + per-host Slack for the case where the
         // host missed the initial creation notification (email-verify pending
@@ -203,9 +219,12 @@ export async function processCheckoutSession(
           bookingRef,
           bookingId: pushBooking.id as string,
         });
+        const amountLabel = pushPropertyCurrency === "CHF"
+          ? `CHF ${amountPaid}`
+          : `€${amountPaid}`;
         notifySlackForHost(
           { propertyId: pushPropertyId },
-          `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · €${amountPaid}`,
+          `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · ${amountLabel}`,
           "booking",
         );
       }

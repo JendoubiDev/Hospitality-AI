@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
     const propertyData: PropertyData = {
       name: property.name,
       address: property.address,
+      currency: (property as Record<string, unknown>).currency as string | undefined,
       description: property.description || "",
       photos: property.photos || [],
       settings: property.settings || {},

@@ -1047,7 +1047,7 @@ export default function PropertySettingsPage() {
                     <SelectItem value="custom">{t("property.paymentCustom")}</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-sm text-muted-foreground">{describePaymentPolicy(paymentPolicy)}</p>
+                <p className="text-sm text-muted-foreground">{describePaymentPolicy(paymentPolicy, currency)}</p>
               </div>
 
               {paymentPreset === "custom" && (

@@ -132,12 +132,16 @@ export function calculateSplit(
 
 /**
  * Human-readable summary for the manager / guest UI.
+ * @param currency ISO currency code (default "EUR") — used only when
+ *   type=deposit_fixed to format the fixed amount with the right symbol.
  */
-export function describePolicy(policy: PaymentPolicy): string {
+export function describePolicy(policy: PaymentPolicy, currency: string = "EUR"): string {
   if (policy.type === "full") return "Full payment at booking";
   const amountStr =
     policy.type === "deposit_pct"
       ? `${policy.deposit_amount}%`
-      : `€${policy.deposit_amount}`;
+      : currency === "CHF"
+        ? `CHF ${policy.deposit_amount}`
+        : `€${policy.deposit_amount}`;
   return `${amountStr} deposit at booking, balance ${policy.balance_due_days_before_checkin} days before check-in`;
 }

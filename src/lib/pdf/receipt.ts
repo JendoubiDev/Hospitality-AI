@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { formatMoney, normalizeCurrency, type BookingCurrency } from "@/lib/currency";
 
 interface ReceiptData {
   guestName: string;
@@ -15,6 +16,7 @@ interface ReceiptData {
   propertyName: string;
   propertyAddress: string;
   vatRate: number;
+  currency?: BookingCurrency;
 }
 
 function formatDate(dateStr: string): string {
@@ -26,6 +28,7 @@ function formatDate(dateStr: string): string {
 }
 
 export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
+  const cur = normalizeCurrency(data.currency ?? "EUR");
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]); // A4
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -109,12 +112,12 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
 
   const roomPrice = data.total - data.extras.reduce((s, e) => s + e.price, 0);
   page.drawText(`${data.roomName} (${data.nights} night${data.nights > 1 ? "s" : ""})`, { x: leftMargin, y, font, size: 10, color: black });
-  drawAmountRight(`€${roomPrice.toFixed(2)}`, y, font, 10, black);
+  drawAmountRight(formatMoney(roomPrice, cur, { decimals: 2 }), y, font, 10, black);
   y -= 18;
 
   for (const extra of data.extras) {
     page.drawText(extra.name, { x: leftMargin, y, font, size: 10, color: grey });
-    drawAmountRight(`€${extra.price.toFixed(2)}`, y, font, 10, black);
+    drawAmountRight(formatMoney(extra.price, cur, { decimals: 2 }), y, font, 10, black);
     y -= 18;
   }
 
@@ -123,10 +126,10 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
     const subtotal = data.total - vatAmount;
     y -= 5;
     page.drawText(`Subtotal (excl. VAT)`, { x: leftMargin, y, font, size: 10, color: grey });
-    drawAmountRight(`€${subtotal.toFixed(2)}`, y, font, 10, black);
+    drawAmountRight(formatMoney(subtotal, cur, { decimals: 2 }), y, font, 10, black);
     y -= 18;
     page.drawText(`VAT (${data.vatRate}%)`, { x: leftMargin, y, font, size: 10, color: grey });
-    drawAmountRight(`€${vatAmount.toFixed(2)}`, y, font, 10, black);
+    drawAmountRight(formatMoney(vatAmount, cur, { decimals: 2 }), y, font, 10, black);
     y -= 18;
   }
 
@@ -137,7 +140,7 @@ export async function generateReceiptPdf(data: ReceiptData): Promise<Buffer> {
   // and reads as a number, not a status indicator). The earlier green
   // implied "approved/active" semantics that don't apply to a paid figure.
   page.drawText("TOTAL PAID", { x: leftMargin, y, font: fontBold, size: 13, color: black });
-  drawAmountRight(`€${data.paid.toFixed(2)}`, y, fontBold, 16, black);
+  drawAmountRight(formatMoney(data.paid, cur, { decimals: 2 }), y, fontBold, 16, black);
   y -= 40;
 
   // Footer — Bedly is the platform; the host is the merchant of record
