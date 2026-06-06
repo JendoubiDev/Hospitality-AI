@@ -232,6 +232,14 @@ export const guestBookingSchema = z.object({
   // `.default()` only fires on undefined, so a client sending `null`
   // (e.g. an uninitialised store value) used to fail validation.
   payMethod: z.preprocess((v) => (v == null ? "card" : v), z.string().max(50)),
+  // Conditional OTP (spec 2026-06-06): which pay option the guest picked in
+  // ReviewStep. Drives the server-side unpaid-booking verification gate.
+  // Optional for backward compat (older widget bundles / manual bookings).
+  pay_option: z.enum(["now", "at_property", "bank_transfer"]).optional(),
+  // Client-observed Twilio outage (send returned 503). Worst-case abuse of
+  // this flag degrades to the pre-2026-06 behaviour: pending booking +
+  // email-verification link — never a confirmed booking.
+  otp_unavailable: z.boolean().optional(),
   // Stay-terms acceptance — the widget blocks pay until ticked; recorded
   // server-side as a rental_agreements row (status=accepted, method=widget).
   terms_accepted: z.boolean().optional().default(false),

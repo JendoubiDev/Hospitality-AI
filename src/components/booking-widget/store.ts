@@ -160,7 +160,7 @@ export interface BookingState {
   bookingId: string | null;
 
   /* actions */
-  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr") => void;
+  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean }) => void;
   reset: () => void;
 
   /* persistence */
@@ -351,7 +351,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   bookingId: null,
 
-  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr") => {
+  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean }) => {
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
@@ -389,6 +389,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // store still has its initial null so the server schema (which expects
       // a string with default "card") doesn't reject the payload.
       payMethod: s.paymentMethod ?? "card",
+      pay_option: opts?.payOption,
+      otp_unavailable: opts?.otpUnavailable,
       terms_accepted: s.termsAccepted,
       locale,
       group_ref: groupRef,

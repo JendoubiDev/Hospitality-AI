@@ -20,6 +20,7 @@ import { notifyHostNewBooking } from "@/lib/push/notify-host";
 import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
+import { isTwilioVerifyConfigured } from "@/lib/twilio";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
 import { normalizeCurrency, formatMoney } from "@/lib/currency";
 
@@ -68,6 +69,10 @@ export async function submitBooking(data: {
   }>;
   // Stay-terms acceptance (widget-only path).
   terms_accepted?: boolean;
+  // Conditional OTP (spec 2026-06-06): pay option picked in ReviewStep +
+  // client-observed Twilio outage. See unpaid-booking gate below.
+  pay_option?: "now" | "at_property" | "bank_transfer";
+  otp_unavailable?: boolean;
   client_locale?: "en" | "it" | "de" | "fr";
   client_ip?: string;
   client_user_agent?: string;
@@ -136,11 +141,51 @@ export async function submitBooking(data: {
   const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
   const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
 
+  const supabaseAdmin = createAdminClient();
+
+  // Conditional-OTP gate (spec 2026-06-06): an unpaid booking (pay at
+  // property / bank transfer) blocks calendar dates with zero money down, so
+  // it requires a verified phone — for ALL plans. Pay-now bookings are
+  // exempt: Stripe SCA/3DS already strong-authenticates the payer.
+  // Defense in depth: the widget gates the confirm button client-side; this
+  // server check stops direct API calls from bypassing it.
+  // Fallback: if Twilio is unconfigured or the client saw the send endpoint
+  // 503 (outage), we do NOT block the funnel — the booking proceeds and the
+  // email-verification cascade below keeps it `pending` until the guest
+  // clicks the magic link (pre-2026-06 behaviour, so a forged
+  // otp_unavailable flag gains nothing beyond the old status quo).
+  // Runs after supabaseAdmin is declared (needed for the case-split heal) but
+  // before the submit_booking RPC, so an unverified guest never gets a row.
+  const unpaidOption = data.pay_option === "at_property" || data.pay_option === "bank_transfer";
+  if (unpaidOption && !guest.phone_verified && isTwilioVerifyConfigured() && !data.otp_unavailable) {
+    // /verify/phone/check keys the verified flag on the lowercased email,
+    // while findOrCreateGuest matches the email as typed — a mixed-case
+    // email can split into two rows. Re-check the canonical row before
+    // rejecting, and heal the booking's guest row so the downstream
+    // email-verification cascade sees the right state.
+    const { data: altRows } = await supabaseAdmin
+      .from("guests")
+      .select("id")
+      .eq("email", data.guest.email.toLowerCase())
+      .eq("phone_verified", true)
+      .limit(1);
+    if (altRows && altRows.length > 0) {
+      await supabaseAdmin
+        .from("guests")
+        .update({ phone_verified: true, phone_verified_at: new Date().toISOString() })
+        .eq("id", guest.id);
+      guest.phone_verified = true;
+    } else {
+      throw new Error(
+        "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
+      );
+    }
+  }
+
   // Server-side price recalculation — never trust client-supplied total.
   // Pull the full pricing-tier shape so calculateRoomTotal can apply
   // surcharges (#tiered-pricing). Existing rooms with NULL fields fall
   // back to flat price × nights.
-  const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
     .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")
@@ -400,8 +445,9 @@ export async function submitBooking(data: {
   // phone verification (Twilio Verify SMS code, real-time during the
   // booking widget on plans that have the feature) is a stronger
   // anti-fraud signal than an email click and asking for both is
-  // redundant friction. Email verification stays as the fallback for
-  // properties on the free plan where phone_verification is gated off.
+  // redundant friction. Email verification stays as the fallback when
+  // phone OTP was unavailable (Twilio outage/unconfigured) — see the
+  // conditional-OTP gate above.
   let emailVerificationToken: string | undefined;
   if (!guest.email_verified && !guest.phone_verified) {
     try {

@@ -5,7 +5,12 @@ import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * Verify the OTP code the guest entered. On success, mark the guest as
- * phone_verified (creates the row by email if it doesn't exist yet).
+ * phone_verified — UPDATEing the existing guests row (keyed on the
+ * lowercased email) or INSERTing a fresh row when the guest has never
+ * booked before (the OTP runs ahead of booking creation, so first-time
+ * guests have no row yet). This is load-bearing: the unpaid-booking gate
+ * in submitBooking reads guests.phone_verified server-side, so the flag
+ * must be persisted here rather than carried in client form state.
  */
 
 export async function POST(request: NextRequest) {
@@ -17,6 +22,9 @@ export async function POST(request: NextRequest) {
   const phone = (body.phone as string | undefined)?.trim();
   const code = (body.code as string | undefined)?.trim();
   const email = (body.email as string | undefined)?.trim().toLowerCase();
+  // Optional — used only to satisfy the NOT NULL name column when we have to
+  // INSERT a first-time guest's row. No validation failure if missing.
+  const name = (body.name as string | undefined)?.trim();
   if (!phone || !code || !email) {
     return NextResponse.json({ error: "Missing phone, code, or email" }, { status: 400 });
   }
@@ -52,14 +60,39 @@ export async function POST(request: NextRequest) {
 
   if (!approved) return NextResponse.json({ error: "Invalid code" }, { status: 400 });
 
-  // Mark the guest as phone_verified. The guest may not exist yet (the OTP step
-  // happens before booking creation) — in that case we just return success and
-  // the verification will be carried by the form state until the booking insert.
+  // Mark the guest as phone_verified. First-time guests have no row yet (the
+  // OTP runs before booking creation), so create one — the unpaid-booking
+  // gate in submitBooking reads this flag server-side and must find it.
+  // findOrCreateGuest updates name/phone and bumps visits at booking time.
   const supabase = createAdminClient();
-  await supabase
+  const verifiedAt = new Date().toISOString();
+  const { data: updated } = await supabase
     .from("guests")
-    .update({ phone, phone_verified: true, phone_verified_at: new Date().toISOString() })
-    .eq("email", email);
+    .update({ phone, phone_verified: true, phone_verified_at: verifiedAt })
+    .eq("email", email)
+    .select("id");
+  if (!updated || updated.length === 0) {
+    const { error: insertErr } = await supabase.from("guests").insert({
+      email,
+      name: name || "",
+      phone,
+      visits_count: 0,
+      phone_verified: true,
+      phone_verified_at: verifiedAt,
+    });
+    // 23505 = unique race (another request created the row between our
+    // update and insert) — re-run the update so the flag lands either way.
+    if (insertErr) {
+      if (insertErr.code === "23505") {
+        await supabase
+          .from("guests")
+          .update({ phone, phone_verified: true, phone_verified_at: verifiedAt })
+          .eq("email", email);
+      } else {
+        console.error("[verify/phone/check] guest insert failed:", insertErr);
+      }
+    }
+  }
 
   return NextResponse.json({ success: true });
 }
