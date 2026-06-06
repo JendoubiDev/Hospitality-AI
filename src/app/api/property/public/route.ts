@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readPaymentPolicy } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { normalizeCurrency } from "@/lib/currency";
+import { readCityTaxConfig } from "@/lib/pricing/city-tax";
 
 export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
@@ -123,6 +124,9 @@ export async function GET(request: NextRequest) {
     // Per-property billing currency ("EUR" | "CHF"). Normalized to ensure
     // legacy null / unexpected values default to EUR.
     currency: normalizeCurrency((data as { currency?: string }).currency),
+    // Tourist tax config (Kurtaxe / tassa di soggiorno) — null when not enabled.
+    // The widget uses this to compute and display the tax amount on the review step.
+    city_tax: readCityTaxConfig(data.settings),
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );

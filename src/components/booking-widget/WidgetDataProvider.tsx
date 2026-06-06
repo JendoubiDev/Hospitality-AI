@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import type { Locale } from "@/lib/i18n/translations";
+import type { CityTaxConfig } from "@/lib/pricing/city-tax";
 import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 import { type BookingCurrency, normalizeCurrency } from "@/lib/currency";
 
@@ -115,6 +116,8 @@ interface WidgetDataContextType {
   houseRules: string | null;
   /** property.settings.agreement_template — host override of the standard terms. */
   agreementTemplate: string | null;
+  /** Tourist tax config (Kurtaxe / tassa di soggiorno) — null when not enabled. */
+  cityTax: CityTaxConfig | null;
 }
 
 const WidgetDataContext = createContext<WidgetDataContextType>({
@@ -145,6 +148,7 @@ const WidgetDataContext = createContext<WidgetDataContextType>({
   currency: "EUR",
   houseRules: null,
   agreementTemplate: null,
+  cityTax: null,
 });
 
 export function WidgetDataProvider({ children, propertyId, demoMode = false }: { children: ReactNode; propertyId?: string; demoMode?: boolean }) {
@@ -173,6 +177,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   const [currency, setCurrency] = useState<BookingCurrency>("EUR");
   const [houseRules, setHouseRules] = useState<string | null>(null);
   const [agreementTemplate, setAgreementTemplate] = useState<string | null>(null);
+  const [cityTax, setCityTax] = useState<CityTaxConfig | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -236,7 +241,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
           }))
         );
       }
-      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null; property_type?: string | null; currency?: string | null } | null;
+      const prop = propData as { property_public_loaded?: boolean; name?: string; marketingConsentEnabled?: boolean; payment_policy?: PaymentPolicy; allow_pay_at_property?: boolean; bank_transfer_enabled?: boolean; stripe_charges_enabled?: boolean; has_any_payment_channel?: boolean; late_checkin_tiers?: LateCheckinTier[] | null; max_booking_window_days?: number; brand_color?: string | null; checkin_type?: string; check_in_time?: string; check_out_time?: string; default_language?: string | null; house_rules?: string | null; agreement_template?: string | null; property_type?: string | null; currency?: string | null; city_tax?: CityTaxConfig | null } | null;
       if (prop?.property_public_loaded !== true) {
         throw new Error("Property payload incomplete");
       }
@@ -264,6 +269,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
       setCurrency(normalizeCurrency(prop?.currency));
       setHouseRules(typeof prop?.house_rules === "string" ? prop.house_rules : null);
       setAgreementTemplate(typeof prop?.agreement_template === "string" ? prop.agreement_template : null);
+      setCityTax((prop?.city_tax as CityTaxConfig | null) ?? null);
       if (policyData?.label) setCancellationPolicy(policyData);
       if (availData?.unavailable) setUnavailableDates(new Set(availData.unavailable as string[]));
       if (Array.isArray(availData?.days)) {
@@ -281,7 +287,7 @@ export function WidgetDataProvider({ children, propertyId, demoMode = false }: {
   }, [propertyId]);
 
   return (
-    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, propertyType, currency, houseRules, agreementTemplate }}>
+    <WidgetDataContext.Provider value={{ extras, rooms, lowestPrice, loading, propertyId, propertyName, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, stripeChargesEnabled, hasAnyPaymentChannel, propertyLoadFailed, unavailableDates, dayPrices, marketingConsentEnabled, demoMode, lateCheckinTiers, maxBookingWindowDays, checkinType, checkInTime, checkOutTime, propertyLocale, propertyType, currency, houseRules, agreementTemplate, cityTax }}>
       {/* Host's configured brand color overrides --primary inside any
           element marked data-bedly-brand. Renders nothing when the host
           hasn't customized branding (falls back to platform default). */}
