@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
       extras: parsed.data.extras,
       total: parsed.data.total,
       payMethod: parsed.data.payMethod,
+      // #85 party size — these were validated by Zod but never forwarded,
+      // so submitBooking always fell back to `?? 2`: single rooms (max 1)
+      // were unbookable, capacity checks ran against the wrong headcount,
+      // and extra-adult/child pricing ignored the real party.
+      adults: parsed.data.adults,
+      children: parsed.data.children,
+      children_under_age_count: parsed.data.children_under_age_count,
       group_ref: parsed.data.group_ref,
       expected_arrival_time: parsed.data.expected_arrival_time,
       late_checkin_fee: parsed.data.late_checkin_fee,
