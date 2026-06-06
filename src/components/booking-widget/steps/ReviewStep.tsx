@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PhoneVerifyInline from "../PhoneVerifyInline";
 import Image from "next/image";
 import { useBookingStore, saveReturningGuest } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
@@ -85,6 +86,14 @@ export default function ReviewStep() {
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
   const [payOption, setPayOption] = useState<"now" | "at_property" | "bank_transfer">("now");
+
+  // Conditional OTP: unpaid options require a verified phone. Once verified
+  // (or Twilio reported down), the state survives pay-option toggles so the
+  // guest is never re-asked in the same session.
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [otpUnavailable, setOtpUnavailable] = useState(false);
+  const needsPhoneVerify =
+    payOption !== "now" && !demoMode && !phoneVerified && !otpUnavailable;
 
   // Tiered pricing breakdown — applied per-room so a multi-room booking
   // (rare today) sums correctly. Extra-adult / child fees only apply to
@@ -189,7 +198,10 @@ export default function ReviewStep() {
         price: calcExtraPrice(e, nights),
       }));
 
-      await confirmBooking(extrasForBooking, locale);
+      await confirmBooking(extrasForBooking, locale, {
+        payOption,
+        otpUnavailable: otpUnavailable || undefined,
+      });
 
       // Get the bookingRef that was just created
       const currentBookingId = useBookingStore.getState().bookingId;
@@ -557,6 +569,28 @@ export default function ReviewStep() {
                   After you reserve we&apos;ll show the IBAN and a reference code. Your booking is held until the transfer arrives.
                 </p>
               )}
+              {payOption !== "now" && phoneVerified && (
+                <p className="flex items-center gap-1.5 text-xs text-success-foreground pt-1">
+                  <ShieldCheck size={12} className="shrink-0" />
+                  {tt("widget.review.verifyPhone.verified")}
+                </p>
+              )}
+              {payOption !== "now" && otpUnavailable && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  {tt("widget.review.verifyPhone.unavailable")}
+                </p>
+              )}
+              {needsPhoneVerify && (
+                <div className="pt-1">
+                  <PhoneVerifyInline
+                    phone={guestInfo.phone}
+                    email={guestInfo.email}
+                    locale={locale}
+                    onVerified={() => setPhoneVerified(true)}
+                    onUnavailable={() => setOtpUnavailable(true)}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -715,7 +749,7 @@ export default function ReviewStep() {
           )}
         </div>
           <Button
-            disabled={isProcessing || !termsAccepted}
+            disabled={isProcessing || !termsAccepted || needsPhoneVerify}
             onClick={handlePay}
             className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
           >
