@@ -53,6 +53,8 @@ type BookingDetail = {
   children?: number;
   children_under_age_count?: number;
   archived_at?: string | null;
+  city_tax_amount?: number | null;
+  city_tax_collect?: "online" | "onsite" | null;
   precheckin_completed_at?: string | null;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
@@ -381,6 +383,23 @@ export default function BookingDetailPage() {
               ))}
             </CardContent>
           </Card>
+        )}
+
+        {/* City tax — online: breakdown row; onsite: muted note below total */}
+        {booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0 && (
+          <Card>
+            <CardContent className="space-y-1">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{t("bookingDetail.cityTax")}</span>
+                <span className="text-foreground">{formatMoney(Number(booking.city_tax_amount), bookingCurrency)}</span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        {booking.city_tax_collect === "onsite" && Number(booking.city_tax_amount) > 0 && (
+          <p className="text-sm text-muted-foreground px-1">
+            {t("bookingDetail.cityTaxOnsite").replace("{amount}", formatMoney(Number(booking.city_tax_amount), bookingCurrency))}
+          </p>
         )}
 
         <BookerCheckinShare

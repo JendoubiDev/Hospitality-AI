@@ -219,6 +219,18 @@ export const T = {
     de: "chatten Sie mit uns",
     fr: "discutez avec nous",
   },
+  touristTax: {
+    en: "Tourist tax",
+    it: "Tassa di soggiorno",
+    de: "Kurtaxe",
+    fr: "Taxe de séjour",
+  },
+  touristTaxOnsite: {
+    en: "Tourist tax {amount} — to be paid at the property.",
+    it: "Tassa di soggiorno {amount} — da pagare in struttura.",
+    de: "Kurtaxe {amount} — vor Ort zu bezahlen.",
+    fr: "Taxe de séjour {amount} — à régler sur place.",
+  },
 } as const satisfies Record<string, Record<EmailLocale, string>>;
 
 export type EmailTranslationKey = keyof typeof T;
@@ -257,6 +269,9 @@ interface BookingEmailData {
   checkOutTime?: string;
   /** Property currency. Defaults to EUR so existing callers need no changes. */
   currency?: BookingCurrency;
+  /** City-tax snapshot from the booking row. Undefined/null = no tax. */
+  cityTaxAmount?: number | null;
+  cityTaxCollect?: "online" | "onsite" | null;
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
@@ -284,6 +299,16 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   const extrasHtml = data.extras.length > 0
     ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(e.price, currency, { decimals: 2 }))}</td></tr>`).join("")
     : "";
+
+  const cityTaxOnlineHtml =
+    data.cityTaxCollect === "online" && Number(data.cityTaxAmount) > 0
+      ? `<tr><td style="padding:8px 0;color:#666">${escapeHtml(tr("touristTax", lang))}</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(Number(data.cityTaxAmount), currency, { decimals: 2 }))}</td></tr>`
+      : "";
+
+  const cityTaxOnsiteHtml =
+    data.cityTaxCollect === "onsite" && Number(data.cityTaxAmount) > 0
+      ? `<p style="font-size:12px;color:#888;margin:8px 0 0">${escapeHtml(tr("touristTaxOnsite", lang).replace("{amount}", formatMoney(Number(data.cityTaxAmount), currency, { decimals: 2 })))}</p>`
+      : "";
 
   // The middle bullet flips on checkin_type: self → access code in portal
   // (no WhatsApp promise — we don't ship that integration), concierge →
@@ -378,6 +403,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
             <td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(data.total - data.extras.reduce((s, e) => s + e.price, 0), currency, { decimals: 2 }))}</td>
           </tr>
           ${extrasHtml}
+          ${cityTaxOnlineHtml}
           <tr>
             <td colspan="2"><hr style="border:none;border-top:1px solid #eee;margin:8px 0" /></td>
           </tr>
@@ -386,6 +412,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
             <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">${escapeHtml(formatMoney(data.total, currency, { decimals: 2 }))}</td>
           </tr>
         </table>
+        ${cityTaxOnsiteHtml}
       </div>
 
       <!-- Stay Portal CTA -->

@@ -882,6 +882,8 @@ const translations = {
   "bookingDetail.checkOutGuest": { en: "Check Out Guest", it: "Registra partenza", de: "Gast auschecken", fr: "Enregistrer le départ" },
   "bookingDetail.cancelBooking": { en: "Cancel Booking", it: "Annulla prenotazione", de: "Buchung stornieren", fr: "Annuler la réservation" },
   "bookingDetail.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "bookingDetail.cityTax": { en: "Tourist tax", it: "Tassa di soggiorno", de: "Kurtaxe", fr: "Taxe de séjour" },
+  "bookingDetail.cityTaxOnsite": { en: "Tourist tax {amount} — collected at the property", it: "Tassa di soggiorno {amount} — incassata in struttura", de: "Kurtaxe {amount} — wird vor Ort bezahlt", fr: "Taxe de séjour {amount} — encaissée sur place" },
   "bookingDetail.priceBreakdown": { en: "Price breakdown", it: "Dettaglio prezzo", de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "bookingDetail.verifySent": { en: "Verification link sent", it: "Link di verifica inviato", de: "Verifizierungslink gesendet", fr: "Lien de vérification envoyé" },
   "bookingDetail.verifyResent": { en: "Verification link re-sent", it: "Link di verifica re-inviato", de: "Verifizierungslink erneut gesendet", fr: "Lien de vérification renvoyé" },

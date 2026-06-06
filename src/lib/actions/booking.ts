@@ -525,6 +525,8 @@ export async function submitBooking(data: {
       checkInTime,
       checkOutTime,
       currency: normalizeCurrency(property.currency),
+      cityTaxAmount: cityTaxAmount,
+      cityTaxCollect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
     });
   } catch {
     // Email failure should not block booking
