@@ -536,11 +536,15 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       }
       const checkIn = data.checkIn ? new Date(data.checkIn) : null;
       const checkOut = data.checkOut ? new Date(data.checkOut) : null;
-      // Restore only IDs — full Room/Extra objects are fetched fresh from the server
-      // so we don't persist stale object shapes. selectedRoom will be populated when
-      // the rooms list loads and the user picks the same room again, or via WidgetDataProvider.
+      // Room objects are NOT persisted (only selectedRoomId, to avoid stale
+      // shapes) and nothing reconstructs them on load — a restored session
+      // always has selectedRooms = []. Never restore PAST the rooms step:
+      // landing on review without a room renders a 0.00 total and a pay
+      // button that silently no-ops on the handlePay guard. Dates, extras
+      // and guest info are kept, so re-picking the room is one tap.
+      const restoredStep: Step = !checkIn || data.step === "dates" ? "dates" : "rooms";
       set({
-        step: data.step,
+        step: restoredStep,
         checkIn,
         checkOut,
         nights: calcNights(checkIn, checkOut),
