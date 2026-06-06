@@ -135,6 +135,13 @@ export async function submitBooking(data: {
     throw new Error("Unable to process guest information. Please try again.");
   }
 
+  // Snapshot the property's cancellation + payment policies onto the booking so
+  // future policy changes don't retroactively alter this guest's terms.
+  const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
+  const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
+
+  const supabaseAdmin = createAdminClient();
+
   // Conditional-OTP gate (spec 2026-06-06): an unpaid booking (pay at
   // property / bank transfer) blocks calendar dates with zero money down, so
   // it requires a verified phone — for ALL plans. Pay-now bookings are
@@ -146,23 +153,38 @@ export async function submitBooking(data: {
   // email-verification cascade below keeps it `pending` until the guest
   // clicks the magic link (pre-2026-06 behaviour, so a forged
   // otp_unavailable flag gains nothing beyond the old status quo).
+  // Runs after supabaseAdmin is declared (needed for the case-split heal) but
+  // before the submit_booking RPC, so an unverified guest never gets a row.
   const unpaidOption = data.pay_option === "at_property" || data.pay_option === "bank_transfer";
   if (unpaidOption && !guest.phone_verified && isTwilioVerifyConfigured() && !data.otp_unavailable) {
-    throw new Error(
-      "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
-    );
+    // /verify/phone/check keys the verified flag on the lowercased email,
+    // while findOrCreateGuest matches the email as typed — a mixed-case
+    // email can split into two rows. Re-check the canonical row before
+    // rejecting, and heal the booking's guest row so the downstream
+    // email-verification cascade sees the right state.
+    const { data: altRows } = await supabaseAdmin
+      .from("guests")
+      .select("id")
+      .eq("email", data.guest.email.toLowerCase())
+      .eq("phone_verified", true)
+      .limit(1);
+    if (altRows && altRows.length > 0) {
+      await supabaseAdmin
+        .from("guests")
+        .update({ phone_verified: true, phone_verified_at: new Date().toISOString() })
+        .eq("id", guest.id);
+      guest.phone_verified = true;
+    } else {
+      throw new Error(
+        "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
+      );
+    }
   }
-
-  // Snapshot the property's cancellation + payment policies onto the booking so
-  // future policy changes don't retroactively alter this guest's terms.
-  const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
-  const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
 
   // Server-side price recalculation — never trust client-supplied total.
   // Pull the full pricing-tier shape so calculateRoomTotal can apply
   // surcharges (#tiered-pricing). Existing rooms with NULL fields fall
   // back to flat price × nights.
-  const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
     .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")

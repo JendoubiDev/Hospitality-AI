@@ -585,6 +585,7 @@ export default function ReviewStep() {
                   <PhoneVerifyInline
                     phone={guestInfo.phone}
                     email={guestInfo.email}
+                    name={guestInfo.name}
                     locale={locale}
                     onVerified={() => setPhoneVerified(true)}
                     onUnavailable={() => setOtpUnavailable(true)}

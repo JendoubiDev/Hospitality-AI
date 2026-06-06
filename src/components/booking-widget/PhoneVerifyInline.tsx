@@ -12,6 +12,9 @@ const RESEND_COOLDOWN_SECONDS = 30;
 type Props = {
   phone: string;
   email: string;
+  /** Guest's name — sent to /check so a first-time guest's row can be
+   *  INSERTed with the NOT NULL name column populated. */
+  name?: string;
   locale: Locale;
   /** Verification confirmed (or guest already verified from a past booking). */
   onVerified: () => void;
@@ -30,6 +33,7 @@ type Props = {
 export default function PhoneVerifyInline({
   phone,
   email,
+  name,
   locale,
   onVerified,
   onUnavailable,
@@ -117,7 +121,7 @@ export default function PhoneVerifyInline({
       const res = await fetch("/api/verify/phone/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code, email }),
+        body: JSON.stringify({ phone, code, email, name }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invalid code");
