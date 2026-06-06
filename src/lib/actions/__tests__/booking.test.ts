@@ -7,6 +7,8 @@ const createBookingMock = vi.fn();
 const adminFromMock = vi.fn();
 // Captured stay-terms acceptance writer so tests can assert on the upsert call.
 let rentalAgreementsUpsertMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+// Captured email-verification mock so tests can assert the fallback cascade.
+let createEmailVerificationMock: ReturnType<typeof vi.fn>;
 
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyByRoomId: (roomId: string) => getPropertyByRoomIdMock(roomId),
@@ -46,6 +48,8 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 const { submitBooking } = await import("../booking");
+const { createEmailVerification } = await import("@/lib/email-verification");
+createEmailVerificationMock = vi.mocked(createEmailVerification);
 
 const BASE_REQUEST = {
   room_id: "550e8400-e29b-41d4-a716-446655440000",
@@ -105,6 +109,7 @@ beforeEach(() => {
   });
 
   findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true });
+  createEmailVerificationMock.mockClear();
   // createBookingMock kept for assertions that confirm it's NOT called (payment-channel gate tests)
   createBookingMock.mockResolvedValue({ id: "booking-1", booking_ref: "CG-XXX" });
 });
@@ -253,15 +258,16 @@ describe("submitBooking — unpaid-booking phone-verification gate", () => {
   it("allows unpaid booking when Twilio is unconfigured (email-verification cascade applies)", async () => {
     isTwilioVerifyConfiguredMock.mockReturnValue(false);
     getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
-    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: false, phone_verified: false });
 
     const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
     expect(res.bookingRef).toBe("CG-XXX");
+    expect(createEmailVerificationMock).toHaveBeenCalledWith("booking-1", "guest-1");
   });
 
   it("allows unpaid booking when otp_unavailable=true (Twilio outage fallback)", async () => {
     getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
-    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: false, phone_verified: false });
 
     const res = await submitBooking({
       ...BASE_REQUEST,
@@ -270,6 +276,7 @@ describe("submitBooking — unpaid-booking phone-verification gate", () => {
       otp_unavailable: true,
     });
     expect(res.bookingRef).toBe("CG-XXX");
+    expect(createEmailVerificationMock).toHaveBeenCalledWith("booking-1", "guest-1");
   });
 
   it("allows pay_option=now for an unverified guest (Stripe SCA applies, no OTP gate)", async () => {
