@@ -1,6 +1,7 @@
 import { resend } from "./resend";
 import { safeFromName } from "./sanitize-from";
 import { formatIban, type BankTransferConfig } from "@/lib/bank-transfer";
+import { formatMoney, normalizeCurrency, type BookingCurrency } from "@/lib/currency";
 
 interface Input {
   guestName: string;
@@ -11,6 +12,8 @@ interface Input {
   checkIn: string;
   dueAt: string;
   bank: BankTransferConfig;
+  /** Property currency. Defaults to EUR so existing callers need no changes. */
+  currency?: BookingCurrency;
 }
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
@@ -21,6 +24,8 @@ function esc(s: string): string {
 
 export async function sendBankTransferInstructions(data: Input) {
   if (!resend) return;
+  const cur: BookingCurrency = normalizeCurrency(data.currency);
+  const amountFmt = formatMoney(data.amount, cur, { decimals: 2 });
   const from = safeFromName(`${data.propertyName} via Bedly`);
   const duePretty = new Date(data.dueAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const checkInPretty = new Date(data.checkIn).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -30,13 +35,13 @@ export async function sendBankTransferInstructions(data: Input) {
   await resend.emails.send({
     from: `${from} <bookings@bedly.io>`,
     to: data.guestEmail,
-    subject: `Bank transfer instructions · €${data.amount} for ${data.propertyName}`,
+    subject: `Bank transfer instructions · ${amountFmt} for ${data.propertyName}`,
     html: `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:32px 20px;color:#1a1a1a">
         <h1 style="font-size:22px;margin:0 0 8px">Complete your bank transfer</h1>
         <p style="color:#666;line-height:1.6;margin:0 0 24px">
           Hi ${esc(data.guestName)}, your stay at <strong>${esc(data.propertyName)}</strong> on ${checkInPretty} is reserved.
-          To confirm, please transfer <strong>€${data.amount}</strong> by <strong>${duePretty}</strong>.
+          To confirm, please transfer <strong>${amountFmt}</strong> by <strong>${duePretty}</strong>.
         </p>
 
         <div style="background:#f7f5f2;border:1px solid #e5e1db;border-radius:12px;padding:20px;margin-bottom:16px">
@@ -57,7 +62,7 @@ export async function sendBankTransferInstructions(data: Input) {
           ` : ""}
 
           <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#888;margin-bottom:4px">Amount</div>
-          <div style="font-size:22px;font-weight:700;color:#1a1a1a;margin-bottom:14px">€${data.amount}</div>
+          <div style="font-size:22px;font-weight:700;color:#1a1a1a;margin-bottom:14px">${amountFmt}</div>
 
           <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#888;margin-bottom:4px">Reference (paste in the description)</div>
           <div style="font-family:'SF Mono',Consolas,monospace;font-size:15px;font-weight:600;color:#1a1a1a">${esc(reference)}</div>

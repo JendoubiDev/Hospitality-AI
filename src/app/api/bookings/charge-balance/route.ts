@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { getStripe } from "@/lib/stripe";
-import { normalizeCurrency } from "@/lib/currency";
+import { normalizeCurrency, formatMoney } from "@/lib/currency";
 import { notifySlack } from "@/lib/slack";
 
 /**
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
         .update({ paid: (booking.paid || 0) + balanceRow.amount })
         .eq("id", booking.id);
 
-      notifySlack(`Balance charged manually: €${balanceRow.amount} for booking ${booking.booking_ref}`, "payment");
+      notifySlack(`Balance charged manually: ${formatMoney(balanceRow.amount, normalizeCurrency(chargeCurrency), { decimals: 2 })} for booking ${booking.booking_ref}`, "payment");
 
       return NextResponse.json({ success: true, charged: balanceRow.amount });
     }

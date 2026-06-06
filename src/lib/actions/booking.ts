@@ -21,6 +21,7 @@ import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
+import { normalizeCurrency } from "@/lib/currency";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -457,6 +458,7 @@ export async function submitBooking(data: {
       checkinType: property.checkin_type,
       checkInTime,
       checkOutTime,
+      currency: normalizeCurrency(property.currency),
     });
   } catch {
     // Email failure should not block booking

@@ -154,6 +154,7 @@ describe("POST /api/bookings/pending-action", () => {
       propertyName: "Casa Galati",
       propertyAddress: "Via Roma 1",
       vatRate: 10,
+      currency: "EUR",
     });
   });
 

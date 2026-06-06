@@ -4,6 +4,7 @@ import { readBankTransfer } from "@/lib/bank-transfer";
 import { dbErrorResponse } from "@/lib/api-error";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
+import { normalizeCurrency } from "@/lib/currency";
 
 /**
  * Mark a newly-created booking as "pending non-Stripe payment" and compute the
@@ -45,14 +46,16 @@ export async function POST(request: NextRequest) {
   const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
   let bankConfig = readBankTransfer({});
   let propertyName = "the property";
+  let propertyCurrency = "EUR";
   if (room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
-      .select("name, settings")
+      .select("name, settings, currency")
       .eq("id", room.property_id)
       .single();
     if (prop?.name) propertyName = prop.name;
     bankConfig = readBankTransfer((prop?.settings || {}) as Record<string, unknown>);
+    propertyCurrency = (prop as { currency?: string | null } | null)?.currency || "EUR";
   }
 
   const dueAt =
@@ -85,6 +88,7 @@ export async function POST(request: NextRequest) {
           checkIn: booking.check_in,
           dueAt,
           bank: bankConfig,
+          currency: normalizeCurrency(propertyCurrency),
         });
       } catch (err) {
         console.error("[pending-method] bank transfer email failed:", err);

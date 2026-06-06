@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -114,7 +115,7 @@ export async function GET() {
         .limit(5),
       supabase
         .from("payments")
-        .select("id, amount, kind, status, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
+        .select("id, amount, kind, status, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id, properties!inner(currency)))")
         .in("bookings.rooms.property_id", propertyIds)
         .eq("status", "completed")
         .neq("kind", "refund")
@@ -124,7 +125,7 @@ export async function GET() {
         .limit(5),
       supabase
         .from("payments")
-        .select("id, amount, kind, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id))")
+        .select("id, amount, kind, created_at, bookings!inner(booking_ref, guests(name), rooms!inner(property_id, properties!inner(currency)))")
         .in("bookings.rooms.property_id", propertyIds)
         .or("kind.eq.refund,amount.lt.0")
         .gte("created_at", sevenDaysAgo)
@@ -252,13 +253,16 @@ export async function GET() {
 
     if (recentPayments) {
       for (const p of recentPayments) {
-        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string } } | null;
+        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string }; rooms?: { properties?: { currency?: string | null } | { currency?: string | null }[] } | { properties?: { currency?: string | null } | { currency?: string | null }[] }[] } | null;
         const guestName = booking?.guests?.name || "Guest";
         const ref = booking?.booking_ref || "";
+        const roomNode = Array.isArray(booking?.rooms) ? booking?.rooms[0] : booking?.rooms;
+        const propNode = Array.isArray(roomNode?.properties) ? roomNode?.properties[0] : roomNode?.properties;
+        const cur = normalizeCurrency(propNode?.currency);
         notifications.push({
           id: `payment-${p.id}`,
           type: "payment",
-          title: `Payment received €${Number(p.amount).toFixed(0)}`,
+          title: `Payment received ${formatMoney(Number(p.amount), cur)}`,
           description: ref ? `${guestName} — #${ref}` : guestName,
           time: relativeTime(p.created_at),
           read: false,
@@ -268,14 +272,17 @@ export async function GET() {
 
     if (recentRefunds) {
       for (const p of recentRefunds) {
-        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string } } | null;
+        const booking = (p as Record<string, unknown>).bookings as { booking_ref?: string; guests?: { name?: string }; rooms?: { properties?: { currency?: string | null } | { properties?: { currency?: string | null } }[] } | { properties?: { currency?: string | null } }[] } | null;
         const guestName = booking?.guests?.name || "Guest";
         const ref = booking?.booking_ref || "";
         const absAmount = Math.abs(Number(p.amount));
+        const refRoomNode = Array.isArray((booking as Record<string, unknown>)?.rooms) ? ((booking as Record<string, unknown>)?.rooms as { properties?: { currency?: string | null } | { currency?: string | null }[] }[])[0] : (booking as Record<string, unknown>)?.rooms as { properties?: { currency?: string | null } | { currency?: string | null }[] } | null;
+        const refPropNode = Array.isArray(refRoomNode?.properties) ? refRoomNode?.properties[0] : refRoomNode?.properties;
+        const refCur = normalizeCurrency((refPropNode as { currency?: string | null } | null)?.currency);
         notifications.push({
           id: `refund-${p.id}`,
           type: "refund",
-          title: `Refund issued €${absAmount.toFixed(0)}`,
+          title: `Refund issued ${formatMoney(absAmount, refCur)}`,
           description: ref ? `${guestName} — #${ref}` : guestName,
           time: relativeTime(p.created_at),
           read: false,

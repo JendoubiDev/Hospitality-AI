@@ -38,13 +38,17 @@ export async function GET(request: NextRequest) {
   let policy = booking.cancellation_policy_snapshot
     ? readPolicy({ cancellation_policy: booking.cancellation_policy_snapshot })
     : null;
-  if (!policy && room?.property_id) {
+  let propertyCurrency: string | null = null;
+  if (room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
-      .select("settings")
+      .select("settings, currency")
       .eq("id", room.property_id)
       .single();
-    policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    if (!policy) {
+      policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    }
+    propertyCurrency = (prop as { currency?: string | null } | null)?.currency ?? null;
   }
   if (!policy) policy = readPolicy({});
 
@@ -75,5 +79,6 @@ export async function GET(request: NextRequest) {
     can_cancel_free: refund.refund_percent === 100,
     days_until_checkin: refund.days_until_checkin,
     hours_until_checkin: Math.max(0, refund.days_until_checkin * 24),
+    currency: propertyCurrency ?? "EUR",
   });
 }

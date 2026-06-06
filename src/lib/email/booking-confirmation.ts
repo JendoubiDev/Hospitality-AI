@@ -1,6 +1,7 @@
 import { resend } from "./resend";
 import { generateGuideToken } from "@/lib/guide-token";
 import { safeFromName } from "./sanitize-from";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 function escapeHtml(value: string | number): string {
   return String(value)
@@ -254,11 +255,14 @@ interface BookingEmailData {
    *  Default to "15:00" / "11:00" — same as the manager settings default. */
   checkInTime?: string;
   checkOutTime?: string;
+  /** Property currency. Defaults to EUR so existing callers need no changes. */
+  currency?: BookingCurrency;
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
   const lang: EmailLocale = data.language ?? "en";
+  const currency: BookingCurrency = data.currency ?? "EUR";
   const checkinType: CheckinType = data.checkinType ?? "self";
   const checkInTime = data.checkInTime ?? "15:00";
   const checkOutTime = data.checkOutTime ?? "11:00";
@@ -278,7 +282,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   }
 
   const extrasHtml = data.extras.length > 0
-    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(e.price)}</td></tr>`).join("")
+    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(e.price, currency, { decimals: 2 }))}</td></tr>`).join("")
     : "";
 
   // The middle bullet flips on checkin_type: self → access code in portal
@@ -371,7 +375,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           <tr>
             <td style="padding:8px 0;color:#666">${tr("roomLine", lang)} (${escapeHtml(data.nights)} × ${nightWord})</td>
-            <td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(data.total - data.extras.reduce((s, e) => s + e.price, 0))}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(data.total - data.extras.reduce((s, e) => s + e.price, 0), currency, { decimals: 2 }))}</td>
           </tr>
           ${extrasHtml}
           <tr>
@@ -379,7 +383,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
           </tr>
           <tr>
             <td style="padding:8px 0;font-weight:700;font-size:16px;color:#1a1a1a">${tr("total", lang)}</td>
-            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">€${escapeHtml(data.total)}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">${escapeHtml(formatMoney(data.total, currency, { decimals: 2 }))}</td>
           </tr>
         </table>
       </div>

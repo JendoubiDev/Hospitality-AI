@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { notifySlack } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
+import { normalizeCurrency } from "@/lib/currency";
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
@@ -58,16 +59,18 @@ export async function POST(request: NextRequest) {
           let propertyName = "Your Property";
           let propertyAddress = "";
           let vatRate = 0;
+          let propertyCurrency = "EUR";
           if (room?.property_id) {
             const { data: property } = await supabase
               .from("properties")
-              .select("name, address, settings")
+              .select("name, address, settings, currency")
               .eq("id", room.property_id)
               .single();
             if (property) {
               propertyName = property.name || propertyName;
               propertyAddress = property.address || propertyAddress;
               vatRate = (property.settings as { vatRate?: number })?.vatRate || 0;
+              propertyCurrency = (property as { currency?: string | null }).currency || "EUR";
             }
           }
 
@@ -95,6 +98,7 @@ export async function POST(request: NextRequest) {
             propertyName,
             propertyAddress,
             vatRate,
+            currency: normalizeCurrency(propertyCurrency),
           });
         } catch (receiptErr) {
           console.error("[pending-action] bank transfer receipt failed:", receiptErr);

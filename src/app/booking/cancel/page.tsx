@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, CheckCircle2, XCircle, Clock, Mail } from "lucide-react";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 interface BookingInfo {
   booking_ref: string;
@@ -33,6 +34,7 @@ interface BookingInfo {
   can_cancel_free: boolean;
   days_until_checkin: number;
   hours_until_checkin: number;
+  currency?: string;
 }
 
 function CancelContent() {
@@ -91,6 +93,8 @@ function CancelContent() {
     setCancelling(false);
   };
 
+  const cur = normalizeCurrency(booking?.currency);
+
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
@@ -107,8 +111,8 @@ function CancelContent() {
       ? "Your booking has been cancelled, but the refund could not be processed automatically. Our team has been notified and will contact you shortly."
       : refundResult && refundResult.amount > 0
         ? refundResult.percent === 100
-          ? `Your booking has been cancelled and a full refund of €${refundResult.amount} has been processed. It may take 5-10 business days to appear.`
-          : `Your booking has been cancelled and a partial refund of €${refundResult.amount} (${refundResult.percent}%) has been processed. It may take 5-10 business days to appear.`
+          ? `Your booking has been cancelled and a full refund of ${formatMoney(refundResult.amount, cur, { decimals: 2 })} has been processed. It may take 5-10 business days to appear.`
+          : `Your booking has been cancelled and a partial refund of ${formatMoney(refundResult.amount, cur, { decimals: 2 })} (${refundResult.percent}%) has been processed. It may take 5-10 business days to appear.`
         : "Your booking has been cancelled. No refund will be issued as the cancellation is outside the refund window.";
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -188,7 +192,7 @@ function CancelContent() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total paid</span>
-              <span className="font-bold text-foreground">&euro;{booking.total}</span>
+              <span className="font-bold text-foreground">{formatMoney(booking.total, cur, { decimals: 2 })}</span>
             </div>
           </div>
 
@@ -198,7 +202,7 @@ function CancelContent() {
               <div className="flex items-start gap-2">
                 <CheckCircle2 size={16} className="text-success-foreground shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-success-foreground">Full refund: €{booking.refund.amount}</p>
+                  <p className="text-sm font-medium text-success-foreground">Full refund: {formatMoney(booking.refund.amount, cur, { decimals: 2 })}</p>
                   <p className="text-xs text-success-foreground mt-0.5">
                     Cancel now to receive a full refund.
                   </p>
@@ -212,7 +216,7 @@ function CancelContent() {
                 <Clock size={16} className="text-warning-foreground shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-warning-foreground">
-                    Partial refund: €{booking.refund.amount} ({booking.refund.percent}%)
+                    Partial refund: {formatMoney(booking.refund.amount, cur, { decimals: 2 })} ({booking.refund.percent}%)
                   </p>
                   <p className="text-xs text-warning-foreground mt-0.5">
                     The free cancellation window has passed but you&apos;re still within a partial refund tier.
@@ -297,9 +301,9 @@ function CancelContent() {
               {cancelling
                 ? "Cancelling..."
                 : refundIsFull
-                  ? `Cancel & get €${booking.refund.amount} refund`
+                  ? `Cancel & get ${formatMoney(booking.refund.amount, cur, { decimals: 2 })} refund`
                   : refundIsPartial
-                    ? `Cancel & get €${booking.refund.amount} refund`
+                    ? `Cancel & get ${formatMoney(booking.refund.amount, cur, { decimals: 2 })} refund`
                     : "Cancel without refund"}
             </Button>
             <Button className="w-full" variant="ghost" asChild>

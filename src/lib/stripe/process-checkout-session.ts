@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
 import { notifyHostNewBooking, notifyHostPaymentReceived } from "@/lib/push/notify-host";
+import { normalizeCurrency } from "@/lib/currency";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -231,16 +232,18 @@ export async function processCheckoutSession(
           let propertyName = "Your Property";
           let propertyAddress = "";
           let vatRate = 0;
+          let propertyCurrency = "EUR";
           if (room?.property_id) {
             const { data: prop } = await supabase
               .from("properties")
-              .select("name, address, settings")
+              .select("name, address, settings, currency")
               .eq("id", room.property_id)
               .single();
             if (prop) {
               propertyName = prop.name || propertyName;
               propertyAddress = prop.address || propertyAddress;
               vatRate = (prop.settings as { vatRate?: number })?.vatRate || 0;
+              propertyCurrency = (prop as { currency?: string | null }).currency || "EUR";
             }
           }
 
@@ -267,6 +270,7 @@ export async function processCheckoutSession(
             propertyName,
             propertyAddress,
             vatRate,
+            currency: normalizeCurrency(propertyCurrency),
           });
         }
       } catch (emailErr) {
