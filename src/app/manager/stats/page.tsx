@@ -20,8 +20,10 @@ import { PropertyBadge } from "@/components/ui/property-badge";
 import Link from "next/link";
 import { CountUp } from "@/components/manager/CountUp";
 import { channelMeta } from "@/lib/channels";
+import { currencySymbol, formatMoney, type BookingCurrency } from "@/lib/currency";
 
-type StatsData = {
+type MoneySegment = {
+  currency: BookingCurrency;
   dailyRevenue: number[];
   dailyLabels: string[];
   sparkRevenue: number[];
@@ -29,14 +31,18 @@ type StatsData = {
   prevPeriodTotal: number;
   revenueChange: number;
   totalRevenue: number;
+  adr: number;
+  channels: { name: string; pct: number; revenue: number }[];
+  topRooms: { name: string; revenue: number; bookings: number; id: string; property_id?: string }[];
+};
+
+type StatsData = MoneySegment & {
   occupancy: number;
   occupancyChange: number;
-  adr: number;
   avgStay: number;
   cancellationRate: number;
   totalBookings: number;
-  channels: { name: string; pct: number; revenue: number }[];
-  topRooms: { name: string; revenue: number; bookings: number; id: string; property_id?: string }[];
+  segments: MoneySegment[];
 };
 
 type Period = 7 | 30 | 90;
@@ -183,28 +189,27 @@ export default function StatsPage() {
     );
   }
 
-  const maxRoomRevenue = data.topRooms.length > 0 ? Math.max(...data.topRooms.map((r) => r.revenue), 1) : 1;
+  const segments = data.segments;
+  const multiCurrency = segments.length > 1;
 
-  // For the chart, aggregate into 7 buckets when period > 7
-  const chartBuckets = (() => {
+  // For the chart, aggregate into 7 buckets when period > 7 — computed per segment.
+  const buildChartBuckets = (seg: MoneySegment) => {
     if (period === 7) {
       const weekDays = t("calendar.weekDays").split(",");
-      return data.dailyRevenue.map((val, i) => ({ val, label: weekDays[i] || "" }));
+      return seg.dailyRevenue.map((val, i) => ({ val, label: weekDays[i] || "" }));
     }
-    // Aggregate into ~7-10 buckets
-    const bucketSize = Math.ceil(data.dailyRevenue.length / 7);
+    const bucketSize = Math.ceil(seg.dailyRevenue.length / 7);
     const buckets: { val: number; label: string }[] = [];
-    for (let i = 0; i < data.dailyRevenue.length; i += bucketSize) {
-      const slice = data.dailyRevenue.slice(i, i + bucketSize);
+    for (let i = 0; i < seg.dailyRevenue.length; i += bucketSize) {
+      const slice = seg.dailyRevenue.slice(i, i + bucketSize);
       const sum = slice.reduce((a, b) => a + b, 0);
-      const dateStr = data.dailyLabels[i];
+      const dateStr = seg.dailyLabels[i];
       const d = new Date(dateStr + "T00:00:00");
       const label = `${d.getDate()}/${d.getMonth() + 1}`;
       buckets.push({ val: sum, label });
     }
     return buckets;
-  })();
-  const chartMax = Math.max(...chartBuckets.map((b) => b.val), 1);
+  };
 
   return (
     <div className={cn("p-2 lg:p-0 space-y-6", loading && "opacity-60 pointer-events-none")}>
@@ -214,21 +219,8 @@ export default function StatsPage() {
         {periodSelector}
       </div>
 
-      {/* KPI row — 5 cards, last one spans full width on mobile */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
-        <Card density="compact">
-          <CardContent>
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Euro size={14} />
-                <span className="text-xs font-medium">{t("stats.revenue")}</span>
-              </div>
-              <Sparkline data={data.sparkRevenue} className="text-primary" />
-            </div>
-            <div className="text-2xl font-bold text-foreground"><CountUp value={data.periodTotal} prefix="€" /></div>
-            <DeltaBadge value={data.revenueChange} unit="%" context={t("stats.vsLastPeriod")} />
-          </CardContent>
-        </Card>
+      {/* Global (currency-agnostic) KPIs: occupancy + average stay */}
+      <div className="grid grid-cols-2 lg:grid-cols-2 gap-3">
         <Card density="compact">
           <CardContent>
             <div className="flex items-center justify-between mb-1">
@@ -244,16 +236,6 @@ export default function StatsPage() {
         <Card density="compact">
           <CardContent>
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <CalendarDays size={14} />
-              <span className="text-xs font-medium">{t("stats.adr")}</span>
-            </div>
-            <div className="text-2xl font-bold text-foreground"><CountUp value={data.adr} prefix="€" /></div>
-            <span className="text-xs text-muted-foreground">{t("stats.avgPerNight")}</span>
-          </CardContent>
-        </Card>
-        <Card density="compact">
-          <CardContent>
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Clock size={14} />
               <span className="text-xs font-medium">{t("stats.avgStay")}</span>
             </div>
@@ -261,141 +243,185 @@ export default function StatsPage() {
             <span className="text-xs text-muted-foreground">{t("stats.nightsPerBooking")}</span>
           </CardContent>
         </Card>
-        {/* Total revenue — was hidden in footer */}
-        <Card density="compact">
-          <CardContent>
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Wallet size={14} />
-              <span className="text-xs font-medium">{t("stats.totalRevenue")}</span>
-            </div>
-            <div className="text-2xl font-bold text-foreground"><CountUp value={data.totalRevenue} prefix="€" /></div>
-            <span className="text-xs text-muted-foreground">{data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</span>
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Charts row */}
-      <div className="lg:grid lg:grid-cols-3 lg:gap-4 space-y-4 lg:space-y-0">
-        {/* Revenue chart */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">{t("stats.revenue")}</CardTitle>
-              <span className="text-lg font-bold text-primary">€{data.periodTotal}</span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-end gap-1.5 h-40">
-              {chartBuckets.map((bucket, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <span className={cn("text-xs font-medium transition-opacity", bucket.val > 0 ? "text-foreground" : "text-muted-foreground/0")}>
-                    {bucket.val > 0 ? `€${bucket.val}` : ""}
-                  </span>
-                  <div
-                    className="w-full rounded-t-lg bg-primary transition-all cursor-default min-h-[4px]"
-                    style={{ height: chartMax > 0 && bucket.val > 0 ? `${Math.max((bucket.val / chartMax) * 100, 8)}%` : "4px" }}
-                  />
-                  <span className="text-xs text-muted-foreground">{bucket.label}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Mixed-currency notice: totals are never summed across currencies */}
+      {multiCurrency && (
+        <Alert><AlertCircle size={16} /><AlertTitle>{t("stats.mixedCurrencies")}</AlertTitle></Alert>
+      )}
 
-        {/* Occupancy + cancellation */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t("stats.occupancyRate")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-3xl font-bold text-foreground">{data.occupancy}%</span>
-                <DeltaBadge value={data.occupancyChange} unit="pp" />
-              </div>
-              <Progress value={data.occupancy} className="h-3" />
-              <p className="text-xs text-muted-foreground mt-1.5">{t("stats.thisMonthBookings")} · {data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <XCircle size={14} className="text-muted-foreground" />
-                <span className="text-sm font-medium text-foreground">{t("stats.cancellationRate")}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xl font-bold text-foreground">{data.cancellationRate}%</span>
-                <Progress value={data.cancellationRate} className="flex-1 h-2" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Bottom row */}
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 space-y-4 lg:space-y-0">
-        {/* Channels — with brand colors + min width */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t("stats.channels")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {data.channels.map((ch) => {
-              const meta = channelMeta(ch.name);
-              return (
-                <div key={ch.name} className="space-y-1">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-foreground font-medium">{meta.label}</span>
-                    <span className="text-muted-foreground">€{ch.revenue} ({ch.pct}%)</span>
-                  </div>
-                  <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full transition-all")} style={{ width: `${Math.max(ch.pct, 4)}%`, backgroundColor: meta.color }} />
-                  </div>
-                </div>
-              );
-            })}
-            {data.channels.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">{t("stats.noChannelData")}</p>
+      {/* MONEY blocks — rendered per currency segment (EUR first, then CHF).
+          With a single segment this is one pass and reads exactly as before. */}
+      {segments.map((seg) => {
+        const sym = currencySymbol(seg.currency);
+        const chartBuckets = buildChartBuckets(seg);
+        const chartMax = Math.max(...chartBuckets.map((b) => b.val), 1);
+        const maxRoomRevenue = seg.topRooms.length > 0 ? Math.max(...seg.topRooms.map((r) => r.revenue), 1) : 1;
+        return (
+          <div key={seg.currency} className="space-y-6">
+            {multiCurrency && (
+              <h2 className="text-sm font-semibold text-muted-foreground">{seg.currency}</h2>
             )}
-          </CardContent>
-        </Card>
 
-        {/* Top Rooms — with revenue bar.
-            Hidden when the property has <= 1 bookable unit: a single-row
-            ranking adds no signal (covers entire_unit listings where the
-            synthetic room is the only row, plus single-room B&Bs). */}
-        {data.topRooms.length > 1 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{tu("stats.topRooms")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1">
-            {data.topRooms.map((room, i) => (
-              <button
-                key={room.id}
-                onClick={() => router.push(`/manager/rooms/${room.id}`)}
-                className="w-full flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-muted/50 transition-colors text-left relative overflow-hidden"
-              >
-                {/* Background revenue bar */}
-                <div
-                  className="absolute inset-y-0 left-0 bg-primary/8 rounded-lg transition-all"
-                  style={{ width: `${(room.revenue / maxRoomRevenue) * 100}%` }}
-                />
-                <span className="text-sm font-bold text-muted-foreground w-5 relative">{i + 1}</span>
-                <div className="flex-1 min-w-0 relative">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-medium text-foreground">{room.name}</span>
-                    {isMulti && room.property_id && (
-                      <PropertyBadge propertyId={room.property_id} propertyName={null} size="sm" />
-                    )}
+            {/* Money KPI row */}
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              <Card density="compact">
+                <CardContent>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Euro size={14} />
+                      <span className="text-xs font-medium">{t("stats.revenue")}</span>
+                    </div>
+                    <Sparkline data={seg.sparkRevenue} className="text-primary" />
                   </div>
-                  <div className="text-xs text-muted-foreground">{room.bookings} {room.bookings === 1 ? t("stats.booking") : t("stats.bookings")}</div>
-                </div>
-                <span className="font-bold text-foreground relative">€{room.revenue}</span>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-        )}
-      </div>
+                  <div className="text-2xl font-bold text-foreground"><CountUp value={seg.periodTotal} prefix={sym} /></div>
+                  <DeltaBadge value={seg.revenueChange} unit="%" context={t("stats.vsLastPeriod")} />
+                </CardContent>
+              </Card>
+              <Card density="compact">
+                <CardContent>
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <CalendarDays size={14} />
+                    <span className="text-xs font-medium">{t("stats.adr")}</span>
+                  </div>
+                  <div className="text-2xl font-bold text-foreground"><CountUp value={seg.adr} prefix={sym} /></div>
+                  <span className="text-xs text-muted-foreground">{t("stats.avgPerNight")}</span>
+                </CardContent>
+              </Card>
+              <Card density="compact">
+                <CardContent>
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <Wallet size={14} />
+                    <span className="text-xs font-medium">{t("stats.totalRevenue")}</span>
+                  </div>
+                  <div className="text-2xl font-bold text-foreground"><CountUp value={seg.totalRevenue} prefix={sym} /></div>
+                  <span className="text-xs text-muted-foreground">{data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</span>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Charts row */}
+            <div className="lg:grid lg:grid-cols-3 lg:gap-4 space-y-4 lg:space-y-0">
+              {/* Revenue chart */}
+              <Card className="lg:col-span-2">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base">{t("stats.revenue")}</CardTitle>
+                    <span className="text-lg font-bold text-primary">{formatMoney(seg.periodTotal, seg.currency)}</span>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-end gap-1.5 h-40">
+                    {chartBuckets.map((bucket, i) => (
+                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                        <span className={cn("text-xs font-medium transition-opacity", bucket.val > 0 ? "text-foreground" : "text-muted-foreground/0")}>
+                          {bucket.val > 0 ? formatMoney(bucket.val, seg.currency) : ""}
+                        </span>
+                        <div
+                          className="w-full rounded-t-lg bg-primary transition-all cursor-default min-h-[4px]"
+                          style={{ height: chartMax > 0 && bucket.val > 0 ? `${Math.max((bucket.val / chartMax) * 100, 8)}%` : "4px" }}
+                        />
+                        <span className="text-xs text-muted-foreground">{bucket.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Channels — with brand colors */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">{t("stats.channels")}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {seg.channels.map((ch) => {
+                    const meta = channelMeta(ch.name);
+                    return (
+                      <div key={ch.name} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-foreground font-medium">{meta.label}</span>
+                          <span className="text-muted-foreground">{formatMoney(ch.revenue, seg.currency)} ({ch.pct}%)</span>
+                        </div>
+                        <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
+                          <div className={cn("h-full rounded-full transition-all")} style={{ width: `${Math.max(ch.pct, 4)}%`, backgroundColor: meta.color }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {seg.channels.length === 0 && (
+                    <p className="text-sm text-muted-foreground py-4 text-center">{t("stats.noChannelData")}</p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Top Rooms — with revenue bar.
+                Hidden when the property has <= 1 bookable unit: a single-row
+                ranking adds no signal (covers entire_unit listings where the
+                synthetic room is the only row, plus single-room B&Bs). */}
+            {seg.topRooms.length > 1 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">{tu("stats.topRooms")}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1">
+                  {seg.topRooms.map((room, i) => (
+                    <button
+                      key={room.id}
+                      onClick={() => router.push(`/manager/rooms/${room.id}`)}
+                      className="w-full flex items-center gap-3 py-2.5 px-2 rounded-lg hover:bg-muted/50 transition-colors text-left relative overflow-hidden"
+                    >
+                      {/* Background revenue bar */}
+                      <div
+                        className="absolute inset-y-0 left-0 bg-primary/8 rounded-lg transition-all"
+                        style={{ width: `${(room.revenue / maxRoomRevenue) * 100}%` }}
+                      />
+                      <span className="text-sm font-bold text-muted-foreground w-5 relative">{i + 1}</span>
+                      <div className="flex-1 min-w-0 relative">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-medium text-foreground">{room.name}</span>
+                          {isMulti && room.property_id && (
+                            <PropertyBadge propertyId={room.property_id} propertyName={null} size="sm" />
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{room.bookings} {room.bookings === 1 ? t("stats.booking") : t("stats.bookings")}</div>
+                      </div>
+                      <span className="font-bold text-foreground relative">{formatMoney(room.revenue, seg.currency)}</span>
+                    </button>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
+      })}
+
+      {/* Occupancy + cancellation detail (global) */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">{t("stats.occupancyRate")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-3xl font-bold text-foreground">{data.occupancy}%</span>
+              <DeltaBadge value={data.occupancyChange} unit="pp" />
+            </div>
+            <Progress value={data.occupancy} className="h-3" />
+            <p className="text-xs text-muted-foreground mt-1.5">{t("stats.thisMonthBookings")} · {data.totalBookings} {data.totalBookings === 1 ? t("stats.booking") : t("stats.bookings")}</p>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <XCircle size={14} className="text-muted-foreground" />
+              <span className="text-sm font-medium text-foreground">{t("stats.cancellationRate")}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xl font-bold text-foreground">{data.cancellationRate}%</span>
+              <Progress value={data.cancellationRate} className="flex-1 h-2" />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
