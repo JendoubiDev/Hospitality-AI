@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const getPropertyByRoomIdMock = vi.fn();
 const findOrCreateGuestMock = vi.fn();
+const isTwilioVerifyConfiguredMock = vi.fn(() => true);
 const createBookingMock = vi.fn();
 const adminFromMock = vi.fn();
 // Captured stay-terms acceptance writer so tests can assert on the upsert call.
@@ -25,6 +26,10 @@ vi.mock("@/lib/email/booking-confirmation", () => ({
 
 vi.mock("@/lib/email-verification", () => ({
   createEmailVerification: vi.fn().mockResolvedValue("tok_123"),
+}));
+
+vi.mock("@/lib/twilio", () => ({
+  isTwilioVerifyConfigured: () => isTwilioVerifyConfiguredMock(),
 }));
 
 // compose-terms + templates are NOT mocked — submitBooking now records a
@@ -71,6 +76,7 @@ beforeEach(() => {
   findOrCreateGuestMock.mockReset();
   createBookingMock.mockReset();
   adminFromMock.mockReset();
+  isTwilioVerifyConfiguredMock.mockReturnValue(true);
 
   // Chainable builders the data-access paths in submitBooking touch after
   // the guard. We keep them no-op so the happy-path tests can flow through.
@@ -197,6 +203,82 @@ describe("submitBooking — stay-terms acceptance", () => {
     rentalAgreementsUpsertMock.mockRejectedValue(new Error("db down"));
 
     const res = await submitBooking({ ...BASE_REQUEST, terms_accepted: true });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+});
+
+describe("submitBooking — unpaid-booking phone-verification gate", () => {
+  // Property with pay-at-property enabled (no Stripe needed)
+  function propPayAtProperty() {
+    return propertyWith({
+      stripe_charges_enabled: false,
+      settings: { allow_pay_at_property: true },
+    });
+  }
+
+  // Property with bank transfer enabled
+  function propBankTransfer() {
+    return propertyWith({
+      stripe_charges_enabled: false,
+      settings: { bank_transfer: { enabled: true, iban: "IT00X...", account_holder: "Host" } },
+    });
+  }
+
+  it("rejects pay_option=at_property from an unverified guest when Twilio is configured", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" })
+    ).rejects.toThrow(/phone verification/i);
+  });
+
+  it("rejects pay_option=bank_transfer from an unverified guest when Twilio is configured", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propBankTransfer());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, payMethod: "bank_transfer", pay_option: "bank_transfer" })
+    ).rejects.toThrow(/phone verification/i);
+  });
+
+  it("allows unpaid booking from a phone_verified guest", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: true });
+
+    const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+
+  it("allows unpaid booking when Twilio is unconfigured (email-verification cascade applies)", async () => {
+    isTwilioVerifyConfiguredMock.mockReturnValue(false);
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+
+  it("allows unpaid booking when otp_unavailable=true (Twilio outage fallback)", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    const res = await submitBooking({
+      ...BASE_REQUEST,
+      payMethod: "at_property",
+      pay_option: "at_property",
+      otp_unavailable: true,
+    });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+
+  it("allows pay_option=now for an unverified guest (Stripe SCA applies, no OTP gate)", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    const res = await submitBooking({ ...BASE_REQUEST, pay_option: "now" });
     expect(res.bookingRef).toBe("CG-XXX");
   });
 });

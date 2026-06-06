@@ -20,6 +20,7 @@ import { notifyHostNewBooking } from "@/lib/push/notify-host";
 import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
+import { isTwilioVerifyConfigured } from "@/lib/twilio";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
 
 export async function submitBooking(data: {
@@ -67,6 +68,10 @@ export async function submitBooking(data: {
   }>;
   // Stay-terms acceptance (widget-only path).
   terms_accepted?: boolean;
+  // Conditional OTP (spec 2026-06-06): pay option picked in ReviewStep +
+  // client-observed Twilio outage. See unpaid-booking gate below.
+  pay_option?: "now" | "at_property" | "bank_transfer";
+  otp_unavailable?: boolean;
   client_locale?: "en" | "it" | "de" | "fr";
   client_ip?: string;
   client_user_agent?: string;
@@ -128,6 +133,24 @@ export async function submitBooking(data: {
   } catch (err) {
     console.error("[submitBooking] Failed to resolve guest:", err);
     throw new Error("Unable to process guest information. Please try again.");
+  }
+
+  // Conditional-OTP gate (spec 2026-06-06): an unpaid booking (pay at
+  // property / bank transfer) blocks calendar dates with zero money down, so
+  // it requires a verified phone — for ALL plans. Pay-now bookings are
+  // exempt: Stripe SCA/3DS already strong-authenticates the payer.
+  // Defense in depth: the widget gates the confirm button client-side; this
+  // server check stops direct API calls from bypassing it.
+  // Fallback: if Twilio is unconfigured or the client saw the send endpoint
+  // 503 (outage), we do NOT block the funnel — the booking proceeds and the
+  // email-verification cascade below keeps it `pending` until the guest
+  // clicks the magic link (pre-2026-06 behaviour, so a forged
+  // otp_unavailable flag gains nothing beyond the old status quo).
+  const unpaidOption = data.pay_option === "at_property" || data.pay_option === "bank_transfer";
+  if (unpaidOption && !guest.phone_verified && isTwilioVerifyConfigured() && !data.otp_unavailable) {
+    throw new Error(
+      "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
+    );
   }
 
   // Snapshot the property's cancellation + payment policies onto the booking so
@@ -398,8 +421,9 @@ export async function submitBooking(data: {
   // phone verification (Twilio Verify SMS code, real-time during the
   // booking widget on plans that have the feature) is a stronger
   // anti-fraud signal than an email click and asking for both is
-  // redundant friction. Email verification stays as the fallback for
-  // properties on the free plan where phone_verification is gated off.
+  // redundant friction. Email verification stays as the fallback when
+  // phone OTP was unavailable (Twilio outage/unconfigured) — see the
+  // conditional-OTP gate above.
   let emailVerificationToken: string | undefined;
   if (!guest.email_verified && !guest.phone_verified) {
     try {
