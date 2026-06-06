@@ -2063,6 +2063,10 @@ const translations = {
   "widget.review.noExtras":      { en: "No extras added",   it: "Nessun extra aggiunto", de: "Keine Extras hinzugefügt", fr: "Aucun extra ajouté" },
   "widget.review.howToPay":      { en: "How do you want to pay?", it: "Come vuoi pagare?", de: "Wie möchten Sie bezahlen?", fr: "Comment souhaitez-vous payer ?" },
   "widget.review.payOnline":     { en: "Pay online now",    it: "Paga online adesso", de: "Jetzt online bezahlen", fr: "Payer en ligne maintenant" },
+  // Static hint only — the real method list is decided dynamically by Stripe
+  // Checkout (payment_method_types omitted). TWINT shows for CHF properties.
+  "widget.review.payOnlineMethodsEur": { en: "Card, Apple Pay, PayPal, SEPA…", it: "Carta, Apple Pay, PayPal, SEPA…", de: "Karte, Apple Pay, PayPal, SEPA…", fr: "Carte, Apple Pay, PayPal, SEPA…" },
+  "widget.review.payOnlineMethodsChf": { en: "TWINT, card, Apple Pay…", it: "TWINT, carta, Apple Pay…", de: "TWINT, Karte, Apple Pay…", fr: "TWINT, carte, Apple Pay…" },
   "widget.review.bankTransfer":  { en: "Bank transfer (IBAN)", it: "Bonifico (IBAN)", de: "Banküberweisung (IBAN)", fr: "Virement bancaire (IBAN)" },
   "widget.review.payAtProperty": { en: "Pay at the property", it: "Paga in struttura", de: "Vor Ort bezahlen",  fr: "Payer sur place" },
   "widget.review.payAtPropertyHint":{ en: "On arrival (cash, card, or transfer)", it: "All'arrivo (contanti, carta o bonifico)", de: "Bei Ankunft (Bar, Karte oder Überweisung)", fr: "À l'arrivée (espèces, carte ou virement)" },

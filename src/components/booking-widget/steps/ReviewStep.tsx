@@ -529,7 +529,7 @@ export default function ReviewStep() {
                   }`}
                 >
                   <div className="text-sm font-medium">{tt("widget.review.payOnline")}</div>
-                  <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal, SEPA…</div>
+                  <div className="text-xs text-muted-foreground">{tt(currency === "CHF" ? "widget.review.payOnlineMethodsChf" : "widget.review.payOnlineMethodsEur")}</div>
                 </button>
                 {allowBankTransfer && (
                   <button
