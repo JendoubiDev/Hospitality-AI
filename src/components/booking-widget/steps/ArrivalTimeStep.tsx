@@ -152,7 +152,7 @@ export default function ArrivalTimeStep() {
             ) : lateCheckinFee > 0 ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
                 <p className="text-sm font-medium text-amber-700">
-                  {t("widget.arrivalTime.fee").replace("{fee}", String(lateCheckinFee))}
+                  {t("widget.arrivalTime.fee").replace("{fee}", formatMoney(lateCheckinFee, currency))}
                 </p>
               </div>
             ) : (

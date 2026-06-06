@@ -234,7 +234,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue && lowestNightlyForParty > 0 ? tt("widget.date.continueFrom").replace("{total}", String(lowestNightlyForParty * nights)) : tt("widget.common.continue")}
+          {canContinue && lowestNightlyForParty > 0 ? tt("widget.date.continueFrom").replace("{total}", formatMoney(lowestNightlyForParty * nights, currency)) : tt("widget.common.continue")}
         </Button>
       </div>
     </div>

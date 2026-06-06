@@ -1954,7 +1954,7 @@ const translations = {
   "settings.access.photoRemove": { en: "Remove photo", it: "Rimuovi foto", de: "Foto entfernen", fr: "Supprimer la photo" },
   "widget.arrivalTime.title": { en: "What time will you arrive?", it: "A che ora arriverete?", de: "Wann werden Sie ankommen?", fr: "À quelle heure arriverez-vous ?" },
   "widget.arrivalTime.noFee": { en: "No late check-in fee", it: "Nessun supplemento check-in tardivo", de: "Keine Spät-Check-in-Gebühr", fr: "Aucun frais d'arrivée tardive" },
-  "widget.arrivalTime.fee": { en: "Late check-in fee: €{fee}", it: "Supplemento check-in tardivo: €{fee}", de: "Spät-Check-in-Gebühr: EUR{fee}", fr: "Frais d'arrivée tardive : €{fee}" },
+  "widget.arrivalTime.fee": { en: "Late check-in fee: {fee}", it: "Supplemento check-in tardivo: {fee}", de: "Spät-Check-in-Gebühr: {fee}", fr: "Frais d'arrivée tardive : {fee}" },
   "widget.arrivalTime.contactHost": { en: "Please contact the host directly for very late arrivals", it: "Per arrivi molto tardi contatta direttamente l'host", de: "Bitte kontaktieren Sie den Gastgeber direkt für sehr späte Ankünfte", fr: "Veuillez contacter l'hôte directement pour les arrivées très tardives" },
   "widget.arrivalTime.selectPlaceholder": { en: "Select arrival time", it: "Seleziona orario di arrivo", de: "Ankunftszeit auswählen", fr: "Sélectionner l'heure d'arrivée" },
 
@@ -2022,7 +2022,7 @@ const translations = {
   "widget.date.perNightSuffix":  { en: "/night",            it: "/notte",            de: "/Nacht",            fr: "/nuit" },
   "widget.date.forNightsSuffix": { en: "for {n} nights",    it: "per {n} notti",     de: "für {n} Nächte",    fr: "pour {n} nuits" },
   "widget.date.forNightSuffix":  { en: "for {n} night",     it: "per {n} notte",     de: "für {n} Nacht",     fr: "pour {n} nuit" },
-  "widget.date.continueFrom":    { en: "Continue · From €{total}", it: "Continua · Da €{total}", de: "Weiter · Ab €{total}", fr: "Continuer · À partir de €{total}" },
+  "widget.date.continueFrom":    { en: "Continue · From {total}", it: "Continua · Da {total}", de: "Weiter · Ab {total}", fr: "Continuer · À partir de {total}" },
 
   // Widget — ExtrasStep
   "widget.extras.title":         { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
