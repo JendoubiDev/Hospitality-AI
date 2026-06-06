@@ -400,7 +400,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           <tr>
             <td style="padding:8px 0;color:#666">${tr("roomLine", lang)} (${escapeHtml(data.nights)} × ${nightWord})</td>
-            <td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(data.total - data.extras.reduce((s, e) => s + e.price, 0), currency, { decimals: 2 }))}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(data.total - data.extras.reduce((s, e) => s + e.price, 0) - (data.cityTaxCollect === "online" && data.cityTaxAmount ? data.cityTaxAmount : 0), currency, { decimals: 2 }))}</td>
           </tr>
           ${extrasHtml}
           ${cityTaxOnlineHtml}
