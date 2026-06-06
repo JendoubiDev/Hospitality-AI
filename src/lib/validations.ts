@@ -256,6 +256,10 @@ export const guestBookingSchema = z.object({
   // #85 Phase 1
   adults: z.number().int().min(1).max(20).default(2),
   children: z.number().int().min(0).max(20).default(0),
+  // Free-under-age sub-counter the widget sends alongside children — was
+  // silently stripped (not in the schema) so child-free pricing never
+  // reached the server-side recalculation.
+  children_under_age_count: z.number().int().min(0).max(20).default(0),
   // #171 late check-in tiers
   expected_arrival_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   late_checkin_fee: z.number().min(0).optional(),
