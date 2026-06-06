@@ -277,6 +277,8 @@ export type Database = {
           group_ref: string | null
           guest_id: string
           id: string
+          city_tax_amount: number | null
+          city_tax_collect: "online" | "onsite" | null
           late_checkin_fee: number | null
           paid: number | null
           payment_due_at: string | null
@@ -313,6 +315,8 @@ export type Database = {
           group_ref?: string | null
           guest_id: string
           id?: string
+          city_tax_amount?: number | null
+          city_tax_collect?: "online" | "onsite" | null
           late_checkin_fee?: number | null
           paid?: number | null
           payment_due_at?: string | null
@@ -347,6 +351,8 @@ export type Database = {
           expected_arrival_time?: string | null
           extras?: Json | null
           group_ref?: string | null
+          city_tax_amount?: number | null
+          city_tax_collect?: "online" | "onsite" | null
           guest_id?: string
           id?: string
           late_checkin_fee?: number | null
