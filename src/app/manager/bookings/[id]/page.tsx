@@ -370,36 +370,37 @@ export default function BookingDetailPage() {
           </Card>
         )}
 
-        {/* Extras */}
-        {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+        {/* Extras + online city tax (both are charges; shown in the same card) */}
+        {(Array.isArray(booking.extras) && booking.extras.length > 0) || (booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0) ? (
           <Card>
             <CardContent className="space-y-1">
-              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
-              {booking.extras.map((extra) => (
-                <div key={extra.id} className="flex justify-between text-base py-1">
-                  <span className="text-foreground">{extra.name}</span>
-                  <span className="font-semibold text-foreground">{formatMoney(extra.price, bookingCurrency)}</span>
+              {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+                <>
+                  <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
+                  {booking.extras.map((extra) => (
+                    <div key={extra.id} className="flex justify-between text-base py-1">
+                      <span className="text-foreground">{extra.name}</span>
+                      <span className="font-semibold text-foreground">{formatMoney(extra.price, bookingCurrency)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {/* Online city tax — included in booking.total (shown as a line, not additive) */}
+              {booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0 && (
+                <div className="flex justify-between text-sm pt-1">
+                  <span className="text-muted-foreground">{t("bookingDetail.cityTax")}</span>
+                  <span className="text-foreground">{formatMoney(Number(booking.city_tax_amount), bookingCurrency)}</span>
                 </div>
-              ))}
+              )}
             </CardContent>
           </Card>
-        )}
+        ) : null}
 
-        {/* City tax — online: breakdown row; onsite: muted note below total */}
-        {booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0 && (
-          <Card>
-            <CardContent className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{t("bookingDetail.cityTax")}</span>
-                <span className="text-foreground">{formatMoney(Number(booking.city_tax_amount), bookingCurrency)}</span>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Onsite city tax — NOT included in total; amber notice so host doesn't mistake it as charged */}
         {booking.city_tax_collect === "onsite" && Number(booking.city_tax_amount) > 0 && (
-          <p className="text-sm text-muted-foreground px-1">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700">
             {t("bookingDetail.cityTaxOnsite").replace("{amount}", formatMoney(Number(booking.city_tax_amount), bookingCurrency))}
-          </p>
+          </div>
         )}
 
         <BookerCheckinShare
