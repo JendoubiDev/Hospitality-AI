@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly))")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, city_tax_amount, city_tax_collect, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly))")
       .eq("booking_ref", bookingRef)
       .single();
 
@@ -223,6 +223,20 @@ export async function POST(request: NextRequest) {
           });
         }
       }
+    }
+
+    // City tax — only when collected online; the snapshot was computed at
+    // booking creation (src/lib/actions/booking.ts) and is already inside
+    // bookings.total, so checkout line items must include it to match.
+    if (booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0) {
+      lineItems.push({
+        price_data: {
+          currency: propertyCurrency,
+          product_data: { name: "Tourist tax / Tassa di soggiorno" },
+          unit_amount: Math.round(Number(booking.city_tax_amount) * 100),
+        },
+        quantity: 1,
+      });
     }
 
     // Compute the booking total from the line items, then apply the payment
