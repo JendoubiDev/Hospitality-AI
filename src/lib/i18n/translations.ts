@@ -2078,6 +2078,15 @@ const translations = {
   // freeChildren / freeChild are defined above as separate-purpose keys; not duplicating here.
   "widget.review.aria.decrease": { en: "Decrease",          it: "Diminuisci",        de: "Verringern",        fr: "Diminuer" },
   "widget.review.aria.increase": { en: "Increase",          it: "Aumenta",           de: "Erhöhen",           fr: "Augmenter" },
+  "widget.review.verifyPhone.title":      { en: "Verify your phone number", it: "Verifica il tuo numero di telefono", de: "Telefonnummer bestätigen", fr: "Vérifiez votre numéro de téléphone" },
+  "widget.review.verifyPhone.body":       { en: "To confirm without paying upfront, we need to verify your phone number.", it: "Per confermare senza pagamento anticipato dobbiamo verificare il tuo numero di telefono.", de: "Um ohne Vorauszahlung zu bestätigen, müssen wir deine Telefonnummer verifizieren.", fr: "Pour confirmer sans paiement anticipé, nous devons vérifier votre numéro de téléphone." },
+  "widget.review.verifyPhone.send":       { en: "Send code", it: "Invia codice", de: "Code senden", fr: "Envoyer le code" },
+  "widget.review.verifyPhone.sent":       { en: "Enter the 6-digit code we sent to {phone}", it: "Inserisci il codice a 6 cifre inviato a {phone}", de: "Gib den 6-stelligen Code ein, den wir an {phone} gesendet haben", fr: "Saisissez le code à 6 chiffres envoyé au {phone}" },
+  "widget.review.verifyPhone.verify":     { en: "Verify", it: "Verifica", de: "Bestätigen", fr: "Vérifier" },
+  "widget.review.verifyPhone.resend":     { en: "Resend code", it: "Reinvia codice", de: "Code erneut senden", fr: "Renvoyer le code" },
+  "widget.review.verifyPhone.resendIn":   { en: "Resend in {s}s", it: "Reinvia tra {s}s", de: "Erneut senden in {s}s", fr: "Renvoyer dans {s}s" },
+  "widget.review.verifyPhone.verified":   { en: "Phone verified", it: "Telefono verificato", de: "Telefon verifiziert", fr: "Téléphone vérifié" },
+  "widget.review.verifyPhone.unavailable":{ en: "SMS verification is temporarily unavailable. You can continue — we'll confirm your booking by email instead.", it: "La verifica via SMS non è al momento disponibile. Puoi continuare: confermeremo la prenotazione via email.", de: "Die SMS-Verifizierung ist vorübergehend nicht verfügbar. Du kannst fortfahren — wir bestätigen deine Buchung stattdessen per E-Mail.", fr: "La vérification par SMS est temporairement indisponible. Vous pouvez continuer : nous confirmerons votre réservation par e-mail." },
 
   // Widget — ConfirmationStep
   "widget.confirmation.title":   { en: "Booking Confirmed!", it: "Prenotazione confermata!", de: "Buchung bestätigt!", fr: "Réservation confirmée !" },
