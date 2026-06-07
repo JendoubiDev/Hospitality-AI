@@ -37,11 +37,12 @@ export async function POST(request: NextRequest) {
 
   let approved = false;
   if (!twilio || !serviceSid) {
-    if (process.env.NODE_ENV === "production") {
-      console.error("[verify/phone/check] CRITICAL: Twilio env vars missing in production — rejecting all codes");
+    const e2eBypass = process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+    if (!e2eBypass) {
+      console.error("[verify/phone/check] CRITICAL: Twilio env vars missing — rejecting all codes");
       return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });
     }
-    approved = code === "000000"; // dev/test only
+    approved = code === "000000"; // E2E/dev bypass only
   } else {
     try {
       const cleaned = phone.replace(/[\s()-]/g, "");
