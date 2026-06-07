@@ -89,7 +89,7 @@ export async function generateMeldescheinPdf(model: MeldescheinModel): Promise<B
   text("Gäste / Hôtes", { size: 8, color: gray }); y -= 16;
   text("Name, Vorname / Nom, prénom", { size: 8, bold: true });
   text("Geburtsdatum", { x: 240, size: 8, bold: true });
-  text("Nationalitaet", { x: 330, size: 8, bold: true });
+  text("Nationalität", { x: 330, size: 8, bold: true });
   text("Ausweis / Document", { x: 395, size: 8, bold: true });
   y -= 6; hr(); y -= 14;
   for (const g of model.guests) {
@@ -104,8 +104,8 @@ export async function generateMeldescheinPdf(model: MeldescheinModel): Promise<B
   text("* Hauptgast / Hôte principal", { size: 7, color: gray }); y -= 30;
   hr(); y -= 30;
 
-  text("Unterschrift Gast / Signature de l'hote: ____________________________", { size: 9 }); y -= 24;
-  text("Unterschrift Betrieb / Signature de l'etablissement: ____________________________", { size: 9 }); y -= 24;
+  text("Unterschrift Gast / Signature de l'hôte: ____________________________", { size: 9 }); y -= 24;
+  text("Unterschrift Betrieb / Signature de l'établissement: ____________________________", { size: 9 }); y -= 24;
   text(`Erstellt mit Bedly · ${model.stay.bookingRef}`, { size: 7, color: gray });
 
   return Buffer.from(await doc.save());
