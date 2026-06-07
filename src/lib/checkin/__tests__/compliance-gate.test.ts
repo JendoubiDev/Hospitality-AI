@@ -33,6 +33,30 @@ describe("requiredProviders — compliance_mode", () => {
   });
 });
 
+describe("requiredProviders — Swiss properties (Meldewesen)", () => {
+  it("CH property without Alloggiati credentials has no gating provider", () => {
+    // Swiss hosts use Meldewesen (assisted export), not Alloggiati Web auto-submit.
+    // Country-gating ensures Alloggiati UI never renders. Release gates on manifest-completeness only.
+    expect(requiredProviders({
+      compliance_mode: "auto",
+      alloggiati_ws_user: null,
+      alloggiati_ws_password: null,
+      alloggiati_ws_key: null,
+    })).toEqual([]);
+  });
+
+  it("manual mode never gates regardless of country or credentials", () => {
+    // Spec UX decision 9: manual mode disables all auto-submission gates (both Alloggiati + Meldewesen).
+    // Access-code release depends on manifest-completeness only.
+    expect(requiredProviders({
+      compliance_mode: "manual",
+      alloggiati_ws_user: "u",
+      alloggiati_ws_password: "p",
+      alloggiati_ws_key: "k",
+    })).toEqual([]);
+  });
+});
+
 describe("hasCompleteAlloggiatiCreds", () => {
   it("requires user, password AND ws_key", () => {
     expect(hasCompleteAlloggiatiCreds({})).toBe(false);
