@@ -1713,7 +1713,7 @@ export default function PropertySettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
-                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
+                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder={country === "CH" ? "CHE-123.456.789 MWST" : "IT01234567890"} />
               </div>
             </div>
           </CardContent>
