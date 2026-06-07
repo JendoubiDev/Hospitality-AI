@@ -661,6 +661,10 @@ const translations = {
   "meldewesen.canton":      { en: "Canton", it: "Cantone", de: "Kanton", fr: "Canton" },
   "meldewesen.info":        { en: "No credentials needed: Bedly generates a pre-filled registration form (Meldeschein) from the online check-in data. Download it from the booking page and submit it according to your commune or canton\u2019s rules.", it: "Niente credenziali: Bedly genera il Meldeschein precompilato dai dati del check-in online. Lo scarichi dal dettaglio prenotazione e lo invii secondo le regole del tuo comune o cantone.", de: "Keine Zugangsdaten n\u00f6tig: Bedly erstellt den vorausgef\u00fcllten Meldeschein aus den Online-Check-in-Daten. Lade ihn auf der Buchungsseite herunter und reiche ihn gem\u00e4ss den Regeln deiner Gemeinde oder deines Kantons ein.", fr: "Aucun identifiant requis\u00a0: Bedly g\u00e9n\u00e8re le formulaire pr\u00e9-rempli \u00e0 partir des donn\u00e9es du check-in en ligne. T\u00e9l\u00e9chargez-le depuis la r\u00e9servation et transmettez-le selon les r\u00e8gles de votre commune ou canton." },
   "meldewesen.downloadPdf": { en: "Download Meldeschein (PDF)", it: "Scarica Meldeschein (PDF)", de: "Meldeschein herunterladen (PDF)", fr: "T\u00e9l\u00e9charger le Meldeschein (PDF)" },
+  "compliance.ready": { en: "Ready", it: "Pronto", de: "Bereit", fr: "Pr\u00eat" },
+  "compliance.waitingDocs": { en: "Waiting for guest documents", it: "In attesa dei documenti ospiti", de: "Wartet auf G\u00e4stedokumente", fr: "En attente des documents" },
+  "compliance.cityTaxCollected": { en: "collected online", it: "incassata online", de: "online eingezogen", fr: "encaiss\u00e9e en ligne" },
+  "compliance.cityTaxOnArrival": { en: "due at the property", it: "da incassare in struttura", de: "vor Ort zu zahlen", fr: "\u00e0 percevoir sur place" },
 
   // ROS 1000 (Tuscany regional compliance)
   "ros1000.title":         { en: "Guest Register \u2014 ROS 1000 (Tuscany)", it: "Registro Ospiti \u2014 ROS 1000 (Toscana)", de: "G\u00e4steregister \u2014 ROS 1000 (Toskana)", fr: "Registre des clients \u2014 ROS 1000 (Toscane)" },
