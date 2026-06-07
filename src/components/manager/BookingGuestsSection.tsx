@@ -656,11 +656,14 @@ export function BookingGuestsSection({
             a visible double divider line. */}
 
         {/* Per-authority compliance status — shows protocol numbers once
-            data has been submitted to Questura / ROS 1000.
-            checkinType and manifestComplete are not readily available in
-            this component (fetched separately on the detail page); they
-            are passed as undefined for now and reserved for future gates. */}
-        <CompliancePanel bookingId={bookingId} />
+            data has been submitted to Questura / ROS 1000. For CH properties
+            the panel renders the Meldewesen variant instead, whose "ready"
+            badge needs manifest completeness — derived here with the same
+            per-guest rule the row badges use (all guests text-complete). */}
+        <CompliancePanel
+          bookingId={bookingId}
+          manifestComplete={(guests ?? []).length > 0 && (guests ?? []).every(isManifestComplete)}
+        />
       </div>
 
       {/* Document preview dialog */}

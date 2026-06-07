@@ -14,8 +14,10 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
 } from "@/components/ui/responsive-dialog";
-import { Loader2 } from "lucide-react";
+import { Loader2, Download } from "lucide-react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/context";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -33,6 +35,13 @@ interface ComplianceResponse {
   submissions: ComplianceSubmission[];
   pending: boolean;
   compliance_mode?: "auto" | "manual";
+  // Country-adaptive fields (spec 2026-06-06): CH properties get the
+  // Meldewesen variant instead of the Italian authorities.
+  country?: string | null;
+  canton?: string | null;
+  currency?: string | null;
+  city_tax_amount?: number | null;
+  city_tax_collect?: "online" | "onsite" | null;
 }
 
 interface CompliancePanelProps {
@@ -66,11 +75,15 @@ const AUTHORITY_LABELS: Record<Authority, string> = {
  */
 export function CompliancePanel({
   bookingId,
+  manifestComplete,
 }: CompliancePanelProps) {
+  const { t } = useI18n();
   const [submissions, setSubmissions] = useState<ComplianceSubmission[] | null>(null);
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [complianceMode, setComplianceMode] = useState<"auto" | "manual">("auto");
+  // CH (Meldewesen) variant metadata — null until loaded.
+  const [meta, setMeta] = useState<Pick<ComplianceResponse, "country" | "canton" | "currency" | "city_tax_amount" | "city_tax_collect">>({});
 
   // Override dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -91,6 +104,13 @@ export function CompliancePanel({
         setSubmissions(json.submissions);
         setPending(json.pending ?? false);
         setComplianceMode(json.compliance_mode === "manual" ? "manual" : "auto");
+        setMeta({
+          country: json.country ?? null,
+          canton: json.canton ?? null,
+          currency: json.currency ?? null,
+          city_tax_amount: json.city_tax_amount ?? null,
+          city_tax_collect: json.city_tax_collect ?? null,
+        });
       })
       .catch(() => { if (!cancelled) { setSubmissions([]); setPending(false); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -113,6 +133,11 @@ export function CompliancePanel({
   }
 
   const entries = [...latestByAuthority.entries()];
+
+  // CH properties use the Meldewesen variant: no Italian authorities, no
+  // dry-run (there is no cantonal API), assisted Meldeschein PDF instead.
+  const isSwiss = meta.country === "CH";
+  const cityTaxAmount = Number(meta.city_tax_amount);
 
   async function handleDryRun() {
     setTesting(true);
@@ -223,6 +248,36 @@ export function CompliancePanel({
               })}
             </div>
           )}
+          {isSwiss && (
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-foreground">{t("meldewesen.title")}</span>
+                {meta.canton && (
+                  <span className="text-xs text-muted-foreground">Kanton {meta.canton}</span>
+                )}
+                <Badge variant={manifestComplete ? "success" : "secondary"} className="text-xs">
+                  {manifestComplete ? t("compliance.ready") : t("compliance.waitingDocs")}
+                </Badge>
+              </div>
+              {Number.isFinite(cityTaxAmount) && cityTaxAmount > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {t("bookingDetail.cityTax")}: <span className="font-medium text-foreground">{formatMoney(cityTaxAmount, normalizeCurrency(meta.currency))}</span>
+                  {" · "}
+                  {meta.city_tax_collect === "online" ? t("compliance.cityTaxCollected") : t("compliance.cityTaxOnArrival")}
+                </p>
+              )}
+              <Button variant="outline" size="sm" className="w-fit" asChild>
+                <a
+                  href={`/api/manager/bookings/${encodeURIComponent(bookingId)}/meldeschein-export`}
+                  download
+                >
+                  <Download size={14} className="mr-1.5" />
+                  {t("meldewesen.downloadPdf")}
+                </a>
+              </Button>
+            </div>
+          )}
+          {!isSwiss && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
               variant="outline"
@@ -237,7 +292,8 @@ export function CompliancePanel({
               Non registra nulla — valida solo i dati.
             </span>
           </div>
-          {complianceMode === "manual" && (
+          )}
+          {!isSwiss && complianceMode === "manual" && (
             <div className="flex flex-col gap-1 pt-1">
               <p className="text-xs text-muted-foreground">
                 Registrazione in Questura: <span className="font-medium text-foreground">manuale</span> — Bedly non invia automaticamente.
@@ -255,6 +311,7 @@ export function CompliancePanel({
               </span>
             </div>
           )}
+          {!isSwiss && (
           <div className="flex flex-col gap-1 pt-1">
             <Button variant="outline" size="sm" className="w-fit" asChild>
               <a
@@ -268,6 +325,7 @@ export function CompliancePanel({
               Caricalo sul portale della tua regione (login SPID).
             </span>
           </div>
+          )}
           {pending && (
             <div className="pt-1">
               <Button
