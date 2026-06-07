@@ -9,11 +9,21 @@ import { requireLimitForProperty } from "@/lib/plans/server";
 
 export async function POST(request: NextRequest) {
   try {
+    // E2E bypass for the per-IP volume cap only — the full suite drives well
+    // over 10 bookings from one IP inside the 15-min window. Opt-in env,
+    // double-locked against Vercel production; the per-room+dates+email 60s
+    // dedup below stays ACTIVE (E2E clears it with unique dates/emails, so it
+    // still exercises the real idempotency path).
+    const e2eBypass =
+      process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+
     // Rate limit: 10 bookings per 15 minutes per IP
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = await rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
-    if (!rl.success) {
-      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    if (!e2eBypass) {
+      const rl = await rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
+      if (!rl.success) {
+        return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+      }
     }
 
     const body = await request.json();

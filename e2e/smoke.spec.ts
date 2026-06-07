@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const E2E_HOTEL = "e0000000-0000-0000-0000-0000000000a1";
+const E2E_HOTEL = "e0000000-0000-4000-8000-0000000000a1";
 
 test("booking widget renders for the seeded property", async ({ page }) => {
   await page.goto(`/book/${E2E_HOTEL}`);

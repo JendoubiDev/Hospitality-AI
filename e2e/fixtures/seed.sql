@@ -1,5 +1,10 @@
 -- E2E fixtures. Idempotent: fixed UUIDs + ON CONFLICT DO NOTHING.
 -- All UUIDs start with e0000000 for easy identification and cleanup.
+-- NOTE: the UUIDs are valid RFC-4122 v4 (version nibble 4, variant nibble 8) —
+-- this matters because the booking POST validates room_id via Zod 4
+-- `z.string().uuid()`, which rejects non-RFC UUIDs (e.g. a 0 version nibble).
+-- A plain `e0000000-0000-0000-0000-...` id parses in Postgres but fails the
+-- booking schema, so every widget booking 400s. Keep the 4/8 nibbles.
 --
 -- Schema adaptations vs plan draft:
 --   * properties.stripe_charges_enabled is the legacy column; the public API
@@ -23,7 +28,7 @@ insert into properties (
   stripe_charges_enabled, settings
 )
 values (
-  'e0000000-0000-0000-0000-0000000000a1',
+  'e0000000-0000-4000-8000-0000000000a1',
   'E2E Hotel',
   'Via Test 1, Testville',
   'E2E fixture property — regression museum',
@@ -53,8 +58,8 @@ on conflict (id) do nothing;
 -- Room: "E2E Single" — max 1 guest (party-size regression fixture)
 insert into rooms (id, property_id, name, type, price, max_guests, active)
 values (
-  'e0000000-0000-0000-0000-0000000000b1',
-  'e0000000-0000-0000-0000-0000000000a1',
+  'e0000000-0000-4000-8000-0000000000b1',
+  'e0000000-0000-4000-8000-0000000000a1',
   'E2E Single', 'single', 80.00, 1, true
 )
 on conflict (id) do nothing;
@@ -62,8 +67,8 @@ on conflict (id) do nothing;
 -- Room: "E2E Double" — extra-adult surcharge pricing fixture
 insert into rooms (id, property_id, name, type, price, max_guests, base_guests, extra_adult_fee, active)
 values (
-  'e0000000-0000-0000-0000-0000000000b2',
-  'e0000000-0000-0000-0000-0000000000a1',
+  'e0000000-0000-4000-8000-0000000000b2',
+  'e0000000-0000-4000-8000-0000000000a1',
   'E2E Double', 'double', 100.00, 4, 2, 20.00, true
 )
 on conflict (id) do nothing;
@@ -83,7 +88,7 @@ insert into properties (
   stripe_charges_enabled, settings
 )
 values (
-  'e0000000-0000-0000-0000-0000000000a2',
+  'e0000000-0000-4000-8000-0000000000a2',
   'E2E No Channel',
   'Via Test 2, Testville',
   'E2E fixture property — no payment channel',
@@ -95,8 +100,8 @@ on conflict (id) do nothing;
 
 insert into rooms (id, property_id, name, type, price, max_guests, active)
 values (
-  'e0000000-0000-0000-0000-0000000000b3',
-  'e0000000-0000-0000-0000-0000000000a2',
+  'e0000000-0000-4000-8000-0000000000b3',
+  'e0000000-0000-4000-8000-0000000000a2',
   'E2E Room', 'double', 120.00, 2, true
 )
 on conflict (id) do nothing;
@@ -106,7 +111,7 @@ on conflict (id) do nothing;
 -- -----------------------------------------------------------------------
 insert into guests (id, name, email, phone, phone_verified, phone_verified_at, visits_count)
 values (
-  'e0000000-0000-0000-0000-0000000000c1',
+  'e0000000-0000-4000-8000-0000000000c1',
   'E2E Verified',
   'e2e-verified@test.bedly.io',
   '+39 333 0000001',

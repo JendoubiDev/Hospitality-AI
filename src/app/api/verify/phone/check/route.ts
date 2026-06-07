@@ -14,9 +14,16 @@ import { rateLimit } from "@/lib/rate-limit";
  */
 
 export async function POST(request: NextRequest) {
+  // E2E bypass — mirrors the send route. Opt-in env, double-locked against
+  // Vercel production; the limit stays enforced in every real environment.
+  const e2eBypass =
+    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
+    if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const body = await request.json();
   const phone = (body.phone as string | undefined)?.trim();
@@ -37,7 +44,6 @@ export async function POST(request: NextRequest) {
 
   let approved = false;
   if (!twilio || !serviceSid) {
-    const e2eBypass = process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
     if (!e2eBypass) {
       console.error("[verify/phone/check] CRITICAL: Twilio env vars missing — rejecting all codes");
       return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });

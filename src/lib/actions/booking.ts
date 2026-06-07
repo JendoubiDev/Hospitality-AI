@@ -116,11 +116,16 @@ export async function submitBooking(data: {
     );
   }
 
-  // If the guest picked 'card' but the property has no Stripe, reject early
-  // rather than letting the widget mint a fake confirmation on Stripe
-  // failure. Pay-at-property and bank-transfer paths are still allowed when
-  // their respective flags are on.
-  if (data.payMethod === "card" && !canCharge) {
+  // If the guest is paying online ('card') but the property has no Stripe,
+  // reject early rather than letting the widget mint a fake confirmation on
+  // Stripe failure. The widget always sends payMethod="card" (the real method
+  // is collected downstream by Stripe Checkout), so we must read pay_option to
+  // tell an online checkout from an unpaid reservation — pay-at-property and
+  // bank-transfer paths stay allowed when their flags are on. Treating a bare
+  // "card" + missing pay_option as online preserves the pre-conditional-OTP
+  // behaviour for older widget bundles / manual bookings.
+  const isOnlinePayment = data.pay_option == null || data.pay_option === "now";
+  if (isOnlinePayment && data.payMethod === "card" && !canCharge) {
     throw new Error(
       "Online card payment isn't available for this property yet. Please choose pay-at-property or bank transfer if offered."
     );

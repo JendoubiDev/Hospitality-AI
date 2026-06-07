@@ -8,9 +8,18 @@ import { rateLimit } from "@/lib/rate-limit";
  */
 
 export async function POST(request: NextRequest) {
+  // E2E bypass: the suite drives many OTP sends from a single IP in one run;
+  // the 5/IP + 3/phone in-memory limits would 429 mid-suite. Same guard-rail
+  // as the Twilio bypass below — opt-in env, double-locked against Vercel
+  // production — so the limits stay fully enforced in every real environment.
+  const e2eBypass =
+    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rlIp = await rateLimit(`otp-send-ip:${ip}`, 5, 15 * 60 * 1000);
-  if (!rlIp.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rlIp = await rateLimit(`otp-send-ip:${ip}`, 5, 15 * 60 * 1000);
+    if (!rlIp.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const body = await request.json();
   const phone = (body.phone as string | undefined)?.trim();
@@ -21,13 +30,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid phone format" }, { status: 400 });
   }
 
-  const rlPhone = await rateLimit(`otp-send-phone:${phone.replace(/\s+/g, "")}`, 3, 15 * 60 * 1000);
-  if (!rlPhone.success) return NextResponse.json({ error: "Too many requests for this number" }, { status: 429 });
+  if (!e2eBypass) {
+    const rlPhone = await rateLimit(`otp-send-phone:${phone.replace(/\s+/g, "")}`, 3, 15 * 60 * 1000);
+    if (!rlPhone.success) return NextResponse.json({ error: "Too many requests for this number" }, { status: 429 });
+  }
 
   const twilio = getTwilio();
   const serviceSid = getVerifyServiceSid();
   if (!twilio || !serviceSid) {
-    const e2eBypass = process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
     if (!e2eBypass) {
       console.error("[verify/phone/send] CRITICAL: Twilio env vars missing — phone verification disabled");
       return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });
