@@ -69,10 +69,14 @@ values (
 on conflict (id) do nothing;
 
 -- -----------------------------------------------------------------------
--- Property 2: "E2E Stripe Only" — no unpaid options
--- (stripe_charges_enabled=true on the column, but the public API reads
---  from stripe_connect_accounts; tests hitting /api/property/public will
---  see stripe_charges_enabled=false unless a connect account row is added)
+-- Property 2: "E2E No Channel" — the no-payment-channel overlay fixture.
+-- No unpaid options, no stripe_connect_accounts row → the public DTO
+-- (which derives stripe_charges_enabled from the FK join, NOT the column)
+-- reports has_any_payment_channel=false and the widget must show the
+-- "not accepting bookings yet" overlay. Pay-now E2E runs on E2E Hotel
+-- instead: its column stripe_charges_enabled=true satisfies submitBooking's
+-- canCharge gate, and with no connect row the checkout route creates the
+-- session on the PLATFORM test account (no stripeAccount param).
 -- -----------------------------------------------------------------------
 insert into properties (
   id, name, address, description, currency,
@@ -80,11 +84,11 @@ insert into properties (
 )
 values (
   'e0000000-0000-0000-0000-0000000000a2',
-  'E2E Stripe Only',
+  'E2E No Channel',
   'Via Test 2, Testville',
-  'E2E fixture property — Stripe-only',
+  'E2E fixture property — no payment channel',
   'EUR',
-  true,
+  false,
   '{}'::jsonb
 )
 on conflict (id) do nothing;
@@ -107,7 +111,7 @@ values (
   'e2e-verified@test.bedly.io',
   '+39 333 0000001',
   true,
-  now(),
+  '2026-01-01T00:00:00Z',
   1
 )
 on conflict (id) do nothing;
