@@ -62,7 +62,7 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency, cityTax } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency, cityTax, vatRate } = useWidgetData();
   const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
@@ -529,6 +529,22 @@ export default function ReviewStep() {
                 {formatMoney(grandTotal, currency)}
               </span>
             </div>
+
+            {/* Informational VAT line — prices are VAT-inclusive; shown only
+                when the host configured a rate (exempt hosts leave it unset).
+                The tourist tax is not VATable, so it is excluded from the base. */}
+            {typeof vatRate === "number" && vatRate > 0 && (() => {
+              const vatBase = grandTotal - (cityTax?.collect === "online" ? cityTaxAmount : 0);
+              const vatIncluded = Math.round((vatBase - vatBase / (1 + vatRate / 100)) * 100) / 100;
+              return (
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-xs text-muted-foreground">
+                    {tt("widget.review.vatIncluded").replace("{rate}", String(vatRate))}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{formatMoney(vatIncluded, currency, { decimals: 2 })}</span>
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
 

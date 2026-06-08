@@ -78,6 +78,23 @@ type PropertyData = {
 
 type SectionId = "general" | "branding" | "operations" | "checkin" | "guest" | "marketing" | "tax";
 
+// Swiss cantons (ISO 3166-2:CH codes). Names in the canton's own main language.
+const SWISS_CANTONS = [
+  { code: "AG", name: "Aargau" }, { code: "AI", name: "Appenzell Innerrhoden" },
+  { code: "AR", name: "Appenzell Ausserrhoden" }, { code: "BE", name: "Bern" },
+  { code: "BL", name: "Basel-Landschaft" }, { code: "BS", name: "Basel-Stadt" },
+  { code: "FR", name: "Fribourg" }, { code: "GE", name: "Genève" },
+  { code: "GL", name: "Glarus" }, { code: "GR", name: "Graubünden" },
+  { code: "JU", name: "Jura" }, { code: "LU", name: "Luzern" },
+  { code: "NE", name: "Neuchâtel" }, { code: "NW", name: "Nidwalden" },
+  { code: "OW", name: "Obwalden" }, { code: "SG", name: "St. Gallen" },
+  { code: "SH", name: "Schaffhausen" }, { code: "SO", name: "Solothurn" },
+  { code: "SZ", name: "Schwyz" }, { code: "TG", name: "Thurgau" },
+  { code: "TI", name: "Ticino" }, { code: "UR", name: "Uri" },
+  { code: "VD", name: "Vaud" }, { code: "VS", name: "Valais" },
+  { code: "ZG", name: "Zug" }, { code: "ZH", name: "Zürich" },
+] as const;
+
 function detectPaymentPreset(p: PaymentPolicy): string {
   if (p.type === "full") return "full";
   if (p.type === "deposit_pct" && p.deposit_amount === 30 && p.balance_due_days_before_checkin === 7) return "deposit-30pct-7d";
@@ -161,6 +178,8 @@ export default function PropertySettingsPage() {
   // CHF end-to-end — property country + currency
   const [country, setCountry] = useState<string>("");
   const [currency, setCurrency] = useState<"EUR" | "CHF">("EUR");
+  // Swiss Meldewesen — canton stored in settings JSONB (no migration needed)
+  const [canton, setCanton] = useState<string>("");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -283,6 +302,7 @@ export default function PropertySettingsPage() {
           setComplianceMode((((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual");
           setCountry((data as Record<string, unknown>).country as string || "");
           setCurrency((data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR");
+          setCanton((data.settings as Record<string, unknown>)?.canton as string || "");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
@@ -320,6 +340,7 @@ export default function PropertySettingsPage() {
             complianceMode: (((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual",
             country: (data as Record<string, unknown>).country as string || "",
             currency: (data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR",
+            canton: (data.settings as Record<string, unknown>)?.canton as string || "",
           }));
         }
       })
@@ -369,14 +390,14 @@ export default function PropertySettingsPage() {
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
     checkinType, accessCode, accessInstructions, accessPhotos: JSON.stringify(accessPhotos), accessMode, perUnit: JSON.stringify(perUnit),
-    maxBookingWindowDays, complianceMode, country, currency,
+    maxBookingWindowDays, complianceMode, country, currency, canton,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
     emergencyContact, vatRate, vatNumber, cityTaxEnabled, cityTaxAdultRate, cityTaxChildRate, cityTaxCollect, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
     checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
-    maxBookingWindowDays, complianceMode, country, currency]);
+    maxBookingWindowDays, complianceMode, country, currency, canton]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
   const typeDirty = propertyType !== originalType;
@@ -435,7 +456,7 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink, city_tax: cityTaxEnabled ? { enabled: true, adult_rate: Number(cityTaxAdultRate) || 0, child_rate: Number(cityTaxChildRate) || 0, collect: cityTaxCollect } : { enabled: false, adult_rate: 0, child_rate: 0, collect: cityTaxCollect } },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink, city_tax: cityTaxEnabled ? { enabled: true, adult_rate: Number(cityTaxAdultRate) || 0, child_rate: Number(cityTaxChildRate) || 0, collect: cityTaxCollect } : { enabled: false, adult_rate: 0, child_rate: 0, collect: cityTaxCollect }, canton: canton || null },
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
@@ -1285,7 +1306,12 @@ export default function PropertySettingsPage() {
         </Card>
       </div>
 
-      {/* ══════ ALLOGGIATI WEB (Italy) ══════ */}
+      {/* ══════ ALLOGGIATI WEB (Italy) ══════
+          Legacy properties (country not yet confirmed, "") keep seeing Alloggiati —
+          every current host is Italian; gating to IT-only would hide live compliance
+          settings from them. Once country="CH" is set, this section disappears and
+          the Meldewesen section below is shown instead. */}
+      {(country === "IT" || country === "") && (
       <div className="scroll-mt-24">
         <Card>
           <details className="group">
@@ -1426,6 +1452,44 @@ export default function PropertySettingsPage() {
           </details>
         </Card>
       </div>
+      )} {/* end Alloggiati gate */}
+
+      {/* ══════ MELDEWESEN (Switzerland) ══════ */}
+      {country === "CH" && (
+      <div className="scroll-mt-24">
+        <Card>
+          <details className="group" open>
+            <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+              <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                <ShieldCheck size={18} className="text-blue-500" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground text-base">{t("meldewesen.title")}</h3>
+                <p className="text-sm text-muted-foreground">{t("meldewesen.desc")}</p>
+              </div>
+              <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <CardContent className="px-5 pb-5 pt-2 space-y-4">
+              <div className="space-y-2 max-w-sm">
+                <Label>{t("meldewesen.canton")}</Label>
+                <Select value={canton || "__none__"} onValueChange={(v) => setCanton(v === "__none__" ? "" : v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">—</SelectItem>
+                    {SWISS_CANTONS.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30 p-3 text-sm text-blue-800 dark:text-blue-200">
+                {t("meldewesen.info")}
+              </div>
+            </CardContent>
+          </details>
+        </Card>
+      </div>
+      )} {/* end Meldewesen gate */}
 
       {/* ══════ GUEST EXPERIENCE ══════ */}
       <div ref={(el) => { sectionRefs.current.guest = el; }} className="scroll-mt-24">
@@ -1649,7 +1713,7 @@ export default function PropertySettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
-                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
+                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder={country === "CH" ? "CHE-123.456.789 MWST" : "IT01234567890"} />
               </div>
             </div>
           </CardContent>

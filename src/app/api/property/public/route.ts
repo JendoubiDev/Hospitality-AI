@@ -127,6 +127,12 @@ export async function GET(request: NextRequest) {
     // Tourist tax config (Kurtaxe / tassa di soggiorno) — null when not enabled.
     // The widget uses this to compute and display the tax amount on the review step.
     city_tax: readCityTaxConfig(data.settings),
+    // Informational only — prices are VAT-inclusive; the widget shows an
+    // "incl. VAT x%" line under the total when set (0/absent = exempt host).
+    vat_rate: (() => {
+      const v = Number((data.settings as Record<string, unknown> | null)?.vatRate);
+      return Number.isFinite(v) && v > 0 && v <= 30 ? v : null;
+    })(),
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );
