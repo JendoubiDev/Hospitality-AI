@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTwilio, getVerifyServiceSid } from "@/lib/twilio";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 /**
  * Verify the OTP code the guest entered. On success, mark the guest as
@@ -14,9 +14,15 @@ import { rateLimit } from "@/lib/rate-limit";
  */
 
 export async function POST(request: NextRequest) {
+  // E2E bypass — mirrors the send route. Opt-in env, double-locked against
+  // Vercel production; the limit stays enforced in every real environment.
+  const e2eBypass = isE2ERateLimitBypass();
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
-  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`otp-check:${ip}`, 10, 15 * 60 * 1000);
+    if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const body = await request.json();
   const phone = (body.phone as string | undefined)?.trim();
@@ -37,11 +43,11 @@ export async function POST(request: NextRequest) {
 
   let approved = false;
   if (!twilio || !serviceSid) {
-    if (process.env.NODE_ENV === "production") {
-      console.error("[verify/phone/check] CRITICAL: Twilio env vars missing in production — rejecting all codes");
+    if (!e2eBypass) {
+      console.error("[verify/phone/check] CRITICAL: Twilio env vars missing — rejecting all codes");
       return NextResponse.json({ error: "Phone verification unavailable" }, { status: 503 });
     }
-    approved = code === "000000"; // dev/test only
+    approved = code === "000000"; // E2E/dev bypass only
   } else {
     try {
       const cleaned = phone.replace(/[\s()-]/g, "");

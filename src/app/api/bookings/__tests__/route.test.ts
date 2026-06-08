@@ -13,6 +13,9 @@ vi.mock("@/lib/actions/booking", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn().mockResolvedValue({ success: true }),
+  // Real env-driven behavior — the bypass contract tests toggle these vars.
+  isE2ERateLimitBypass: () =>
+    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production",
 }));
 
 vi.mock("@/lib/supabase/get-property-id", () => ({

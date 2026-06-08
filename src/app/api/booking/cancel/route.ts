@@ -3,16 +3,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { notifyHostBookingCancelled } from "@/lib/push/notify-host";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 export async function POST(request: NextRequest) {
-  // Rate limit cancellation attempts
+  // Rate limit cancellation attempts. E2E bypass — a full-suite run cancels
+  // several fixture bookings from one IP; 5/IP/15min would 429. Same guard-rail
+  // (double-locked, inert on Vercel production) as the other E2E bypasses.
+  const e2eBypass = isE2ERateLimitBypass();
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`cancel:${ip}`, 5, 15 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`cancel:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
   }
 
   const body = await request.json();

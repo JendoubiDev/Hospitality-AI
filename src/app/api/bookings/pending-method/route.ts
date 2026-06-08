@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { dbErrorResponse } from "@/lib/api-error";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
 import { normalizeCurrency } from "@/lib/currency";
 
@@ -19,9 +19,15 @@ import { normalizeCurrency } from "@/lib/currency";
  */
 
 export async function POST(request: NextRequest) {
+  // E2E bypass — one call per unpaid booking; 20/IP/15min would 429 across a
+  // full-suite run. Same guard-rail as the other E2E rate-limit bypasses.
+  const e2eBypass = isE2ERateLimitBypass();
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`pending-method:${ip}`, 20, 15 * 60 * 1000);
-  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`pending-method:${ip}`, 20, 15 * 60 * 1000);
+    if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const body = await request.json();
   const { ref, method } = body;

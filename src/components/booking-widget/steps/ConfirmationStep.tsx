@@ -45,20 +45,40 @@ function calcExtraPrice(extra: WidgetExtra, nights: number): number {
 export default function ConfirmationStep() {
   // guestInfo intentionally not destructured here — the confirmation screen
   // shows the booking-id and room summary, not the booker's personal fields.
-  const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, reset, close } =
-    useBookingStore();
+  const {
+    bookingId,
+    checkIn,
+    checkOut,
+    nights,
+    selectedRoom,
+    selectedExtras,
+    confirmedTotal,
+    confirmedPayOption,
+    reset,
+    close,
+  } = useBookingStore();
   const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime, currency } = useWidgetData();
   const [copied, setCopied] = useState(false);
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
-  const roomTotal = selectedRoom ? selectedRoom.pricePerNight * nights : 0;
+  // #316 — the authoritative grand total is captured at submit time in the
+  // store (extras / extra-adult / weekend / city-tax all included), shown here
+  // verbatim. The previous pricePerNight × nights recompute ignored every
+  // surcharge. Fall back to that recompute only if the snapshot is missing
+  // (e.g. a restored/legacy session lands on confirmation without it).
   const selectedExtrasData = EXTRAS.filter((e) => selectedExtras.includes(e.id));
-  const extrasTotal = selectedExtrasData.reduce(
-    (sum, e) => sum + calcExtraPrice(e, nights),
-    0
-  );
-  const grandTotal = roomTotal + extrasTotal;
+  const fallbackTotal =
+    (selectedRoom ? selectedRoom.pricePerNight * nights : 0) +
+    selectedExtrasData.reduce((sum, e) => sum + calcExtraPrice(e, nights), 0);
+  const grandTotal = confirmedTotal ?? fallbackTotal;
+
+  // Pay-at-property and bank-transfer collect nothing at booking time — the
+  // total is DUE, not paid. Only the online ("now") path actually charges.
+  const isPaid = (confirmedPayOption ?? "now") === "now";
+  const totalLabelKey = isPaid
+    ? "widget.confirmation.totalPaid"
+    : "widget.confirmation.totalDue";
 
   // Adaptive timeline — drops the smart-lock/WhatsApp lie that was hardcoded
   // pre-fix. See ./timeline.ts for the pure function + its tests.
@@ -150,7 +170,7 @@ export default function ConfirmationStep() {
 
             <div className="flex justify-between items-center">
               <span className="text-sm font-semibold text-foreground">
-                {tt("widget.confirmation.totalPaid")}
+                {tt(totalLabelKey)}
               </span>
               <span className="text-xl font-bold text-foreground">
                 {formatMoney(grandTotal, currency)}

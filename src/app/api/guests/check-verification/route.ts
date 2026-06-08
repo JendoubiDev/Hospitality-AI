@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 /**
  * Returns whether the guest (by email) has already completed phone
@@ -9,9 +9,16 @@ import { rateLimit } from "@/lib/rate-limit";
  */
 
 export async function GET(request: NextRequest) {
+  // E2E bypass — the suite mounts the OTP block (and thus hits this probe)
+  // once per test across two projects; 30/IP/15min would 429 mid-run. Same
+  // guard-rail as the verify routes (opt-in env, locked off Vercel prod).
+  const e2eBypass = isE2ERateLimitBypass();
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`check-verify:${ip}`, 30, 15 * 60 * 1000);
-  if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`check-verify:${ip}`, 30, 15 * 60 * 1000);
+    if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const email = request.nextUrl.searchParams.get("email")?.toLowerCase().trim();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

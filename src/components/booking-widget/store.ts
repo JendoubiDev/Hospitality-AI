@@ -159,8 +159,16 @@ export interface BookingState {
   /* booking */
   bookingId: string | null;
 
+  /* confirmation snapshot — the authoritative grand total + the chosen pay
+   * option captured at submit time. #316: ConfirmationStep must show the SAME
+   * figure the guest saw on Review (extras / extra-adult / weekend / city-tax
+   * all included), and label it "paid" vs "due" based on whether money has
+   * actually moved (online = paid; pay-at-property / bank-transfer = due). */
+  confirmedTotal: number | null;
+  confirmedPayOption: "now" | "at_property" | "bank_transfer" | null;
+
   /* actions */
-  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean }) => void;
+  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean; grandTotal?: number }) => void;
   reset: () => void;
 
   /* persistence */
@@ -350,8 +358,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   setPaymentMethod: (m) => set({ paymentMethod: m }),
 
   bookingId: null,
+  confirmedTotal: null,
+  confirmedPayOption: null,
 
-  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean }) => {
+  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean; grandTotal?: number }) => {
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
@@ -433,6 +443,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         bookingId: groupRef
           ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
           : firstRef,
+        // #316 — snapshot the authoritative total (Review's grandTotal, with
+        // extras/surcharges/city-tax) + the pay option for the confirmation
+        // screen. Fall back to the summed per-room payload total when Review
+        // didn't pass an explicit grandTotal.
+        confirmedTotal:
+          opts?.grandTotal ?? payloads.reduce((sum, p) => sum + p.total, 0),
+        confirmedPayOption: opts?.payOption ?? "now",
         pendingBooking: null,
       });
     } catch (err) {
@@ -469,6 +486,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       guestInfo: { ...initialGuestInfo },
       paymentMethod: null,
       bookingId: null,
+      confirmedTotal: null,
+      confirmedPayOption: null,
       savedAt: null,
       expectedArrivalTime: null,
       lateCheckinFee: 0,

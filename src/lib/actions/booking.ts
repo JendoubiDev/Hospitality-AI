@@ -116,14 +116,31 @@ export async function submitBooking(data: {
     );
   }
 
-  // If the guest picked 'card' but the property has no Stripe, reject early
-  // rather than letting the widget mint a fake confirmation on Stripe
-  // failure. Pay-at-property and bank-transfer paths are still allowed when
-  // their respective flags are on.
-  if (data.payMethod === "card" && !canCharge) {
+  // If the guest is paying online ('card') but the property has no Stripe,
+  // reject early rather than letting the widget mint a fake confirmation on
+  // Stripe failure. The widget always sends payMethod="card" (the real method
+  // is collected downstream by Stripe Checkout), so we must read pay_option to
+  // tell an online checkout from an unpaid reservation — pay-at-property and
+  // bank-transfer paths stay allowed when their flags are on. Treating a bare
+  // "card" + missing pay_option as online preserves the pre-conditional-OTP
+  // behaviour for older widget bundles / manual bookings.
+  const isOnlinePayment = data.pay_option == null || data.pay_option === "now";
+  if (isOnlinePayment && data.payMethod === "card" && !canCharge) {
     throw new Error(
       "Online card payment isn't available for this property yet. Please choose pay-at-property or bank transfer if offered."
     );
+  }
+
+  // Per-channel availability gate. The combined gate above only rejects when
+  // ALL channels are off; a tampered or legacy client could still send
+  // pay_option="at_property" to a property that has Stripe on but pay-at-
+  // property off (or bank_transfer off) and slip an unpaid hold past the host's
+  // chosen channels. Reject the specific unpaid channel when its flag is off.
+  if (data.pay_option === "at_property" && !canPayAtProperty) {
+    throw new Error("Pay-at-property isn't available for this property.");
+  }
+  if (data.pay_option === "bank_transfer" && !canBankTransfer) {
+    throw new Error("Bank transfer isn't available for this property.");
   }
 
   // H-12: Wrap the rest of the flow in try/catch so a booking creation failure

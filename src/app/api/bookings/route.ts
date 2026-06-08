@@ -3,17 +3,28 @@ import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { requireLimitForProperty } from "@/lib/plans/server";
 
 export async function POST(request: NextRequest) {
   try {
+    // E2E bypass for the per-IP volume cap only — the full suite drives well
+    // over 10 bookings from one IP inside the 15-min window. Opt-in env,
+    // double-locked against Vercel production. Both the IP volume cap and the
+    // per-room+dates+email 60s dedup are skipped under it: the seeded
+    // returning-guest specs re-submit identical keys on rapid local re-runs,
+    // and the DB room+dates EXCLUSION constraint (never bypassed) is the real
+    // guard against duplicate/overlapping bookings either way.
+    const e2eBypass = isE2ERateLimitBypass();
+
     // Rate limit: 10 bookings per 15 minutes per IP
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-    const rl = await rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
-    if (!rl.success) {
-      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    if (!e2eBypass) {
+      const rl = await rateLimit(`booking:${ip}`, 10, 15 * 60 * 1000);
+      if (!rl.success) {
+        return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+      }
     }
 
     const body = await request.json();
@@ -23,10 +34,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Idempotency: check for duplicate booking (same room + dates + guest email within 60s)
-    const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
-    const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
-    if (!dupCheck.success) {
-      return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
+    if (!e2eBypass) {
+      const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
+      const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
+      if (!dupCheck.success) {
+        return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
+      }
     }
 
     // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session).
