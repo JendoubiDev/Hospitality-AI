@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwright-generated artifacts (gitignored) — vendor/minified JS that
+    // must never be linted.
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
