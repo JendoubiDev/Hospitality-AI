@@ -2118,6 +2118,7 @@ const translations = {
   "widget.confirmation.checkOut":{ en: "Check-out",         it: "Check-out",         de: "Check-out",         fr: "Départ" },
   "widget.confirmation.nights":  { en: "Nights",            it: "Notti",             de: "Nächte",            fr: "Nuits" },
   "widget.confirmation.totalPaid":{ en: "Total paid",       it: "Totale pagato",     de: "Gesamt bezahlt",    fr: "Total payé" },
+  "widget.confirmation.totalDue":{ en: "Total due",         it: "Totale da pagare",  de: "Zu zahlen",         fr: "Total à payer" },
   "widget.confirmation.openWhatsApp":{ en: "Open in WhatsApp", it: "Apri in WhatsApp", de: "In WhatsApp öffnen", fr: "Ouvrir dans WhatsApp" },
   "widget.confirmation.addToCalendar":{ en: "Add to Calendar", it: "Aggiungi al calendario", de: "Zum Kalender hinzufügen", fr: "Ajouter au calendrier" },
   "widget.confirmation.chatHost":{ en: "Chat with your host", it: "Chatta con l'host", de: "Mit Ihrem Gastgeber chatten", fr: "Discuter avec votre hôte" },

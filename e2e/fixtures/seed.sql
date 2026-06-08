@@ -35,6 +35,12 @@ values (
   'EUR',
   true,
   jsonb_build_object(
+    -- Pro plan: the regression museum creates many bookings per run, all
+    -- counted by created_at within the current calendar month. The Free cap
+    -- (10 bookings/month) would reject later bookings once multiple specs run
+    -- together. Pro = unlimited bookings + ample room count. No test asserts
+    -- on plan, so this is purely a ceiling-lift.
+    'plan', 'pro',
     'allow_pay_at_property', true,
     'bank_transfer', jsonb_build_object(
       'enabled',         true,

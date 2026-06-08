@@ -204,6 +204,9 @@ export default function ReviewStep() {
       await confirmBooking(extrasForBooking, locale, {
         payOption,
         otpUnavailable: otpUnavailable || undefined,
+        // #316 — hand the same grand total the guest sees here to the store so
+        // the confirmation screen shows it verbatim (not a price×nights recompute).
+        grandTotal,
       });
 
       // Get the bookingRef that was just created
