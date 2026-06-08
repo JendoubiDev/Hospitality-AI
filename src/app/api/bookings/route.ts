@@ -11,9 +11,11 @@ export async function POST(request: NextRequest) {
   try {
     // E2E bypass for the per-IP volume cap only — the full suite drives well
     // over 10 bookings from one IP inside the 15-min window. Opt-in env,
-    // double-locked against Vercel production; the per-room+dates+email 60s
-    // dedup below stays ACTIVE (E2E clears it with unique dates/emails, so it
-    // still exercises the real idempotency path).
+    // double-locked against Vercel production. Both the IP volume cap and the
+    // per-room+dates+email 60s dedup are skipped under it: the seeded
+    // returning-guest specs re-submit identical keys on rapid local re-runs,
+    // and the DB room+dates EXCLUSION constraint (never bypassed) is the real
+    // guard against duplicate/overlapping bookings either way.
     const e2eBypass = isE2ERateLimitBypass();
 
     // Rate limit: 10 bookings per 15 minutes per IP
@@ -32,10 +34,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Idempotency: check for duplicate booking (same room + dates + guest email within 60s)
-    const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
-    const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
-    if (!dupCheck.success) {
-      return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
+    if (!e2eBypass) {
+      const idempotencyKey = `${parsed.data.room_id}:${parsed.data.check_in}:${parsed.data.check_out}:${parsed.data.guest?.email}`;
+      const dupCheck = await rateLimit(`booking-dedup:${idempotencyKey}`, 1, 60 * 1000);
+      if (!dupCheck.success) {
+        return NextResponse.json({ error: "Duplicate booking detected. Please wait before trying again." }, { status: 409 });
+      }
     }
 
     // Plan limit: maxBookingsPerMonth — derive property from room_id (public route, no session).

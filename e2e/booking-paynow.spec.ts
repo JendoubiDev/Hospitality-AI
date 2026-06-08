@@ -93,9 +93,15 @@ test.describe("pay-now checkout + webhook confirmation", () => {
   // Creating an actual Checkout Session (POST /api/stripe/checkout → Stripe API)
   // needs a real test secret key. CI runs without one, so this test skips there.
   test("full pay-now flow → checkout session created → webhook confirms", async ({ page, baseURL }) => {
+    // Skip unless a REAL test key is present. The app/webServer also needs a
+    // STRIPE_SECRET_KEY for the webhook route, but it's set to the placeholder
+    // "sk_test_dummy" there — guarding only on presence would wrongly un-skip
+    // this test (a dummy key can't create a real Checkout Session). Require a
+    // real-looking sk_test_ that isn't the placeholder.
+    const key = process.env.STRIPE_SECRET_KEY;
     test.skip(
-      !process.env.STRIPE_SECRET_KEY,
-      "Needs a real sk_test_ key to create a Stripe Checkout Session (set STRIPE_SECRET_KEY).",
+      !key || key === "sk_test_dummy" || !key.startsWith("sk_test_"),
+      "Needs a real sk_test_ key to create a Stripe Checkout Session (set STRIPE_SECRET_KEY to a non-dummy test key).",
     );
 
     const { checkInDay, checkOutDay } = payDayPair(0);
