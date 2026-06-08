@@ -22,6 +22,7 @@ jobs:
       # App / boot contract — mirrors e2e/.env.e2e.example.
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       E2E_OTP_BYPASS: "true"
+      E2E_EXTRACT_BYPASS: "true"
       GUIDE_TOKEN_SECRET: e2e-guide-secret
       # Stripe: the app/webServer needs *some* key or the webhook route 503s, and
       # the webhook-only E2E test (booking-paynow.spec.ts) needs it to accept the
