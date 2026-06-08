@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTwilio, getVerifyServiceSid } from "@/lib/twilio";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 /**
  * Send an SMS OTP code to the guest's phone via Twilio Verify.
@@ -12,8 +12,7 @@ export async function POST(request: NextRequest) {
   // the 5/IP + 3/phone in-memory limits would 429 mid-suite. Same guard-rail
   // as the Twilio bypass below — opt-in env, double-locked against Vercel
   // production — so the limits stay fully enforced in every real environment.
-  const e2eBypass =
-    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+  const e2eBypass = isE2ERateLimitBypass();
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   if (!e2eBypass) {

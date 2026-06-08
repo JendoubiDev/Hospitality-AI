@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTwilio, getVerifyServiceSid } from "@/lib/twilio";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 /**
  * Verify the OTP code the guest entered. On success, mark the guest as
@@ -16,8 +16,7 @@ import { rateLimit } from "@/lib/rate-limit";
 export async function POST(request: NextRequest) {
   // E2E bypass — mirrors the send route. Opt-in env, double-locked against
   // Vercel production; the limit stays enforced in every real environment.
-  const e2eBypass =
-    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+  const e2eBypass = isE2ERateLimitBypass();
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   if (!e2eBypass) {

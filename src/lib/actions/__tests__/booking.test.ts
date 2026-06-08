@@ -208,6 +208,28 @@ describe("submitBooking — payment-channel gate (#48)", () => {
     expect(res.bookingId).toBe("booking-1");
   });
 
+  it("rejects pay_option='at_property' when the property has Stripe on but pay-at-property off", async () => {
+    // Tampered/legacy client: combined gate passes (canCharge), but the host
+    // never enabled pay-at-property — the per-channel gate must reject.
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, settings: {} })
+    );
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, pay_option: "at_property" })
+    ).rejects.toThrow(/pay-at-property isn't available/i);
+  });
+
+  it("rejects pay_option='bank_transfer' when bank transfer is off", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, settings: {} })
+    );
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, pay_option: "bank_transfer" })
+    ).rejects.toThrow(/bank transfer isn't available/i);
+  });
+
   it("throws a clean error when the room doesn't map to any property", async () => {
     getPropertyByRoomIdMock.mockResolvedValue(null);
 

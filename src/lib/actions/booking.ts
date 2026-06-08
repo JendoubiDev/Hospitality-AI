@@ -131,6 +131,18 @@ export async function submitBooking(data: {
     );
   }
 
+  // Per-channel availability gate. The combined gate above only rejects when
+  // ALL channels are off; a tampered or legacy client could still send
+  // pay_option="at_property" to a property that has Stripe on but pay-at-
+  // property off (or bank_transfer off) and slip an unpaid hold past the host's
+  // chosen channels. Reject the specific unpaid channel when its flag is off.
+  if (data.pay_option === "at_property" && !canPayAtProperty) {
+    throw new Error("Pay-at-property isn't available for this property.");
+  }
+  if (data.pay_option === "bank_transfer" && !canBankTransfer) {
+    throw new Error("Bank transfer isn't available for this property.");
+  }
+
   // H-12: Wrap the rest of the flow in try/catch so a booking creation failure
   // after a guest upsert is logged and returns a proper error response
   // rather than throwing an unhandled rejection.

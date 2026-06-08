@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 /**
  * Returns whether the guest (by email) has already completed phone
@@ -12,8 +12,7 @@ export async function GET(request: NextRequest) {
   // E2E bypass — the suite mounts the OTP block (and thus hits this probe)
   // once per test across two projects; 30/IP/15min would 429 mid-run. Same
   // guard-rail as the verify routes (opt-in env, locked off Vercel prod).
-  const e2eBypass =
-    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+  const e2eBypass = isE2ERateLimitBypass();
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   if (!e2eBypass) {

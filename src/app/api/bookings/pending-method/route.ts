@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { dbErrorResponse } from "@/lib/api-error";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
 import { normalizeCurrency } from "@/lib/currency";
 
@@ -21,8 +21,7 @@ import { normalizeCurrency } from "@/lib/currency";
 export async function POST(request: NextRequest) {
   // E2E bypass — one call per unpaid booking; 20/IP/15min would 429 across a
   // full-suite run. Same guard-rail as the other E2E rate-limit bypasses.
-  const e2eBypass =
-    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+  const e2eBypass = isE2ERateLimitBypass();
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   if (!e2eBypass) {

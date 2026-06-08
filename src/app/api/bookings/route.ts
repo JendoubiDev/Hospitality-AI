@@ -3,7 +3,7 @@ import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { requireLimitForProperty } from "@/lib/plans/server";
 
@@ -14,8 +14,7 @@ export async function POST(request: NextRequest) {
     // double-locked against Vercel production; the per-room+dates+email 60s
     // dedup below stays ACTIVE (E2E clears it with unique dates/emails, so it
     // still exercises the real idempotency path).
-    const e2eBypass =
-      process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+    const e2eBypass = isE2ERateLimitBypass();
 
     // Rate limit: 10 bookings per 15 minutes per IP
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
