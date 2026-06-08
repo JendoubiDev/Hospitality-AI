@@ -35,9 +35,15 @@ test.describe("booking cancellation — refund tiers + cancelled state", () => {
     page,
   }) => {
     // Far-future check-in (well past D-2) → the 100% refund tier applies.
-    // Distinct per project so the exclusion constraint doesn't collide.
+    // Use +200/+210 days, NOT +30: the other spec files book this same room
+    // (E2E Double) on NEXT-MONTH dates via the widget, and CURRENT_DATE+30
+    // lands inside that window on most calendar days → collides on the
+    // bookings_no_overlap exclusion constraint (CI caught this; it passed
+    // locally only because that day's +30 happened to miss). +200 is beyond
+    // any next-month widget window and SQL-seeded so no date-picker cap
+    // applies. Distinct per project so the two workers don't collide.
     const checkInExpr =
-      test.info().project.name === "mobile" ? "CURRENT_DATE + 33" : "CURRENT_DATE + 30";
+      test.info().project.name === "mobile" ? "CURRENT_DATE + 210" : "CURRENT_DATE + 200";
     const ref = await seedBooking(checkInExpr);
 
     await page.goto(`/booking/cancel?ref=${ref}`);
