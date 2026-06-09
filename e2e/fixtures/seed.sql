@@ -166,14 +166,22 @@ on conflict (id) do nothing;
 -- Identity row required by GoTrue's generate_link / verifyOtp path.
 -- Without this, createUser in global-setup.ts throws "Database error
 -- checking email" (GoTrue can't find an identities row for the email).
+-- GoTrue's generate_link admin endpoint expects a provider_id equal to the
+-- user UUID (sub), not the email address. provider_id=email is the legacy
+-- format; current GoTrue (v2) uses UUID sub as provider_id for email provider.
 insert into auth.identities (
   provider_id, user_id, identity_data, provider,
   last_sign_in_at, created_at, updated_at
 )
 values (
-  'e2e-host@test.bedly.io',
   'e0000000-0000-4000-8000-00000000d001',
-  jsonb_build_object('email', 'e2e-host@test.bedly.io', 'sub', 'e0000000-0000-4000-8000-00000000d001'),
+  'e0000000-0000-4000-8000-00000000d001',
+  jsonb_build_object(
+    'email', 'e2e-host@test.bedly.io',
+    'email_verified', true,
+    'phone_verified', false,
+    'sub', 'e0000000-0000-4000-8000-00000000d001'
+  ),
   'email',
   now(), now(), now()
 )
