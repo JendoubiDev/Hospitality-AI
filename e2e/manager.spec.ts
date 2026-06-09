@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { dbQuery } from "./helpers/db";
-import { MGR_ROOM, seedManagerBooking } from "./helpers/manager";
+import { MGR_ROOM, MGR_PROPERTY, seedManagerBooking } from "./helpers/manager";
 
 test.describe("manager core", () => {
   // ── Scenario 1: login → home shows the owned property ──
@@ -96,5 +96,72 @@ test.describe("manager core", () => {
       [id],
     );
     expect(rows[0].status).toBe("checked-in");
+  });
+
+  // ── Scenario 5: property settings save persists + survives reload ──
+  // The house-rules field lives in the collapsible Operations <details>
+  // section (settings/property/page.tsx); we expand it, edit to a unique
+  // marker, Save (StickySaveBar → PUT /api/property writes settings.houseRules),
+  // then reload and assert the marker persists in the UI AND in the DB.
+  test("property settings save persists and survives reload", async ({ page }) => {
+    const marker = `E2E rules ${Date.now()}`;
+    await page.goto("/manager/settings/property");
+
+    // Expand the Operations section (its <details> is collapsed by default).
+    const houseRules = page.locator("#house-rules");
+    if (!(await houseRules.isVisible())) {
+      await page.locator("summary").filter({ hasText: "Operations" }).click();
+    }
+    await expect(houseRules).toBeVisible({ timeout: 10_000 });
+
+    await houseRules.fill(marker);
+
+    // The StickySaveBar appears once the form is dirty; click its Save button.
+    await page.getByRole("button", { name: /Save Changes|Salva modifiche/i }).click();
+    // Wait for the success toast before reloading.
+    await expect(page.getByText(/Settings saved|Impostazioni salvate/i)).toBeVisible({ timeout: 15_000 });
+
+    // DB assert.
+    const rows = await dbQuery<{ hr: string }>(
+      `select settings->>'houseRules' as hr from properties where id = $1`,
+      [MGR_PROPERTY],
+    );
+    expect(rows[0].hr).toBe(marker);
+
+    // UI persistence across reload.
+    await page.reload();
+    const houseRulesAfter = page.locator("#house-rules");
+    if (!(await houseRulesAfter.isVisible())) {
+      await page.locator("summary").filter({ hasText: "Operations" }).click();
+    }
+    await expect(houseRulesAfter).toHaveValue(marker, { timeout: 15_000 });
+  });
+
+  // ── Scenario 6: bookings list shows seeded bookings; status filter narrows ──
+  // The list renders the guest name per row (not booking_ref), so we seed two
+  // bookings with distinct guest names. The ListPageToolbar status filter is a
+  // Radix Select; selecting "Confirmed" filters the body to confirmed rows.
+  test("bookings list shows seeded bookings and the status filter narrows them", async ({ page }) => {
+    const stamp = Date.now();
+    const pendingName = `Pending Guest ${stamp}`;
+    const confirmedName = `Confirmed Guest ${stamp}`;
+    // Explicit, distinct dates so the two seeds never share a check-in day
+    // (the default random spread could collide → identical dates on one room).
+    await seedManagerBooking({ status: "pending", guestName: pendingName, checkInDays: 410 });
+    await seedManagerBooking({ status: "confirmed", guestName: confirmedName, checkInDays: 440 });
+
+    await page.goto("/manager/bookings");
+
+    // Both seeded bookings appear under the default "All" filter.
+    await expect(page.getByText(pendingName).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(confirmedName).first()).toBeVisible();
+
+    // Apply the "Confirmed" status filter via the toolbar Select.
+    await page.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: "Confirmed", exact: true }).click();
+
+    // The confirmed row remains; the pending row is filtered out.
+    await expect(page.getByText(confirmedName).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(pendingName)).toHaveCount(0);
   });
 });

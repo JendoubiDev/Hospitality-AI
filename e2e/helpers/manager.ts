@@ -9,8 +9,9 @@ export const MGR_GUEST = "e0000000-0000-4000-8000-0000000000c1"; // the verified
 /**
  * Seeds a booking on the owned manager property in a given status.
  *
- * Dates are placed at CURRENT_DATE + 400..798 (well beyond the guest waves'
- * next-month windows) so the room+dates exclusion / overlap checks never
+ * Dates are placed at CURRENT_DATE + 400..698 (well beyond the guest waves'
+ * next-month windows, and below the `bookings_checkout_max_future` cap of
+ * CURRENT_DATE + 2 years) so the room+dates exclusion / overlap checks never
  * collide with other fixtures. global-setup clears every booking under an
  * `e0000000-%` property before each run, so these don't accumulate.
  *
@@ -23,7 +24,8 @@ export async function seedManagerBooking(
   opts: { status?: string; checkInDays?: number; guestName?: string } = {},
 ): Promise<{ id: string; ref: string }> {
   const status = opts.status ?? "pending";
-  const days = opts.checkInDays ?? 400 + Math.floor(Math.random() * 200) * 2;
+  // Spread within 400..698 so check_out (+1) stays under the 2-year cap.
+  const days = opts.checkInDays ?? 400 + Math.floor(Math.random() * 150) * 2;
 
   let guestId = MGR_GUEST;
   if (opts.guestName) {
