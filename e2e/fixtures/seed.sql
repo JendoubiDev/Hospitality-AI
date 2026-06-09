@@ -128,12 +128,40 @@ values (
 on conflict (id) do nothing;
 
 -- -----------------------------------------------------------------------
--- Wave 3: authenticated-host fixture. The auth user (id below) is created
--- via the Supabase admin API in e2e/global-setup.ts (the magiclink flow
--- needs a CONFIRMED user → admin createUser, not a raw INSERT). These rows
--- reference that fixed id. Local GoTrue honors the explicit id, so the
--- static seed resolves cleanly.
+-- Wave 3: authenticated-host fixture.
+--
+-- The auth user is inserted directly into auth.users here (before the
+-- demo_access_codes FK INSERT) so the seed is self-contained and CI's
+-- sequential "Seed fixtures → pnpm e2e" order works without a separate
+-- admin-API step. email_confirmed_at is set so demo-login's
+-- generate_link call succeeds. global-setup.ts also calls createUser
+-- for the local interactive case (idempotent — duplicate email is
+-- silently ignored by global-setup's error filter).
 -- -----------------------------------------------------------------------
+
+-- Auth user for the owned-host fixture (magiclink needs confirmed email).
+insert into auth.users (
+  id, instance_id, aud, role,
+  email, encrypted_password,
+  email_confirmed_at, confirmation_sent_at,
+  created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  is_super_admin, is_sso_user, deleted_at
+)
+values (
+  'e0000000-0000-4000-8000-00000000d001',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated',
+  'authenticated',
+  'e2e-host@test.bedly.io',
+  '',
+  now(), now(),
+  now(), now(),
+  '{"provider":"email","providers":["email"]}',
+  '{}',
+  false, false, null
+)
+on conflict (id) do nothing;
 
 -- demo-login code for the host (looked up by /api/auth/demo-login).
 insert into demo_access_codes (email, code, auth_user_id)
