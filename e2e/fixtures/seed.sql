@@ -126,3 +126,49 @@ values (
   1
 )
 on conflict (id) do nothing;
+
+-- -----------------------------------------------------------------------
+-- Wave 3: authenticated-host fixture. The auth user (id below) is created
+-- via the Supabase admin API in e2e/global-setup.ts (the magiclink flow
+-- needs a CONFIRMED user → admin createUser, not a raw INSERT). These rows
+-- reference that fixed id. Local GoTrue honors the explicit id, so the
+-- static seed resolves cleanly.
+-- -----------------------------------------------------------------------
+
+-- demo-login code for the host (looked up by /api/auth/demo-login).
+insert into demo_access_codes (email, code, auth_user_id)
+values (
+  'e2e-host@test.bedly.io',
+  '123456',
+  'e0000000-0000-4000-8000-00000000d001'
+)
+on conflict (email, code) do nothing;
+
+-- Host-owned property (manager routes gate on owner_user_id).
+insert into properties (
+  id, name, address, description, currency,
+  stripe_charges_enabled, owner_user_id, settings
+)
+values (
+  'e0000000-0000-4000-8000-0000000000a3',
+  'E2E Manager Hotel',
+  'Via Manager 1, Testville',
+  'E2E owned fixture',
+  'EUR',
+  true,
+  'e0000000-0000-4000-8000-00000000d001',
+  jsonb_build_object(
+    'checkInTime',  '15:00',
+    'checkOutTime', '11:00',
+    'houseRules',   'Existing rules'
+  )
+)
+on conflict (id) do nothing;
+
+insert into rooms (id, property_id, name, type, price, max_guests, active)
+values (
+  'e0000000-0000-4000-8000-0000000000b4',
+  'e0000000-0000-4000-8000-0000000000a3',
+  'E2E Manager Room', 'double', 120.00, 4, true
+)
+on conflict (id) do nothing;
