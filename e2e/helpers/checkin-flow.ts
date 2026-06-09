@@ -1,6 +1,5 @@
-import { Page, Locator, expect } from "@playwright/test";
+import { Page, expect } from "@playwright/test";
 import path from "node:path";
-import fs from "node:fs";
 import { generateGuideToken } from "@/lib/guide-token";
 import { generateBookingGuestToken } from "@/lib/booking-guests/token";
 import { dbQuery } from "./db";
@@ -16,35 +15,6 @@ export const VERIFIED_GUEST = "e0000000-0000-4000-8000-0000000000c1"; // e2e-ver
 // A tiny valid JPEG. Bytes are never parsed — the OCR step is bypassed via
 // E2E_EXTRACT_BYPASS, so any image-typed file satisfies the route's MIME gate.
 export const DOC_FIXTURE = path.resolve(__dirname, "../fixtures/sample-id.jpg");
-
-/**
- * setFile — inject a file into a React-controlled `input[type=file]`.
- *
- * Uses a browser-native DataTransfer approach (pure JS, no CDP) rather than
- * Playwright's `setInputFiles` (which uses CDP and can miss React's synthetic
- * event delegation on Linux headless Chromium with sr-only inputs).
- *
- * Approach: read the file bytes in Node, pass them to `page.evaluate`, create
- * a File + DataTransfer in the browser context, assign it to the input, and
- * dispatch `input`/`change` events. React 18 listens on the root via delegation
- * and picks up these events from real browser APIs.
- */
-async function setFile(locator: Locator, filePath: string) {
-  const bytes = Array.from(fs.readFileSync(filePath));
-  const fileName = path.basename(filePath);
-  await locator.evaluate(
-    (input: HTMLInputElement, { bytes, name }) => {
-      const uint8 = new Uint8Array(bytes);
-      const file = new File([uint8], name, { type: "image/jpeg" });
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      Object.defineProperty(input, "files", { value: dt.files, configurable: true, writable: false });
-      input.dispatchEvent(new Event("input", { bubbles: true, cancelable: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true, cancelable: true }));
-    },
-    { bytes, name: fileName },
-  );
-}
 
 /** In-process HMAC token for the stay portal — same secret + scheme the app
  *  uses (GUIDE_TOKEN_SECRET). Lets tests mint a valid `?token=` without a
@@ -160,13 +130,23 @@ export async function uploadDoc(page: Page) {
   await page.locator("#docType").click();
   await page.getByRole("option", { name: /passport/i }).click();
 
-  // The DocSlot renders only after a docType is chosen. Feed the fixture into
-  // its (always-present) file input. setFile() uses a browser-native DataTransfer
-  // approach after setInputFiles to ensure React's event delegation picks it up
-  // on Linux headless CI (where CDP-only dispatch can miss sr-only inputs).
-  const fileInput = page.locator('input[type="file"]').first();
-  await expect(fileInput).toBeAttached({ timeout: 10_000 });
-  await setFile(fileInput, DOC_FIXTURE);
+  // Wait for DocSlot to render its CameraCapture and for the camera to reach
+  // the "live" state — the "Upload a photo instead" ghost button is only in
+  // the live branch. We detect live by waiting for the "Capture" primary button
+  // (which only appears in the live branch, unlike the Spinner-only starting
+  // state). Then we use setInputFiles directly on the sr-only input: Playwright
+  // triggers native input/change events via CDP; React 18 listens to native
+  // change events, so onFileChosen fires and setFrontFile is called.
+  // (The alternative — clicking the "Upload instead" button to trigger
+  // fileInputRef.current?.click() — does not reliably produce a filechooser
+  // CDP event in Chromium 135+ because the native file picker doesn't show
+  // when called from a non-trusted-gesture chain inside a shadow/portal.)
+  await expect(page.getByRole("button", { name: /^capture$/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  // Target the sr-only file input inside the live CameraCapture.
+  const fileInput = page.locator('input[type="file"][accept*="image/jpeg"]').first();
+  await fileInput.setInputFiles(DOC_FIXTURE);
 
   // Front photo accepted → Continue enables.
   const cont = page.getByRole("button", { name: /^continue$/i });
@@ -177,23 +157,34 @@ export async function uploadDoc(page: Page) {
 /**
  * Step 1b — selfie.
  *
- * VideoSelfieCapture keeps a hidden `input[type=file]` available in every
- * state (including the live preview). Choosing a file emits the captured
- * frame with an empty video blob — the deterministic path that avoids the
- * 3-second MediaRecorder timing. extract-doc only needs the selfie frame;
- * the empty blob means Step5Save has nothing to upload but still advances.
- * After the frame is captured the step shows its own Continue → submits to
- * extract-doc (OCR bypassed).
+ * VideoSelfieCapture has no "Upload instead" button in the live/recording
+ * state — by design (the component comment says "Upload-instead CTA
+ * intentionally NOT shown on the live/recording screens"). We drive the
+ * recording flow instead: with fake-media the camera resolves instantly to
+ * "live", so we click "Start recording", immediately click "Stop", then
+ * confirm "Use this video". extract-doc only needs the JPEG frame extracted
+ * from the (synthetic black-frame) blob; E2E_EXTRACT_BYPASS skips OCR, so
+ * image content is irrelevant. After the frame is confirmed the wizard
+ * advances to Step2Verify via the normal Continue button.
  */
 export async function captureSelfie(page: Page) {
-  // Wait for the selfie step to mount (camera "starting"/"live" both render
-  // the file input).
-  const selfieInput = page.locator('input[type="file"]').first();
-  await expect(selfieInput).toBeAttached({ timeout: 15_000 });
-  await setFile(selfieInput, DOC_FIXTURE);
+  // With fake-media getUserMedia resolves in a microtask → camera is "live"
+  // almost immediately. Wait for "Start recording" as the ready signal.
+  const startBtn = page.getByRole("button", { name: /start recording/i });
+  await expect(startBtn).toBeVisible({ timeout: 15_000 });
+  await startBtn.click();
 
-  // Submit the selfie → extract-doc. The step's Continue enables once a frame
-  // is in hand.
+  // Immediately stop (don't wait the full 3 s — onstop fires after stop()).
+  const stopBtn = page.getByRole("button", { name: /^stop$/i });
+  await expect(stopBtn).toBeVisible({ timeout: 5_000 });
+  await stopBtn.click();
+
+  // "Use this video" appears in the review state after onstop resolves.
+  const useBtn = page.getByRole("button", { name: /use this video/i });
+  await expect(useBtn).toBeVisible({ timeout: 10_000 });
+  await useBtn.click();
+
+  // The wizard step now shows Continue once the frame is set.
   const cont = page.getByRole("button", { name: /^continue$/i });
   await expect(cont).toBeEnabled({ timeout: 10_000 });
   await cont.click();
@@ -228,11 +219,35 @@ export async function consent(page: Page) {
 }
 
 /** Wait for the terminal success screen ("All set!"). It auto-redirects to the
- *  portal after ~2.5s, so assert promptly. */
+ *  portal after ~2.5s, so assert promptly.
+ *
+ *  Step5Save uploads doc photos + video to Supabase Storage. In CI (and in the
+ *  local dev environment without a real Storage bucket), the upload fails with
+ *  a network/policy error. Step5Save shows a warning and a "Continue without
+ *  saving" button — click it if it appears so the wizard can advance to Step5Success.
+ *
+ *  When editing after pre-checkin there are no new files to save, so Step5Save
+ *  skips the network call and immediately fires onCompleted → Step5Success
+ *  appears for ~2.5s then auto-redirects to the portal. We race: accept either
+ *  the "All set!" heading OR the portal's "You're all set" text as success.
+ */
 export async function waitForSuccess(page: Page) {
-  await expect(page.getByRole("heading", { name: /all set/i })).toBeVisible({
-    timeout: 30_000,
-  });
+  // Handle Step5Save error state: short poll (3 s) to avoid racing with the
+  // 2.5s auto-redirect on the no-files fast-path.
+  const skipBtn = page.getByRole("button", { name: /continue without saving/i });
+  try {
+    await expect(skipBtn).toBeVisible({ timeout: 3_000 });
+    await skipBtn.click();
+  } catch {
+    // skip button didn't appear in 3 s — either Step5Save succeeded, is still
+    // uploading, or (edit path) already advanced past Step5Save with no files.
+  }
+  // Accept "All set!" (Step5Success heading) OR the portal "You're all set"
+  // card text (which appears after the 2.5s auto-redirect).
+  await expect(
+    page.getByRole("heading", { name: /all set/i })
+      .or(page.getByText(/you're all set/i).first()),
+  ).toBeVisible({ timeout: 30_000 });
 }
 
 // ─── Task 5 — check-in state helpers ────────────────────────────────────────
@@ -300,34 +315,42 @@ export async function gotoGuestDoc(page: Page, token: string) {
 
 /**
  * Drives the companion mini-wizard (doc → selfie → review → done):
- *  1. pick Passport (single-sided) + feed the fixture into the front FilePicker
- *  2. selfie: the VideoSelfieCapture file-input fallback emits a frame, then
- *     the page's "Submit selfie" confirm runs /extract (OCR bypassed)
+ *  1. pick Passport (single-sided) + upload via FilePicker (label click → filechooser)
+ *  2. selfie: "Start recording" → "Stop" → "Use this video" → "Submit selfie"
  *  3. review: tick consent, "Confirm & submit" → POST /guest-doc/[token]
  * Ends on the "All done!" screen.
  */
 export async function completeGuestDoc(page: Page) {
-  // Step 1 — document type + front photo.
+  // Step 1 — document type + front photo. FilePicker renders a <label> that
+  // opens the file chooser when clicked — use Playwright's filechooser event.
   await page.locator("#guestDocType").click();
   await page.getByRole("option", { name: /passport/i }).click();
-  const frontInput = page.locator('input[type="file"]').first();
-  await expect(frontInput).toBeAttached({ timeout: 10_000 });
-  await setFile(frontInput, DOC_FIXTURE);
+  const [frontChooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 10_000 }),
+    page.getByText(/take photo or choose from library/i).click(),
+  ]);
+  await frontChooser.setFiles(DOC_FIXTURE);
   await page.getByRole("button", { name: /continue/i }).click();
 
-  // Step 2 — selfie. Wait for the selfie step heading so we don't race the
-  // camera mount. The fake camera stream is live; rather than depend on the
-  // 3s MediaRecorder, feed the hidden file-input fallback (VideoSelfieCapture
-  // always renders it) which emits a frame with an empty video blob.
+  // Step 2 — selfie. VideoSelfieCapture has no "Upload instead" in its live
+  // state. Drive the recording flow: "Start recording" → immediate "Stop" →
+  // "Use this video". handleSelfieCapture sets selfie state → preview shows.
+  // The fake-media stream resolves in a microtask, so "Start recording" is
+  // visible almost immediately after the step heading appears.
   await expect(page.getByRole("heading", { name: /take a selfie/i })).toBeVisible({
     timeout: 15_000,
   });
-  const selfieInput = page.locator('input[type="file"]').first();
-  await expect(selfieInput).toBeAttached({ timeout: 15_000 });
-  await setFile(selfieInput, DOC_FIXTURE);
+  const startBtn2 = page.getByRole("button", { name: /start recording/i });
+  await expect(startBtn2).toBeVisible({ timeout: 15_000 });
+  await startBtn2.click();
+  const stopBtn2 = page.getByRole("button", { name: /^stop$/i });
+  await expect(stopBtn2).toBeVisible({ timeout: 5_000 });
+  await stopBtn2.click();
+  const useBtn2 = page.getByRole("button", { name: /use this video/i });
+  await expect(useBtn2).toBeVisible({ timeout: 10_000 });
+  await useBtn2.click();
   // Preview screen → "Submit selfie" runs /extract (OCR bypassed → canned
-  // fields). Wait for the confirm button before clicking — under parallel load
-  // the preview can lag a frame behind setInputFiles.
+  // fields). Wait for the confirm button before clicking.
   const submitSelfie = page.getByRole("button", { name: /submit selfie/i });
   await expect(submitSelfie).toBeVisible({ timeout: 15_000 });
   await submitSelfie.click();
