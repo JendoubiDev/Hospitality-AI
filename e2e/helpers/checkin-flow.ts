@@ -67,11 +67,11 @@ export async function seedStayBooking(
 }
 
 /**
- * Pre-accept the cookie banner. It is NOT suppressed on /stay/* (only on
- * /manager, /book, /guide, …), and its bottom-fixed card sits at z-[60] over
- * the wizard's bottom buttons — intercepting clicks. Seeding the consent key
- * before first paint keeps the banner from ever rendering. Must run before
- * navigation, so callers invoke this prior to page.goto.
+ * Pre-accept the cookie banner. Belt-and-suspenders: the banner is now
+ * suppressed on /stay/* (added to CookieBanner HIDDEN_PATH_PREFIXES alongside
+ * /book and /guide), so it no longer intercepts the wizard's bottom buttons.
+ * Kept as a harmless guard in case that suppression list regresses. Must run
+ * before navigation, so callers invoke this prior to page.goto.
  */
 async function primeCookieConsent(page: Page) {
   await page.addInitScript(() => {
