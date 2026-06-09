@@ -1,7 +1,12 @@
 import { Page, expect } from "@playwright/test";
 import path from "node:path";
 import { generateGuideToken } from "@/lib/guide-token";
+import { generateBookingGuestToken } from "@/lib/booking-guests/token";
 import { dbQuery } from "./db";
+
+// Property that owns the E2E rooms (from e2e/fixtures/seed.sql). Needed for
+// compliance_submissions.property_id (NOT NULL).
+export const E2E_PROPERTY = "e0000000-0000-4000-8000-0000000000a1";
 
 // Seed fixtures (created in e2e/fixtures/seed.sql, shared with Wave 1).
 export const E2E_DOUBLE = "e0000000-0000-4000-8000-0000000000b2"; // room "E2E Double"
@@ -31,7 +36,7 @@ export function guideToken(bookingId: string): string {
  *    collides. global-setup clears these fixture bookings between runs.
  */
 export async function seedStayBooking(
-  opts: { checkInDays?: number } = {},
+  opts: { checkInDays?: number; adults?: number } = {},
 ): Promise<{ id: string; ref: string }> {
   // Each test seeds its own one-night window. Tests run in parallel against the
   // SAME room, which has a no-overlap exclusion constraint, so a fixed offset
@@ -40,6 +45,10 @@ export async function seedStayBooking(
   // + 2 years), so check_in must stay ≤ ~728 → band 200..700 stepped by 2.
   const pickDays = () =>
     opts.checkInDays ?? 200 + Math.floor(Math.random() * 250) * 2;
+  // Default 1 (single-guest happy path). Pass adults>1 for the companion
+  // scenario (the wizard's expectedHeadcount then expects extra guests, and
+  // a seeded companion booking_guests row uploads via /guest-doc/[token]).
+  const adults = opts.adults ?? 1;
 
   for (let attempt = 0; attempt < 8; attempt++) {
     const days = pickDays();
@@ -49,7 +58,7 @@ export async function seedStayBooking(
            (booking_ref, room_id, guest_id, check_in, check_out, status, total, paid, adults, children)
          values ('CS-' || upper(encode(extensions.gen_random_bytes(4),'hex')),
                  $1, $2, CURRENT_DATE + ${days}, CURRENT_DATE + ${days} + 1,
-                 'confirmed', 100, 0, 1, 0)
+                 'confirmed', 100, 0, ${adults}, 0)
          returning id, booking_ref`,
         [E2E_DOUBLE, VERIFIED_GUEST],
       );
@@ -88,14 +97,24 @@ export async function gotoPortal(page: Page, bookingId: string, token: string) {
   await page.goto(`/stay/${bookingId}?token=${encodeURIComponent(token)}`);
 }
 
-export async function startCheckin(page: Page, bookingId: string, token: string) {
+export async function startCheckin(
+  page: Page,
+  bookingId: string,
+  token: string,
+  opts: { expectUpload?: boolean } = {},
+) {
   await primeCookieConsent(page);
   await page.goto(`/stay/${bookingId}/check-in?token=${encodeURIComponent(token)}`);
-  // Step1Upload's title is the first stable wizard anchor. (On desktop the
-  // wizard is replaced by a phone-handoff QR — see RequirePhone — so these
-  // wizard-driving helpers only make sense on the mobile project.)
-  await expect(page.getByRole("heading", { name: /get you checked in/i }))
-    .toBeVisible({ timeout: 20_000 });
+  // Step1Upload's title is the first stable wizard anchor on the happy path.
+  // (On desktop the wizard is replaced by a phone-handoff QR — see
+  // RequirePhone — so these wizard-driving helpers only make sense on mobile.)
+  // The compliance-lock and edit-after-precheckin states return BEFORE the
+  // upload step (locked card / already-completed summary), so callers opt out
+  // of the upload-heading assertion with `expectUpload: false`.
+  if (opts.expectUpload !== false) {
+    await expect(page.getByRole("heading", { name: /get you checked in/i }))
+      .toBeVisible({ timeout: 20_000 });
+  }
 }
 
 /**
@@ -180,6 +199,116 @@ export async function consent(page: Page) {
  *  portal after ~2.5s, so assert promptly. */
 export async function waitForSuccess(page: Page) {
   await expect(page.getByRole("heading", { name: /all set/i })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
+// ─── Task 5 — check-in state helpers ────────────────────────────────────────
+
+/**
+ * Seeds a companion booking_guests row and returns its valid HMAC
+ * doc_upload_token (the `/guest-doc/[token]` page + /extract validate the
+ * token against the row id via validateBookingGuestToken, so the token must
+ * be minted AFTER the row exists with generateBookingGuestToken(rowId)).
+ *
+ * Required NOT-NULL columns: full_name, birth_date, nationality, is_minor.
+ * Adult (is_minor=false) so the companion drives the full doc+selfie flow.
+ */
+export async function seedCompanionGuest(
+  bookingId: string,
+): Promise<{ guestId: string; token: string }> {
+  const rows = await dbQuery<{ id: string }>(
+    `insert into booking_guests
+       (booking_id, full_name, birth_date, nationality, is_minor)
+     values ($1, 'E2E Companion', '1992-02-02', 'IT', false)
+     returning id`,
+    [bookingId],
+  );
+  const guestId = rows[0].id;
+  const { token, expiresAt } = generateBookingGuestToken(guestId);
+  await dbQuery(
+    `update booking_guests
+       set doc_upload_token = $1, doc_upload_token_expires_at = $2
+     where id = $3`,
+    [token, expiresAt.toISOString(), guestId],
+  );
+  return { guestId, token };
+}
+
+/** Stamps bookings.precheckin_completed_at so the wizard shows the
+ *  "already completed" summary (edit entry) instead of restarting at upload. */
+export async function markPrecheckinComplete(bookingId: string) {
+  await dbQuery(
+    `update bookings set precheckin_completed_at = now() where id = $1`,
+    [bookingId],
+  );
+}
+
+/**
+ * Seeds a successful compliance submission so /api/stay reports
+ * complianceLocked=true (any compliance_submissions row with success=true for
+ * the booking). property_id is NOT NULL; authority must satisfy the check
+ * constraint (alloggiati_web | ros1000 | manual_override).
+ */
+export async function seedComplianceSubmission(bookingId: string) {
+  await dbQuery(
+    `insert into compliance_submissions
+       (booking_id, property_id, authority, success, submitted_at)
+     values ($1, $2, 'alloggiati_web', true, now())`,
+    [bookingId, E2E_PROPERTY],
+  );
+}
+
+/** Navigate to the companion self-service upload page (token in PATH). It is
+ *  RequirePhone-gated like the wizard, so only the mobile project renders it. */
+export async function gotoGuestDoc(page: Page, token: string) {
+  await primeCookieConsent(page);
+  await page.goto(`/guest-doc/${encodeURIComponent(token)}`);
+}
+
+/**
+ * Drives the companion mini-wizard (doc → selfie → review → done):
+ *  1. pick Passport (single-sided) + feed the fixture into the front FilePicker
+ *  2. selfie: the VideoSelfieCapture file-input fallback emits a frame, then
+ *     the page's "Submit selfie" confirm runs /extract (OCR bypassed)
+ *  3. review: tick consent, "Confirm & submit" → POST /guest-doc/[token]
+ * Ends on the "All done!" screen.
+ */
+export async function completeGuestDoc(page: Page) {
+  // Step 1 — document type + front photo.
+  await page.locator("#guestDocType").click();
+  await page.getByRole("option", { name: /passport/i }).click();
+  const frontInput = page.locator('input[type="file"]').first();
+  await expect(frontInput).toBeAttached({ timeout: 10_000 });
+  await frontInput.setInputFiles(DOC_FIXTURE);
+  await page.getByRole("button", { name: /continue/i }).click();
+
+  // Step 2 — selfie. Wait for the selfie step heading so we don't race the
+  // camera mount. The fake camera stream is live; rather than depend on the
+  // 3s MediaRecorder, feed the hidden file-input fallback (VideoSelfieCapture
+  // always renders it) which emits a frame with an empty video blob.
+  await expect(page.getByRole("heading", { name: /take a selfie/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  const selfieInput = page.locator('input[type="file"]').first();
+  await expect(selfieInput).toBeAttached({ timeout: 15_000 });
+  await selfieInput.setInputFiles(DOC_FIXTURE);
+  // Preview screen → "Submit selfie" runs /extract (OCR bypassed → canned
+  // fields). Wait for the confirm button before clicking — under parallel load
+  // the preview can lag a frame behind setInputFiles.
+  const submitSelfie = page.getByRole("button", { name: /submit selfie/i });
+  await expect(submitSelfie).toBeVisible({ timeout: 15_000 });
+  await submitSelfie.click();
+
+  // Step 3 — review + consent. The consent checkbox has no id; it's the only
+  // checkbox on the review card.
+  await expect(page.getByRole("heading", { name: /review your details/i })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.locator('input[type="checkbox"]').check();
+  await page.getByRole("button", { name: /confirm & submit/i }).click();
+
+  await expect(page.getByRole("heading", { name: /all done/i })).toBeVisible({
     timeout: 30_000,
   });
 }
