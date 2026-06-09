@@ -15,8 +15,30 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 5"] } }, // 393px — chromium-backed mobile viewport, Bedly is mobile-first
+    {
+      name: "desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          args: [
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+          ],
+        },
+      },
+    },
+    {
+      name: "mobile",
+      use: {
+        ...devices["Pixel 5"], // 393px — chromium-backed mobile viewport, Bedly is mobile-first
+        launchOptions: {
+          args: [
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+          ],
+        },
+      },
+    },
   ],
   // Readiness probe: NOT /api/health — that route returns 503 ("degraded")
   // whenever optional integrations (twilio/resend/anthropic/slack/vapid/cron…)

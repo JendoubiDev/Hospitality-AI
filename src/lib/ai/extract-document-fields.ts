@@ -31,6 +31,24 @@ export async function extractDocumentFields(
   frontBase64: string,
   backBase64: string | null,
 ): Promise<DocumentExtractionResult> {
+  // E2E deterministic OCR. Double-locked like E2E_OTP_BYPASS: active only when
+  // E2E_EXTRACT_BYPASS=true AND not Vercel production — inert in prod. Lets the
+  // check-in wizard E2E run without an AI key or nondeterministic output.
+  if (process.env.E2E_EXTRACT_BYPASS === "true" && process.env.VERCEL_ENV !== "production") {
+    return {
+      firstName: "E2E",
+      lastName: "DOCUMENT",
+      sex: "M",
+      birthDate: "1990-01-01",
+      birthPlaceCountry: "IT",
+      nationality: "IT",
+      docType: "identity_card",
+      docNumber: "E2E1234567",
+      docIssuingCountry: "IT",
+      confidence: "high",
+    };
+  }
+
   const images: { type: "image"; image: string }[] = [];
   if (frontBase64?.startsWith("data:")) images.push(buildImagePart(frontBase64));
   if (backBase64?.startsWith("data:")) images.push(buildImagePart(backBase64));

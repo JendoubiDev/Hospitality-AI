@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateBookingGuestToken } from "@/lib/booking-guests/token";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -24,9 +24,11 @@ export async function GET(
   const { token } = await params;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`guest-doc-read:${ip}`, 30, 60_000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!isE2ERateLimitBypass()) {
+    const rl = await rateLimit(`guest-doc-read:${ip}`, 30, 60_000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
   }
 
   const admin = createAdminClient();
@@ -143,9 +145,11 @@ export async function POST(
   const { token } = await params;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`guest-doc-upload:${ip}`, 10, 60 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!isE2ERateLimitBypass()) {
+    const rl = await rateLimit(`guest-doc-upload:${ip}`, 10, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
   }
 
   const admin = createAdminClient();
