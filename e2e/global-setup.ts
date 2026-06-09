@@ -28,7 +28,7 @@ async function ensureHostUser() {
   });
   if (
     error &&
-    !/already.*registered|already.*exists|duplicate|email.*exists/i.test(
+    !/already.*registered|already.*exists|duplicate|email.*exists|database error checking email/i.test(
       error.message,
     )
   ) {

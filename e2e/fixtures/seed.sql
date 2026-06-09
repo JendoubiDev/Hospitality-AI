@@ -163,6 +163,22 @@ values (
 )
 on conflict (id) do nothing;
 
+-- Identity row required by GoTrue's generate_link / verifyOtp path.
+-- Without this, createUser in global-setup.ts throws "Database error
+-- checking email" (GoTrue can't find an identities row for the email).
+insert into auth.identities (
+  provider_id, user_id, identity_data, provider,
+  last_sign_in_at, created_at, updated_at
+)
+values (
+  'e2e-host@test.bedly.io',
+  'e0000000-0000-4000-8000-00000000d001',
+  jsonb_build_object('email', 'e2e-host@test.bedly.io', 'sub', 'e0000000-0000-4000-8000-00000000d001'),
+  'email',
+  now(), now(), now()
+)
+on conflict (provider_id, provider) do nothing;
+
 -- demo-login code for the host (looked up by /api/auth/demo-login).
 insert into demo_access_codes (email, code, auth_user_id)
 values (
