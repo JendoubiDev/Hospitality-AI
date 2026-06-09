@@ -1,5 +1,6 @@
-import { Page, expect } from "@playwright/test";
+import { Page, Locator, expect } from "@playwright/test";
 import path from "node:path";
+import fs from "node:fs";
 import { generateGuideToken } from "@/lib/guide-token";
 import { generateBookingGuestToken } from "@/lib/booking-guests/token";
 import { dbQuery } from "./db";
@@ -15,6 +16,35 @@ export const VERIFIED_GUEST = "e0000000-0000-4000-8000-0000000000c1"; // e2e-ver
 // A tiny valid JPEG. Bytes are never parsed — the OCR step is bypassed via
 // E2E_EXTRACT_BYPASS, so any image-typed file satisfies the route's MIME gate.
 export const DOC_FIXTURE = path.resolve(__dirname, "../fixtures/sample-id.jpg");
+
+/**
+ * setFile — inject a file into a React-controlled `input[type=file]`.
+ *
+ * Uses a browser-native DataTransfer approach (pure JS, no CDP) rather than
+ * Playwright's `setInputFiles` (which uses CDP and can miss React's synthetic
+ * event delegation on Linux headless Chromium with sr-only inputs).
+ *
+ * Approach: read the file bytes in Node, pass them to `page.evaluate`, create
+ * a File + DataTransfer in the browser context, assign it to the input, and
+ * dispatch `input`/`change` events. React 18 listens on the root via delegation
+ * and picks up these events from real browser APIs.
+ */
+async function setFile(locator: Locator, filePath: string) {
+  const bytes = Array.from(fs.readFileSync(filePath));
+  const fileName = path.basename(filePath);
+  await locator.evaluate(
+    (input: HTMLInputElement, { bytes, name }) => {
+      const uint8 = new Uint8Array(bytes);
+      const file = new File([uint8], name, { type: "image/jpeg" });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      Object.defineProperty(input, "files", { value: dt.files, configurable: true, writable: false });
+      input.dispatchEvent(new Event("input", { bubbles: true, cancelable: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true, cancelable: true }));
+    },
+    { bytes, name: fileName },
+  );
+}
 
 /** In-process HMAC token for the stay portal — same secret + scheme the app
  *  uses (GUIDE_TOKEN_SECRET). Lets tests mint a valid `?token=` without a
@@ -131,10 +161,12 @@ export async function uploadDoc(page: Page) {
   await page.getByRole("option", { name: /passport/i }).click();
 
   // The DocSlot renders only after a docType is chosen. Feed the fixture into
-  // its (always-present) file input.
+  // its (always-present) file input. setFile() uses a browser-native DataTransfer
+  // approach after setInputFiles to ensure React's event delegation picks it up
+  // on Linux headless CI (where CDP-only dispatch can miss sr-only inputs).
   const fileInput = page.locator('input[type="file"]').first();
   await expect(fileInput).toBeAttached({ timeout: 10_000 });
-  await fileInput.setInputFiles(DOC_FIXTURE);
+  await setFile(fileInput, DOC_FIXTURE);
 
   // Front photo accepted → Continue enables.
   const cont = page.getByRole("button", { name: /^continue$/i });
@@ -158,7 +190,7 @@ export async function captureSelfie(page: Page) {
   // the file input).
   const selfieInput = page.locator('input[type="file"]').first();
   await expect(selfieInput).toBeAttached({ timeout: 15_000 });
-  await selfieInput.setInputFiles(DOC_FIXTURE);
+  await setFile(selfieInput, DOC_FIXTURE);
 
   // Submit the selfie → extract-doc. The step's Continue enables once a frame
   // is in hand.
@@ -280,7 +312,7 @@ export async function completeGuestDoc(page: Page) {
   await page.getByRole("option", { name: /passport/i }).click();
   const frontInput = page.locator('input[type="file"]').first();
   await expect(frontInput).toBeAttached({ timeout: 10_000 });
-  await frontInput.setInputFiles(DOC_FIXTURE);
+  await setFile(frontInput, DOC_FIXTURE);
   await page.getByRole("button", { name: /continue/i }).click();
 
   // Step 2 — selfie. Wait for the selfie step heading so we don't race the
@@ -292,7 +324,7 @@ export async function completeGuestDoc(page: Page) {
   });
   const selfieInput = page.locator('input[type="file"]').first();
   await expect(selfieInput).toBeAttached({ timeout: 15_000 });
-  await selfieInput.setInputFiles(DOC_FIXTURE);
+  await setFile(selfieInput, DOC_FIXTURE);
   // Preview screen → "Submit selfie" runs /extract (OCR bypassed → canned
   // fields). Wait for the confirm button before clicking — under parallel load
   // the preview can lag a frame behind setInputFiles.
