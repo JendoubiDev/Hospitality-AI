@@ -201,7 +201,7 @@ Wave 3 tests run as a real authenticated host session — the same session path 
 
 `e2e/fixtures/seed.sql` includes a block that registers an owned-host record used exclusively by Wave 3:
 
-- Supabase auth user created via `admin.createUser()` in `auth.setup.ts` (not in SQL — auth users live in the `auth.users` table which can't be seeded via plain SQL migrations in local dev).
+- Supabase auth user seeded directly in `seed.sql` via a raw INSERT into `auth.users` + `auth.identities`. All token/string columns must be `''` (not NULL) — GoTrue v2's `generate_link` admin endpoint scans them as non-nullable strings and returns `"Database error finding user"` on any NULL. The identities row must use the user's UUID as `provider_id` (not the email address) to match GoTrue v2's internal lookup. `global-setup.ts` also calls `admin.createUser()` as a fallback for interactive local use, tolerating the "duplicate email" error.
 - The seed adds a `demo_access_codes` row so `demo-login` resolves the account, and an owned `properties` row pointing to the auth user's `id`.
 - Fixed UUIDs (all starting `e0000000-00f0-`) ensure the setup is idempotent across re-runs.
 

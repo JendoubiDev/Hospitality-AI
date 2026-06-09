@@ -144,6 +144,10 @@ insert into auth.users (
   id, instance_id, aud, role,
   email, encrypted_password,
   email_confirmed_at, confirmation_sent_at,
+  confirmation_token, recovery_token,
+  email_change_token_new, email_change, email_change_token_current,
+  phone, phone_change, phone_change_token,
+  reauthentication_token,
   created_at, updated_at,
   raw_app_meta_data, raw_user_meta_data,
   is_super_admin, is_sso_user, deleted_at
@@ -154,11 +158,18 @@ values (
   'authenticated',
   'authenticated',
   'e2e-host@test.bedly.io',
+  -- GoTrue scans all token/string columns as non-nullable; NULL causes
+  -- "converting NULL to string is unsupported" in generate_link.
+  -- Set every optional string column to '' matching createUser output.
   '',
   now(), now(),
+  '', '',   -- confirmation_token, recovery_token
+  '', '', '', -- email_change_token_new, email_change, email_change_token_current
+  '', '', '', -- phone, phone_change, phone_change_token
+  '',         -- reauthentication_token
   now(), now(),
   '{"provider":"email","providers":["email"]}',
-  '{}',
+  '{"email_verified":true}',
   false, false, null
 )
 on conflict (id) do nothing;
@@ -215,7 +226,9 @@ values (
     'houseRules',   'Existing rules'
   )
 )
-on conflict (id) do nothing;
+-- Use DO UPDATE to restore owner_user_id if the auth user was deleted +
+-- re-seeded (ON DELETE SET NULL nulled it). Fresh CI runs always INSERT 0 1.
+on conflict (id) do update set owner_user_id = excluded.owner_user_id;
 
 insert into rooms (id, property_id, name, type, price, max_guests, active)
 values (
