@@ -150,6 +150,43 @@ When `E2E_OTP_BYPASS=true`:
 
 ---
 
+## Wave 2 — stay portal / check-in wizard
+
+### Spec files
+
+| File | Scenarios | Description |
+|---|---|---|
+| `checkin.spec.ts` | 3 (×2 projects = 6 runs, but wizard scenarios skip on desktop) | Happy path (manifest complete → access code visible), host-review soft-fail (DIDIT_API_KEY unset → face_verified=false → status=review), bad-token 404 |
+| `checkin-states.spec.ts` | 3 (×2 projects = 6 runs) | Companion upload locks the companion slot, edit-after-pre-check-in is blocked on locked manifest, compliance lock clears when final guest submits |
+
+**Total for Wave 2:** 6 scenarios × desktop+mobile = 12 runs. 6 of those runs are the wizard specs on **desktop**, which are intentionally skipped because the check-in wizard is mobile-only by design — `RequirePhone` renders a QR-code screen on desktop viewport. The 6 desktop skips are not flakes; they are correct.
+
+### `E2E_EXTRACT_BYPASS` contract
+
+When `E2E_EXTRACT_BYPASS=true`:
+
+- `extractDocumentFields()` in `src/lib/ai/extract-document-fields.ts` returns a canned OCR payload (name, birthdate, document number, nationality) deterministically without calling the Anthropic API.
+- This means the AI key (`ANTHROPIC_API_KEY`) does not need to be set for check-in wizard tests.
+- The bypass is **double-locked off production**: the guard checks both `E2E_EXTRACT_BYPASS === "true"` AND `process.env.VERCEL_ENV !== "production"`. It cannot be activated on `bedly.io`.
+- A dedicated contract test (`src/lib/ai/extract-document-fields.test.ts`) verifies both branches: bypass returns the canned object, the live path calls the Anthropic SDK.
+
+### Fake-media camera flags
+
+The Playwright desktop and mobile projects both pass these Chromium flags in `launchOptions`:
+
+```
+--use-fake-device-for-media-stream
+--use-fake-ui-for-media-stream
+```
+
+These make `getUserMedia()` / `MediaRecorder` resolve with a synthetic black-frame stream instead of prompting for camera permission. Required by the selfie-video capture in `VideoSelfieCapture` (Step 2 of the check-in wizard). Without them the wizard tests would hang waiting for the camera permission dialog.
+
+### DIDIT_API_KEY stays unset
+
+`DIDIT_API_KEY` is intentionally absent from the CI E2E environment (and from `.env.e2e.local`). Scenario 2 (`host-review soft-fail`) depends on Didit returning a null/error response, which causes `face_verified=false` and `status=review` — the expected outcome of that test. Setting a real API key would make scenario 2 attempt a live liveness check and break determinism.
+
+---
+
 ## Quarantine rule
 
 A test failing **twice in a row** without a code cause (i.e., the app is correct but the test is flaky) **must** be marked `test.fixme(true, "flake: #<issue>")` and a tracking issue filed within 24 hours. A red-but-silently-ignored suite is worse than no suite.
