@@ -24,5 +24,15 @@ setup("authenticate as host via demo-login", async ({ page, baseURL }) => {
   await page.goto("/manager/home");
   await expect(page).toHaveURL(/\/manager\/home/, { timeout: 15_000 });
 
+  // Suppress first-run overlays that would intercept pointer events in the
+  // manager specs: the 4-slide WelcomeTour (localStorage "bedly-welcome-seen",
+  // src/components/manager/WelcomeTour.tsx) and the home onboarding checklist
+  // (localStorage "onboarding-dismissed", src/app/manager/home/page.tsx). Both
+  // are localStorage-gated and otherwise reappear on every fresh storageState.
+  await page.evaluate(() => {
+    localStorage.setItem("bedly-welcome-seen", "true");
+    localStorage.setItem("onboarding-dismissed", "true");
+  });
+
   await page.context().storageState({ path: AUTH_FILE });
 });
