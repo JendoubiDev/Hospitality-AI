@@ -187,6 +187,42 @@ These make `getUserMedia()` / `MediaRecorder` resolve with a synthetic black-fra
 
 ---
 
+## Wave 3 — manager dashboard core
+
+### Auth model: demo-login + storageState
+
+Wave 3 tests run as a real authenticated host session — the same session path a manager uses in production. The authentication flow works in two Playwright projects:
+
+1. **`setup` project** (`e2e/auth.setup.ts`) — runs once before all `manager` specs. Uses `POST /api/auth/demo-login` (the app's existing demo-sandbox login route) to sign in with the owned-host fixture. Saves the resulting browser storageState (cookies + localStorage) to `.playwright/auth/manager.json`. Also suppresses the welcome tour and onboarding checklist (`localStorage` keys written before save) so they never obscure dashboard elements in tests.
+
+2. **`manager` project** — all `e2e/manager.spec.ts` scenarios load from the saved storageState and skip the login step entirely. **Desktop-only** (`viewport: { width: 1280, height: 800 }`): the manager dashboard has a sidebar nav and data tables that are more stable to assert on than the mobile bottom-tab layout; the manager spec does not run in the mobile project.
+
+### Owned-host fixture
+
+`e2e/fixtures/seed.sql` includes a block that registers an owned-host record used exclusively by Wave 3:
+
+- Supabase auth user seeded directly in `seed.sql` via a raw INSERT into `auth.users` + `auth.identities`. All token/string columns must be `''` (not NULL) — GoTrue v2's `generate_link` admin endpoint scans them as non-nullable strings and returns `"Database error finding user"` on any NULL. The identities row must use the user's UUID as `provider_id` (not the email address) to match GoTrue v2's internal lookup. `global-setup.ts` also calls `admin.createUser()` as a fallback for interactive local use, tolerating the "duplicate email" error.
+- The seed adds a `demo_access_codes` row so `demo-login` resolves the account, and an owned `properties` row pointing to the auth user's `id`.
+- Fixed UUIDs (all starting `e0000000-00f0-`) ensure the setup is idempotent across re-runs.
+
+### Rate-limit bypass in demo-login
+
+`POST /api/auth/demo-login` has an IP-based rate limiter. Running the full suite twice back-to-back without a delay would hit it and fail auth setup on the second run. The `isE2ERateLimitBypass()` helper (`src/lib/rate-limit.ts`) disables only the per-IP limit when `E2E_RATE_LIMIT_BYPASS=true` in the environment. It is **double-locked off Vercel production**: the guard checks `E2E_RATE_LIMIT_BYPASS === "true"` AND `process.env.VERCEL_ENV !== "production"`. The route itself returns 404 in production via the existing host guard (`E2E_HOST` env var absent). Combined: triple-safe — the bypass cannot activate on `bedly.io`.
+
+### Spec file
+
+| File | Scenarios | Description |
+|---|---|---|
+| `manager.spec.ts` | 6 | login→home shows owned property name; unauthenticated redirect to /login; manual booking creation persists + appears in list; booking action confirmed→checked-in; property settings save + survives reload; bookings list shows seeded bookings and status filter narrows them |
+
+**Total for Wave 3:** 6 scenarios, desktop project only = **6 passed / 0 skipped**. Together with Waves 1 and 2 the full suite is **43 passed / 6 skipped** (the 6 skips are Wave 1/2 `full pay-now flow` × 2 projects and Wave 2 wizard specs on desktop).
+
+### Seeded bookings date constraint
+
+The manual-booking spec creates bookings with check-out dates in the future. The status-filter spec relies on `confirmed` bookings seeded in `seed.sql`. Checkout dates are capped to the present + 2 years to pass the app's server-side checkout-date validation (`z.string().refine(d => d <= maxDate)`). If you regenerate seed dates, keep them within that window.
+
+---
+
 ## Quarantine rule
 
 A test failing **twice in a row** without a code cause (i.e., the app is correct but the test is flaky) **must** be marked `test.fixme(true, "flake: #<issue>")` and a tracking issue filed within 24 hours. A red-but-silently-ignored suite is worse than no suite.

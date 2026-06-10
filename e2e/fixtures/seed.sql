@@ -126,3 +126,17 @@ values (
   1
 )
 on conflict (id) do nothing;
+
+-- -----------------------------------------------------------------------
+-- Wave 3: authenticated-host fixture — MOVED to e2e/global-setup.ts.
+--
+-- The host auth user, its demo_access_codes row, the owned "E2E Manager
+-- Hotel" property, and "E2E Manager Room" all live in global-setup.ts now.
+-- global-setup runs ONCE before any spec/project (including the `setup`
+-- login project), AFTER ensureHostUser() creates the auth user via the
+-- admin API — so the auth-FK rows resolve there without replicating
+-- GoTrue's internal auth.users/auth.identities columns here (fragile).
+-- This seed file is intentionally self-contained for the GUEST path only;
+-- it has no dependency on the host auth user and can be applied on a fresh
+-- DB before global-setup runs.
+-- -----------------------------------------------------------------------

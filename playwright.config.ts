@@ -15,8 +15,13 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
+    // Auth setup: logs in via /api/auth/demo-login and saves storageState.
+    // The `manager` project depends on this; it runs once before manager specs.
+    { name: "setup", testMatch: /manager\.setup\.ts/ },
     {
       name: "desktop",
+      // testIgnore so the guest projects don't also pick up the manager specs.
+      testIgnore: /manager\.(setup|spec)\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         launchOptions: {
@@ -29,6 +34,7 @@ export default defineConfig({
     },
     {
       name: "mobile",
+      testIgnore: /manager\.(setup|spec)\.ts/,
       use: {
         ...devices["Pixel 5"], // 393px — chromium-backed mobile viewport, Bedly is mobile-first
         launchOptions: {
@@ -37,6 +43,16 @@ export default defineConfig({
             "--use-fake-ui-for-media-stream",
           ],
         },
+      },
+    },
+    // Authenticated manager specs: desktop Chrome, reusing the saved session.
+    {
+      name: "manager",
+      testMatch: /manager\.spec\.ts/,
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        storageState: "e2e/.auth/manager.json",
       },
     },
   ],
