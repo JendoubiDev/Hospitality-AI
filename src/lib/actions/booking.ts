@@ -172,32 +172,16 @@ export async function submitBooking(data: {
   // email-verification cascade below keeps it `pending` until the guest
   // clicks the magic link (pre-2026-06 behaviour, so a forged
   // otp_unavailable flag gains nothing beyond the old status quo).
-  // Runs after supabaseAdmin is declared (needed for the case-split heal) but
-  // before the submit_booking RPC, so an unverified guest never gets a row.
+  // Runs before the submit_booking RPC, so an unverified guest never gets a row.
+  // #315: findOrCreateGuest now lowercases the email (as the verify/* routes
+  // already did), so a guest is never split across case variants and
+  // `guest.phone_verified` here reflects the canonical row directly — the old
+  // case-split "heal" re-query is gone.
   const unpaidOption = data.pay_option === "at_property" || data.pay_option === "bank_transfer";
   if (unpaidOption && !guest.phone_verified && isTwilioVerifyConfigured() && !data.otp_unavailable) {
-    // /verify/phone/check keys the verified flag on the lowercased email,
-    // while findOrCreateGuest matches the email as typed — a mixed-case
-    // email can split into two rows. Re-check the canonical row before
-    // rejecting, and heal the booking's guest row so the downstream
-    // email-verification cascade sees the right state.
-    const { data: altRows } = await supabaseAdmin
-      .from("guests")
-      .select("id")
-      .eq("email", data.guest.email.toLowerCase())
-      .eq("phone_verified", true)
-      .limit(1);
-    if (altRows && altRows.length > 0) {
-      await supabaseAdmin
-        .from("guests")
-        .update({ phone_verified: true, phone_verified_at: new Date().toISOString() })
-        .eq("id", guest.id);
-      guest.phone_verified = true;
-    } else {
-      throw new Error(
-        "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
-      );
-    }
+    throw new Error(
+      "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
+    );
   }
 
   // Server-side price recalculation — never trust client-supplied total.

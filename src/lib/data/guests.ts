@@ -8,11 +8,16 @@ export async function findOrCreateGuest(guest: {
 }) {
   const supabase = createClient();
 
+  // Normalize the email to lowercase (#315). All guest writers store the
+  // lowercased form so a single guest is never split across case variants;
+  // the verify/* routes already lowercased, this aligns the booking path.
+  const email = guest.email.trim().toLowerCase();
+
   // Check if guest already exists to properly increment visits_count
   const { data: existing } = await supabase
     .from("guests")
     .select("id, visits_count")
-    .eq("email", guest.email)
+    .eq("email", email)
     .single();
 
   if (existing) {
@@ -39,7 +44,7 @@ export async function findOrCreateGuest(guest: {
     .from("guests")
     .insert({
       name: guest.name,
-      email: guest.email,
+      email,
       phone: guest.phone,
       visits_count: 1,
       last_stay: new Date().toISOString().split("T")[0],

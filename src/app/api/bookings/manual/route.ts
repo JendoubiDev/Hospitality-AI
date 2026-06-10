@@ -112,10 +112,13 @@ export async function POST(request: NextRequest) {
 
   // Upsert guest by email. Use maybeSingle() — the previous single() threw
   // PGRST116 on 0 rows even though the code tolerated it, noisy in logs.
+  // #315: store/match by lowercased email so one guest is never split across
+  // case variants.
+  const normalizedEmail = guest_email.trim().toLowerCase();
   const { data: existingGuest, error: lookupErr } = await admin
     .from("guests")
     .select("id, visits_count")
-    .eq("email", guest_email)
+    .eq("email", normalizedEmail)
     .maybeSingle();
   if (lookupErr) return dbErrorResponse(lookupErr, "POST /api/bookings/manual guest lookup");
 
@@ -132,7 +135,7 @@ export async function POST(request: NextRequest) {
       .from("guests")
       .insert({
         name: guest_name,
-        email: guest_email,
+        email: normalizedEmail,
         phone: guest_phone || null,
         language: "en",
         visits_count: 1,

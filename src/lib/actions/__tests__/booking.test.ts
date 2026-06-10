@@ -9,8 +9,6 @@ const adminFromMock = vi.fn();
 let rentalAgreementsUpsertMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
 // Conditional-OTP case-split heal: rows the canonical-row SELECT resolves to
 // (default empty), and the captured heal UPDATE call.
-let guestsHealRows: Array<{ id: string }> = [];
-let guestsHealUpdateMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyByRoomId: (roomId: string) => getPropertyByRoomIdMock(roomId),
 }));
@@ -89,7 +87,6 @@ beforeEach(() => {
   adminFromMock.mockReset();
   rpcMock.mockClear();
   isTwilioVerifyConfiguredMock.mockReturnValue(true);
-  guestsHealRows = [];
 
   // Chainable builders the data-access paths in submitBooking touch after
   // the guard. We keep them no-op so the happy-path tests can flow through.
@@ -104,31 +101,6 @@ beforeEach(() => {
   rentalAgreementsUpsertMock = vi.fn().mockResolvedValue({ error: null });
   const rentalAgreements = { upsert: (...args: unknown[]) => rentalAgreementsUpsertMock(...args) };
 
-  // guests table — touched by the conditional-OTP case-split heal:
-  //   SELECT id WHERE email=<lower> AND phone_verified=true LIMIT 1  (read)
-  //   UPDATE phone_verified WHERE id=<guest.id>                       (heal write)
-  // `guestsHealRows` is what the canonical-row SELECT resolves to; default
-  // empty so the existing reject tests still throw (they now hit this query
-  // before rejecting). Per-test override sets it to a non-empty array to
-  // exercise the heal path. `guestsHealUpdateMock` captures the heal UPDATE.
-  guestsHealUpdateMock = vi.fn().mockResolvedValue({ error: null });
-  const guestsUpdateChain = {
-    update: (...args: unknown[]) => {
-      guestsHealUpdateMock(...args);
-      return guestsUpdateChain;
-    },
-    eq: () => Promise.resolve({ error: null }),
-  };
-  const guestsSelectChain = {
-    select: () => guestsSelectChain,
-    eq: () => guestsSelectChain,
-    limit: () => Promise.resolve({ data: guestsHealRows }),
-  };
-  const guests = {
-    select: (...a: unknown[]) => guestsSelectChain.select(...(a as [])),
-    update: (...a: unknown[]) => guestsUpdateChain.update(...a),
-  };
-
   adminFromMock.mockImplementation((table: string) => {
     if (table === "rooms") {
       return {
@@ -140,7 +112,6 @@ beforeEach(() => {
     if (table === "extras") return extras;
     if (table === "bookings") return bookings;
     if (table === "rental_agreements") return rentalAgreements;
-    if (table === "guests") return guests;
     return { select: () => ({}), eq: () => ({}) };
   });
 
@@ -305,30 +276,17 @@ describe("submitBooking — unpaid-booking phone-verification gate", () => {
     ).rejects.toThrow(/phone verification/i);
   });
 
-  it("allows unpaid booking when the canonical lowercased row is verified (case-split heal)", async () => {
-    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
-    // findOrCreateGuest matched the as-typed (mixed-case) email → unverified
-    // row, but the canonical lowercased row passed OTP and is verified.
-    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
-    guestsHealRows = [{ id: "g-low" }];
-
-    const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
-    expect(res.bookingRef).toBe("CG-XXX");
-    // The booking's guest row was healed to phone_verified=true.
-    expect(guestsHealUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ phone_verified: true })
-    );
-  });
-
-  it("rejects when no canonical verified row exists", async () => {
+  it("rejects unpaid pay-at-property booking from an unverified guest", async () => {
+    // #315: findOrCreateGuest now lowercases the email, so a guest is never
+    // split across case variants and `phone_verified` is read directly off the
+    // canonical row — the old case-split "heal" re-query is gone. An unverified
+    // guest is simply rejected.
     getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
     findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
-    guestsHealRows = []; // no verified row found under either email casing
 
     await expect(
       submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" })
     ).rejects.toThrow(/phone verification/i);
-    expect(guestsHealUpdateMock).not.toHaveBeenCalled();
   });
 
   it("allows unpaid booking from a phone_verified guest", async () => {

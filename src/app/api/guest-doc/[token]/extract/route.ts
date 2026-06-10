@@ -143,19 +143,22 @@ export async function POST(
   }
 
   // Resolve CRM guest_id for guest_documents FK.
+  // #315: match/insert by lowercased email (booking_guests.email is already
+  // lowercased, but normalize here too so the CRM row is never case-split).
   let guestIdForDoc: string | null = null;
   if (guest.email) {
+    const crmEmail = guest.email.trim().toLowerCase();
     const { data: existingCrm } = await admin
       .from("guests")
       .select("id")
-      .eq("email", guest.email)
+      .eq("email", crmEmail)
       .maybeSingle();
     if (existingCrm?.id) {
       guestIdForDoc = existingCrm.id as string;
     } else {
       const { data: newCrm } = await admin
         .from("guests")
-        .insert({ name: guest.full_name, email: guest.email })
+        .insert({ name: guest.full_name, email: crmEmail })
         .select("id")
         .maybeSingle();
       guestIdForDoc = (newCrm?.id as string) ?? null;
