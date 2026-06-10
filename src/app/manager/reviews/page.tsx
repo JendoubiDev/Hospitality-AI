@@ -20,6 +20,11 @@ type Review = {
   comment: string | null;
   source: string;
   created_at: string;
+  external_created_at: string | null;
+  reviewer_name: string | null;
+  reviewer_photo: string | null;
+  reply_text: string | null;
+  external_reply_id: string | null;
   guests: { name: string; email: string } | null;
   bookings: {
     booking_ref: string;
@@ -30,6 +35,7 @@ type Review = {
 };
 
 type Filter = "all" | "needs-response" | "month";
+type SourceFilter = "all" | "bedly" | "google";
 
 function formatDate(d: string) {
   return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -45,6 +51,15 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
+function GoogleBadge({ label }: { label: string }) {
+  return (
+    <Badge variant="outline" className="text-xs gap-1">
+      <span className="font-bold" aria-hidden="true">G</span>
+      {label}
+    </Badge>
+  );
+}
+
 function ReviewCard({ review }: { review: Review }) {
   const { t } = useI18n();
   const [aiResponse, setAiResponse] = useState("");
@@ -56,6 +71,10 @@ function ReviewCard({ review }: { review: Review }) {
   const booking = Array.isArray(review.bookings) ? review.bookings[0] : review.bookings;
   const room = booking?.rooms ? (Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms) : null;
   const isNegative = review.rating <= 3;
+  const isGoogle = review.source === "google";
+  const displayName = isGoogle ? (review.reviewer_name || t("reviews.sourceGoogle")) : (guest?.name || "Guest");
+  const displayDate = isGoogle ? (review.external_created_at || review.created_at) : review.created_at;
+  const hasReply = Boolean(review.reply_text || review.external_reply_id);
 
   const generateResponse = async () => {
     if (!review.comment) return;
@@ -91,15 +110,22 @@ function ReviewCard({ review }: { review: Review }) {
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0">
-              <span className="text-sm font-bold text-foreground">
-                {(guest?.name || "G").charAt(0).toUpperCase()}
-              </span>
+            <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden">
+              {isGoogle && review.reviewer_photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={review.reviewer_photo} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-sm font-bold text-foreground">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+              )}
             </div>
             <div>
-              <div className="font-medium text-foreground text-sm">{guest?.name || "Guest"}</div>
+              <div className="font-medium text-foreground text-sm">{displayName}</div>
               <div className="text-xs text-muted-foreground">
-                {room?.name || "Room"} &middot; {booking ? `${formatDate(booking.check_in)} - ${formatDate(booking.check_out)}` : ""}
+                {isGoogle
+                  ? t("reviews.sourceGoogle")
+                  : `${room?.name || "Room"}${booking ? ` · ${formatDate(booking.check_in)} - ${formatDate(booking.check_out)}` : ""}`}
               </div>
             </div>
           </div>
@@ -124,10 +150,25 @@ function ReviewCard({ review }: { review: Review }) {
         )}
 
         {/* Meta */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{formatDate(review.created_at)} &middot; via {review.source}</span>
-          {booking?.booking_ref && <span>#{booking.booking_ref}</span>}
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2">
+            {formatDate(displayDate)} &middot; via
+            {isGoogle ? <GoogleBadge label={t("reviews.sourceGoogle")} /> : <span>{review.source}</span>}
+          </span>
+          {!isGoogle && booking?.booking_ref && <span>#{booking.booking_ref}</span>}
         </div>
+
+        {/* Already replied (read-only) */}
+        {hasReply && (
+          <div className="rounded-lg bg-muted/50 p-3 space-y-1">
+            <div className="flex items-center gap-1 text-xs font-medium text-foreground">
+              <CheckCircle2 size={12} className="text-success-foreground" /> {t("reviews.replied")}
+            </div>
+            {review.reply_text && (
+              <p className="text-sm text-muted-foreground leading-relaxed">{review.reply_text}</p>
+            )}
+          </div>
+        )}
 
         {/* AI Response */}
         {review.comment && (
@@ -178,6 +219,7 @@ export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
 
   useEffect(() => {
     fetch("/api/reviews-list")
@@ -188,14 +230,18 @@ export default function ReviewsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (filter === "needs-response") return reviews.filter((r) => r.rating <= 3);
+    let list = reviews;
+    if (sourceFilter === "google") list = list.filter((r) => r.source === "google");
+    else if (sourceFilter === "bedly") list = list.filter((r) => r.source !== "google");
+
+    if (filter === "needs-response") return list.filter((r) => r.rating <= 3);
     if (filter === "month") {
       const monthAgo = new Date();
       monthAgo.setMonth(monthAgo.getMonth() - 1);
-      return reviews.filter((r) => new Date(r.created_at) >= monthAgo);
+      return list.filter((r) => new Date(r.created_at) >= monthAgo);
     }
-    return reviews;
-  }, [reviews, filter]);
+    return list;
+  }, [reviews, filter, sourceFilter]);
 
   const avgRating = reviews.length > 0
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
@@ -236,6 +282,27 @@ export default function ReviewsPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Source filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {(["all", "bedly", "google"] as SourceFilter[]).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setSourceFilter(s)}
+            className={cn(
+              "px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap",
+              sourceFilter === s
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:text-foreground bg-muted/50"
+            )}
+          >
+            {s === "all" && t("reviews.filter.all")}
+            {s === "bedly" && t("reviews.filter.bedly")}
+            {s === "google" && t("reviews.filter.google")}
+          </button>
+        ))}
       </div>
 
       {/* Filters */}
