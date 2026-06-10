@@ -59,11 +59,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Review already submitted" }, { status: 409 });
   }
 
+  // booking.rooms is the embedded room; pull its property_id for the direct link.
+  const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
+  const propertyId = (room as { property_id?: string } | null)?.property_id ?? null;
+
   // Insert review
   const { data: review, error } = await supabase
     .from("reviews")
     .insert({
       booking_id: bookingId,
+      property_id: propertyId, // #310: direct link (backfill covers old rows)
       guest_id: booking.guest_id,
       rating,
       comment: comment || null,

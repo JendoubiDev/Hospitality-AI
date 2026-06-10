@@ -10,8 +10,8 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("reviews")
-    .select("*, guests(name, email), bookings!inner(booking_ref, check_in, check_out, rooms!inner(name, property_id))")
-    .eq("bookings.rooms.property_id", propertyId)
+    .select("*, guests(name, email), bookings(booking_ref, check_in, check_out, rooms(name))")
+    .eq("property_id", propertyId)
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: "Failed to load reviews" }, { status: 500 });
