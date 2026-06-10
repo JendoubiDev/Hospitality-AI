@@ -128,112 +128,15 @@ values (
 on conflict (id) do nothing;
 
 -- -----------------------------------------------------------------------
--- Wave 3: authenticated-host fixture.
+-- Wave 3: authenticated-host fixture — MOVED to e2e/global-setup.ts.
 --
--- The auth user is inserted directly into auth.users here (before the
--- demo_access_codes FK INSERT) so the seed is self-contained and CI's
--- sequential "Seed fixtures → pnpm e2e" order works without a separate
--- admin-API step. email_confirmed_at is set so demo-login's
--- generate_link call succeeds. global-setup.ts also calls createUser
--- for the local interactive case (idempotent — duplicate email is
--- silently ignored by global-setup's error filter).
+-- The host auth user, its demo_access_codes row, the owned "E2E Manager
+-- Hotel" property, and "E2E Manager Room" all live in global-setup.ts now.
+-- global-setup runs ONCE before any spec/project (including the `setup`
+-- login project), AFTER ensureHostUser() creates the auth user via the
+-- admin API — so the auth-FK rows resolve there without replicating
+-- GoTrue's internal auth.users/auth.identities columns here (fragile).
+-- This seed file is intentionally self-contained for the GUEST path only;
+-- it has no dependency on the host auth user and can be applied on a fresh
+-- DB before global-setup runs.
 -- -----------------------------------------------------------------------
-
--- Auth user for the owned-host fixture (magiclink needs confirmed email).
-insert into auth.users (
-  id, instance_id, aud, role,
-  email, encrypted_password,
-  email_confirmed_at, confirmation_sent_at,
-  confirmation_token, recovery_token,
-  email_change_token_new, email_change, email_change_token_current,
-  phone, phone_change, phone_change_token,
-  reauthentication_token,
-  created_at, updated_at,
-  raw_app_meta_data, raw_user_meta_data,
-  is_super_admin, is_sso_user, deleted_at
-)
-values (
-  'e0000000-0000-4000-8000-00000000d001',
-  '00000000-0000-0000-0000-000000000000',
-  'authenticated',
-  'authenticated',
-  'e2e-host@test.bedly.io',
-  -- GoTrue scans all token/string columns as non-nullable; NULL causes
-  -- "converting NULL to string is unsupported" in generate_link.
-  -- Set every optional string column to '' matching createUser output.
-  '',
-  now(), now(),
-  '', '',   -- confirmation_token, recovery_token
-  '', '', '', -- email_change_token_new, email_change, email_change_token_current
-  '', '', '', -- phone, phone_change, phone_change_token
-  '',         -- reauthentication_token
-  now(), now(),
-  '{"provider":"email","providers":["email"]}',
-  '{"email_verified":true}',
-  false, false, null
-)
-on conflict (id) do nothing;
-
--- Identity row required by GoTrue's generate_link / verifyOtp path.
--- Without this, createUser in global-setup.ts throws "Database error
--- checking email" (GoTrue can't find an identities row for the email).
--- GoTrue's generate_link admin endpoint expects a provider_id equal to the
--- user UUID (sub), not the email address. provider_id=email is the legacy
--- format; current GoTrue (v2) uses UUID sub as provider_id for email provider.
-insert into auth.identities (
-  provider_id, user_id, identity_data, provider,
-  last_sign_in_at, created_at, updated_at
-)
-values (
-  'e0000000-0000-4000-8000-00000000d001',
-  'e0000000-0000-4000-8000-00000000d001',
-  jsonb_build_object(
-    'email', 'e2e-host@test.bedly.io',
-    'email_verified', true,
-    'phone_verified', false,
-    'sub', 'e0000000-0000-4000-8000-00000000d001'
-  ),
-  'email',
-  now(), now(), now()
-)
-on conflict (provider_id, provider) do nothing;
-
--- demo-login code for the host (looked up by /api/auth/demo-login).
-insert into demo_access_codes (email, code, auth_user_id)
-values (
-  'e2e-host@test.bedly.io',
-  '123456',
-  'e0000000-0000-4000-8000-00000000d001'
-)
-on conflict (email, code) do nothing;
-
--- Host-owned property (manager routes gate on owner_user_id).
-insert into properties (
-  id, name, address, description, currency,
-  stripe_charges_enabled, owner_user_id, settings
-)
-values (
-  'e0000000-0000-4000-8000-0000000000a3',
-  'E2E Manager Hotel',
-  'Via Manager 1, Testville',
-  'E2E owned fixture',
-  'EUR',
-  true,
-  'e0000000-0000-4000-8000-00000000d001',
-  jsonb_build_object(
-    'checkInTime',  '15:00',
-    'checkOutTime', '11:00',
-    'houseRules',   'Existing rules'
-  )
-)
--- Use DO UPDATE to restore owner_user_id if the auth user was deleted +
--- re-seeded (ON DELETE SET NULL nulled it). Fresh CI runs always INSERT 0 1.
-on conflict (id) do update set owner_user_id = excluded.owner_user_id;
-
-insert into rooms (id, property_id, name, type, price, max_guests, active)
-values (
-  'e0000000-0000-4000-8000-0000000000b4',
-  'e0000000-0000-4000-8000-0000000000a3',
-  'E2E Manager Room', 'double', 120.00, 4, true
-)
-on conflict (id) do nothing;
