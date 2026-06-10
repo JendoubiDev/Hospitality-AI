@@ -48,7 +48,23 @@ export async function POST(request: NextRequest) {
     const bookingProperty = await getPropertyByRoomId(parsed.data.room_id);
     if (bookingProperty) {
       const limitGate = await requireLimitForProperty(bookingProperty.id, "bookings_month");
-      if (limitGate) return limitGate;
+      if (limitGate) {
+        // #319: limitGate's body is host-framed ("Your Free plan allows up to
+        // N bookings… Upgrade…") — correct for the authenticated manager, but
+        // this is the PUBLIC booking path. Never leak the host's billing tier
+        // (or an "upgrade" CTA aimed at the wrong person) to a guest. Alert the
+        // host so they don't silently lose the booking, and return a generic
+        // guest-facing message instead of forwarding the host copy.
+        notifySlackForHost(
+          { ownerId: bookingProperty.owner_user_id, propertyId: bookingProperty.id },
+          `⚠️ A guest tried to book ${bookingProperty.name} but was turned away — the monthly booking limit for your plan is reached. Upgrade to accept more bookings.`,
+          "error",
+        );
+        return NextResponse.json(
+          { error: "This property can't accept online bookings right now. Please contact the host directly." },
+          { status: 429 },
+        );
+      }
     }
 
     const result = await submitBooking({
