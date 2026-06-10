@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Star, AlertTriangle, CheckCircle2, Sparkles, Copy, Check, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/manager/PageHeader";
 import { cn } from "@/lib/utils";
@@ -285,46 +286,28 @@ export default function ReviewsPage() {
       </div>
 
       {/* Source filter */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {(["all", "bedly", "google"] as SourceFilter[]).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setSourceFilter(s)}
-            className={cn(
-              "px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap",
-              sourceFilter === s
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground bg-muted/50"
-            )}
-          >
-            {s === "all" && t("reviews.filter.all")}
-            {s === "bedly" && t("reviews.filter.bedly")}
-            {s === "google" && t("reviews.filter.google")}
-          </button>
-        ))}
-      </div>
+      <ToggleGroup
+        type="single"
+        value={sourceFilter}
+        onValueChange={(v) => { if (v === "all" || v === "bedly" || v === "google") setSourceFilter(v); }}
+        className="justify-start overflow-x-auto"
+      >
+        <ToggleGroupItem value="all">{t("reviews.filter.all")}</ToggleGroupItem>
+        <ToggleGroupItem value="bedly">{t("reviews.filter.bedly")}</ToggleGroupItem>
+        <ToggleGroupItem value="google">{t("reviews.filter.google")}</ToggleGroupItem>
+      </ToggleGroup>
 
       {/* Filters */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {(["all", "needs-response", "month"] as Filter[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={cn(
-              "px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap",
-              filter === f
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground bg-muted/50"
-            )}
-          >
-            {f === "all" && t("reviews.all")}
-            {f === "needs-response" && t("reviews.needsResponse")}
-            {f === "month" && t("reviews.thisMonth")}
-          </button>
-        ))}
-      </div>
+      <ToggleGroup
+        type="single"
+        value={filter}
+        onValueChange={(v) => { if (v === "all" || v === "needs-response" || v === "month") setFilter(v); }}
+        className="justify-start overflow-x-auto"
+      >
+        <ToggleGroupItem value="all">{t("reviews.all")}</ToggleGroupItem>
+        <ToggleGroupItem value="needs-response">{t("reviews.needsResponse")}</ToggleGroupItem>
+        <ToggleGroupItem value="month">{t("reviews.thisMonth")}</ToggleGroupItem>
+      </ToggleGroup>
 
       {/* Reviews list */}
       {filtered.length === 0 ? (
