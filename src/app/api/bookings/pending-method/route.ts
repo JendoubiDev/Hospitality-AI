@@ -5,6 +5,7 @@ import { dbErrorResponse } from "@/lib/api-error";
 import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { sendBankTransferInstructions } from "@/lib/email/bank-transfer";
 import { normalizeCurrency } from "@/lib/currency";
+import { isTwilioVerifyConfigured } from "@/lib/twilio";
 
 /**
  * Mark a newly-created booking as "pending non-Stripe payment" and compute the
@@ -42,12 +43,29 @@ export async function POST(request: NextRequest) {
   // or checked-in booking cannot be downgraded by any caller.
   const { data: booking } = await supabase
     .from("bookings")
-    .select("id, booking_ref, total, check_in, status, guests(name, email), rooms(property_id)")
+    .select("id, booking_ref, total, check_in, status, guests(name, email, phone_verified), rooms(property_id)")
     .eq("booking_ref", ref)
     .eq("status", "pending")
     .single();
 
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+
+  // #314: mirror the submitBooking conditional-OTP gate. Both methods here are
+  // unpaid (on_arrival / bank_transfer) and hold the calendar with no money
+  // down, so they require a verified phone. submitBooking already gates the
+  // widget path on `pay_option`, but a direct API caller can omit pay_option to
+  // create a pending booking and then label it unpaid here — closing that
+  // bypass. Twilio-down fallback preserved: when verification is unavailable
+  // (isTwilioVerifyConfigured() false) we allow it, exactly as the gate does,
+  // so the legitimate Twilio-outage path isn't broken (the booking stays
+  // pending under the email-verification cascade).
+  const bookingGuest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
+  if (!bookingGuest?.phone_verified && isTwilioVerifyConfigured()) {
+    return NextResponse.json(
+      { error: "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again." },
+      { status: 403 },
+    );
+  }
 
   const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
   let bankConfig = readBankTransfer({});
