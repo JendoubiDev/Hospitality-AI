@@ -60,8 +60,11 @@ export default function PhoneVerifyInline({
     let cancelled = false;
     (async () => {
       try {
+        // Pass the current phone (#313): the short-circuit must only fire when
+        // THIS number was the one verified before — a returning guest with a
+        // new number still has to verify it.
         const res = await fetch(
-          `/api/guests/check-verification?email=${encodeURIComponent(email)}`
+          `/api/guests/check-verification?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`
         );
         if (!cancelled && res.ok) {
           const data = await res.json();
@@ -78,7 +81,7 @@ export default function PhoneVerifyInline({
     return () => {
       cancelled = true;
     };
-  }, [email]);
+  }, [email, phone]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
