@@ -18,7 +18,20 @@ export async function GET() {
       .single();
 
     if (error) return dbErrorResponse(error, "property");
-    return NextResponse.json(data);
+
+    // Strip Italian State Police web-service credentials — never expose plaintext
+    // passwords to the frontend (H-8). Return boolean indicators instead so the
+    // Settings UI can show "Verified" / "Not configured" without holding the creds.
+    const {
+      alloggiati_ws_password,
+      ros1000_ws_password,
+      ...safeData
+    } = data as Record<string, unknown>;
+    return NextResponse.json({
+      ...safeData,
+      alloggiati_configured: !!alloggiati_ws_password,
+      ros1000_configured: !!ros1000_ws_password,
+    });
   } catch (err) {
     console.error("[api/property GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

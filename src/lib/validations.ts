@@ -561,6 +561,10 @@ export const sendOtpSchema = z.object({
   fullName: z.string().min(1).max(120).optional(),
   // Marketing opt-IN (unchecked by default in UI). GDPR compliant.
   marketingConsent: z.boolean().optional().default(false),
+  // M-22: GDPR Art.7(1) — explicit Terms acceptance must be recorded at signup.
+  // The UI checkbox is mandatory; this field carries it to the server so the
+  // timestamp is stamped in user_metadata by the auth route.
+  termsAccepted: z.boolean().optional().default(false),
   // Current i18n locale — persisted in user_metadata.locale so the
   // send-email hook can render the right language for future auth emails
   // (recovery, email change). Defaults to "en" server-side.

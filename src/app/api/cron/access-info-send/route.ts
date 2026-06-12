@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { releaseAccessCodeIfReady } from "@/lib/checkin/release-access";
@@ -66,7 +67,8 @@ export async function GET(request: NextRequest) {
 
   if (queryError) {
     console.error("[access-info-send] query error:", queryError);
-    return NextResponse.json({ error: queryError.message }, { status: 500 });
+    Sentry.captureException(queryError, { extra: { context: "cron/access-info-send:query", todayStr, tomorrowStr } });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   let sent = 0;

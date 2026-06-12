@@ -14,7 +14,8 @@ type AuditAction =
   | "team.remove"
   | "settings.update"
   | "payment.received"
-  | "export.csv";
+  | "export.csv"
+  | "guest.erase";
 
 interface AuditEntry {
   action: AuditAction;

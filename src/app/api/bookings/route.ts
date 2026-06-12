@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { submitBooking } from "@/lib/actions/booking";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
@@ -76,6 +77,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     console.error("[api/bookings POST]", err);
+    Sentry.captureException(err, { extra: { context: "api/bookings:POST" } });
     // submitBooking throws structured user-facing Errors (payment-channel
     // gate, capacity overflow, dates-just-booked, etc.). Returning a generic
     // "Internal server error" hid those during the live E2E test on

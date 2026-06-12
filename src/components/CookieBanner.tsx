@@ -60,12 +60,14 @@ export default function CookieBanner() {
 
   function accept() {
     localStorage.setItem(CONSENT_KEY, "accepted");
+    window.dispatchEvent(new CustomEvent("bedly:consent", { detail: "accepted" }));
     setConsent("accepted");
     setVisible(false);
   }
 
   function reject() {
     localStorage.setItem(CONSENT_KEY, "rejected");
+    window.dispatchEvent(new CustomEvent("bedly:consent", { detail: "rejected" }));
     setConsent("rejected");
     setVisible(false);
   }

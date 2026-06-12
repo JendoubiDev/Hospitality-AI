@@ -61,13 +61,10 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
-  // Face/liveness scores from extract-doc, threaded through wizard state.
-  // The server recomputes face_verified from these scores — the client boolean
-  // is never trusted. Scores are bounded 0-1 (normalised from Didit 0-100).
-  faceMatchScore: z.number().min(0).max(1).optional(),
-  faceMatchVerdict: z.enum(["pass", "fail", "review"]).optional(),
-  livenessScore: z.number().min(0).max(1).optional(),
-  livenessVerdict: z.enum(["pass", "fail", "review"]).optional(),
+  // face_verified is NEVER written by this route — only by /api/guest-doc/[token]/extract
+  // and /api/stay/[bookingId]/extract-doc after running the Didit pipeline server-side.
+  // Accepting client-supplied verdicts would be compliance fraud against TULPS Art. 109.
+  // C-3 security fix: these fields were previously accepted and trusted — removed.
 });
 
 const bodySchema = z.object({
@@ -223,20 +220,8 @@ export async function PATCH(
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
       if (g.documentId !== undefined) patch.document_id = g.documentId;
-      // Persist face/liveness results that extract-doc computed but couldn't
-      // write (booker has no booking_guests row yet at extract-doc time).
-      // face_verified is recomputed server-side from the scores — never trusts
-      // a client-supplied boolean. Both face AND liveness must pass.
-      if (g.faceMatchScore !== undefined) {
-        patch.face_match_score = g.faceMatchScore;
-        if (g.livenessScore !== undefined) patch.liveness_score = g.livenessScore;
-        if (g.livenessVerdict !== undefined) patch.liveness_verdict = g.livenessVerdict;
-        patch.face_verified_by = "ai";
-        patch.face_verified_at = new Date().toISOString();
-        const facePass = g.faceMatchVerdict === "pass";
-        const livenessPass = g.livenessVerdict === "pass";
-        patch.face_verified = facePass && livenessPass;
-      }
+      // face_verified is NOT set here — only /api/guest-doc/[token]/extract and
+      // /api/stay/[bookingId]/extract-doc may write it after calling Didit server-side.
 
       // Wizard retry / page-refresh: guest submitted without an id but a row
       // already exists. Match by full_name + birth_date and promote to UPDATE
@@ -276,15 +261,7 @@ export async function PATCH(
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
         ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
         ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
-        // Face/liveness scores (same logic as the update path above).
-        ...(g.faceMatchScore !== undefined ? {
-          face_match_score: g.faceMatchScore,
-          ...(g.livenessScore !== undefined ? { liveness_score: g.livenessScore } : {}),
-          ...(g.livenessVerdict !== undefined ? { liveness_verdict: g.livenessVerdict } : {}),
-          face_verified_by: "ai",
-          face_verified_at: new Date().toISOString(),
-          face_verified: g.faceMatchVerdict === "pass" && g.livenessVerdict === "pass",
-        } : {}),
+        // face_verified not set here — see update path comment above.
       });
     }
 

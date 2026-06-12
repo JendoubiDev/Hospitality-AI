@@ -125,11 +125,14 @@ export default function PrivacyPage() {
             </thead>
             <tbody className="text-muted-foreground">
               <tr className="border-b border-border"><td className="px-4 py-3">Supabase</td><td className="px-4 py-3">Data storage &amp; authentication</td><td className="px-4 py-3">EU (AWS Frankfurt)</td></tr>
-              <tr className="border-b border-border"><td className="px-4 py-3">Vercel</td><td className="px-4 py-3">Application hosting</td><td className="px-4 py-3">EU/US</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">Vercel</td><td className="px-4 py-3">Application hosting &amp; serverless functions</td><td className="px-4 py-3">EU/US</td></tr>
               <tr className="border-b border-border"><td className="px-4 py-3">Stripe</td><td className="px-4 py-3">Payment processing</td><td className="px-4 py-3">EU/US</td></tr>
               <tr className="border-b border-border"><td className="px-4 py-3">Resend</td><td className="px-4 py-3">Transactional emails</td><td className="px-4 py-3">US</td></tr>
               <tr className="border-b border-border"><td className="px-4 py-3">Anthropic</td><td className="px-4 py-3">AI features (messaging, concierge, document field extraction, face-match)</td><td className="px-4 py-3">US</td></tr>
-              <tr><td className="px-4 py-3">Didit</td><td className="px-4 py-3">Face-match and liveness detection for legal identity verification at check-in (TULPS Art. 109)</td><td className="px-4 py-3">EU</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">Didit</td><td className="px-4 py-3">Face-match and liveness detection for legal identity verification at check-in (TULPS Art. 109)</td><td className="px-4 py-3">EU</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">Sentry</td><td className="px-4 py-3">Error monitoring and crash reporting (no PII in payloads — emails truncated to domain)</td><td className="px-4 py-3">US</td></tr>
+              <tr className="border-b border-border"><td className="px-4 py-3">PostHog</td><td className="px-4 py-3">Product analytics (session events, feature flags — only with cookie consent)</td><td className="px-4 py-3">EU (PostHog Cloud EU)</td></tr>
+              <tr><td className="px-4 py-3">Twilio Verify</td><td className="px-4 py-3">Phone number verification via SMS OTP</td><td className="px-4 py-3">US</td></tr>
             </tbody>
           </table>
         </div>

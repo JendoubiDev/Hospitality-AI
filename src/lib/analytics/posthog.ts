@@ -17,10 +17,7 @@ export async function initPostHog() {
     capture_pageleave: true,
     autocapture: true,
     session_recording: {
-      maskAllInputs: false,
-      maskInputOptions: {
-        password: true,
-      },
+      maskAllInputs: true,
     },
     persistence: "localStorage+cookie",
     loaded: (ph: any) => {
@@ -36,6 +33,12 @@ export async function initPostHog() {
 
 export function getPostHog(): any {
   return posthogInstance;
+}
+
+export function optOutPostHog() {
+  if (posthogInstance) {
+    posthogInstance.opt_out_capturing();
+  }
 }
 
 // Backward compat — lazy proxy for code that imports posthog directly

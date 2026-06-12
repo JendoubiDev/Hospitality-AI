@@ -1,6 +1,29 @@
 import { NextResponse } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 
+/**
+ * M-11: Returns a safe, generic error message for catch blocks.
+ * Never expose raw DB / library error messages to clients — they leak
+ * table names, column names, constraint names, and internal paths.
+ *
+ * Usage:
+ *   catch (err) {
+ *     console.error("[my-route]", err);
+ *     return NextResponse.json({ error: toSafeError(err) }, { status: 500 });
+ *   }
+ */
+export function toSafeError(
+  err: unknown,
+  fallback = "Internal server error"
+): string {
+  if (process.env.NODE_ENV !== "production") {
+    // In development, surface the real message so engineers can debug.
+    if (err instanceof Error) return err.message;
+    if (typeof err === "string") return err;
+  }
+  return fallback;
+}
+
 export class ApiError extends Error {
   constructor(
     public code: string,

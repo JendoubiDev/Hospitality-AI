@@ -12,7 +12,7 @@ import { notifySlack } from "@/lib/slack";
  */
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ requireOwner: true }); // C-2: Stripe charge — owner only
   if (auth.error) return auth.error;
 
   const body = await request.json();
@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
       .eq("id", balanceRow.id);
 
     return NextResponse.json(
-      { error: stripeErr.message || "Charge failed" },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }

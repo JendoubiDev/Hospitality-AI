@@ -3,10 +3,6 @@ import { z } from "zod";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { todayInZone } from "./system-prompt";
 
-function escapeIlike(s: string) {
-  return s.replace(/[%_]/g, "\\$&");
-}
-
 // PostgREST `.or()` parses its argument as `expr,expr,…` with parens for
 // grouping. Interpolating raw user input lets a value like `x,id.eq.…`
 // add extra predicates. RLS still scopes results, but the AI can be
@@ -59,7 +55,7 @@ export function createAssistantTools(supabase: SupabaseClient, propertyId: strin
         if (status) query = query.eq("status", status);
         if (fromDate) query = query.gte("check_in", fromDate);
         if (toDate) query = query.lte("check_in", toDate);
-        if (guestName) query = query.filter("guests.name", "ilike", `%${escapeIlike(guestName)}%`);
+        if (guestName) query = query.filter("guests.name", "ilike", `%${escapePostgrestPattern(guestName)}%`);
 
         const { data, error } = await query;
         if (error) return { error: error.message };

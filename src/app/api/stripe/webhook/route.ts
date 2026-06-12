@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import * as Sentry from "@sentry/nextjs";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
@@ -445,6 +446,7 @@ export async function POST(request: NextRequest) {
     const processingTime = Date.now() - startTime;
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
     console.error(`[Stripe Webhook] Error processing ${event.type} (${event.id}):`, err);
+    Sentry.captureException(err, { extra: { event_id: event.id, event_type: event.type } });
 
     const errorFilter = logId
       ? supabase.from("stripe_webhook_logs").update({ status: "error", error_message: errorMessage, processing_time_ms: processingTime, updated_at: new Date().toISOString() }).eq("id", logId)

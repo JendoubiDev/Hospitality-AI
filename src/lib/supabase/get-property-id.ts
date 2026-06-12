@@ -23,7 +23,7 @@ export async function getProperty(): Promise<PropertyInfo> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("id, name, address, settings, owner_user_id")
+    .select("id, name, address, settings, plan, owner_user_id")
     .eq("id", id)
     .single();
 
@@ -39,7 +39,8 @@ export async function getProperty(): Promise<PropertyInfo> {
     name: data?.name || "Your Property",
     address: data?.address || "",
     settings,
-    plan: (settings.plan as string) || "free",
+    // M-14: prefer dedicated plan column; fall back to settings.plan for legacy rows.
+    plan: ((data as { plan?: string | null } | null)?.plan) || (settings.plan as string) || "free",
   };
 }
 

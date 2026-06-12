@@ -52,10 +52,17 @@ export async function GET(request: NextRequest) {
 
     try {
       // SSRF guard: block non-http(s), private IPs, metadata endpoints.
-      const safeUrl = await assertExternalUrl(feed.url);
-      // Fetch external iCal
-      const res = await fetch(safeUrl, {
-        headers: { "User-Agent": "Bedly/1.0 iCal Sync" },
+      // resolvedIp pins us to the checked DNS result — defends against DNS rebinding.
+      const { url: safeUrl, resolvedIp } = await assertExternalUrl(feed.url);
+      const fetchTarget = resolvedIp
+        ? new URL(safeUrl.toString().replace(safeUrl.hostname, resolvedIp))
+        : safeUrl;
+      // Fetch external iCal — connect to the pinned IP, preserve original Host header
+      const res = await fetch(fetchTarget, {
+        headers: {
+          "User-Agent": "Bedly/1.0 iCal Sync",
+          ...(resolvedIp ? { Host: safeUrl.hostname } : {}),
+        },
         signal: AbortSignal.timeout(15000),
         redirect: "manual",
       });

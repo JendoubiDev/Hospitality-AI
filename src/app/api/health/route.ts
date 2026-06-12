@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,13 @@ export const dynamic = "force-dynamic";
 //   - Stripe webhook signature validity
 //
 // For deeper readiness checks build a separate /api/readiness with timeouts.
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // M-8: Gate the detailed checks object behind the CRON_SECRET to prevent
+  // recon of which third-party services are configured in this environment.
+  // Public monitors only need status + version — not which keys are present.
+  const cronSecret = process.env.CRON_SECRET;
+  const callerSecret = request.headers.get("x-cron-secret");
+  const isInternal = cronSecret && callerSecret === cronSecret;
   const env = (...names: string[]): "ok" | "error" =>
     names.every((n) => Boolean(process.env[n])) ? "ok" : "error";
 
@@ -61,7 +67,9 @@ export async function GET() {
     {
       status: healthy ? "healthy" : "degraded",
       version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || "unknown",
-      checks,
+      // Only expose detailed per-service checks to internal callers with the cron secret.
+      // Public monitors (Vercel uptime, StatusPage, etc.) only need the top-level status.
+      ...(isInternal ? { checks } : {}),
       timestamp: new Date().toISOString(),
     },
     { status: healthy ? 200 : 503 }

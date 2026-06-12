@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
 
-function escapeIlike(s: string): string {
-  // Escape % and _ wildcards so user queries can't craft expensive patterns.
-  return s.replace(/[%_\\]/g, "\\$&");
+function escapePostgrestPattern(s: string): string {
+  // Escape ILIKE wildcards (%, _) and PostgREST .or() delimiters (comma, parens)
+  // so user input can't break out of the value position and inject extra conditions.
+  // Commas and parens are stripped — PostgREST uses them to split conditions.
+  return s
+    .replace(/[%_\\]/g, "\\$&")      // ILIKE wildcard escaping
+    .replace(/[(),]/g, "");           // strip PostgREST or-syntax delimiters
 }
 
 export async function GET(request: NextRequest) {
@@ -19,7 +23,7 @@ export async function GET(request: NextRequest) {
     const { supabase } = auth;
     const propertyId = await getPropertyId();
 
-    const safe = escapeIlike(q);
+    const safe = escapePostgrestPattern(q);
 
     // Step 1: collect guest_ids that belong to my properties via RLS-scoped bookings.
     // This lets us search the otherwise-shared `guests` table without leaking tenants.
