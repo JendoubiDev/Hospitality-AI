@@ -186,14 +186,38 @@ export default function PrivacyPageIT() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">11. Modifiche alla presente Informativa</h2>
+            <h2 className="text-xl font-bold text-foreground">11. Dati di Google Business Profile</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Se collega il Suo profilo Google Business Profile a Bedly, accediamo
+              alle recensioni delle sedi che Lei seleziona espressamente, tramite
+              le API Google Business Profile e l&apos;ambito (scope){" "}
+              <code className="text-foreground">business.manage</code>, al solo
+              scopo di (a) mostrare tali recensioni nella Sua dashboard Bedly e
+              (b) pubblicare le risposte che Lei scrive o approva. Non modifichiamo
+              alcun altro dato del profilo e non accediamo alle sedi che non ha
+              collegato. I token di aggiornamento (refresh token) sono cifrati a
+              riposo e utilizzati esclusivamente per la sincronizzazione delle
+              recensioni e per le risposte da Lei avviate. Questi dati utente di
+              Google sono visibili solo a Lei, in qualit&agrave; di titolare della
+              struttura autenticato; non vengono mai venduti n&eacute; condivisi
+              con terzi; e l&apos;utilizzo e il trasferimento da parte di Bedly
+              delle informazioni ricevute dalle API di Google sono conformi alla{" "}
+              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google API Services User Data Policy</a>,
+              ivi compresi i requisiti Limited Use (uso limitato). Pu&ograve;
+              revocare l&apos;accesso in qualsiasi momento da Impostazioni &rarr;
+              Integrazioni o dalle autorizzazioni del Suo Account Google.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-foreground">12. Modifiche alla presente Informativa</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Potremmo aggiornare periodicamente la presente informativa. La informeremo di eventuali modifiche sostanziali tramite email o avviso nel Servizio.
             </p>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">12. Contatti</h2>
+            <h2 className="text-xl font-bold text-foreground">13. Contatti</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Per richieste relative alla privacy: <strong className="text-foreground">privacy@bedly.io</strong>
             </p>

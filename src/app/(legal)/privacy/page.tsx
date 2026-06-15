@@ -195,14 +195,35 @@ export default function PrivacyPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-bold text-foreground">11. Changes to This Policy</h2>
+        <h2 className="text-xl font-bold text-foreground">11. Google Business Profile Data</h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          If you connect your Google Business Profile to Bedly, we access the
+          reviews of the location(s) you explicitly select, using Google&apos;s
+          Business Profile APIs and the <code className="text-foreground">business.manage</code> scope,
+          solely to (a) display those reviews in your Bedly dashboard and
+          (b) post replies you write or approve. We do not modify any other
+          Business Profile data, and we do not access locations you have not
+          connected. Refresh tokens are encrypted at rest and used only for
+          review sync and replies you initiate. This Google user data is shown
+          only to you, the authenticated property owner; it is never sold or
+          shared with third parties; and Bedly&apos;s use and transfer of
+          information received from Google APIs adheres to the{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google API Services User Data Policy</a>,
+          including the Limited Use requirements. You can revoke access at any
+          time from Settings &rarr; Integrations or from your Google Account
+          permissions.
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold text-foreground">12. Changes to This Policy</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           We may update this policy from time to time. We will notify you of material changes via email or a notice in the Service.
         </p>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-bold text-foreground">12. Contact</h2>
+        <h2 className="text-xl font-bold text-foreground">13. Contact</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           For privacy inquiries: <strong className="text-foreground">privacy@bedly.io</strong>
         </p>

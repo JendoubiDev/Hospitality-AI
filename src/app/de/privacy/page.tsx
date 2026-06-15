@@ -187,14 +187,42 @@ export default function PrivacyPageDE() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">11. &Auml;nderungen dieser Erkl&auml;rung</h2>
+            <h2 className="text-xl font-bold text-foreground">11. Google-Business-Profile-Daten</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Wenn Sie Ihr Google Business Profile mit Bedly verbinden, greifen wir
+              auf die Bewertungen der von Ihnen ausdr&uuml;cklich ausgew&auml;hlten
+              Standorte zu, und zwar &uuml;ber die Google-Business-Profile-APIs und
+              den Berechtigungsbereich (Scope){" "}
+              <code className="text-foreground">business.manage</code>,
+              ausschliesslich um (a) diese Bewertungen in Ihrem Bedly-Dashboard
+              anzuzeigen und (b) Antworten zu ver&ouml;ffentlichen, die Sie
+              verfassen oder freigeben. Wir &auml;ndern keine anderen Daten des
+              Business Profile und greifen nicht auf Standorte zu, die Sie nicht
+              verbunden haben. Aktualisierungstoken (Refresh-Token) werden
+              verschl&uuml;sselt gespeichert und ausschliesslich f&uuml;r die
+              Synchronisierung von Bewertungen und die von Ihnen veranlassten
+              Antworten verwendet. Diese Google-Nutzerdaten werden nur Ihnen, dem
+              authentifizierten Unterkunftsinhaber, angezeigt; sie werden niemals
+              verkauft oder an Dritte weitergegeben; und die Verwendung und
+              &Uuml;bermittlung der von den Google-APIs erhaltenen Informationen
+              durch Bedly entspricht der{" "}
+              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google API Services User Data Policy</a>,
+              einschliesslich der Limited-Use-Anforderungen (eingeschr&auml;nkte
+              Nutzung). Sie k&ouml;nnen den Zugriff jederzeit unter Einstellungen
+              &rarr; Integrationen oder &uuml;ber die Berechtigungen Ihres
+              Google-Kontos widerrufen.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-foreground">12. &Auml;nderungen dieser Erkl&auml;rung</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Wir k&ouml;nnen diese Erkl&auml;rung von Zeit zu Zeit aktualisieren. Wir werden Sie &uuml;ber wesentliche &Auml;nderungen per E-Mail oder durch einen Hinweis im Dienst informieren.
             </p>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">12. Kontakt</h2>
+            <h2 className="text-xl font-bold text-foreground">13. Kontakt</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               F&uuml;r Datenschutzanfragen: <strong className="text-foreground">privacy@bedly.io</strong>
             </p>
