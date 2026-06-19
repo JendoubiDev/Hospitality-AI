@@ -57,12 +57,30 @@ export async function GET(request: NextRequest) {
     dateFloor.setDate(1);
     dateFloor.setHours(0, 0, 0, 0);
 
-    const { data: bookings, error } = await supabase
-      .from("bookings")
-      .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms!inner(name, property_id)")
-      .in("rooms.property_id", targetIds)
-      .neq("status", "cancelled")
-      .gte("check_in", dateFloor.toISOString().split("T")[0]);
+    // P-H8: these three queries are mutually independent — run them in parallel
+    // instead of three sequential round-trips to Frankfurt.
+    const [
+      { data: bookings, error },
+      { count: roomCount },
+      { count: cancelledCount },
+    ] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select("id, total, channel, check_in, check_out, room_id, status, created_at, rooms!inner(name, property_id)")
+        .in("rooms.property_id", targetIds)
+        .neq("status", "cancelled")
+        .gte("check_in", dateFloor.toISOString().split("T")[0]),
+      supabase
+        .from("rooms")
+        .select("id", { count: "exact", head: true })
+        .in("property_id", targetIds)
+        .eq("active", true),
+      supabase
+        .from("bookings")
+        .select("id, rooms!inner(property_id)", { count: "exact", head: true })
+        .in("rooms.property_id", targetIds)
+        .eq("status", "cancelled"),
+    ]);
 
     if (error) throw error;
 
@@ -113,12 +131,6 @@ export async function GET(request: NextRequest) {
     const { first, last, daysInMonth } = getMonthBounds(0);
     const { first: lastFirst, last: lastLast, daysInMonth: lastDaysInMonth } = getMonthBounds(-1);
 
-    const { count: roomCount } = await supabase
-      .from("rooms")
-      .select("id", { count: "exact", head: true })
-      .in("property_id", targetIds)
-      .eq("active", true);
-
     const totalRooms = roomCount ?? 0;
 
     function calcOccupancy(bookingRows: typeof rows, periodFirst: Date, periodLast: Date, pDays: number) {
@@ -150,13 +162,7 @@ export async function GET(request: NextRequest) {
     // --- Average stay ---
     const avgStay = rows.length > 0 ? +(totalNights / rows.length).toFixed(1) : 0;
 
-    // --- Cancellation rate ---
-    const { count: cancelledCount } = await supabase
-      .from("bookings")
-      .select("id, rooms!inner(property_id)", { count: "exact", head: true })
-      .in("rooms.property_id", targetIds)
-      .eq("status", "cancelled");
-
+    // --- Cancellation rate --- (cancelledCount fetched in the parallel block above, P-H8)
     const totalBookingsAll = rows.length + (cancelledCount ?? 0);
     const cancellationRate = totalBookingsAll > 0
       ? Math.round(((cancelledCount ?? 0) / totalBookingsAll) * 100)

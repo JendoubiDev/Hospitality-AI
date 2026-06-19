@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useMemo, type ReactNode } from "react";
 import { type Plan, type Feature, hasFeature, canAddRoom, PLAN_LIMITS } from "./config";
 
 interface PlanContextType {
@@ -55,25 +55,34 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const propertyInitials = propertyName
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const propertyInitials = useMemo(
+    () =>
+      propertyName
+        .split(" ")
+        .map((w: string) => w[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2),
+    [propertyName]
+  );
 
-  const value: PlanContextType = {
-    plan,
-    loading,
-    has: (feature: Feature) => hasFeature(plan, feature),
-    canAdd: (currentRoomCount: number) => canAddRoom(plan, currentRoomCount),
-    limits: PLAN_LIMITS[plan],
-    propertyId,
-    propertyName,
-    propertyInitials,
-    propertyTagline,
-    propertyLogo,
-  };
+  // P-M11: memoize so usePlan() consumers don't re-render on unrelated parent
+  // state changes. has/canAdd were fresh closures each render before this.
+  const value = useMemo<PlanContextType>(
+    () => ({
+      plan,
+      loading,
+      has: (feature: Feature) => hasFeature(plan, feature),
+      canAdd: (currentRoomCount: number) => canAddRoom(plan, currentRoomCount),
+      limits: PLAN_LIMITS[plan],
+      propertyId,
+      propertyName,
+      propertyInitials,
+      propertyTagline,
+      propertyLogo,
+    }),
+    [plan, loading, propertyId, propertyName, propertyInitials, propertyTagline, propertyLogo]
+  );
 
   return (
     <PlanContext.Provider value={value}>

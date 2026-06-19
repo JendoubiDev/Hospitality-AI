@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import RoomForm from "../room-form";
 import { deleteRoom } from "@/lib/actions/rooms";
 import { ChannelSync } from "@/components/manager/ChannelSync";
-import { SeasonalPricing } from "@/components/manager/SeasonalPricing";
+import dynamic from "next/dynamic";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +35,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+// P-H5: lazy-load the AI seasonal-pricing modal — pulls AI SDK deps and is
+// opened by a minority of sessions. ssr:false keeps it out of the initial chunk.
+const SeasonalPricing = dynamic(
+  () => import("@/components/manager/SeasonalPricing").then((m) => m.SeasonalPricing),
+  { ssr: false }
+);
 
 type RoomData = {
   id: string;

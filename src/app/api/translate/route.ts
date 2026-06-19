@@ -42,29 +42,32 @@ export async function POST(request: NextRequest) {
 
   try {
     const propertyId = await tryGetPropertyId();
-    const translated = await aiProviderManager.generateText({
-      feature: "translate",
-      userId,
-      propertyId,
-      modelOverride: haikuModel,
-      context: { targetLanguage },
-      prompt: `Translate the following message to ${targetLanguage}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes. If the text is already in ${targetLanguage}, return it unchanged.
+
+    // P-H6: translation + language detection are independent AI calls. Running
+    // them in parallel roughly halves route latency (~150-400ms saved).
+    const [translated, detectedLang] = await Promise.all([
+      aiProviderManager.generateText({
+        feature: "translate",
+        userId,
+        propertyId,
+        modelOverride: haikuModel,
+        context: { targetLanguage },
+        prompt: `Translate the following message to ${targetLanguage}. Return ONLY the translated text, nothing else. Do not add quotes, explanations, or notes. If the text is already in ${targetLanguage}, return it unchanged.
 
 Text to translate:
 ${text}`,
-    });
-
-    // Detect source language
-    const detectedLang = await aiProviderManager.generateText({
-      feature: "translate:detect-language",
-      userId,
-      propertyId,
-      modelOverride: haikuModel,
-      context: { targetLanguage },
-      prompt: `What language is this text written in? Reply with ONLY the language name in English (e.g. "Croatian", "Italian", "German"). Nothing else.
+      }),
+      aiProviderManager.generateText({
+        feature: "translate:detect-language",
+        userId,
+        propertyId,
+        modelOverride: haikuModel,
+        context: { targetLanguage },
+        prompt: `What language is this text written in? Reply with ONLY the language name in English (e.g. "Croatian", "Italian", "German"). Nothing else.
 
 Text: ${text}`,
-    });
+      }),
+    ]);
 
     return NextResponse.json({
       translated: translated.text.trim(),

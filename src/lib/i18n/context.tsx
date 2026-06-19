@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react";
 import { t as translate, type Locale, type TranslationKey } from "./translations";
 
 type I18nContextType = {
@@ -51,15 +51,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return "en";
   });
 
-  const setLocale = (newLocale: Locale) => {
+  const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale);
     localStorage.setItem("locale", newLocale);
-  };
+  }, []);
 
-  const t = (key: TranslationKey) => translate(key, locale);
+  // P-H4: memoize t + the context value so consumers don't re-render on every
+  // ancestor state change (scope switches, data loads fire constantly in the
+  // manager dashboard). t was a fresh reference each render → cascading rerenders.
+  const t = useCallback((key: TranslationKey) => translate(key, locale), [locale]);
+  const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 
   return (
-    <I18nContext.Provider value={{ locale, setLocale, t }}>
+    <I18nContext.Provider value={value}>
       {children}
     </I18nContext.Provider>
   );

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "./admin";
@@ -157,7 +158,10 @@ const ACTIVE_PROPERTY_COOKIE = "bedly-active-property";
  * stop seeing empty results from aggregate routes (/api/tasks, /api/bookings-list,
  * /api/conversations, /api/rooms, /api/stats, /api/guests, /api/agreements/download).
  */
-export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
+// P-H1: React.cache() dedupes within a single request/render pass. The manager
+// home page fires 6 parallel fetches, each resolving property scope — without
+// this, that's 6× the team_members + properties round-trips per page load.
+export const getOwnedPropertyIds = cache(async (userId: string): Promise<string[]> => {
   const admin = createAdminClient();
   const [{ data: owned }, { data: memberships }] = await Promise.all([
     admin
@@ -196,7 +200,7 @@ export async function getOwnedPropertyIds(userId: string): Promise<string[]> {
   // for Andrea), this is the most precise routing signal we have.
   setHostContext({ ownerId: userId });
   return ids;
-}
+});
 
 /**
  * Returns the array of property IDs in scope for the current request.
@@ -222,7 +226,10 @@ export async function getScopedPropertyIds(
   return ownedIds.includes(scope) ? [scope] : ownedIds;
 }
 
-export async function getPropertyId(): Promise<string> {
+// P-H1/P-M2: cache() dedupes per request. getPropertyId is called from many
+// API handlers and indirectly via getProperty/tryGetPropertyId — without this
+// each call re-runs auth.getUser() + 2-3 DB queries.
+export const getPropertyId = cache(async (): Promise<string> => {
   try {
     const cookieStore = await cookies();
     const supabase = createServerClient(
@@ -295,4 +302,4 @@ export async function getPropertyId(): Promise<string> {
     // Re-throw — callers (API routes) must handle this as a 500 or 403
     throw err;
   }
-}
+});

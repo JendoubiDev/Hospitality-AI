@@ -3,7 +3,7 @@ import BottomTabBar from "@/components/manager/BottomTabBar";
 import Sidebar from "@/components/manager/Sidebar";
 import { ManagerHeader } from "./manager-header";
 import { Toaster } from "@/components/ui/sonner";
-import WelcomeTour from "@/components/manager/WelcomeTour";
+import WelcomeTour from "@/components/manager/WelcomeTourLazy";
 import { DemoBanner } from "@/components/manager/DemoBanner";
 import { I18nProvider } from "@/lib/i18n/context";
 import { PlanProvider } from "@/lib/plans/context";
