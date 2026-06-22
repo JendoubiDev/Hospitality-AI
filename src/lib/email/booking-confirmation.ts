@@ -288,10 +288,14 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   let guideUrl = `${baseUrl}/guide/${data.bookingId}`;
   // CTA in the email goes directly to the check-in wizard, not the portal home.
   let stayPortalUrl = `${baseUrl}/stay/${data.bookingId}/check-in`;
+  // C-1: the guest chat read path (/api/messages GET) now requires the same
+  // signed token, so the chat link must carry it too.
+  let chatUrl = `${baseUrl}/chat/${data.bookingId}`;
   try {
     const token = generateGuideToken(data.bookingId);
     guideUrl = `${baseUrl}/guide/${data.bookingId}?token=${token}`;
     stayPortalUrl = `${baseUrl}/stay/${data.bookingId}/check-in?token=${token}`;
+    chatUrl = `${baseUrl}/chat/${data.bookingId}?token=${token}`;
   } catch {
     // GUIDE_TOKEN_SECRET not set — links will require token on arrival
   }
@@ -438,7 +442,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
       <!-- Chat Button -->
       <div style="padding:20px 24px;border-top:1px solid #eee;text-align:center">
         <div style="font-size:13px;color:#666;margin-bottom:12px">${tr("chatPrompt", lang)}</div>
-        <a href="${baseUrl}/chat/${escapeHtml(data.bookingId)}" style="display:inline-block;background:#FF385C;color:#fff;text-align:center;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px">
+        <a href="${escapeHtml(chatUrl)}" style="display:inline-block;background:#FF385C;color:#fff;text-align:center;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px">
           💬 ${tr("chatButton", lang)}
         </a>
       </div>
@@ -454,7 +458,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
     <!-- Footer -->
     <div style="text-align:center;margin-top:24px;font-size:12px;color:#999">
       <p>${escapeHtml(data.propertyName)} · ${escapeHtml(data.propertyAddress)}</p>
-      <p>${tr("footerQuestions", lang)} <a href="${baseUrl}/chat/${escapeHtml(data.bookingId)}" style="color:#FF385C">${tr("footerChatLink", lang)}</a>.</p>
+      <p>${tr("footerQuestions", lang)} <a href="${escapeHtml(chatUrl)}" style="color:#FF385C">${tr("footerChatLink", lang)}</a>.</p>
     </div>
   </div>
 </body>

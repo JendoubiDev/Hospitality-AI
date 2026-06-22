@@ -32,7 +32,7 @@ export async function POST(
       .select("id, owner_user_id")
       .eq("id", propertyId)
       .maybeSingle();
-    if (propErr) return NextResponse.json({ error: propErr.message }, { status: 500 });
+    if (propErr) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     if (!property) return NextResponse.json({ error: "Property not found" }, { status: 404 });
     if (property.owner_user_id !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -51,7 +51,7 @@ export async function POST(
       .from("properties")
       .update({ stripe_connect_account_id: ownership.account.id })
       .eq("id", propertyId);
-    if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    if (updateErr) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
     return NextResponse.json({ ok: true, accountId: ownership.account.id });
   } catch (err) {

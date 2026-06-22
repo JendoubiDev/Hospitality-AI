@@ -47,6 +47,7 @@ export default function ConfirmationStep() {
   // shows the booking-id and room summary, not the booker's personal fields.
   const {
     bookingId,
+    chatToken,
     checkIn,
     checkOut,
     nights,
@@ -201,7 +202,7 @@ export default function ConfirmationStep() {
             className="w-full rounded-xl py-3.5 h-auto"
           >
             <a
-              href={`/chat/${bookingId}`}
+              href={`/chat/${bookingId}${chatToken ? `?token=${encodeURIComponent(chatToken)}` : ""}`}
               target="_blank"
               rel="noopener noreferrer"
             >

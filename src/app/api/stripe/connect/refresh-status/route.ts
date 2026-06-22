@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       })
       .eq("id", ownership.account.id);
     if (updateErr) {
-      return NextResponse.json({ error: updateErr.message }, { status: 500 });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     return NextResponse.json({

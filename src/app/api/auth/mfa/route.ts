@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       // FINDING-16: require a fresh TOTP challenge before unenrolling to prevent
       // an attacker with a stolen AAL1 session from silently disabling MFA.
       const { data: challenge, error: challengeErr } = await supabase.auth.mfa.challenge({ factorId });
-      if (challengeErr) return NextResponse.json({ error: challengeErr.message }, { status: 400 });
+      if (challengeErr) return NextResponse.json({ error: "Internal server error" }, { status: 400 });
       const { error: verifyErr } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code });
       if (verifyErr) return NextResponse.json({ error: "Invalid TOTP code" }, { status: 403 });
       const { error } = await supabase.auth.mfa.unenroll({ factorId });

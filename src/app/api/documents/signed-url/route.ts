@@ -10,7 +10,7 @@ import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireOwner: true }); // C-2: passport/doc images — owner only
     if (auth.error) return auth.error;
 
     const bookingId = request.nextUrl.searchParams.get("bookingId");

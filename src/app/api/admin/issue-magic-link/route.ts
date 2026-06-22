@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   });
   if (error) {
     console.error("[admin/issue-magic-link]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   const link = data?.properties?.action_link;

@@ -53,7 +53,7 @@ async function handleDemoCreate(request: NextRequest) {
     });
 
     if (authError) {
-      return NextResponse.json({ error: authError.message }, { status: 500 });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     // 2. Create property
@@ -95,7 +95,7 @@ async function handleDemoCreate(request: NextRequest) {
 
     if (propError || !property) {
       await supabase.auth.admin.deleteUser(authUser.user.id);
-      return NextResponse.json({ error: propError?.message || "Failed to create property" }, { status: 500 });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     const propertyId = property.id;

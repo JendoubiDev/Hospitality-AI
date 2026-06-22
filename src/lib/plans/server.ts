@@ -15,11 +15,15 @@ async function getPlanForProperty(propertyId: string): Promise<Plan> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("settings")
+    .select("plan, settings")
     .eq("id", propertyId)
     .single();
+  // M-14: prefer the dedicated `plan` column (written by Stripe webhook + gift codes).
+  // Fall back to settings.plan for legacy rows that haven't been migrated.
   return (
-    ((data?.settings as Record<string, unknown> | null)?.plan as Plan | undefined) ?? "free"
+    (data?.plan as Plan | undefined) ??
+    ((data?.settings as Record<string, unknown> | null)?.plan as Plan | undefined) ??
+    "free"
   );
 }
 
@@ -31,8 +35,11 @@ async function getPlanForProperty(propertyId: string): Promise<Plan> {
 export async function requireFeature(feature: Feature): Promise<NextResponse | null> {
   try {
     const property = await getProperty();
+    // M-14: prefer plan column; fall back to settings.plan for legacy rows.
     const plan =
-      ((property.settings as Record<string, unknown>)?.plan as Plan | undefined) ?? "free";
+      (property.plan as Plan | undefined) ??
+      ((property.settings as Record<string, unknown>)?.plan as Plan | undefined) ??
+      "free";
     if (hasFeature(plan, feature)) return null;
     const needed = requiredPlan(feature);
     return NextResponse.json(

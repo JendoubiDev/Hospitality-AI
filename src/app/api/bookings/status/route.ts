@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const auth = await requireAuth();
+  const auth = await requireAuth({ requireOwner: true, requireMfa: true });
   if (auth.error) return auth.error;
   const { user } = auth;
 

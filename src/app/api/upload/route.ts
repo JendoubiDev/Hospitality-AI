@@ -3,20 +3,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 
-// SVG is accepted for the branding/logo path only — UI advertises
-// "PNG, JPG, SVG o WebP" and trusted hosts need vector logos. Note: SVG
-// can carry <script> tags (XSS). For pilot scope this is acceptable
-// (logos come from authenticated owners only), but follow-up hardening
-// should sanitize SVG content (DOMPurify or rasterize) before serving
-// to guests. Tracked as a security to-do for production.
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]);
+// M-3: SVG removed from allowlist — SVGs can carry <script> tags and become
+// stored XSS once served from a public bucket with Content-Type: image/svg+xml.
+// Hosts who need a vector logo should upload a rasterised PNG/WebP instead.
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 // Map MIME → file extension. Default to "jpg" so unknown types still get a
 // reasonable name. SVG needs special handling because `file.type.split("/")[1]`
 // would produce `svg+xml` → ugly filename + some viewers/extensions break.
 function extFromMime(mime: string): string {
-  if (mime === "image/svg+xml") return "svg";
   if (mime === "image/jpeg") return "jpg";
   return mime.split("/")[1] || "jpg";
 }
@@ -93,7 +89,7 @@ export async function POST(request: NextRequest) {
       .from("room-photos")
       .upload(fileName, file, { contentType: file.type, upsert: true });
 
-    if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    if (uploadError) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
     const { data: urlData } = admin.storage
       .from("room-photos")
