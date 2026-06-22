@@ -21,6 +21,23 @@
 --     "cancellation_policy" — readPolicy() accepts that shape.
 
 -- -----------------------------------------------------------------------
+-- Role grants — replicate Supabase hosted defaults in the local CLI stack.
+--
+-- Hosted Supabase blanket-grants the public schema to anon/authenticated/
+-- service_role via default privileges (RLS still gates anon/authenticated).
+-- The local `supabase start` stack (e2e.yml pins the CLI to `version: latest`)
+-- regressed: a newer CLI stopped applying those default grants to tables
+-- created by migrations without an explicit GRANT (e.g. 011 stripe_webhook_logs,
+-- 068 demo_access_codes). The app's service-role admin client then hit
+-- `42501 permission denied`, 500-ing /api/auth/demo-login (auth setup) and the
+-- Stripe webhook route — cascading the whole suite to red. Re-granting here is
+-- idempotent, e2e-only (never runs against prod), and CLI-version-independent.
+-- Runs after migrations (supabase start) but before the specs.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
+
+-- -----------------------------------------------------------------------
 -- Property 1: "E2E Hotel" — unpaid payment options ON (regression museum)
 -- -----------------------------------------------------------------------
 insert into properties (
