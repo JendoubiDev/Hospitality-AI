@@ -1,4 +1,4 @@
--- Migration 094: Partial index for unread-inbox count (P-C4)
+-- Migration 105: Partial index for unread-inbox count (P-C4)
 -- The unread badge query runs on every manager page load (Sidebar mount +
 -- BottomTabBar 60s poll):
 --   SELECT COUNT(*) FROM messages

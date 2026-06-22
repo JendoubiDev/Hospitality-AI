@@ -1,4 +1,4 @@
--- Migration 095: Partial index for cancelled-booking notifications (P-M5)
+-- Migration 106: Partial index for cancelled-booking notifications (P-M5)
 -- The notifications bell query runs:
 --   SELECT ... FROM bookings WHERE status = 'cancelled' AND updated_at >= now()-7d
 -- idx_bookings_status covers (status) only; updated_at was unindexed.
