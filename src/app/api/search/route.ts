@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
-
-function escapeIlike(s: string): string {
-  // Escape % and _ wildcards so user queries can't craft expensive patterns.
-  return s.replace(/[%_\\]/g, "\\$&");
-}
+import { escapePostgrestPattern } from "@/lib/utils/postgrest";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,7 +15,7 @@ export async function GET(request: NextRequest) {
     const { supabase } = auth;
     const propertyId = await getPropertyId();
 
-    const safe = escapeIlike(q);
+    const safe = escapePostgrestPattern(q);
 
     // Step 1: collect guest_ids that belong to my properties via RLS-scoped bookings.
     // This lets us search the otherwise-shared `guests` table without leaking tenants.
@@ -44,7 +40,7 @@ export async function GET(request: NextRequest) {
         : Promise.resolve({ data: [] as Array<{ id: string; name: string; email: string; phone: string; visits_count: number }> }),
       supabase
         .from("rooms")
-        .select("id, name, type, price")
+        .select("id, name, type, price, property_id")
         .eq("property_id", propertyId)
         .or(`name.ilike.%${safe}%,type.ilike.%${safe}%`)
         .limit(5),

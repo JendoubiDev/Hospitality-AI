@@ -13,6 +13,7 @@ import { BrandStyleOverride } from "@/components/BrandStyleOverride";
 
 import { Step1Upload } from "./_steps/Step1Upload";
 import { Step1bSelfie } from "./_steps/Step1bSelfie";
+import { RequirePhone } from "./_steps/PhoneHandoff";
 import { Step2Verify } from "./_steps/Step2Verify";
 import { Step3Others } from "./_steps/Step3Others";
 import { Step4Consent } from "./_steps/Step4Consent";
@@ -357,6 +358,7 @@ export default function CheckInWizardPage() {
   return (
     <div className="min-h-screen bg-background" data-bedly-brand="1">
       <BrandStyleOverride color={data.brandColor} />
+      <RequirePhone tt={tt}>
       <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
         {/* Progress */}
         <div className="space-y-1.5">
@@ -528,6 +530,7 @@ export default function CheckInWizardPage() {
           </Alert>
         )}
       </div>
+      </RequirePhone>
     </div>
   );
 }

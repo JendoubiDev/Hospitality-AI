@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { analytics } from "@/lib/analytics/events";
+import { formatMoney } from "@/lib/currency";
 import { useWidgetLocale } from "../use-widget-locale";
 
 function calcExtraPrice(extra: WidgetExtra, nights: number): number {
@@ -37,7 +38,7 @@ function unitLabel(unit: WidgetExtra["unit"]): string {
 
 export default function ExtrasStep() {
   const { selectedExtras, toggleExtra, nights, next } = useBookingStore();
-  const { extras: EXTRAS } = useWidgetData();
+  const { extras: EXTRAS, currency } = useWidgetData();
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
@@ -79,13 +80,13 @@ export default function ExtrasStep() {
                       {extra.name}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      &euro;{extra.price}
+                      {formatMoney(extra.price, currency)}
                       {unitLabel(extra.unit)}
                     </div>
                   </div>
                   <div className="text-right shrink-0 flex flex-col items-end gap-1">
                     <div className="text-sm font-semibold text-foreground">
-                      &euro;{totalPrice}
+                      {formatMoney(totalPrice, currency)}
                     </div>
                     <Checkbox
                       checked={isSelected}
@@ -107,7 +108,7 @@ export default function ExtrasStep() {
           <div className="text-sm text-muted-foreground text-center mb-2">
             Extras total:{" "}
             <span className="font-semibold text-foreground">
-              &euro;{extrasTotal}
+              {formatMoney(extrasTotal, currency)}
             </span>
           </div>
         )}

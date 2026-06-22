@@ -2,12 +2,16 @@
 
 -- FK-ordered deletion of the legacy fixture property
 -- (00000000-0000-0000-0000-000000000001 was the old hardcoded demo seed)
-DELETE FROM reviews
-  WHERE booking_id IN (
-    SELECT b.id FROM bookings b
-    JOIN rooms r ON b.room_id = r.id
-    WHERE r.property_id = '00000000-0000-0000-0000-000000000001'
-  );
+DO $$ BEGIN
+  IF EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'reviews') THEN
+    DELETE FROM reviews
+      WHERE booking_id IN (
+        SELECT b.id FROM bookings b
+        JOIN rooms r ON b.room_id = r.id
+        WHERE r.property_id = '00000000-0000-0000-0000-000000000001'
+      );
+  END IF;
+END $$;
 
 DELETE FROM messages
   WHERE property_id = '00000000-0000-0000-0000-000000000001';

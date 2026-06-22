@@ -218,12 +218,20 @@ export default function InboxPage() {
       [selected.id]: [...(prev[selected.id] || []), newMsg],
     }));
 
+    // selected.id is the conversation threadId — usually a booking_id when
+    // the message is tied to a booking. The server expects the real guest UUID
+    // to resolve the booking via bookings.guest_id, so always send the real
+    // guest_id from the conversation row.
+    if (!selected.guest_id) {
+      toast.error(t("toast.messageFailed"));
+      return;
+    }
     try {
       const res = await fetch("/api/conversations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          guest_id: selected.id,
+          guest_id: selected.guest_id,
           booking_id: selected.booking_id,
           content: text,
           channel: selected.channel,
@@ -238,7 +246,7 @@ export default function InboxPage() {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 top-[73px] bottom-[73px] lg:bottom-0 lg:left-64 flex overflow-hidden">
+      <div className="fixed inset-0 top-[var(--manager-header-h)] bottom-[var(--manager-bottombar-h)] lg:bottom-0 lg:left-64 flex overflow-hidden">
         <div className="w-full lg:w-80 xl:w-96 shrink-0 border-r border-border flex flex-col bg-background p-4 space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3">
@@ -258,7 +266,7 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="fixed inset-0 top-[73px] bottom-[73px] lg:bottom-0 lg:left-64 flex overflow-hidden">
+    <div className="fixed inset-0 top-[var(--manager-header-h)] bottom-[var(--manager-bottombar-h)] lg:bottom-0 lg:left-64 flex overflow-hidden">
       {/* Conversation list */}
       <div className={cn(
         "w-full lg:w-80 xl:w-96 shrink-0 border-r border-border flex flex-col bg-background overflow-hidden",

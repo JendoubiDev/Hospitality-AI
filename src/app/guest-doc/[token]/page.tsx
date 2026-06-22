@@ -21,6 +21,7 @@ import {
 import { LogoFull } from "@/components/Logo";
 import { CameraCapture } from "@/components/portal/CameraCapture";
 import { VideoSelfieCapture } from "@/components/portal/VideoSelfieCapture";
+import { RequirePhone } from "@/components/portal/RequirePhone";
 import {
   Select,
   SelectContent,
@@ -316,6 +317,7 @@ export default function GuestDocPage() {
   const progress = ((stepIndex + 1) / ACTIVE_STEPS.length) * 100;
 
   return (
+    <RequirePhone tt={tt}>
     <div className="min-h-screen bg-background flex flex-col">
       <header className="px-6 py-4 border-b border-border">
         <div className="mx-auto max-w-md">
@@ -600,6 +602,7 @@ export default function GuestDocPage() {
         </div>
       </main>
     </div>
+    </RequirePhone>
   );
 }
 

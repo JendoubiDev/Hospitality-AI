@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     .upload(path, bytes, { contentType: file.type, upsert: true });
 
   if (uploadErr) {
-    return NextResponse.json({ error: uploadErr.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   const { error: updateErr } = await supabase
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     .eq("id", booking.id);
 
   if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   return NextResponse.json({ success: true, path });

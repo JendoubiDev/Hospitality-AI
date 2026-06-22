@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ interface PaymentRow {
   failure_reason: string | null;
 }
 
-export function PaymentSchedule({ bookingId }: { bookingId: string }) {
+export function PaymentSchedule({ bookingId, currency = "EUR" }: { bookingId: string; currency?: BookingCurrency }) {
   const { t } = useI18n();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +51,7 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(`Balance of €${data.charged} charged.`);
+        toast.success(`Balance of ${formatMoney(data.charged, currency)} charged.`);
         load();
       } else {
         toast.error(data.error || "Charge failed");
@@ -111,7 +112,7 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
                   <div className="flex items-center gap-2 min-w-0">
                     {icon}
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-foreground">{label} · €{p.amount}</div>
+                      <div className="text-sm font-medium text-foreground">{label} · {formatMoney(p.amount, currency)}</div>
                       <div className="text-sm text-muted-foreground">{statusLabel}</div>
                     </div>
                   </div>
@@ -125,7 +126,7 @@ export function PaymentSchedule({ bookingId }: { bookingId: string }) {
         {canChargeNow && (
           <Button size="sm" onClick={handleChargeBalance} disabled={charging} className="w-full">
             <Zap size={14} className="mr-1.5" />
-            {charging ? "Charging…" : `Charge balance (€${balanceRow?.amount}) now`}
+            {charging ? "Charging…" : `Charge balance (${formatMoney(balanceRow?.amount ?? 0, currency)}) now`}
           </Button>
         )}
       </CardContent>

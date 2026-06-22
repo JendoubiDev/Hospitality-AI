@@ -70,7 +70,6 @@ describe("GET /api/host/[handle]", () => {
           name: "Casa Galati",
           address: "Firenze",
           photos: [],
-          booking_model: "entire_unit",
           connect_account: { charges_enabled: true },
         },
       ],
@@ -95,7 +94,6 @@ describe("GET /api/host/[handle]", () => {
           name: "Casa Galati",
           address: "Firenze",
           photos: ["property.jpg"],
-          booking_model: "entire_unit",
           connect_account: { charges_enabled: true },
         },
       ],
@@ -110,6 +108,7 @@ describe("GET /api/host/[handle]", () => {
           bedrooms: 2,
           photos: ["room.jpg"],
           active: true,
+          unit_kind: "room",
         },
       ],
       error: null,
@@ -128,11 +127,101 @@ describe("GET /api/host/[handle]", () => {
           heroPhoto: "property.jpg",
           minPricePerNight: 140,
           maxGuests: 4,
-          bedrooms: 2,
+          bedrooms: 1,  // unit_kind=room → counts as 1 bedroom
           bookable: true,
         },
       ],
     });
+  });
+
+  it("aggregates capacity additively for all-rooms property", async () => {
+    state.propertiesResult = {
+      data: [
+        {
+          id: "prop-1",
+          name: "Casa Galati",
+          address: "Firenze",
+          photos: [],
+          connect_account: { charges_enabled: true },
+        },
+      ],
+      error: null,
+    };
+    state.roomsResult = {
+      data: [
+        { property_id: "prop-1", price: 100, max_guests: 2, bedrooms: 1, photos: [], active: true, unit_kind: "room" },
+        { property_id: "prop-1", price: 120, max_guests: 3, bedrooms: 1, photos: [], active: true, unit_kind: "room" },
+      ],
+      error: null,
+    };
+
+    const res = await GET(new Request("http://localhost/api/host/casa-galati"), context());
+    const body = await res.json();
+    const card = body.properties[0];
+
+    // maxGuests = sum(max_guests) = 2 + 3 = 5
+    // bedrooms = room count = 2 (each room counts as 1)
+    expect(card.maxGuests).toBe(5);
+    expect(card.bedrooms).toBe(2);
+  });
+
+  it("uses unit bedrooms when unit_kind=unit", async () => {
+    state.propertiesResult = {
+      data: [
+        {
+          id: "prop-1",
+          name: "Villa Toscana",
+          address: "Siena",
+          photos: [],
+          connect_account: { charges_enabled: true },
+        },
+      ],
+      error: null,
+    };
+    state.roomsResult = {
+      data: [
+        { property_id: "prop-1", price: 300, max_guests: 6, bedrooms: 3, photos: [], active: true, unit_kind: "unit" },
+      ],
+      error: null,
+    };
+
+    const res = await GET(new Request("http://localhost/api/host/casa-galati"), context());
+    const card = (await res.json()).properties[0];
+
+    // maxGuests = 6, bedrooms = 3 (from unit's own bedroom count)
+    expect(card.maxGuests).toBe(6);
+    expect(card.bedrooms).toBe(3);
+  });
+
+  it("handles mixed rooms + unit: bedrooms = room count + unit bedrooms", async () => {
+    state.propertiesResult = {
+      data: [
+        {
+          id: "prop-1",
+          name: "Mixed Property",
+          address: "Firenze",
+          photos: [],
+          connect_account: { charges_enabled: true },
+        },
+      ],
+      error: null,
+    };
+    state.roomsResult = {
+      data: [
+        { property_id: "prop-1", price: 100, max_guests: 2, bedrooms: 1, photos: [], active: true, unit_kind: "room" },
+        { property_id: "prop-1", price: 110, max_guests: 2, bedrooms: 1, photos: [], active: true, unit_kind: "room" },
+        { property_id: "prop-1", price: 200, max_guests: 4, bedrooms: 2, photos: [], active: true, unit_kind: "unit" },
+      ],
+      error: null,
+    };
+
+    const res = await GET(new Request("http://localhost/api/host/casa-galati"), context());
+    const card = (await res.json()).properties[0];
+
+    // maxGuests = 2 + 2 + 4 = 8
+    // bedrooms = 1 + 1 + 2 = 4
+    expect(card.maxGuests).toBe(8);
+    expect(card.bedrooms).toBe(4);
   });
 
   it("returns 500 when the host lookup fails", async () => {

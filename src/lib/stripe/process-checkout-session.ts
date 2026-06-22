@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
 import { notifyHostNewBooking, notifyHostPaymentReceived } from "@/lib/push/notify-host";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -30,7 +31,7 @@ async function withRetry<T>(
  * - Booking payment confirmation (deposit or full)
  * - Payment record insert/update
  * - Slack + push notifications
- * - Deferred receipt email + rental agreement PDF (via after())
+ * - Deferred receipt email (via after())
  * - Website order payment status update
  *
  * NOT handled here (platform-only, not triggered by Connect sessions):
@@ -169,10 +170,12 @@ export async function processCheckoutSession(
       }
     });
 
+    // NOTE: property currency not yet resolved here (push block below resolves it);
+    // defaulting to EUR for this generic payment Slack ping.
     notifySlack(`Payment received: €${amountPaid} for booking ${bookingRef}`, "payment");
 
     // Web Push to host (respects payment_received preference). Done before
-    // after() because the host wants the ping fast — receipt email + PDF can
+    // after() because the host wants the ping fast — receipt email can
     // lag without affecting the notification.
     try {
       const { data: pushBooking } = await supabase
@@ -186,11 +189,25 @@ export async function processCheckoutSession(
       const pushPropertyId = (Array.isArray(pushRoom) ? pushRoom[0]?.property_id : pushRoom?.property_id) ?? null;
       const pushRoomName = (Array.isArray(pushRoom) ? pushRoom[0]?.name : pushRoom?.name) ?? null;
       if (pushPropertyId && pushBooking?.id) {
+        // Resolve property currency for push/Slack labels.
+        let pushPropertyCurrency = "EUR";
+        try {
+          const { data: pushProp } = await supabase
+            .from("properties")
+            .select("currency")
+            .eq("id", pushPropertyId)
+            .single();
+          if ((pushProp as { currency?: string | null } | null)?.currency) {
+            pushPropertyCurrency = (pushProp as { currency?: string }).currency!;
+          }
+        } catch { /* non-critical */ }
+
         notifyHostPaymentReceived(pushPropertyId, {
           guestName: pushGuestName,
           amount: amountPaid,
           bookingRef,
           bookingId: pushBooking.id as string,
+          currency: pushPropertyCurrency,
         });
         // Also fire "new booking" push + per-host Slack for the case where the
         // host missed the initial creation notification (email-verify pending
@@ -202,9 +219,10 @@ export async function processCheckoutSession(
           bookingRef,
           bookingId: pushBooking.id as string,
         });
+        const amountLabel = formatMoney(amountPaid, normalizeCurrency(pushPropertyCurrency));
         notifySlackForHost(
           { propertyId: pushPropertyId },
-          `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · €${amountPaid}`,
+          `New booking confirmed: ${pushGuestName ?? "Guest"} · #${bookingRef} · ${amountLabel}`,
           "booking",
         );
       }
@@ -231,16 +249,18 @@ export async function processCheckoutSession(
           let propertyName = "Your Property";
           let propertyAddress = "";
           let vatRate = 0;
+          let propertyCurrency = "EUR";
           if (room?.property_id) {
             const { data: prop } = await supabase
               .from("properties")
-              .select("name, address, settings")
+              .select("name, address, settings, currency")
               .eq("id", room.property_id)
               .single();
             if (prop) {
               propertyName = prop.name || propertyName;
               propertyAddress = prop.address || propertyAddress;
               vatRate = (prop.settings as { vatRate?: number })?.vatRate || 0;
+              propertyCurrency = (prop as { currency?: string | null }).currency || "EUR";
             }
           }
 
@@ -267,90 +287,13 @@ export async function processCheckoutSession(
             propertyName,
             propertyAddress,
             vatRate,
+            currency: normalizeCurrency(propertyCurrency),
           });
         }
       } catch (emailErr) {
         console.error("[processCheckoutSession] Payment receipt email failed:", emailErr);
       }
 
-      // Auto-generate rental agreement PDF
-      try {
-        const { data: agrBooking } = await supabase
-          .from("bookings")
-          .select("id, booking_ref, check_in, check_out, total, guests(name, email), rooms(name, property_id)")
-          .eq("booking_ref", bookingRef)
-          .single();
-
-        if (agrBooking) {
-          const { data: existingAgr } = await supabase
-            .from("rental_agreements")
-            .select("id")
-            .eq("booking_id", agrBooking.id)
-            .single();
-
-          if (!existingAgr) {
-            const agrGuest = Array.isArray(agrBooking.guests) ? agrBooking.guests[0] : agrBooking.guests;
-            const agrRoom = Array.isArray(agrBooking.rooms) ? agrBooking.rooms[0] : agrBooking.rooms;
-
-            // Skip agreement generation if property is unknown (defensive)
-            if (!agrRoom?.property_id) return;
-
-            const agrPropertyId = agrRoom.property_id;
-            let agrPropertyName = "Property";
-            let agrPropertyAddress = "";
-            let agrLocale = "en";
-
-            const { data: agrProp } = await supabase
-              .from("properties")
-              .select("name, address, settings")
-              .eq("id", agrPropertyId)
-              .single();
-            if (agrProp) {
-              agrPropertyName = agrProp.name || agrPropertyName;
-              agrPropertyAddress = agrProp.address || agrPropertyAddress;
-              agrLocale = ((agrProp.settings as Record<string, unknown>)?.language as string) || "en";
-            }
-
-            const { DEFAULT_TEMPLATES } = await import("@/lib/agreements/templates");
-            const { generateAgreementPdf } = await import("@/lib/agreements/generate-pdf");
-
-            const agrTemplate = DEFAULT_TEMPLATES[agrLocale] || DEFAULT_TEMPLATES.en;
-            const agrNights = Math.round(
-              (new Date(agrBooking.check_out).getTime() - new Date(agrBooking.check_in).getTime()) /
-                (1000 * 60 * 60 * 24)
-            );
-
-            const pdfBuffer = await generateAgreementPdf({
-              propertyName: agrPropertyName,
-              propertyAddress: agrPropertyAddress,
-              guestName: agrGuest?.name || "Guest",
-              guestEmail: agrGuest?.email || "",
-              roomName: agrRoom?.name || "Room",
-              checkIn: agrBooking.check_in,
-              checkOut: agrBooking.check_out,
-              nights: agrNights,
-              total: agrBooking.total || 0,
-              bookingRef: agrBooking.booking_ref || agrBooking.id,
-              agreementText: agrTemplate,
-            });
-
-            const fileName = `agreements/${agrPropertyId}/${agrBooking.id}.pdf`;
-            await supabase.storage
-              .from("documents")
-              .upload(fileName, pdfBuffer, { contentType: "application/pdf", upsert: true });
-
-            await supabase.from("rental_agreements").insert({
-              booking_id: agrBooking.id,
-              property_id: agrPropertyId,
-              template_snapshot: agrTemplate,
-              pdf_url: fileName,
-              status: "pending",
-            });
-          }
-        }
-      } catch (agrErr) {
-        console.error("[processCheckoutSession] Agreement generation failed:", agrErr);
-      }
     });
   }
 

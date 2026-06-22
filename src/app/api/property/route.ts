@@ -4,6 +4,7 @@ import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { updatePropertySchema } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import { validateTiers } from "@/lib/types/late-checkin";
+import { hasCompleteAlloggiatiCreds } from "@/lib/checkin/compliance-gate";
 
 export async function GET() {
   try {
@@ -18,7 +19,24 @@ export async function GET() {
       .single();
 
     if (error) return dbErrorResponse(error, "property");
-    return NextResponse.json(data);
+
+    // Strip Italian State Police web-service credentials — never expose plaintext
+    // secrets to the frontend (H-8). Return boolean indicators instead so the
+    // Settings UI can show "Verified" / "Not configured" without holding the creds.
+    // NOTE: alloggiati_ws_key is a SECRET (host-generated "Chiave Web Service",
+    // feeds GenerateToken) — strip it alongside the passwords.
+    const {
+      alloggiati_ws_password,
+      alloggiati_ws_key,
+      ros1000_ws_password,
+      ...safeData
+    } = data as Record<string, unknown>;
+    return NextResponse.json({
+      ...safeData,
+      // alloggiati needs both password AND ws_key configured to authenticate.
+      alloggiati_configured: !!alloggiati_ws_password && !!alloggiati_ws_key,
+      ros1000_configured: !!ros1000_ws_password,
+    });
   } catch (err) {
     console.error("[api/property GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -81,12 +99,7 @@ export async function PUT(request: NextRequest) {
     if ("checkin_type" in parsed.data) {
       updatePayload.checkin_type = parsed.data.checkin_type;
     }
-    if ("manifest_strict" in parsed.data) {
-      updatePayload.manifest_strict = parsed.data.manifest_strict;
-    }
-    if ("access_info" in parsed.data) {
-      updatePayload.access_info = parsed.data.access_info ?? null;
-    }
+    // access_info intentionally omitted: single-writer is POST /api/manager/property-access-codes
     // Migration 075 — per-property booking window cap.
     if ("max_booking_window_days" in parsed.data) {
       updatePayload.max_booking_window_days = parsed.data.max_booking_window_days;
@@ -96,6 +109,38 @@ export async function PUT(request: NextRequest) {
     }
     if ("alloggiati_ws_password" in parsed.data && parsed.data.alloggiati_ws_password) {
       updatePayload.alloggiati_ws_password = parsed.data.alloggiati_ws_password;
+    }
+    if ("alloggiati_ws_key" in parsed.data) {
+      updatePayload.alloggiati_ws_key = parsed.data.alloggiati_ws_key ?? null;
+    }
+    // Migration 098 — Questura registration mode. 'auto' is only valid when
+    // the effective (incoming ∪ stored) Alloggiati credentials are complete:
+    // the gate would otherwise silently never fire.
+    if ("compliance_mode" in parsed.data && parsed.data.compliance_mode) {
+      if (parsed.data.compliance_mode === "auto") {
+        const { data: current } = await supabase
+          .from("properties")
+          .select("alloggiati_ws_user, alloggiati_ws_password, alloggiati_ws_key")
+          .eq("id", propertyId)
+          .single();
+        const effective = {
+          alloggiati_ws_user: "alloggiati_ws_user" in parsed.data
+            ? parsed.data.alloggiati_ws_user
+            : current?.alloggiati_ws_user,
+          // password is never echoed to the client; an empty incoming value means "keep existing"
+          alloggiati_ws_password: parsed.data.alloggiati_ws_password || current?.alloggiati_ws_password,
+          alloggiati_ws_key: "alloggiati_ws_key" in parsed.data
+            ? parsed.data.alloggiati_ws_key
+            : current?.alloggiati_ws_key,
+        };
+        if (!hasCompleteAlloggiatiCreds(effective)) {
+          return NextResponse.json(
+            { error: "Alloggiati Web credentials (username, password, WS key) are required for automatic registration" },
+            { status: 400 },
+          );
+        }
+      }
+      updatePayload.compliance_mode = parsed.data.compliance_mode;
     }
     // ROS 1000 credentials (migration 079)
     if ("ros1000_ws_user" in parsed.data) {
@@ -109,6 +154,12 @@ export async function PUT(request: NextRequest) {
     }
     if ("region_code" in parsed.data) {
       updatePayload.region_code = parsed.data.region_code ?? null;
+    }
+    if ("country" in parsed.data) {
+      updatePayload.country = parsed.data.country ? String(parsed.data.country).toUpperCase().slice(0, 2) : null;
+    }
+    if ("currency" in parsed.data && parsed.data.currency) {
+      updatePayload.currency = parsed.data.currency;
     }
 
     const { data, error } = await supabase

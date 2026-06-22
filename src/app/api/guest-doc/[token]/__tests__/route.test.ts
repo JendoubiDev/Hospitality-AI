@@ -9,6 +9,7 @@ vi.mock("@/lib/booking-guests/token", () => ({
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn().mockResolvedValue({ success: true }),
+  isE2ERateLimitBypass: () => false,
 }));
 vi.mock("@/lib/checkin/release-access", () => ({
   releaseAccessCodeIfReady: vi.fn().mockResolvedValue({ released: false }),

@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { notifySlack } from "@/lib/slack";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
+import { normalizeCurrency } from "@/lib/currency";
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth();
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
         payment_due_at: null,
       })
       .eq("id", booking.id);
-    if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    if (updateErr) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
     // Record the manual payment so P&L and stats stay consistent.
     const { error: paymentErr } = await supabase.from("payments").insert({
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
       status: "completed",
       method: booking.pending_payment_method === "bank_transfer" ? "bank_transfer" : "cash",
     });
-    if (paymentErr) return NextResponse.json({ error: paymentErr.message }, { status: 500 });
+    if (paymentErr) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
     if (booking.pending_payment_method === "bank_transfer" && amountReconciled > 0) {
       after(async () => {
@@ -58,16 +59,18 @@ export async function POST(request: NextRequest) {
           let propertyName = "Your Property";
           let propertyAddress = "";
           let vatRate = 0;
+          let propertyCurrency = "EUR";
           if (room?.property_id) {
             const { data: property } = await supabase
               .from("properties")
-              .select("name, address, settings")
+              .select("name, address, settings, currency")
               .eq("id", room.property_id)
               .single();
             if (property) {
               propertyName = property.name || propertyName;
               propertyAddress = property.address || propertyAddress;
               vatRate = (property.settings as { vatRate?: number })?.vatRate || 0;
+              propertyCurrency = (property as { currency?: string | null }).currency || "EUR";
             }
           }
 
@@ -95,6 +98,7 @@ export async function POST(request: NextRequest) {
             propertyName,
             propertyAddress,
             vatRate,
+            currency: normalizeCurrency(propertyCurrency),
           });
         } catch (receiptErr) {
           console.error("[pending-action] bank transfer receipt failed:", receiptErr);
@@ -111,7 +115,7 @@ export async function POST(request: NextRequest) {
     .from("bookings")
     .update({ status: "cancelled", pending_payment_method: null, payment_due_at: null })
     .eq("id", booking.id);
-  if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+  if (updateErr) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
   notifySlack(`Booking cancelled by manager: #${booking.booking_ref} (no payment received)`, "booking");
   return NextResponse.json({ success: true });

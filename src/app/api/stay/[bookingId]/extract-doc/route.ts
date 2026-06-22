@@ -220,6 +220,15 @@ export async function POST(
       front_photo: frontPath,
       back_photo: backPath,
       selfie_photo: selfiePath,
+      // Authoritative server-side biometric snapshot. The booker has no
+      // booking_guests row yet, so the manifest PATCH reads face_verified
+      // from HERE (by documentId) instead of trusting the client (#303).
+      ai_result: {
+        faceMatchScore: faceMatch?.score ?? null,
+        faceMatchVerdict: faceMatch?.verdict ?? null,
+        livenessScore: liveness?.score ?? null,
+        livenessVerdict: liveness?.verdict ?? null,
+      },
     })
     .select("id")
     .maybeSingle();

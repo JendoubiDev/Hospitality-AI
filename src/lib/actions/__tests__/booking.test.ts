@@ -2,9 +2,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const getPropertyByRoomIdMock = vi.fn();
 const findOrCreateGuestMock = vi.fn();
+const isTwilioVerifyConfiguredMock = vi.fn(() => true);
 const createBookingMock = vi.fn();
 const adminFromMock = vi.fn();
-
+// Captured stay-terms acceptance writer so tests can assert on the upsert call.
+let rentalAgreementsUpsertMock: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+// Conditional-OTP case-split heal: rows the canonical-row SELECT resolves to
+// (default empty), and the captured heal UPDATE call.
 vi.mock("@/lib/supabase/get-property-id", () => ({
   getPropertyByRoomId: (roomId: string) => getPropertyByRoomIdMock(roomId),
 }));
@@ -25,24 +29,32 @@ vi.mock("@/lib/email-verification", () => ({
   createEmailVerification: vi.fn().mockResolvedValue("tok_123"),
 }));
 
-vi.mock("@/lib/agreements/generate-pdf", () => ({
-  generateAgreementPdf: vi.fn().mockResolvedValue(Buffer.alloc(0)),
+vi.mock("@/lib/twilio", () => ({
+  isTwilioVerifyConfigured: () => isTwilioVerifyConfiguredMock(),
 }));
 
-vi.mock("@/lib/agreements/templates", () => ({
-  DEFAULT_TEMPLATES: { en: "template" },
-}));
+// compose-terms + templates are NOT mocked — submitBooking now records a
+// real stay-terms snapshot (the old generate-pdf / DEFAULT_TEMPLATES path is
+// gone), so the tests exercise the genuine composeStayTerms output.
+
+// Captured submit_booking RPC call so tests can assert on p_total + the
+// city-tax snapshot params.
+const rpcMock = vi.fn((_fn: string, _args: unknown) =>
+  Promise.resolve({ data: { booking_id: "booking-1", booking_ref: "CG-XXX" }, error: null })
+);
 
 // Admin client is used for price recalculation + the submit_booking RPC.
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => adminFromMock(table),
-    rpc: (_fn: string, _args: unknown) =>
-      Promise.resolve({ data: { booking_id: "booking-1", booking_ref: "CG-XXX" }, error: null }),
+    rpc: (fn: string, args: unknown) => rpcMock(fn, args),
   }),
 }));
 
 const { submitBooking } = await import("../booking");
+const { createEmailVerification } = await import("@/lib/email-verification");
+// Captured email-verification mock so tests can assert the fallback cascade.
+const createEmailVerificationMock = vi.mocked(createEmailVerification);
 
 const BASE_REQUEST = {
   room_id: "550e8400-e29b-41d4-a716-446655440000",
@@ -73,6 +85,8 @@ beforeEach(() => {
   findOrCreateGuestMock.mockReset();
   createBookingMock.mockReset();
   adminFromMock.mockReset();
+  rpcMock.mockClear();
+  isTwilioVerifyConfiguredMock.mockReturnValue(true);
 
   // Chainable builders the data-access paths in submitBooking touch after
   // the guard. We keep them no-op so the happy-path tests can flow through.
@@ -84,6 +98,9 @@ beforeEach(() => {
     eq: () => roomsForEmail,
     single: () => Promise.resolve({ data: { name: "Camera Rossa", emoji: "🌹" } }),
   };
+  rentalAgreementsUpsertMock = vi.fn().mockResolvedValue({ error: null });
+  const rentalAgreements = { upsert: (...args: unknown[]) => rentalAgreementsUpsertMock(...args) };
+
   adminFromMock.mockImplementation((table: string) => {
     if (table === "rooms") {
       return {
@@ -94,10 +111,12 @@ beforeEach(() => {
     }
     if (table === "extras") return extras;
     if (table === "bookings") return bookings;
+    if (table === "rental_agreements") return rentalAgreements;
     return { select: () => ({}), eq: () => ({}) };
   });
 
   findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true });
+  createEmailVerificationMock.mockClear();
   // createBookingMock kept for assertions that confirm it's NOT called (payment-channel gate tests)
   createBookingMock.mockResolvedValue({ id: "booking-1", booking_ref: "CG-XXX" });
 });
@@ -160,6 +179,28 @@ describe("submitBooking — payment-channel gate (#48)", () => {
     expect(res.bookingId).toBe("booking-1");
   });
 
+  it("rejects pay_option='at_property' when the property has Stripe on but pay-at-property off", async () => {
+    // Tampered/legacy client: combined gate passes (canCharge), but the host
+    // never enabled pay-at-property — the per-channel gate must reject.
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, settings: {} })
+    );
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, pay_option: "at_property" })
+    ).rejects.toThrow(/pay-at-property isn't available/i);
+  });
+
+  it("rejects pay_option='bank_transfer' when bank transfer is off", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, settings: {} })
+    );
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, pay_option: "bank_transfer" })
+    ).rejects.toThrow(/bank transfer isn't available/i);
+  });
+
   it("throws a clean error when the room doesn't map to any property", async () => {
     getPropertyByRoomIdMock.mockResolvedValue(null);
 
@@ -167,5 +208,185 @@ describe("submitBooking — payment-channel gate (#48)", () => {
       /Unable to find the property/i
     );
     expect(findOrCreateGuestMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("submitBooking — stay-terms acceptance", () => {
+  it("records an accepted rental_agreements row when terms_accepted is true", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, terms_accepted: true });
+
+    expect(rentalAgreementsUpsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "accepted",
+        accepted_method: "widget",
+        pdf_url: null,
+        template_snapshot: expect.stringContaining("STAY TERMS"),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("still resolves with a bookingRef when the acceptance write rejects", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+    rentalAgreementsUpsertMock.mockRejectedValue(new Error("db down"));
+
+    const res = await submitBooking({ ...BASE_REQUEST, terms_accepted: true });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+});
+
+describe("submitBooking — unpaid-booking phone-verification gate", () => {
+  // Property with pay-at-property enabled (no Stripe needed)
+  function propPayAtProperty() {
+    return propertyWith({
+      stripe_charges_enabled: false,
+      settings: { allow_pay_at_property: true },
+    });
+  }
+
+  // Property with bank transfer enabled
+  function propBankTransfer() {
+    return propertyWith({
+      stripe_charges_enabled: false,
+      settings: { bank_transfer: { enabled: true, iban: "IT00X...", account_holder: "Host" } },
+    });
+  }
+
+  it("rejects pay_option=at_property from an unverified guest when Twilio is configured", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" })
+    ).rejects.toThrow(/phone verification/i);
+  });
+
+  it("rejects pay_option=bank_transfer from an unverified guest when Twilio is configured", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propBankTransfer());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, payMethod: "bank_transfer", pay_option: "bank_transfer" })
+    ).rejects.toThrow(/phone verification/i);
+  });
+
+  it("rejects unpaid pay-at-property booking from an unverified guest", async () => {
+    // #315: findOrCreateGuest now lowercases the email, so a guest is never
+    // split across case variants and `phone_verified` is read directly off the
+    // canonical row — the old case-split "heal" re-query is gone. An unverified
+    // guest is simply rejected.
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    await expect(
+      submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" })
+    ).rejects.toThrow(/phone verification/i);
+  });
+
+  it("allows unpaid booking from a phone_verified guest", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: true });
+
+    const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+
+  it("allows unpaid booking when Twilio is unconfigured (email-verification cascade applies)", async () => {
+    isTwilioVerifyConfiguredMock.mockReturnValue(false);
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: false, phone_verified: false });
+
+    const res = await submitBooking({ ...BASE_REQUEST, payMethod: "at_property", pay_option: "at_property" });
+    expect(res.bookingRef).toBe("CG-XXX");
+    expect(createEmailVerificationMock).toHaveBeenCalledWith("booking-1", "guest-1");
+  });
+
+  it("allows unpaid booking when otp_unavailable=true (Twilio outage fallback)", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(propPayAtProperty());
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: false, phone_verified: false });
+
+    const res = await submitBooking({
+      ...BASE_REQUEST,
+      payMethod: "at_property",
+      pay_option: "at_property",
+      otp_unavailable: true,
+    });
+    expect(res.bookingRef).toBe("CG-XXX");
+    expect(createEmailVerificationMock).toHaveBeenCalledWith("booking-1", "guest-1");
+  });
+
+  it("allows pay_option=now for an unverified guest (Stripe SCA applies, no OTP gate)", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+    findOrCreateGuestMock.mockResolvedValue({ id: "guest-1", email_verified: true, phone_verified: false });
+
+    const res = await submitBooking({ ...BASE_REQUEST, pay_option: "now" });
+    expect(res.bookingRef).toBe("CG-XXX");
+  });
+});
+
+describe("submitBooking — city tax (Kurtaxe / tassa di soggiorno)", () => {
+  // 3 nights × 2 adults × 4.30 = 25.80 tax. Base room is price 120 × 3 = 360.
+  // BASE_REQUEST is 4 nights; override to 3 here so the math matches the plan.
+  const THREE_NIGHTS = { check_in: "2026-05-10", check_out: "2026-05-13" };
+  const CITY_TAX = { enabled: true, adult_rate: 4.3, child_rate: 0, collect: "online" as const };
+
+  function rpcArgs() {
+    // First (and only) RPC call is submit_booking.
+    return rpcMock.mock.calls[0][1] as Record<string, unknown>;
+  }
+
+  it("online: folds the tax into p_total and snapshots amount + collect", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({
+        stripe_charges_enabled: true,
+        stripe_onboarding_status: "completed",
+        settings: { city_tax: { ...CITY_TAX, collect: "online" } },
+      })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(385.8); // 360 base + 25.80 tax
+    expect(args.p_city_tax_amount).toBe(25.8);
+    expect(args.p_city_tax_collect).toBe("online");
+  });
+
+  it("onsite: leaves p_total unchanged but still snapshots the tax", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({
+        stripe_charges_enabled: true,
+        stripe_onboarding_status: "completed",
+        settings: { city_tax: { ...CITY_TAX, collect: "onsite" } },
+      })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(360); // base only — tax due at arrival
+    expect(args.p_city_tax_amount).toBe(25.8);
+    expect(args.p_city_tax_collect).toBe("onsite");
+  });
+
+  it("no config: leaves p_total unchanged and snapshots null", async () => {
+    getPropertyByRoomIdMock.mockResolvedValue(
+      propertyWith({ stripe_charges_enabled: true, stripe_onboarding_status: "completed" })
+    );
+
+    await submitBooking({ ...BASE_REQUEST, ...THREE_NIGHTS, adults: 2, children: 0 });
+
+    const args = rpcArgs();
+    expect(args.p_total).toBe(360);
+    expect(args.p_city_tax_amount).toBeNull();
+    expect(args.p_city_tax_collect).toBeNull();
   });
 });

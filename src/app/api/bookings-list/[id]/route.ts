@@ -29,7 +29,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("bookings")
-      .select("*, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone, email_verified, phone_verified, id_verified, visits_count)")
+      .select("*, city_tax_amount, city_tax_collect, rooms!inner(name, emoji, type, price, size_sqm, photos, property_id), guests(name, email, phone, email_verified, phone_verified, id_verified, visits_count)")
       .eq("id", id)
       .in("rooms.property_id", ownedPropertyIds)
       .single();

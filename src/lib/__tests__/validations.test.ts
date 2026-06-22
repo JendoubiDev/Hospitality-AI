@@ -92,6 +92,39 @@ describe("manualBookingSchema", () => {
     const result = manualBookingSchema.safeParse({ ...validBooking, adults: 21 });
     expect(result.success).toBe(false);
   });
+
+  // #309 — extras on manual bookings
+  it("defaults extras to an empty array when omitted", () => {
+    const result = manualBookingSchema.safeParse(validBooking);
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.extras).toEqual([]);
+  });
+
+  it("accepts a valid extras array", () => {
+    const extras = [
+      { id: "11111111-1111-4111-8111-111111111111", name: "Breakfast", price: 30 },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Parking", price: 15 },
+    ];
+    const result = manualBookingSchema.safeParse({ ...validBooking, extras });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.extras).toHaveLength(2);
+  });
+
+  it("rejects an extra with a non-UUID id", () => {
+    const result = manualBookingSchema.safeParse({
+      ...validBooking,
+      extras: [{ id: "not-a-uuid", name: "Breakfast", price: 30 }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an extra with a negative price", () => {
+    const result = manualBookingSchema.safeParse({
+      ...validBooking,
+      extras: [{ id: "11111111-1111-4111-8111-111111111111", name: "Breakfast", price: -5 }],
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("bookingStatusSchema", () => {

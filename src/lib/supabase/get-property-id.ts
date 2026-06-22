@@ -24,7 +24,7 @@ export async function getProperty(): Promise<PropertyInfo> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("id, name, address, settings, owner_user_id")
+    .select("id, name, address, settings, plan, owner_user_id")
     .eq("id", id)
     .single();
 
@@ -40,7 +40,8 @@ export async function getProperty(): Promise<PropertyInfo> {
     name: data?.name || "Your Property",
     address: data?.address || "",
     settings,
-    plan: (settings.plan as string) || "free",
+    // M-14: prefer dedicated plan column; fall back to settings.plan for legacy rows.
+    plan: ((data as { plan?: string | null } | null)?.plan) || (settings.plan as string) || "free",
   };
 }
 
@@ -84,6 +85,8 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     stripe_account_id: string | null;
     /** Migration 073 — "self" (lockbox/keypad) or "concierge" (front-desk). */
     checkin_type: "self" | "concierge";
+    /** Migration 099 — property billing currency ("EUR" | "CHF"). */
+    currency: string | null;
   }) | null
 > {
   const admin = createAdminClient();
@@ -105,6 +108,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     name: string | null;
     address: string | null;
     settings: unknown;
+    currency: string | null;
     owner_user_id: string | null;
     max_booking_window_days: number | null;
     checkin_type: string | null;
@@ -114,7 +118,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
   const { data: propRaw } = await admin
     .from("properties")
     .select(
-      `id, name, address, settings, owner_user_id, max_booking_window_days, checkin_type,
+      `id, name, address, settings, currency, owner_user_id, max_booking_window_days, checkin_type,
        connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled, payouts_enabled, onboarding_status)`
     )
     .eq("id", room.property_id)
@@ -145,6 +149,7 @@ export async function getPropertyByRoomId(roomId: string): Promise<
     stripe_onboarding_status: connectAccount?.onboarding_status ?? "not_started",
     stripe_account_id: connectAccount?.stripe_account_id ?? null,
     checkin_type: checkinType,
+    currency: prop.currency ?? null,
   };
 }
 
@@ -156,7 +161,7 @@ const ACTIVE_PROPERTY_COOKIE = "bedly-active-property";
  *
  * Name is preserved for caller compatibility; semantics widened so collaborators
  * stop seeing empty results from aggregate routes (/api/tasks, /api/bookings-list,
- * /api/conversations, /api/rooms, /api/stats, /api/guests, /api/agreements/download).
+ * /api/conversations, /api/rooms, /api/stats, /api/guests).
  */
 // P-H1: React.cache() dedupes within a single request/render pass. The manager
 // home page fires 6 parallel fetches, each resolving property scope — without

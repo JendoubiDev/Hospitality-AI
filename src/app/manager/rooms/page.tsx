@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -39,8 +38,9 @@ import {
 } from "@/components/ui/pagination";
 import { RoomToggle } from "./room-toggle";
 import RoomForm from "./room-form";
-import { BedDouble, Plus, LayoutGrid, List, Search, ArrowUpDown } from "lucide-react";
+import { BedDouble, Plus, LayoutGrid, List, ArrowUpDown } from "lucide-react";
 import { PageHeader } from "@/components/manager/PageHeader";
+import { ListPageToolbar } from "@/components/manager/ListPageToolbar";
 import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Image from "next/image";
 import { getAmenityIcon } from "@/lib/amenities";
@@ -50,8 +50,10 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
+import { formatMoney } from "@/lib/currency";
 
 type Room = {
   id: string;
@@ -69,6 +71,7 @@ type Room = {
   // Joined from /api/rooms?all=true so we can label cards with the
   // property name when the host runs multi-property.
   properties?: { id: string; name: string } | null;
+  unit_kind?: "room" | "unit";
 };
 
 type SortKey = "name" | "price" | "type";
@@ -78,9 +81,10 @@ const ITEMS_PER_PAGE = 9;
 
 export default function RoomsPage() {
   const { t } = useI18n();
+  const { tu, term } = useUnitLexicon();
   const { canAdd, has } = usePlan();
   const isMulti = has("multi_property");
-  const { scope } = useScope();
+  const { scope, currencyFor } = useScope();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,52 +171,60 @@ export default function RoomsPage() {
       {/* Header */}
       <PageHeader
         icon={BedDouble}
-        title={t("rooms.title")}
+        title={tu("rooms.title")}
         trailing={<Badge variant="secondary">{rooms.length}</Badge>}
       />
-      <div className="flex items-center justify-end gap-2 -mt-4 mb-4">
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "grid" && "bg-muted")} onClick={() => setView("grid")}>
-              <LayoutGrid size={14} />
-            </Button>
-            <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-none", view === "list" && "bg-muted")} onClick={() => setView("list")}>
-              <List size={14} />
-            </Button>
-          </div>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
-            <Plus size={16} /> {t("rooms.addRoom")}
-          </Button>
-        </div>
-      </div>
 
-      {/* Filters — single row on all screens */}
+      {/* Filter / header-actions row */}
       {rooms.length > 0 && (
-        <div className="flex gap-2 items-center">
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("rooms.search")} className="pl-9" aria-label="Search rooms" />
-          </div>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-28 sm:w-36 shrink-0">
-              <SelectValue placeholder={t("rooms.filterType")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
-              {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-20 sm:w-28 shrink-0">
-              <SelectValue placeholder={t("rooms.filterStatus")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
-              <SelectItem value="active">{t("common.active")}</SelectItem>
-              <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <ListPageToolbar
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: t("rooms.search"),
+            ariaLabel: "Search rooms",
+          }}
+          filtersLabel={t("common.filters")}
+          activeFilterCount={
+            (typeFilter !== "all" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)
+          }
+          filters={
+            <>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-28 sm:w-36 shrink-0">
+                  <SelectValue placeholder={t("rooms.filterType")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("rooms.allTypes")}</SelectItem>
+                  {roomTypes.map((type) => (<SelectItem key={type} value={type}>{type}</SelectItem>))}
+                </SelectContent>
+              </Select>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-20 sm:w-28 shrink-0">
+                  <SelectValue placeholder={t("rooms.filterStatus")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("common.all")}</SelectItem>
+                  <SelectItem value="active">{t("common.active")}</SelectItem>
+                  <SelectItem value="inactive">{t("rooms.inactive")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          }
+          view={{
+            value: view,
+            onChange: (v) => setView(v as "grid" | "list"),
+            options: [
+              { value: "grid", icon: <LayoutGrid size={14} />, label: t("rooms.viewGrid") },
+              { value: "list", icon: <List size={14} />, label: t("rooms.viewList") },
+            ],
+          }}
+          action={
+            <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
+              <Plus size={16} /> {tu("rooms.addRoom")}
+            </Button>
+          }
+        />
       )}
 
       {/* Content */}
@@ -226,18 +238,18 @@ export default function RoomsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-center gap-3">
             <BedDouble size={40} className="text-muted-foreground" />
-            <h3 className="font-semibold text-foreground text-sm">{t("rooms.noRooms")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tu("rooms.noRooms")}</h3>
             <p className="text-base text-muted-foreground max-w-xs">
-              {t("rooms.emptyDesc")}
+              {tu("rooms.emptyDesc")}
             </p>
-            <Button size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
-              <Plus size={16} /> {t("rooms.addRoom")}
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => setDialogOpen(true)}>
+              <Plus size={16} /> {tu("rooms.addRoom")}
             </Button>
           </CardContent>
         </Card>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center text-muted-foreground">
-          {t("rooms.noMatch")}
+          {tu("rooms.noMatch")}
         </div>
       ) : view === "grid" ? (
         /* ─── GRID VIEW ─── */
@@ -259,11 +271,16 @@ export default function RoomsPage() {
                 {isMulti && room.properties?.id && (
                   <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} />
                 )}
+                {term === "accommodation" && (
+                  <Badge variant="secondary">
+                    {room.unit_kind === "unit" ? t("rooms.unitKind.unit") : t("rooms.unitKind.room")}
+                  </Badge>
+                )}
                 <div className="text-sm text-muted-foreground">
                   {room.type} · {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                 </div>
                 <div className="text-lg font-bold text-primary">
-                  &euro;{room.price}
+                  {formatMoney(room.price, currencyFor(room.property_id))}
                   <span className="text-xs font-normal text-muted-foreground">/{t("rooms.night")}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -336,6 +353,11 @@ export default function RoomsPage() {
                       {isMulti && room.properties?.id && (
                         <PropertyBadge propertyId={room.properties.id} propertyName={room.properties.name ?? undefined} className="mt-0.5" />
                       )}
+                      {term === "accommodation" && (
+                        <Badge variant="secondary" className="mt-0.5">
+                          {room.unit_kind === "unit" ? t("rooms.unitKind.unit") : t("rooms.unitKind.room")}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant="secondary">{room.type}</Badge>
@@ -344,7 +366,7 @@ export default function RoomsPage() {
                       {room.size_sqm ? `${room.size_sqm}m²` : "—"} · Max {room.max_guests}
                     </TableCell>
                     <TableCell>
-                      <span className="font-bold text-foreground">€{room.price}</span>
+                      <span className="font-bold text-foreground">{formatMoney(room.price, currencyFor(room.property_id))}</span>
                       <span className="text-xs text-muted-foreground">/{t("rooms.night")}</span>
                     </TableCell>
                     <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -405,10 +427,10 @@ export default function RoomsPage() {
       <ResponsiveDialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <ResponsiveDialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>{t("rooms.addNewRoom")}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t("rooms.addNewRoomDesc")}</ResponsiveDialogDescription>
+            <ResponsiveDialogTitle>{tu("rooms.addNewRoom")}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{tu("rooms.addNewRoomDesc")}</ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
-          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(t("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
+          <RoomForm onSuccess={() => { setDialogOpen(false); toast.success(tu("rooms.created")); analytics.roomAdded(); if (rooms.length === 0) analytics.firstRoomCreated(); fetchRooms(); }} />
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </div>

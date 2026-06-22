@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useBookingStore } from "../store";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType } from "@/lib/supabase/types";
 import { type Room } from "../data";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
@@ -13,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "../WidgetDataProvider";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 import { getAmenityIcon } from "@/lib/amenities";
 import { CalendarSearch, ArrowLeft, Check, Plus, X, Camera } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
@@ -48,6 +51,9 @@ function mapRoom(r: Record<string, unknown>): Room {
     childFreeUnderAge: num(r.child_free_under_age),
     weekendPrice: num(r.weekend_price),
     weekendDays: Array.isArray(r.weekend_days) ? r.weekend_days as number[] : [5, 6],
+    unit_kind: r.unit_kind === "unit" ? "unit" : "room",
+    bedrooms: num(r.bedrooms),
+    bathrooms: num(r.bathrooms),
     ratePeriods: Array.isArray(r.room_rate_periods)
       ? (r.room_rate_periods as Array<Record<string, unknown>>).map((p) => ({
           id: p.id as string,
@@ -72,6 +78,8 @@ function RoomCard({
   partyTotal,
   hasSurcharge,
   tt,
+  locale,
+  currency,
 }: {
   room: Room;
   nights: number;
@@ -87,7 +95,9 @@ function RoomCard({
   /** True when the per-night total is higher than the base — used to
    *  show the small "from €X base" caption explaining the surcharge. */
   hasSurcharge: boolean;
-  tt: (key: Parameters<typeof translate>[0]) => string;
+  tt: (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) => string;
+  locale: Locale;
+  currency: BookingCurrency;
 }) {
 
   return (
@@ -127,7 +137,9 @@ function RoomCard({
             <div>
               <div className="font-semibold text-foreground">{room.name}</div>
               <Badge variant="secondary" className="mt-1">
-                {room.type}
+                {/* Unit rows carry the legacy synthetic type "Entire place" —
+                    show the localized kind label instead of raw English. */}
+                {room.unit_kind === "unit" ? tt("rooms.unitKind.unit") : room.type}
               </Badge>
             </div>
           </div>
@@ -144,9 +156,26 @@ function RoomCard({
         </p>
 
         <div className="flex items-center gap-3 text-sm text-muted-foreground mb-3">
-          <span>{room.sizeSqm}m&sup2;</span>
-          <span>&middot;</span>
-          <span>Max {room.maxGuests} guests</span>
+          {room.unit_kind === "unit" ? (
+            <>
+              <span>{tt("widget.room.guestsMeta", { n: room.maxGuests })}</span>
+              {room.bedrooms != null && room.bedrooms > 0 && (
+                <><span>&middot;</span><span>{tt(room.bedrooms === 1 ? "setup.review.bedroomsOne" : "setup.review.bedroomsMany", { n: room.bedrooms })}</span></>
+              )}
+              {room.bathrooms != null && room.bathrooms > 0 && (
+                <><span>&middot;</span><span>{tt(room.bathrooms === 1 ? "setup.review.bathroomsOne" : "setup.review.bathroomsMany", { n: room.bathrooms })}</span></>
+              )}
+              {room.sizeSqm > 0 && (
+                <><span>&middot;</span><span>{room.sizeSqm}m&sup2;</span></>
+              )}
+            </>
+          ) : (
+            <>
+              <span>{room.sizeSqm}m&sup2;</span>
+              <span>&middot;</span>
+              <span>Max {room.maxGuests} guests</span>
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-3">
@@ -166,17 +195,17 @@ function RoomCard({
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-lg font-bold text-foreground">
-              &euro;{partyTotalPerNight}
+              {formatMoney(partyTotalPerNight, currency)}
             </span>
             <span className="text-sm text-muted-foreground">/night</span>
             {hasSurcharge && (
               <span className="text-xs text-muted-foreground ml-1">
-                (base &euro;{room.pricePerNight})
+                (base {formatMoney(room.pricePerNight, currency)})
               </span>
             )}
           </div>
           <div className="text-sm font-semibold text-foreground">
-            Total &euro;{partyTotal}
+            Total {formatMoney(partyTotal, currency)}
           </div>
         </div>
       </CardContent>
@@ -197,9 +226,21 @@ export default function RoomStep() {
     next, setCheckIn, setCheckOut, goTo,
     adults, children: childrenCount, childrenUnderAgeCount,
   } = useBookingStore();
-  const { propertyId } = useWidgetData();
+  const { propertyId, rooms: widgetRooms, propertyType, currency } = useWidgetData();
   const locale: Locale = useWidgetLocale();
-  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+  const unitForms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: widgetRooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: widgetRooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(unitForms);
+  const tt = (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) =>
+    translate(key, locale, { ...up, ...extra });
 
   // Helper: per-night total + flag-if-surcharge for a single room at the
   // current party size. Returns the legacy flat price when the room has
@@ -264,7 +305,17 @@ export default function RoomStep() {
 
   useEffect(() => {
     if (!checkIn || !checkOut) return;
-    requestAnimationFrame(() => {
+    // Arm the skeleton via queueMicrotask, NOT requestAnimationFrame. The old
+    // rAF deferred setLoading(true) to the next frame (~16ms); when the rooms
+    // fetch resolved before that frame (fast / cached responses), the
+    // .finally(setLoading(false)) ran first and the queued rAF re-set
+    // loading=true last → skeleton stuck forever. A microtask runs at the end
+    // of the current tick — always before the network fetch (a macrotask) can
+    // resolve — so setLoading(false) is guaranteed to win. (A deferred callback
+    // also keeps the react-hooks/set-state-in-effect lint rule happy.)
+    // Surfaced on multi-unit apartment properties — the room-step's first real
+    // render, since single-unit listings auto-skip the picker.
+    queueMicrotask(() => {
       setLoading(true);
       setLoadError(false);
       setAlternatives([]);
@@ -471,7 +522,7 @@ export default function RoomStep() {
                     <div key={r.id} className="flex items-center justify-between text-sm">
                       <span className="text-foreground">{r.name}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">&euro;{r.pricePerNight * nights}</span>
+                        <span className="text-muted-foreground">{formatMoney(r.pricePerNight * nights, currency)}</span>
                         <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); toggleRoom(r); }}>
                           <X size={14} />
                         </Button>
@@ -481,7 +532,7 @@ export default function RoomStep() {
                   <Separator />
                   <div className="flex items-center justify-between text-sm font-semibold">
                     <span className="text-foreground">Total</span>
-                    <span className="text-foreground">&euro;{totalPrice}</span>
+                    <span className="text-foreground">{formatMoney(totalPrice, currency)}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -503,6 +554,8 @@ export default function RoomStep() {
                     partyTotal={pricing.total}
                     hasSurcharge={pricing.hasSurcharge}
                     tt={tt}
+                    locale={locale}
+                    currency={currency}
                   />
                 );
               })}
@@ -522,7 +575,7 @@ export default function RoomStep() {
             {selectedRooms.length === 0
               ? "Select a room"
               : selectedRooms.length === 1
-              ? `Continue with ${selectedRooms[0].name} \u00B7 \u20AC${totalPrice}`
+              ? `Continue \u00B7 \u20AC${totalPrice}`
               : `Continue with ${selectedRooms.length} rooms \u00B7 \u20AC${totalPrice}`}
           </Button>
         </div>

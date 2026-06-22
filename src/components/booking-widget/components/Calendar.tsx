@@ -9,6 +9,7 @@ import { maxCheckInDate } from "@/lib/booking-window";
 import { cn } from "@/lib/utils";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
+import { type BookingCurrency, formatMoney } from "@/lib/currency";
 
 // Maps the widget locale (en/it/de/fr) to the corresponding date-fns
 // Locale object react-day-picker expects. Wiring this prop is the single
@@ -33,6 +34,8 @@ interface CalendarProps {
   /** Per-property cap on how far ahead `check_in` can be picked. Falls
    *  back to the global ceiling (540 days) when omitted. */
   maxBookingWindowDays?: number;
+  /** Property billing currency — used to format per-day price badges. */
+  currency?: BookingCurrency;
 }
 
 export default function Calendar({
@@ -42,6 +45,7 @@ export default function Calendar({
   bookedDates,
   dayPrices,
   maxBookingWindowDays,
+  currency = "EUR",
 }: CalendarProps) {
   // Auto-detects locale via the shared 5-step fallback chain:
   // URL ?lang → localStorage → property default → browser → "en".
@@ -97,6 +101,13 @@ export default function Calendar({
       className="w-full"
       classNames={{
         month_grid: "w-full",
+        // Show the formatted month/year label between the chevrons.
+        // The DS keeps it hidden by default because the manager-side
+        // DatePickers use captionLayout="dropdown" — there the same class
+        // names a label INSIDE the <select> pill (would duplicate text).
+        // The widget calendar uses the default label layout, so unhiding
+        // here is safe and lets guests see which month they're navigating.
+        caption_label: "text-sm font-medium",
         week: "flex w-full justify-between pt-2",
         weekdays: "flex w-full justify-between",
         weekday: "text-muted-foreground w-10 font-normal text-xs text-center",
@@ -140,7 +151,7 @@ export default function Calendar({
             >
               <span className="text-sm">{day.date.getDate()}</span>
               {showPrice && (
-                <span className="text-xs text-muted-foreground">€{price}</span>
+                <span className="text-xs text-muted-foreground">{formatMoney(price, currency)}</span>
               )}
             </button>
           );

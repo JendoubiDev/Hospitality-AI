@@ -196,26 +196,26 @@ CREATE TRIGGER booking_availability_check
 -- These FK columns lacked indexes, causing sequential scans on hot-path
 -- joins (messages per booking, team members per user, etc.).
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_bookings_guest_id
+CREATE INDEX IF NOT EXISTS idx_bookings_guest_id
   ON bookings(guest_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_messages_booking_id
+CREATE INDEX IF NOT EXISTS idx_messages_booking_id
   ON messages(booking_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_messages_guest_id
+CREATE INDEX IF NOT EXISTS idx_messages_guest_id
   ON messages(guest_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_team_members_auth_user_id
+CREATE INDEX IF NOT EXISTS idx_team_members_auth_user_id
   ON team_members(auth_user_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_extras_property_id
+CREATE INDEX IF NOT EXISTS idx_extras_property_id
   ON extras(property_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_expenses_property_id
+CREATE INDEX IF NOT EXISTS idx_expenses_property_id
   ON expenses(property_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tasks_property_id
+CREATE INDEX IF NOT EXISTS idx_tasks_property_id
   ON tasks(property_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_documents_guest_id
+CREATE INDEX IF NOT EXISTS idx_guest_documents_guest_id
   ON guest_documents(guest_id);

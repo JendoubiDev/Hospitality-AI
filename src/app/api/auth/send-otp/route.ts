@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { email, fullName, marketingConsent, locale } = parsed.data;
+  const { email, fullName, marketingConsent, termsAccepted, locale } = parsed.data;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
   // Bypass rate-limits for internal staff emails — Bedly devs/QA hit these
@@ -57,6 +57,10 @@ export async function POST(request: NextRequest) {
         ...(fullName ? { full_name: fullName } : {}),
         marketing_consent: marketingConsent ?? false,
         marketing_consent_at: marketingConsent ? new Date().toISOString() : null,
+        // M-22: GDPR Art.7(1) — record when the user accepted the Terms of Service.
+        // Stamped in user_metadata so it's immutable from the client.
+        terms_accepted: termsAccepted ?? false,
+        terms_accepted_at: termsAccepted ? new Date().toISOString() : null,
         locale: locale ?? "en",
       },
     },
@@ -67,8 +71,8 @@ export async function POST(request: NextRequest) {
     // 429s we can't distinguish by code — treat any error as rate-limited
     // rather than leaking whether the email is valid/deliverable.
     // Sentry captures the real error so ops can diagnose SMTP / rate-limit issues.
-    Sentry.captureException(error, { extra: { context: "send-otp", email } });
-    console.error("[send-otp] signInWithOtp error:", error);
+    Sentry.captureException(error, { extra: { context: "send-otp", emailDomain: email.split("@")[1] } });
+    console.error("[send-otp] signInWithOtp error:", { code: (error as { code?: string }).code, status: (error as { status?: number }).status });
     const res: SendOtpResponse = { success: true, otpSent: false, reason: "rate_limited" };
     return NextResponse.json(res);
   }

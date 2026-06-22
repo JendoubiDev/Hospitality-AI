@@ -5,6 +5,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser } from "./server";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 /**
  * Resolve the property owner's user_id. Two storage shapes coexist:
@@ -204,15 +205,16 @@ export function notifyHostTaskCompleted(
 
 export function notifyHostPaymentReceived(
   propertyId: string,
-  args: { guestName: string | null; amount: number; bookingRef: string; bookingId: string; isRefund?: boolean }
+  args: { guestName: string | null; amount: number; bookingRef: string; bookingId: string; isRefund?: boolean; currency?: string }
 ): void {
   fireAndForget((async () => {
     const userId = await resolveOwnerUserId(propertyId);
     if (!userId) return;
-    const eur = `€${Math.abs(args.amount).toFixed(0)}`;
+    // Use currency-aware compact format; default EUR so existing callers need no changes.
+    const amountLabel = formatMoney(Math.abs(args.amount), normalizeCurrency(args.currency));
     await sendPushToUser(userId, {
       category: "payment_received",
-      title: args.isRefund ? `Refund issued ${eur}` : `Payment received ${eur}`,
+      title: args.isRefund ? `Refund issued ${amountLabel}` : `Payment received ${amountLabel}`,
       body: `${safeName(args.guestName)} · #${args.bookingRef}`,
       url: `/manager/bookings/${args.bookingId}`,
       tag: `pay-${args.bookingId}`,

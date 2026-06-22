@@ -35,6 +35,12 @@ vi.mock("@/lib/translation", () => ({
   isLocale: (v: unknown) => typeof v === "string" && ["en", "it", "de", "fr"].includes(v),
 }));
 
+// C-1: the guest read path requires a signed guide token. Treat "valid-token"
+// as the only acceptable value so we can assert both the happy path and 401.
+vi.mock("@/lib/guide-token", () => ({
+  validateGuideToken: vi.fn((_bookingId: string, token: string) => token === "valid-token"),
+}));
+
 function makeClient(kind: "api" | "admin") {
   return {
     from: (table: string) => makeBuilder(kind, table),
@@ -92,11 +98,19 @@ beforeEach(() => {
 });
 
 describe("/api/messages anonymous guest access", () => {
-  it("loads a booking-scoped thread without requiring guest auth", async () => {
-    const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
+  it("loads a booking-scoped thread with a valid guide token (no guest auth)", async () => {
+    const res = await GET(req(`/api/messages?bookingId=${bookingId}&token=valid-token`));
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject(messagesResult.data as object[]);
+  });
+
+  it("rejects a booking-scoped read with no/invalid token (C-1)", async () => {
+    const noToken = await GET(req(`/api/messages?bookingId=${bookingId}`));
+    expect(noToken.status).toBe(401);
+
+    const badToken = await GET(req(`/api/messages?bookingId=${bookingId}&token=nope`));
+    expect(badToken.status).toBe(401);
   });
 
   it("loads a booking-scoped thread even when auth cookies are present", async () => {
@@ -106,7 +120,7 @@ describe("/api/messages anonymous guest access", () => {
       supabase: makeClient("api"),
     };
 
-    const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
+    const res = await GET(req(`/api/messages?bookingId=${bookingId}&token=valid-token`));
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject(messagesResult.data as object[]);
@@ -115,7 +129,7 @@ describe("/api/messages anonymous guest access", () => {
   it("returns 404 for an unknown booking instead of leaking a database error", async () => {
     bookingResult = { data: null, error: null };
 
-    const res = await GET(req(`/api/messages?bookingId=${bookingId}`));
+    const res = await GET(req(`/api/messages?bookingId=${bookingId}&token=valid-token`));
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Invalid booking" });

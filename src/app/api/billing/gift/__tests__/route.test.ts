@@ -4,9 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 const requireAuthMock = vi.fn();
 const rateLimitMock = vi.fn();
 const giftCodeSelectMock = vi.fn();
-const redemptionSelectMock = vi.fn();
-const redemptionCountMock = vi.fn();
-const redemptionInsertMock = vi.fn();
+const redeemRpcMock = vi.fn();
+const redemptionDeleteMock = vi.fn();
 const propertySelectMock = vi.fn();
 const propertyUpdateMock = vi.fn();
 
@@ -19,6 +18,8 @@ vi.mock("@/lib/rate-limit", () => ({
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
+    // H-3: redemption is now an atomic RPC, not app-level select-count + insert.
+    rpc: (fn: string, params: Record<string, unknown>) => Promise.resolve(redeemRpcMock(fn, params)),
     from: (table: string) => {
       if (table === "gift_codes") {
         return {
@@ -31,23 +32,12 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       if (table === "gift_code_redemptions") {
         return {
-          select: (cols: string, opts?: { count?: string; head?: boolean }) => {
-            if (opts?.count) {
-              return {
-                eq: () => ({
-                  eq: () => Promise.resolve(redemptionCountMock()),
-                }),
-              };
-            }
-            return {
-              eq: () => ({
-                eq: () => ({
-                  maybeSingle: () => Promise.resolve(redemptionSelectMock()),
-                }),
-              }),
-            };
-          },
-          insert: (payload: unknown) => Promise.resolve(redemptionInsertMock(payload)),
+          // Rollback path: delete the redemption if applying the plan fails.
+          delete: () => ({
+            eq: () => ({
+              eq: () => Promise.resolve(redemptionDeleteMock()),
+            }),
+          }),
         };
       }
       if (table === "properties") {
@@ -84,9 +74,8 @@ beforeEach(() => {
   requireAuthMock.mockReset();
   rateLimitMock.mockReset();
   giftCodeSelectMock.mockReset();
-  redemptionSelectMock.mockReset();
-  redemptionCountMock.mockReset();
-  redemptionInsertMock.mockReset();
+  redeemRpcMock.mockReset();
+  redemptionDeleteMock.mockReset();
   propertySelectMock.mockReset();
   propertyUpdateMock.mockReset();
 
@@ -96,9 +85,9 @@ beforeEach(() => {
     data: { code: "PILOT2026", plan: "business", expires_at: null, max_uses: null },
     error: null,
   });
-  redemptionSelectMock.mockResolvedValue({ data: null, error: null });
-  redemptionCountMock.mockResolvedValue({ count: 0, error: null });
-  redemptionInsertMock.mockResolvedValue({ error: null });
+  // RPC succeeds by default; specific tests override for already-redeemed/limit.
+  redeemRpcMock.mockResolvedValue({ data: { success: true }, error: null });
+  redemptionDeleteMock.mockResolvedValue({ error: null });
   propertyUpdateMock.mockResolvedValue({ error: null });
 });
 
@@ -146,12 +135,29 @@ describe("POST /api/billing/gift", () => {
   });
 
   it("returns 409 when code already redeemed by this user", async () => {
-    redemptionSelectMock.mockResolvedValue({ data: { id: "redemption_1" }, error: null });
+    redeemRpcMock.mockResolvedValue({ data: { error: "already_redeemed" }, error: null });
 
     const res = await POST(req({ code: "PILOT2026" }));
 
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "Code already redeemed" });
+  });
+
+  it("returns 410 when the gift code reached its usage limit", async () => {
+    redeemRpcMock.mockResolvedValue({ data: { error: "limit_reached" }, error: null });
+
+    const res = await POST(req({ code: "PILOT2026" }));
+
+    expect(res.status).toBe(410);
+  });
+
+  it("rolls back the redemption when no owned properties (code not burned)", async () => {
+    propertySelectMock.mockResolvedValue({ data: [], error: null });
+
+    const res = await POST(req({ code: "PILOT2026" }));
+
+    expect(res.status).toBe(404);
+    expect(redemptionDeleteMock).toHaveBeenCalled();
   });
 
   it("returns 404 when the authenticated user owns no properties", async () => {
@@ -191,6 +197,10 @@ describe("POST /api/billing/gift", () => {
       "prop_2",
       "owner_1",
     );
-    expect(redemptionInsertMock).toHaveBeenCalledWith({ code: "PILOT2026", user_id: "owner_1" });
+    // Redemption now happens atomically inside the RPC (trimmed + upper-cased code).
+    expect(redeemRpcMock).toHaveBeenCalledWith("redeem_gift_code", {
+      p_code: "PILOT2026",
+      p_user_id: "owner_1",
+    });
   });
 });

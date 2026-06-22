@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { CompliancePanel } from "@/components/manager/CompliancePanel";
 import type { Locale } from "@/lib/i18n/translations";
 import { Card, CardContent } from "@/components/ui/card";
 import type { CheckinAggregateStatus } from "@/components/manager/CheckinStatusBadge";
@@ -464,6 +465,8 @@ export function BookingGuestsSection({
 
             // Adult guests: full accordion with chevron and collapsible body.
             const expanded = expandedIds.has(g.id);
+            const isPlaceholder =
+              g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "");
             return (
               <Card key={g.id} className="bg-card shadow-none">
                 <CardContent className="space-y-3">
@@ -488,7 +491,7 @@ export function BookingGuestsSection({
                             {t("bookingDetail.bookerTag")}
                           </Badge>
                         )}
-                        <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} />
+                        <DocStatusBadge status={g.ai_verification_status} hasDocument={!!g.document_id} isPlaceholder={isPlaceholder} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {g.birth_date === "1900-01-01" && (g.nationality === "XX" || g.nationality === "")
@@ -651,6 +654,16 @@ export function BookingGuestsSection({
         {/* Trailing <Separator /> removed — the page already renders a
             <Separator /> AFTER this component, and stacking two created
             a visible double divider line. */}
+
+        {/* Per-authority compliance status — shows protocol numbers once
+            data has been submitted to Questura / ROS 1000. For CH properties
+            the panel renders the Meldewesen variant instead, whose "ready"
+            badge needs manifest completeness — derived here with the same
+            per-guest rule the row badges use (all guests text-complete). */}
+        <CompliancePanel
+          bookingId={bookingId}
+          manifestComplete={(guests ?? []).length > 0 && (guests ?? []).every(isManifestComplete)}
+        />
       </div>
 
       {/* Document preview dialog */}
@@ -1050,12 +1063,20 @@ function ManifestBadge({
 function DocStatusBadge({
   status,
   hasDocument,
+  isPlaceholder,
 }: {
   status: BookingGuestRow["ai_verification_status"];
   hasDocument: boolean;
+  isPlaceholder: boolean;
 }) {
   const { t } = useI18n();
   if (!hasDocument && status === "pending") return null; // No optional doc, no badge clutter.
+  // Hide success badges when anagraphic data is still placeholder — the
+  // host would see "Documento verificato" green AND "In attesa dei dati"
+  // grey simultaneously, which is incoherent.
+  if (isPlaceholder && (status === "verified" || status === "manual_uploaded")) {
+    return null;
+  }
   switch (status) {
     case "verified":
       return (

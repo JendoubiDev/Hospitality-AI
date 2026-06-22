@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { resend } from "@/lib/email/resend";
-import { setupSchemaV2 } from "@/lib/validations";
+import { setupSchemaV3 } from "@/lib/validations";
 import { dbErrorResponse } from "@/lib/api-error";
 import { escapeHtml } from "@/lib/utils/html-escape";
 import { notifySlack } from "@/lib/slack";
 import { rateLimit } from "@/lib/rate-limit";
 import { ensureHostHandle } from "@/lib/host-handle/generate";
+import { PLAN_LIMITS, type Plan } from "@/lib/plans/config";
+import { deriveAccountCountry } from "@/lib/stripe/connect";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -18,9 +21,8 @@ function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}
   return n;
 }
 
-// Normalise the two room shapes (entire_unit vs room_by_room) into one
-// insert-ready row. Only the entire_unit branch sets bedrooms; B&B rooms
-// leave it NULL per migration 034.
+// Normalise each unit entry into one insert-ready row.
+// unit-kind rows carry bedrooms/bathrooms; room-kind rows leave them NULL.
 type RoomInsert = {
   name: string;
   type: string;
@@ -28,6 +30,8 @@ type RoomInsert = {
   max_guests: number;
   size_sqm: number | null;
   bedrooms: number | null;
+  bathrooms: number | null;
+  unit_kind: "room" | "unit";
   amenities: string[];
   description: string | null;
   photos: string[];
@@ -47,62 +51,97 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const parsed = setupSchemaV2.safeParse(body);
+    const parsed = setupSchemaV3.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid input" }, { status: 400 });
     }
 
-    const { propertyName, address, description, hostPhone, propertyType, bookingModel, extras } = parsed.data;
+    const { propertyName, address, description, hostPhone, propertyType, extras } = parsed.data;
     const email = user.email!;
     const supabase = createAdminClient();
 
-    // Normalise the two branches of the v2 schema into one list of insert-
-    // ready rows. entire_unit => one synthetic "Entire place" room carrying
-    // `bedrooms`; room_by_room => the existing list of rooms unchanged.
+    // Per-plan property cap + plan inheritance for additional properties.
+    // One query: the user's owned properties, oldest first. The plan lives on
+    // settings.plan of the first (oldest) property — Stripe billing keeps every
+    // owned property's plan in sync, so the oldest is a faithful source.
+    //   - cap is single-sourced from PLAN_LIMITS[plan].maxProperties
+    //   - a Business host adding their Nth property must INHERIT that plan, or
+    //     the new property lands on free and gates the multi-property surface
+    //     (the old POST /api/properties path inherited it; /setup must too)
+    // Brand-new users (no existing property) always pass and get no plan key —
+    // first signups start free exactly as before.
+    const { data: ownedProps } = await supabase
+      .from("properties")
+      .select("settings")
+      .eq("owner_user_id", user.id)
+      .order("created_at", { ascending: true });
+
+    const existingCount = ownedProps?.length ?? 0;
+    const inheritedPlan: Plan | null =
+      existingCount > 0
+        ? (((ownedProps![0].settings as Record<string, unknown>)?.plan as Plan | undefined) ?? null)
+        : null;
+
+    if (existingCount > 0) {
+      const planForCap = inheritedPlan ?? "free";
+      const max = (PLAN_LIMITS[planForCap] ?? PLAN_LIMITS.free).maxProperties;
+      if (existingCount >= max) {
+        return NextResponse.json(
+          { error: `Your plan allows up to ${max} propert${max === 1 ? "y" : "ies"}. Upgrade to add more.` },
+          { status: 403 },
+        );
+      }
+    }
+
+    // Normalise the flat V3 units array into insert-ready rows.
+    // unit-kind rows carry bedrooms/bathrooms; room-kind rows leave them NULL.
     const roomInserts: RoomInsert[] = [];
     try {
-      if (parsed.data.bookingModel === "entire_unit") {
-        const u = parsed.data.unit;
+      for (const [i, u] of parsed.data.units.entries()) {
+        const isUnit = u.unitKind === "unit";
+        // bathrooms accepts 0 — use { min: -1 } so toPositiveNumber allows n > -1 (i.e. ≥ 0).
+        const bathroomsVal = isUnit && u.bathrooms !== undefined && u.bathrooms !== ""
+          ? toPositiveNumber(u.bathrooms, `units[${i}].bathrooms`, { min: -1 })
+          : null;
         roomInserts.push({
           name: u.name,
-          type: "Entire place",
-          price: toPositiveNumber(u.pricePerNight, "unit.pricePerNight"),
-          max_guests: toPositiveNumber(u.maxGuests, "unit.maxGuests"),
-          size_sqm: u.sizeSqm !== undefined ? toPositiveNumber(u.sizeSqm, "unit.sizeSqm") : null,
-          bedrooms: toPositiveNumber(u.bedrooms, "unit.bedrooms"),
-          amenities: u.amenities,
+          unit_kind: u.unitKind,
+          type: isUnit ? "Entire place" : (u.type || "Double"),
+          price: toPositiveNumber(u.price, `units[${i}].price`),
+          max_guests: u.maxGuests !== undefined && u.maxGuests !== ""
+            ? toPositiveNumber(u.maxGuests, `units[${i}].maxGuests`)
+            : 2,
+          size_sqm: u.sizeSqm !== undefined && u.sizeSqm !== ""
+            ? toPositiveNumber(u.sizeSqm, `units[${i}].sizeSqm`)
+            : null,
+          bedrooms: isUnit && u.bedrooms !== undefined && u.bedrooms !== ""
+            ? toPositiveNumber(u.bedrooms, `units[${i}].bedrooms`)
+            : null,
+          bathrooms: bathroomsVal,
+          amenities: (u.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
           description: u.description || null,
           photos: u.photos ?? [],
         });
-      } else {
-        for (const [i, r] of parsed.data.rooms.entries()) {
-          roomInserts.push({
-            name: r.name,
-            type: r.type,
-            price: toPositiveNumber(r.price, `rooms[${i}].price`),
-            max_guests: r.maxGuests !== undefined && r.maxGuests !== ""
-              ? toPositiveNumber(r.maxGuests, `rooms[${i}].maxGuests`)
-              : 2,
-            size_sqm: r.sizeSqm !== undefined && r.sizeSqm !== ""
-              ? toPositiveNumber(r.sizeSqm, `rooms[${i}].sizeSqm`)
-              : null,
-            // `bedrooms` is an entire_unit concept; a B&B room is one by
-            // definition, so we leave it NULL here.
-            bedrooms: null,
-            amenities: (r.amenities || "").split(",").map((a) => a.trim()).filter(Boolean),
-            description: r.description || null,
-            photos: r.photos ?? [],
-          });
-        }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Invalid room input";
+      const msg = err instanceof Error ? err.message : "Invalid unit input";
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     // 1. Create property linked to the current session user so RLS grants access.
-    // property_type + booking_model (migration 031) now persist natively so
-    // Settings > Property-type editing (#21) can read back what the host picked.
+    // property_type persists so Settings > Property-type editing (#21) can read
+    // back what the host picked. booking_model is deprecated (mig 097) — the DB
+    // default fills the column; unit semantics live on rooms.unit_kind.
+
+    // Derive country + currency from the free-text address.
+    // deriveAccountCountry falls back to "CH" for any unrecognised address —
+    // only trust "CH" when the address explicitly mentions Switzerland.
+    // No explicit match → store NULL so the host can confirm later in Settings.
+    const derivedCountry = deriveAccountCountry(address);
+    const isExplicitCH = /\b(ch|schweiz|suisse|svizzera|switzerland)\b/i.test(address);
+    const country: string | null = isExplicitCH ? "CH" : derivedCountry !== "CH" ? derivedCountry : null;
+    const currency: BookingCurrency = country === "CH" ? "CHF" : "EUR";
+
     const { data: property, error: propError } = await supabase
       .from("properties")
       .insert({
@@ -111,8 +150,11 @@ export async function POST(request: NextRequest) {
         description,
         owner_user_id: user.id,
         property_type: propertyType,
-        booking_model: bookingModel,
-        settings: { owner_user_id: user.id, hostPhone },
+        country,
+        currency,
+        // Inherit the account plan for additional properties; first signups
+        // get no plan key (free) exactly as before.
+        settings: { owner_user_id: user.id, hostPhone, ...(inheritedPlan ? { plan: inheritedPlan } : {}) },
       })
       .select("id")
       .single();
@@ -152,6 +194,8 @@ export async function POST(request: NextRequest) {
           max_guests: room.max_guests,
           size_sqm: room.size_sqm,
           bedrooms: room.bedrooms,
+          bathrooms: room.bathrooms,
+          unit_kind: room.unit_kind,
           amenities: room.amenities,
           description: room.description,
           photos: room.photos,
@@ -190,13 +234,13 @@ export async function POST(request: NextRequest) {
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
       const roomsHtml = roomsSummary.map(r =>
-        `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">€${r.price}/night</td></tr>`
+        `<tr><td style="padding:6px 0;color:#222;">${escapeHtml(r.name)}</td><td style="padding:6px 0;color:#888;">${escapeHtml(r.type)}</td><td style="padding:6px 0;color:#222;text-align:right;font-weight:600;">${formatMoney(r.price, currency)}/night</td></tr>`
       ).join("");
 
       const extrasHtml = extrasSummary.length > 0
         ? `<div style="margin-top:16px;">
             <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Extras</p>
-            ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — €${e.price}</p>`).join("")}
+            ${extrasSummary.map(e => `<p style="margin:0;font-size:14px;color:#222;">${escapeHtml(e.name)} — ${formatMoney(e.price, currency)}</p>`).join("")}
           </div>`
         : "";
 
@@ -230,7 +274,7 @@ export async function POST(request: NextRequest) {
       <div style="background:#f8f6f3;border-radius:12px;padding:20px;margin:0 0 24px;">
         <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Your property</p>
         <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#222;">${escapeHtml(propertyName)}</p>
-        <p style="margin:0;font-size:14px;color:#888;">${roomInserts.length} room${roomInserts.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
+        <p style="margin:0;font-size:14px;color:#888;">${roomInserts.length} unit${roomInserts.length !== 1 ? "s" : ""} · ${extras.length} extra${extras.length !== 1 ? "s" : ""}</p>
 
         <div style="margin-top:16px;">
           <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;">Rooms</p>

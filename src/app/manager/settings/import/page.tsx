@@ -17,6 +17,7 @@ import {
   parseCSV, autoMapColumns, GUEST_FIELDS, BOOKING_FIELDS, ROOM_FIELDS, type ParseResult,
 } from "@/lib/import/csv-parser";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { InfoPopover } from "@/components/manager/InfoPopover";
 
@@ -38,6 +39,7 @@ const STEPS: { key: Step; labelKey: string }[] = [
 
 export default function ImportPage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const [step, setStep] = useState<Step>("choose");
   const [importType, setImportType] = useState<ImportType>("guests");
   const [parsed, setParsed] = useState<ParseResult | null>(null);
@@ -108,10 +110,10 @@ export default function ImportPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <SettingsHeader icon={Upload} title={t("import.title")} subtitle={t("settings.importSubtitle")} />
+        <SettingsHeader icon={Upload} title={t("import.title")} subtitle={tu("settings.importSubtitle")} />
         <InfoPopover
           title={t("import.howTo")}
-          steps={[t("import.howToStep1"), t("import.howToStep2"), t("import.howToStep3"), t("import.howToStep4")]}
+          steps={[t("import.howToStep1"), tu("import.howToStep2"), t("import.howToStep3"), t("import.howToStep4")]}
           note={t("import.howToNote")}
         />
       </div>
@@ -135,7 +137,7 @@ export default function ImportPage() {
       {step === "choose" && (
         <Card>
           <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground">{t("alert.importTip")}</p>
+            <p className="text-xs text-muted-foreground">{tu("alert.importTip")}</p>
 
             {/* Radio-style list */}
             <div className="space-y-2">
@@ -160,8 +162,8 @@ export default function ImportPage() {
                     </div>
                     <Icon size={16} className={cn(selected ? "text-primary" : "text-muted-foreground", "shrink-0")} />
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm font-medium text-foreground">{t(cfg.labelKey)}</span>
-                      <span className="text-xs text-muted-foreground ml-2">{t(cfg.descKey)}</span>
+                      <span className="text-sm font-medium text-foreground">{tu(cfg.labelKey)}</span>
+                      <span className="text-xs text-muted-foreground ml-2">{tu(cfg.descKey)}</span>
                     </div>
                   </button>
                 );
@@ -186,7 +188,7 @@ export default function ImportPage() {
       {step === "upload" && (
         <Card>
           <CardContent className="space-y-4">
-            <h3 className="font-semibold text-foreground text-center">{t("import.uploadTitle")} — {t(config.labelKey)}</h3>
+            <h3 className="font-semibold text-foreground text-center">{t("import.uploadTitle")} — {tu(config.labelKey)}</h3>
 
             {/* Drag & drop area */}
             <div
@@ -286,7 +288,7 @@ export default function ImportPage() {
 
           <div className="flex gap-3">
             <Button onClick={handleImport} disabled={importing}>
-              {importing ? t("import.importing") : `${t("import.importN")} ${parsed.totalRows} ${t(config.labelKey).toLowerCase()}`}
+              {importing ? t("import.importing") : `${t("import.importN")} ${parsed.totalRows} ${tu(config.labelKey).toLowerCase()}`}
             </Button>
             <Button variant="ghost" onClick={() => setStep("choose")}>{t("import.back")}</Button>
           </div>

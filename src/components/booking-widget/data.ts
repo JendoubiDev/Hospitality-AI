@@ -27,6 +27,9 @@ export interface Room {
     weekend_price?: number | null;
     recurring_yearly?: boolean;
   }> | null;
+  unit_kind?: "room" | "unit";
+  bedrooms?: number | null;
+  bathrooms?: number | null;
 }
 
 export interface Extra {

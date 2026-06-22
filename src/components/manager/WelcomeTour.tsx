@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 
 const STORAGE_KEY = "bedly-welcome-seen";
 
@@ -25,6 +26,7 @@ const slideConfig = [
 
 export default function WelcomeTour() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -63,8 +65,8 @@ export default function WelcomeTour() {
           </div>
 
           {/* Content */}
-          <h2 className="text-xl font-bold text-foreground mb-2">{t(current.titleKey)}</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">{t(current.descKey)}</p>
+          <h2 className="text-xl font-bold text-foreground mb-2">{tu(current.titleKey)}</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">{tu(current.descKey)}</p>
         </div>
 
         {/* Footer */}

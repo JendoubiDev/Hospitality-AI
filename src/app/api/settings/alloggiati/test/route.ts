@@ -6,6 +6,7 @@ import { z } from "zod";
 const bodySchema = z.object({
   wsUser: z.string().min(1),
   wsPassword: z.string().min(1),
+  wsKey: z.string().min(1),
 });
 
 export async function POST(request: NextRequest) {
@@ -21,10 +22,10 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "wsUser and wsPassword are required" }, { status: 400 });
+    return NextResponse.json({ error: "wsUser, wsPassword and wsKey are required" }, { status: 400 });
   }
 
-  const { ok, error } = await testAlloggiatiCredentials(parsed.data.wsUser, parsed.data.wsPassword);
+  const { ok, error } = await testAlloggiatiCredentials(parsed.data.wsUser, parsed.data.wsPassword, parsed.data.wsKey);
 
   if (!ok) {
     return NextResponse.json({ error: error ?? "Authentication failed" }, { status: 401 });

@@ -17,9 +17,14 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, AlertCircle } from "lucide-react";
+import { ChevronLeft, Plus, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
+import { cn } from "@/lib/utils";
 
 type FormError =
   | { kind: "validation"; titleKey: "newBooking.errorRoomTitle"; descKey: "newBooking.errorRoomDesc"; focusFieldId?: string }
@@ -30,7 +35,39 @@ type FormError =
   // behind the generic "Errore del server" fallback.
   | { kind: "raw"; message: string };
 
-type Room = { id: string; name: string; price: number };
+type Room = { id: string; name: string; price: number; property_id: string };
+
+type Extra = {
+  id: string;
+  name: string;
+  price: number;
+  unit: "person/night" | "night" | "one-way" | "flat";
+  icon: string | null;
+  property_id: string;
+};
+
+// Computed line-item total for an extra over the stay. Mirrors the guest
+// widget's ExtrasStep.calcExtraPrice — per-night units scale with nights,
+// flat/one-way are charged once.
+function calcExtraPrice(extra: Extra, nights: number): number {
+  switch (extra.unit) {
+    case "person/night":
+    case "night":
+      return extra.price * Math.max(1, nights);
+    case "one-way":
+    case "flat":
+      return extra.price;
+  }
+}
+
+function extraUnitKey(unit: Extra["unit"]): Parameters<ReturnType<typeof useI18n>["t"]>[0] {
+  switch (unit) {
+    case "person/night": return "extras.perPersonNight";
+    case "night": return "extras.perNight";
+    case "one-way": return "extras.oneWay";
+    case "flat": return "extras.flatFee";
+  }
+}
 
 export default function NewBookingPage() {
   return (
@@ -42,6 +79,8 @@ export default function NewBookingPage() {
 
 function NewBookingForm() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
+  const { currencyFor } = useScope();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -63,6 +102,9 @@ function NewBookingForm() {
   const [notes, setNotes] = useState("");
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
+  // #309 — extras available for the selected room's property + the host's picks.
+  const [extras, setExtras] = useState<Extra[]>([]);
+  const [selectedExtraIds, setSelectedExtraIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetch("/api/rooms?all=true")
@@ -71,18 +113,56 @@ function NewBookingForm() {
       .catch(() => {});
   }, []);
 
-  // Auto-calculate total when room/dates change
+  const selectedRoom = rooms.find((r) => r.id === roomId);
+  const selectedPropertyId = selectedRoom?.property_id ?? "";
+  const formCurrency = currencyFor(selectedPropertyId || undefined);
+
+  // Fetch extras for the selected room's property. Reset selection when the
+  // property changes so a stale pick from another property can't leak through.
+  useEffect(() => {
+    if (!selectedPropertyId) {
+      setExtras([]);
+      setSelectedExtraIds(new Set());
+      return;
+    }
+    fetch(`/api/extras?propertyId=${encodeURIComponent(selectedPropertyId)}`)
+      .then((r) => r.json())
+      .then((data) => setExtras(Array.isArray(data) ? data : []))
+      .catch(() => setExtras([]));
+    setSelectedExtraIds(new Set());
+  }, [selectedPropertyId]);
+
+  const nights =
+    checkIn && checkOut
+      ? Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000)
+      : 0;
+
+  const extrasTotal = extras
+    .filter((e) => selectedExtraIds.has(e.id))
+    .reduce((sum, e) => sum + calcExtraPrice(e, nights), 0);
+
+  // Auto-calculate suggested total when room / dates / extras change.
+  // Field stays editable — a later selection change recomputes the suggestion.
   useEffect(() => {
     if (roomId && checkIn && checkOut) {
       const room = rooms.find((r) => r.id === roomId);
-      if (room) {
-        const nights = Math.round(
-          (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000
-        );
-        if (nights > 0) setTotal(String(room.price * nights));
+      if (room && nights > 0) {
+        const extrasSum = extras
+          .filter((e) => selectedExtraIds.has(e.id))
+          .reduce((sum, e) => sum + calcExtraPrice(e, nights), 0);
+        setTotal(String(room.price * nights + extrasSum));
       }
     }
-  }, [roomId, checkIn, checkOut, rooms]);
+  }, [roomId, checkIn, checkOut, rooms, nights, extras, selectedExtraIds]);
+
+  const toggleExtra = (id: string) => {
+    setSelectedExtraIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   function classifyError(raw: string | undefined): FormError {
     const lc = (raw || "").toLowerCase();
@@ -138,6 +218,12 @@ function NewBookingForm() {
           notes,
           adults,
           children,
+          // #309 — persist each selected extra as { id, name, price } where
+          // price is the computed line total (unit × nights folded in), the
+          // same shape the guest widget stores.
+          extras: extras
+            .filter((e) => selectedExtraIds.has(e.id))
+            .map((e) => ({ id: e.id, name: e.name, price: calcExtraPrice(e, nights) })),
         }),
       });
 
@@ -179,11 +265,16 @@ function NewBookingForm() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft size={18} />
-        </Button>
-        <h2 className="text-lg font-semibold text-foreground">{t("newBooking.title")}</h2>
+      <div className="space-y-1">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1 px-2 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft size={16} />
+          {t("bookingDetail.backToBookings")}
+        </button>
+        <h2 className="text-lg font-semibold text-foreground px-2">{t("newBooking.title")}</h2>
       </div>
 
       <Card>
@@ -199,8 +290,8 @@ function NewBookingForm() {
                   <AlertDescription>{error.message}</AlertDescription>
                 ) : (
                   <>
-                    <AlertTitle>{t(error.titleKey)}</AlertTitle>
-                    <AlertDescription>{t(error.descKey)}</AlertDescription>
+                    <AlertTitle>{tu(error.titleKey)}</AlertTitle>
+                    <AlertDescription>{tu(error.descKey)}</AlertDescription>
                   </>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -211,7 +302,7 @@ function NewBookingForm() {
                       variant="outline"
                       onClick={() => focusFormField(error.focusFieldId)}
                     >
-                      {t("newBooking.errorRoomAction")}
+                      {tu("newBooking.errorRoomAction")}
                     </Button>
                   )}
                   {error.kind === "server" && (
@@ -244,15 +335,15 @@ function NewBookingForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="room">{t("newBooking.room")}</Label>
+              <Label htmlFor="room">{tu("newBooking.room")}</Label>
               <Select value={roomId} onValueChange={setRoomId}>
                 <SelectTrigger ref={roomTriggerRef} id="room">
-                  <SelectValue placeholder={t("newBooking.selectRoom")} />
+                  <SelectValue placeholder={tu("newBooking.selectRoom")} />
                 </SelectTrigger>
                 <SelectContent>
                   {rooms.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
-                      {r.name} — €{r.price}{t("common.perNight")}
+                      {r.name} — {formatMoney(r.price, currencyFor(r.property_id))}{t("common.perNight")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -338,6 +429,57 @@ function NewBookingForm() {
                 />
                 <p className="text-xs text-muted-foreground">{t("guests.childrenHint")}</p>
               </div>
+            </div>
+
+            {/* #309 — extras selector. Shown once a room is picked. */}
+            <div className="space-y-2">
+              <Label>{t("newBooking.extras")}</Label>
+              <p className="text-xs text-muted-foreground">{t("newBooking.extrasHint")}</p>
+              {!roomId ? (
+                <p className="text-sm text-muted-foreground py-2">{t("newBooking.extrasPickRoom")}</p>
+              ) : extras.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-2">{t("newBooking.extrasNone")}</p>
+              ) : (
+                <div className="space-y-2">
+                  {extras.map((extra) => {
+                    const isSelected = selectedExtraIds.has(extra.id);
+                    const lineTotal = calcExtraPrice(extra, nights);
+                    return (
+                      // A <label> (not a <button>) wraps the row: the DS Checkbox
+                      // renders its own <button role="checkbox">, and a <button>
+                      // inside a <button> is invalid HTML. The label forwards
+                      // clicks to the checkbox (single toggle), so the whole row
+                      // is still tappable and keyboard-accessible.
+                      <label
+                        key={extra.id}
+                        className={cn(
+                          "w-full flex items-center gap-3 rounded-lg border-2 p-3 text-left transition-colors cursor-pointer",
+                          isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/30",
+                        )}
+                      >
+                        <span className="text-xl shrink-0">{extra.icon || "✨"}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium text-foreground">{extra.name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {formatMoney(extra.price, formCurrency)} · {t(extraUnitKey(extra.unit))}
+                          </div>
+                        </div>
+                        <div className="text-sm font-semibold text-foreground shrink-0">{formatMoney(lineTotal, formCurrency)}</div>
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleExtra(extra.id)}
+                          className="h-5 w-5 shrink-0"
+                        />
+                      </label>
+                    );
+                  })}
+                  {extrasTotal > 0 && (
+                    <p className="text-xs text-right text-muted-foreground">
+                      {t("newBooking.extras")}: <span className="font-semibold text-foreground">{formatMoney(extrasTotal, formCurrency)}</span>
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

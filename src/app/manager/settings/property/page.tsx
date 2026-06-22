@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { AccessCodesSection, type AccessUnit } from "@/components/manager/AccessCodesSection";
+import { inferAccessMode, type AccessMode } from "@/lib/checkin/access-codes";
 import { useDirtyForm } from "@/lib/hooks/use-dirty-form";
 import { StickySaveBar } from "@/components/manager/StickySaveBar";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
@@ -27,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { AlertCircle, Upload, X, ExternalLink, Copy, Check as CheckIcon, Building2, Palette, Clock, Users, Megaphone, Receipt, ChevronDown, Plus, Settings as SettingsIcon, KeyRound, ShieldCheck, Loader2 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { PropertyType, BookingModel } from "@/lib/supabase/types";
+import type { PropertyType } from "@/lib/supabase/types";
 import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
 import { toast } from "sonner";
@@ -66,7 +68,6 @@ type PropertyData = {
   address: string | null;
   description: string | null;
   property_type?: PropertyType;
-  booking_model?: BookingModel;
   settings: {
     checkInTime?: string;
     checkOutTime?: string;
@@ -77,6 +78,23 @@ type PropertyData = {
 
 type SectionId = "general" | "branding" | "operations" | "checkin" | "guest" | "marketing" | "tax";
 
+// Swiss cantons (ISO 3166-2:CH codes). Names in the canton's own main language.
+const SWISS_CANTONS = [
+  { code: "AG", name: "Aargau" }, { code: "AI", name: "Appenzell Innerrhoden" },
+  { code: "AR", name: "Appenzell Ausserrhoden" }, { code: "BE", name: "Bern" },
+  { code: "BL", name: "Basel-Landschaft" }, { code: "BS", name: "Basel-Stadt" },
+  { code: "FR", name: "Fribourg" }, { code: "GE", name: "Genève" },
+  { code: "GL", name: "Glarus" }, { code: "GR", name: "Graubünden" },
+  { code: "JU", name: "Jura" }, { code: "LU", name: "Luzern" },
+  { code: "NE", name: "Neuchâtel" }, { code: "NW", name: "Nidwalden" },
+  { code: "OW", name: "Obwalden" }, { code: "SG", name: "St. Gallen" },
+  { code: "SH", name: "Schaffhausen" }, { code: "SO", name: "Solothurn" },
+  { code: "SZ", name: "Schwyz" }, { code: "TG", name: "Thurgau" },
+  { code: "TI", name: "Ticino" }, { code: "UR", name: "Uri" },
+  { code: "VD", name: "Vaud" }, { code: "VS", name: "Valais" },
+  { code: "ZG", name: "Zug" }, { code: "ZH", name: "Zürich" },
+] as const;
+
 function detectPaymentPreset(p: PaymentPolicy): string {
   if (p.type === "full") return "full";
   if (p.type === "deposit_pct" && p.deposit_amount === 30 && p.balance_due_days_before_checkin === 7) return "deposit-30pct-7d";
@@ -85,7 +103,7 @@ function detectPaymentPreset(p: PaymentPolicy): string {
 }
 
 export default function PropertySettingsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [property, setProperty] = useState<PropertyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -95,12 +113,9 @@ export default function PropertySettingsPage() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
-  // Property type + booking model. Separate save path (PATCH /api/properties/[id])
-  // because the BE rejects changes when active bookings exist.
+  // Property type — separate save path (PATCH /api/properties/[id]).
   const [propertyType, setPropertyType] = useState<PropertyType>("bnb");
-  const [bookingModel, setBookingModel] = useState<BookingModel>("room_by_room");
   const [originalType, setOriginalType] = useState<PropertyType>("bnb");
-  const [originalModel, setOriginalModel] = useState<BookingModel>("room_by_room");
   const [savingType, setSavingType] = useState(false);
   const [checkInTime, setCheckInTime] = useState("15:00");
   const [checkOutTime, setCheckOutTime] = useState("11:00");
@@ -116,6 +131,18 @@ export default function PropertySettingsPage() {
   const [emergencyContact, setEmergencyContact] = useState("");
   const [vatRate, setVatRate] = useState("0");
   const [vatNumber, setVatNumber] = useState("");
+  const [cityTaxEnabled, setCityTaxEnabled] = useState(false);
+  const [cityTaxAdultRate, setCityTaxAdultRate] = useState("");
+  const [cityTaxChildRate, setCityTaxChildRate] = useState("0");
+  const [cityTaxCollect, setCityTaxCollect] = useState<"online" | "onsite">("online");
+  // Report month for the city-tax CSV download — not part of the dirty-form
+  // (it's a query param, not saved settings). Defaults to the previous month.
+  const [cityTaxReportMonth, setCityTaxReportMonth] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
   const [marketingConsentEnabled, setMarketingConsentEnabled] = useState(false);
   const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(DEFAULT_POLICY);
   const [lateCheckinEnabled, setLateCheckinEnabled] = useState(false);
@@ -129,21 +156,30 @@ export default function PropertySettingsPage() {
   const [linkCopied, setLinkCopied] = useState(false);
   // #PR6 Automated check-in
   const [checkinType, setCheckinType] = useState<"self" | "concierge">("self");
-  const [manifestStrict, setManifestStrict] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [accessInstructions, setAccessInstructions] = useState("");
+  const [accessPhotos, setAccessPhotos] = useState<string[]>([]);
+  // Per-unit access codes (Task 5)
+  const [units, setUnits] = useState<AccessUnit[]>([]);
+  const [accessMode, setAccessMode] = useState<AccessMode>("shared");
+  const [perUnit, setPerUnit] = useState<Record<string, { code: string; instructions: string; photos: string[] }>>({});
   // Migration 075 — per-property booking window cap (30..540, default 540)
   const [maxBookingWindowDays, setMaxBookingWindowDays] = useState<number>(540);
   // Alloggiati Web API credentials (IT police registration)
   const [alloggiatiUser, setAlloggiatiUser] = useState("");
   const [alloggiatiPassword, setAlloggiatiPassword] = useState("");
+  const [alloggiatiWsKey, setAlloggiatiWsKey] = useState("");
   const [alloggiatiSubmittedAt, setAlloggiatiSubmittedAt] = useState<string | null>(null);
   const [alloggiatiRef, setAlloggiatiRef] = useState<string | null>(null);
   const [alloggiatiTestStatus, setAlloggiatiTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
-  const [ros1000User, setRos1000User] = useState("");
-  const [ros1000Password, setRos1000Password] = useState("");
-  const [ros1000StructureCode, setRos1000StructureCode] = useState("");
-  const [ros1000TestStatus, setRos1000TestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
+  const [alloggiatiTestError, setAlloggiatiTestError] = useState<string | null>(null);
+  // Migration 098 — Questura registration mode (auto = gate on submission)
+  const [complianceMode, setComplianceMode] = useState<"auto" | "manual">("manual");
+  // CHF end-to-end — property country + currency
+  const [country, setCountry] = useState<string>("");
+  const [currency, setCurrency] = useState<"EUR" | "CHF">("EUR");
+  // Swiss Meldewesen — canton stored in settings JSONB (no migration needed)
+  const [canton, setCanton] = useState<string>("");
   const [savedSnapshot, setSavedSnapshot] = useState("");
 
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -216,11 +252,8 @@ export default function PropertySettingsPage() {
           setAddress(data.address || "");
           setDescription(data.description || "");
           const hydratedType: PropertyType = data.property_type || "bnb";
-          const hydratedModel: BookingModel = data.booking_model || "room_by_room";
           setPropertyType(hydratedType);
-          setBookingModel(hydratedModel);
           setOriginalType(hydratedType);
-          setOriginalModel(hydratedModel);
           setCheckInTime(data.settings?.checkInTime || "15:00");
           setCheckOutTime(data.settings?.checkOutTime || "11:00");
           setHouseRules(data.settings?.houseRules || "");
@@ -234,6 +267,11 @@ export default function PropertySettingsPage() {
           setEmergencyContact(data.settings?.emergencyContact || "");
           setVatRate(data.settings?.vatRate?.toString() || "0");
           setVatNumber(data.settings?.vatNumber || "");
+          const ct = data.settings?.city_tax as { enabled?: boolean; adult_rate?: number; child_rate?: number; collect?: string } | undefined;
+          setCityTaxEnabled(ct?.enabled === true);
+          setCityTaxAdultRate(ct?.adult_rate != null ? String(ct.adult_rate) : "");
+          setCityTaxChildRate(ct?.child_rate != null ? String(ct.child_rate) : "0");
+          setCityTaxCollect(ct?.collect === "onsite" ? "onsite" : "online");
           setMarketingConsentEnabled(data.settings?.marketing_consent_enabled === true);
           setCancellationPolicy(readPolicy(data.settings || {}));
           const storedTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
@@ -250,20 +288,23 @@ export default function PropertySettingsPage() {
           setGoogleReviewLink(data.settings?.google_review_link || "");
           // #PR6 Automated check-in — top-level columns
           setCheckinType((data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self");
-          setManifestStrict((data as Record<string, unknown>).manifest_strict === true);
-          const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string } | null;
+          const ai = (data as Record<string, unknown>).access_info as { code?: string; instructions?: string; photos?: string[] } | null;
           setAccessCode(ai?.code || "");
           setAccessInstructions(ai?.instructions || "");
+          setAccessPhotos((ai as { code?: string; instructions?: string; photos?: string[] } | null)?.photos ?? []);
           const mbwd = (data as Record<string, unknown>).max_booking_window_days;
           if (typeof mbwd === "number" && mbwd >= 30 && mbwd <= 540) {
             setMaxBookingWindowDays(mbwd);
           }
           // Alloggiati Web credentials
           setAlloggiatiUser((data as Record<string, unknown>).alloggiati_ws_user as string || "");
+          setAlloggiatiWsKey((data as Record<string, unknown>).alloggiati_ws_key as string || "");
+          setComplianceMode((((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual");
+          setCountry((data as Record<string, unknown>).country as string || "");
+          setCurrency((data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR");
+          setCanton((data.settings as Record<string, unknown>)?.canton as string || "");
           setAlloggiatiSubmittedAt((data as Record<string, unknown>).alloggiati_submitted_at as string | null ?? null);
           setAlloggiatiRef((data as Record<string, unknown>).alloggiati_submission_ref as string | null ?? null);
-          setRos1000User((data as Record<string, unknown>).ros1000_ws_user as string || "");
-          setRos1000StructureCode((data as Record<string, unknown>).ros1000_structure_code as string || "");
           const initTiers = Array.isArray((data as Record<string, unknown>).late_checkin_tiers)
             ? ((data as Record<string, unknown>).late_checkin_tiers as LateCheckinTier[])
             : [];
@@ -275,7 +316,12 @@ export default function PropertySettingsPage() {
             wifiName: data.settings?.wifiName || "", wifiPassword: data.settings?.wifiPassword || "",
             localTips: data.settings?.localTips || "", hostPhone: data.settings?.hostPhone || "",
             emergencyContact: data.settings?.emergencyContact || "", vatRate: data.settings?.vatRate?.toString() || "0",
-            vatNumber: data.settings?.vatNumber || "", marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
+            vatNumber: data.settings?.vatNumber || "",
+            cityTaxEnabled: (data.settings?.city_tax as { enabled?: boolean } | undefined)?.enabled === true,
+            cityTaxAdultRate: (data.settings?.city_tax as { adult_rate?: number } | undefined)?.adult_rate != null ? String((data.settings?.city_tax as { adult_rate?: number }).adult_rate) : "",
+            cityTaxChildRate: (data.settings?.city_tax as { child_rate?: number } | undefined)?.child_rate != null ? String((data.settings?.city_tax as { child_rate?: number }).child_rate) : "0",
+            cityTaxCollect: (data.settings?.city_tax as { collect?: string } | undefined)?.collect === "onsite" ? "onsite" : "online",
+            marketingConsentEnabled: data.settings?.marketing_consent_enabled === true,
             cancellationPolicy: JSON.stringify(readPolicy(data.settings || {})),
             paymentPolicy: JSON.stringify(readPaymentPolicy(data.settings || {})),
             allowPayAtProperty: data.settings?.allow_pay_at_property === true,
@@ -285,10 +331,16 @@ export default function PropertySettingsPage() {
             lateCheckinEnabled: initTiers.length > 0,
             lateCheckinTiers: JSON.stringify(initTiers),
             checkinType: (data as Record<string, unknown>).checkin_type === "concierge" ? "concierge" : "self",
-            manifestStrict: (data as Record<string, unknown>).manifest_strict === true,
             accessCode: ai?.code || "",
             accessInstructions: ai?.instructions || "",
+            accessPhotos: JSON.stringify(ai?.photos ?? []),
+            accessMode: "shared",
+            perUnit: "{}",
             maxBookingWindowDays: typeof mbwd === "number" ? mbwd : 540,
+            complianceMode: (((data as Record<string, unknown>).compliance_mode as string) === "auto") ? "auto" : "manual",
+            country: (data as Record<string, unknown>).country as string || "",
+            currency: (data as Record<string, unknown>).currency === "CHF" ? "CHF" : "EUR",
+            canton: (data.settings as Record<string, unknown>)?.canton as string || "",
           }));
         }
       })
@@ -296,10 +348,40 @@ export default function PropertySettingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Load active rooms to seed per-unit access code state
+  useEffect(() => {
+    if (!property?.id) return;
+    fetch(`/api/rooms?propertyId=${property.id}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rooms: Array<{ id: string; name: string; active?: boolean; access_info: { code?: string; instructions?: string; photos?: string[] } | null }>) => {
+        const active = rooms.filter((r) => r.active !== false);
+        setUnits(active.map((r) => ({ roomId: r.id, name: r.name })));
+        const loadedPerUnit = Object.fromEntries(active.map((r) => [r.id, { code: r.access_info?.code ?? "", instructions: r.access_info?.instructions ?? "", photos: r.access_info?.photos ?? [] }]));
+        setPerUnit(loadedPerUnit);
+        const propAccess = accessCode || accessInstructions ? { code: accessCode, instructions: accessInstructions } : null;
+        const loadedMode = inferAccessMode(propAccess, active.map((r) => ({ id: r.id, access_info: r.access_info })));
+        setAccessMode(loadedMode);
+        // Sync saved baseline so dirty-detection doesn't false-positive on load.
+        // The property effect seeds savedSnapshot with placeholder values ("shared" / "{}").
+        // The loaded values ARE the persisted baseline, so merge them in using the same
+        // serialisation that currentSnapshot uses (accessMode as string, perUnit as JSON.stringify).
+        setSavedSnapshot((prev) => {
+          try {
+            const parsed = JSON.parse(prev || "{}");
+            return JSON.stringify({ ...parsed, accessMode: loadedMode, perUnit: JSON.stringify(loadedPerUnit) });
+          } catch {
+            return prev;
+          }
+        });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property?.id]);
+
   const currentSnapshot = useMemo(() => JSON.stringify({
     name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
-    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    emergencyContact, vatRate, vatNumber, cityTaxEnabled, cityTaxAdultRate, cityTaxChildRate, cityTaxCollect, marketingConsentEnabled,
     cancellationPolicy: JSON.stringify(cancellationPolicy),
     paymentPolicy: JSON.stringify(paymentPolicy),
     allowPayAtProperty,
@@ -307,18 +389,18 @@ export default function PropertySettingsPage() {
     conciergeFaq: JSON.stringify(conciergeFaq), googleReviewLink,
     lateCheckinEnabled,
     lateCheckinTiers: JSON.stringify(lateCheckinTiers),
-    checkinType, manifestStrict, accessCode, accessInstructions,
-    maxBookingWindowDays,
+    checkinType, accessCode, accessInstructions, accessPhotos: JSON.stringify(accessPhotos), accessMode, perUnit: JSON.stringify(perUnit),
+    maxBookingWindowDays, complianceMode, country, currency, canton,
   }), [name, address, description, checkInTime, checkOutTime, houseRules, logoUrl,
     brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone,
-    emergencyContact, vatRate, vatNumber, marketingConsentEnabled,
+    emergencyContact, vatRate, vatNumber, cityTaxEnabled, cityTaxAdultRate, cityTaxChildRate, cityTaxCollect, marketingConsentEnabled,
     cancellationPolicy, paymentPolicy, allowPayAtProperty, bankTransfer, conciergeFaq, googleReviewLink,
     lateCheckinEnabled, lateCheckinTiers,
-    checkinType, manifestStrict, accessCode, accessInstructions,
-    maxBookingWindowDays]);
+    checkinType, accessCode, accessInstructions, accessPhotos, accessMode, perUnit,
+    maxBookingWindowDays, complianceMode, country, currency, canton]);
   const isDirty = useDirtyForm(currentSnapshot, savedSnapshot);
 
-  const typeDirty = propertyType !== originalType || bookingModel !== originalModel;
+  const typeDirty = propertyType !== originalType;
 
   const handleSaveType = async () => {
     if (!property || !typeDirty) return;
@@ -327,16 +409,14 @@ export default function PropertySettingsPage() {
       const res = await fetch(`/api/properties/${property.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyType, bookingModel }),
+        body: JSON.stringify({ propertyType }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        // Common failure: booking-guard rejection when active bookings exist.
         toast.error(data.error || "Couldn't update property type. Please try again.");
         return;
       }
       setOriginalType(propertyType);
-      setOriginalModel(bookingModel);
       toast.success(t("property.typeUpdated"));
     } catch {
       toast.error(t("property.toastNetworkError"));
@@ -376,29 +456,44 @@ export default function PropertySettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name, address, description,
-          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink },
+          settings: { ...property.settings, checkInTime, checkOutTime, houseRules, logoUrl, brandColor, tagline, wifiName, wifiPassword, localTips, hostPhone, emergencyContact, vatRate: Number(vatRate), vatNumber, marketing_consent_enabled: marketingConsentEnabled, cancellation_policy: { ...cancellationPolicy, tiers: sortTiers(cancellationPolicy.tiers) }, payment_policy: paymentPolicy, allow_pay_at_property: allowPayAtProperty, bank_transfer: bankTransfer, concierge_faq: conciergeFaq, google_review_link: googleReviewLink, city_tax: cityTaxEnabled ? { enabled: true, adult_rate: Number(cityTaxAdultRate) || 0, child_rate: Number(cityTaxChildRate) || 0, collect: cityTaxCollect } : { enabled: false, adult_rate: 0, child_rate: 0, collect: cityTaxCollect }, canton: canton || null },
           late_checkin_tiers: lateCheckinEnabled && lateCheckinTiers.length > 0 ? lateCheckinTiers : null,
           // #PR6 Automated check-in top-level columns
           checkin_type: checkinType,
-          manifest_strict: manifestStrict,
-          // access_info is self-checkin-only — force null in concierge mode
-          // even if the state still holds stale values from a previous toggle.
-          access_info: checkinType === "self" && (accessCode || accessInstructions)
-            ? { code: accessCode, instructions: accessInstructions }
-            : null,
+          // access_info is now written exclusively by /api/manager/property-access-codes
+          // (single writer). Do NOT include it here — that endpoint handles both
+          // self (shared / per_unit) and concierge (force-null) modes.
           max_booking_window_days: maxBookingWindowDays,
           // Alloggiati Web credentials (only save user; password only sent if changed)
           alloggiati_ws_user: alloggiatiUser || null,
           ...(alloggiatiPassword ? { alloggiati_ws_password: alloggiatiPassword } : {}),
-          ros1000_ws_user: ros1000User || null,
-          ...(ros1000Password ? { ros1000_ws_password: ros1000Password } : {}),
-          ros1000_structure_code: ros1000StructureCode || null,
+          alloggiati_ws_key: alloggiatiWsKey || null,
+          compliance_mode: complianceMode,
+          country: country || null,
+          currency,
         }),
       });
       if (!res.ok) {
         toast.error(t("property.toastSaveFailed"));
         return;
       }
+
+      // Write access codes via dedicated endpoint (single writer for access_info + room access_info)
+      const accRes = await fetch("/api/manager/property-access-codes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId: property.id,
+          mode: checkinType !== "self" ? "shared" : (units.length > 1 ? accessMode : "shared"),
+          shared: checkinType === "self" ? { code: accessCode, instructions: accessInstructions, photos: accessPhotos } : { code: "", instructions: "", photos: [] },
+          units: units.map((u) => ({ roomId: u.roomId, code: perUnit[u.roomId]?.code ?? "", instructions: perUnit[u.roomId]?.instructions ?? "", photos: perUnit[u.roomId]?.photos ?? [] })),
+        }),
+      });
+      if (!accRes.ok) {
+        toast.error(t("property.toastSaveFailed"));
+        return;
+      }
+
       setSavedSnapshot(currentSnapshot);
       toast.success(t("toast.settingsSaved"));
     } catch {
@@ -530,19 +625,59 @@ export default function PropertySettingsPage() {
               <Textarea id="prop-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="prop-country">{t("property.country")}</Label>
+                <Select
+                  value={country || "__none__"}
+                  onValueChange={(v) => {
+                    const val = v === "__none__" ? "" : v;
+                    setCountry(val);
+                    if (val === "CH") setCurrency("CHF");
+                    else if (val !== "") setCurrency("EUR");
+                  }}
+                >
+                  <SelectTrigger id="prop-country">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">—</SelectItem>
+                    <SelectItem value="IT">Italia</SelectItem>
+                    <SelectItem value="CH">Svizzera / Switzerland</SelectItem>
+                    <SelectItem value="DE">Deutschland / Germany</SelectItem>
+                    <SelectItem value="FR">France</SelectItem>
+                    <SelectItem value="AT">Österreich / Austria</SelectItem>
+                    <SelectItem value="ES">España / Spain</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="prop-currency">{t("property.currency")}</Label>
+                <Select
+                  value={currency}
+                  onValueChange={(v) => setCurrency(v as "EUR" | "CHF")}
+                >
+                  <SelectTrigger id="prop-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="EUR">EUR — Euro</SelectItem>
+                    <SelectItem value="CHF">CHF — Swiss Franc</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t("property.currencyHint")}</p>
+              </div>
+            </div>
+
             <Separator className="my-2" />
 
             <div className="space-y-3">
               <div>
                 <Label>{t("property.typeLabel")}</Label>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t("property.typeBlockedNote")}
-                </p>
               </div>
               <PropertyTypePicker
                 selectedType={propertyType}
-                selectedModel={bookingModel}
-                onChange={(t, m) => { setPropertyType(t); setBookingModel(m); }}
+                onChange={(typ) => setPropertyType(typ)}
               />
               {typeDirty && (
                 <div className="flex justify-end">
@@ -955,7 +1090,7 @@ export default function PropertySettingsPage() {
                     <SelectItem value="custom">{t("property.paymentCustom")}</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-sm text-muted-foreground">{describePaymentPolicy(paymentPolicy)}</p>
+                <p className="text-sm text-muted-foreground">{describePaymentPolicy(paymentPolicy, currency)}</p>
               </div>
 
               {paymentPreset === "custom" && (
@@ -1151,55 +1286,32 @@ export default function PropertySettingsPage() {
             {checkinType === "self" && (
               <>
                 <Separator />
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="access-code">{t("settings.accessCode")}</Label>
-                    <Input
-                      id="access-code"
-                      value={accessCode}
-                      onChange={(e) => setAccessCode(e.target.value)}
-                      placeholder="e.g. 1234"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="access-instructions">{t("settings.accessInstructions")}</Label>
-                    <Textarea
-                      id="access-instructions"
-                      rows={3}
-                      value={accessInstructions}
-                      onChange={(e) => setAccessInstructions(e.target.value)}
-                      placeholder="e.g. Lockbox is on the left of the front door. Code resets after each stay."
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t("settings.accessInfoHint")}</p>
-                </div>
+                <AccessCodesSection
+                  locale={locale}
+                  units={units}
+                  mode={accessMode}
+                  onModeChange={setAccessMode}
+                  propertyId={property!.id}
+                  shared={{ code: accessCode, instructions: accessInstructions, photos: accessPhotos }}
+                  onSharedChange={(v) => { setAccessCode(v.code); setAccessInstructions(v.instructions); setAccessPhotos(v.photos); }}
+                  perUnit={perUnit}
+                  onPerUnitChange={(roomId, v) => setPerUnit((p) => ({ ...p, [roomId]: v }))}
+                />
               </>
             )}
 
-            {/* C. manifest_strict — self check-in only */}
-            <div className={cn("space-y-4 transition-opacity", checkinType === "concierge" && "opacity-40 pointer-events-none")}>
-              <Separator />
-              <div className="flex items-center justify-between gap-4 pl-3 border-l-2 border-indigo-500/30">
-                <div>
-                  <Label className={cn(checkinType === "concierge" && "text-muted-foreground")}>
-                    {t("settings.manifestStrict")}
-                  </Label>
-                  <p className="text-xs text-muted-foreground mt-1">{t("settings.manifestStrictDesc")}</p>
-                </div>
-                <Switch
-                  checked={manifestStrict}
-                  onCheckedChange={setManifestStrict}
-                  disabled={checkinType === "concierge"}
-                />
-              </div>
-            </div>
 
           </CardContent>
           </details>
         </Card>
       </div>
 
-      {/* ══════ ALLOGGIATI WEB (Italy) ══════ */}
+      {/* ══════ ALLOGGIATI WEB (Italy) ══════
+          Legacy properties (country not yet confirmed, "") keep seeing Alloggiati —
+          every current host is Italian; gating to IT-only would hide live compliance
+          settings from them. Once country="CH" is set, this section disappears and
+          the Meldewesen section below is shown instead. */}
+      {(country === "IT" || country === "") && (
       <div className="scroll-mt-24">
         <Card>
           <details className="group">
@@ -1240,26 +1352,43 @@ export default function PropertySettingsPage() {
                   autoComplete="new-password"
                 />
               </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="alloggiati-ws-key">{t("settings.alloggiati.wsKeyLabel")}</Label>
+                <Input
+                  id="alloggiati-ws-key"
+                  value={alloggiatiWsKey}
+                  onChange={(e) => setAlloggiatiWsKey(e.target.value)}
+                  placeholder="—"
+                />
+                <p className="text-xs text-muted-foreground">{t("settings.alloggiati.wsKeyHint")}</p>
+              </div>
             </div>
 
             {/* Always render the test button so hosts discover the feature
-                even before they've typed anything. Disabled until both user
-                and password are present. */}
+                even before they've typed anything. Disabled until user,
+                password AND wsKey are all non-empty. */}
             <div className="flex items-center gap-3 flex-wrap">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword}
+                disabled={alloggiatiTestStatus === "testing" || !alloggiatiUser || !alloggiatiPassword || !alloggiatiWsKey}
                 onClick={async () => {
                   setAlloggiatiTestStatus("testing");
+                  setAlloggiatiTestError(null);
                   try {
                     const res = await fetch("/api/settings/alloggiati/test", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword }),
+                      body: JSON.stringify({ wsUser: alloggiatiUser, wsPassword: alloggiatiPassword, wsKey: alloggiatiWsKey }),
                     });
-                    setAlloggiatiTestStatus(res.ok ? "ok" : "fail");
+                    if (res.ok) {
+                      setAlloggiatiTestStatus("ok");
+                    } else {
+                      const json = await res.json().catch(() => ({}));
+                      setAlloggiatiTestError((json as Record<string, unknown>).error as string || null);
+                      setAlloggiatiTestStatus("fail");
+                    }
                   } catch {
                     setAlloggiatiTestStatus("fail");
                   }
@@ -1270,10 +1399,47 @@ export default function PropertySettingsPage() {
                 ) : t("alloggiati.testConnection")}
               </Button>
               {alloggiatiTestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-              {alloggiatiTestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword) && (
+              {alloggiatiTestStatus === "fail" && (
+                alloggiatiTestError
+                  ? <span className="text-sm text-destructive font-medium">✗ {alloggiatiTestError}</span>
+                  : <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>
+              )}
+              {alloggiatiTestStatus === "idle" && (!alloggiatiUser || !alloggiatiPassword || !alloggiatiWsKey) && (
                 <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
               )}
+            </div>
+
+            {/* Migration 098 — Questura registration mode (auto vs manual) */}
+            <div className="space-y-3 border-t border-border pt-4">
+              <Label>{t("alloggiati.modeTitle")}</Label>
+              <RadioGroup
+                value={complianceMode}
+                onValueChange={(v) => setComplianceMode(v === "auto" ? "auto" : "manual")}
+              >
+                <div className="flex items-start gap-3">
+                  <RadioGroupItem
+                    value="auto"
+                    id="compliance-auto"
+                    disabled={!alloggiatiUser || !alloggiatiWsKey}
+                    className="mt-1"
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="compliance-auto" className="font-medium">{t("alloggiati.modeAuto")}</Label>
+                    <p className="text-xs text-muted-foreground">{t("alloggiati.modeAutoDesc")}</p>
+                    {(!alloggiatiUser || !alloggiatiWsKey) && (
+                      <p className="text-xs text-muted-foreground italic">{t("alloggiati.modeAutoHint")}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <RadioGroupItem value="manual" id="compliance-manual" className="mt-1" />
+                  <div className="space-y-1">
+                    <Label htmlFor="compliance-manual" className="font-medium">{t("alloggiati.modeManual")}</Label>
+                    <p className="text-xs text-muted-foreground">{t("alloggiati.modeManualDesc")}</p>
+                  </div>
+                </div>
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">{t("alloggiati.modeDisclaimer")}</p>
             </div>
 
             {alloggiatiSubmittedAt && (
@@ -1286,96 +1452,44 @@ export default function PropertySettingsPage() {
           </details>
         </Card>
       </div>
+      )} {/* end Alloggiati gate */}
 
-      {/* ══════ ROS 1000 (Tuscany) ══════ */}
+      {/* ══════ MELDEWESEN (Switzerland) ══════ */}
+      {country === "CH" && (
       <div className="scroll-mt-24">
         <Card>
-          <details className="group">
-          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
-            <div className="h-9 w-9 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
-              <ShieldCheck size={18} className="text-violet-500" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground text-base">{t("ros1000.title")}</h3>
-              <p className="text-sm text-muted-foreground">{t("ros1000.desc")}</p>
-            </div>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
-          </summary>
-          <CardContent className="px-5 pb-5 pt-2 space-y-5">
-            <p className="text-sm text-muted-foreground">
-              {t("ros1000.intro")}
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="ros1000-user">{t("alloggiati.username")}</Label>
-                <Input
-                  id="ros1000-user"
-                  value={ros1000User}
-                  onChange={(e) => setRos1000User(e.target.value)}
-                  placeholder={t("ros1000.usernameHint")}
-                  autoComplete="off"
-                />
+          <details className="group" open>
+            <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+              <div className="h-9 w-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                <ShieldCheck size={18} className="text-blue-500" />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="ros1000-password">{t("alloggiati.password")}</Label>
-                <Input
-                  id="ros1000-password"
-                  type="password"
-                  value={ros1000Password}
-                  onChange={(e) => setRos1000Password(e.target.value)}
-                  placeholder={ros1000User ? t("alloggiati.passwordKeep") : t("ros1000.passwordHint")}
-                  autoComplete="new-password"
-                />
+              <div>
+                <h3 className="font-semibold text-foreground text-base">{t("meldewesen.title")}</h3>
+                <p className="text-sm text-muted-foreground">{t("meldewesen.desc")}</p>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ros1000-structure">{t("ros1000.structureCode")}</Label>
-              <Input
-                id="ros1000-structure"
-                value={ros1000StructureCode}
-                onChange={(e) => setRos1000StructureCode(e.target.value)}
-                placeholder={t("ros1000.structureHint")}
-                autoComplete="off"
-                className="max-w-xs"
-              />
-            </div>
-
-            <div className="flex items-center gap-3 flex-wrap">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={ros1000TestStatus === "testing" || !ros1000User || !ros1000Password}
-                onClick={async () => {
-                  setRos1000TestStatus("testing");
-                  try {
-                    const res = await fetch("/api/settings/ros1000/test", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ wsUser: ros1000User, wsPassword: ros1000Password }),
-                    });
-                    setRos1000TestStatus(res.ok ? "ok" : "fail");
-                  } catch {
-                    setRos1000TestStatus("fail");
-                  }
-                }}
-              >
-                {ros1000TestStatus === "testing" ? (
-                  <><Loader2 size={14} className="animate-spin mr-1.5" /> {t("alloggiati.testing")}</>
-                ) : t("alloggiati.testConnection")}
-              </Button>
-              {ros1000TestStatus === "ok" && <span className="text-sm text-green-600 font-medium">✓ {t("alloggiati.connected")}</span>}
-              {ros1000TestStatus === "fail" && <span className="text-sm text-destructive font-medium">✗ {t("alloggiati.invalid")}</span>}
-              {ros1000TestStatus === "idle" && (!ros1000User || !ros1000Password) && (
-                <span className="text-xs text-muted-foreground">{t("alloggiati.testHint")}</span>
-              )}
-            </div>
-          </CardContent>
+              <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <CardContent className="px-5 pb-5 pt-2 space-y-4">
+              <div className="space-y-2 max-w-sm">
+                <Label>{t("meldewesen.canton")}</Label>
+                <Select value={canton || "__none__"} onValueChange={(v) => setCanton(v === "__none__" ? "" : v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">—</SelectItem>
+                    {SWISS_CANTONS.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30 p-3 text-sm text-blue-800 dark:text-blue-200">
+                {t("meldewesen.info")}
+              </div>
+            </CardContent>
           </details>
         </Card>
       </div>
+      )} {/* end Meldewesen gate */}
 
       {/* ══════ GUEST EXPERIENCE ══════ */}
       <div ref={(el) => { sectionRefs.current.guest = el; }} className="scroll-mt-24">
@@ -1518,7 +1632,7 @@ export default function PropertySettingsPage() {
                 <Label>{t("property.bookingLink")}</Label>
                 <div className="flex gap-2">
                   <Input readOnly value={property ? `https://bedly.io/book/${property.id}` : ""} className="font-mono" />
-                  <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }}>
+                  <Button variant="outline" size="icon" className="shrink-0" onClick={() => { navigator.clipboard.writeText(`https://bedly.io/book/${property?.id}`); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000); }} aria-label={t("common.copy")}>
                     {linkCopied ? <CheckIcon className="text-success-foreground" /> : <Copy />}
                   </Button>
                 </div>
@@ -1599,9 +1713,81 @@ export default function PropertySettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vat-number">{t("property.vatNumber")} <span className="text-muted-foreground font-normal">({t("property.optional")})</span></Label>
-                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="IT01234567890" />
+                <Input id="vat-number" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder={country === "CH" ? "CHE-123.456.789 MWST" : "IT01234567890"} />
               </div>
             </div>
+          </CardContent>
+          </details>
+        </Card>
+
+        {/* ── Tourist tax (Kurtaxe / Tassa di soggiorno) ── */}
+        <Card>
+          <details className="group">
+          <summary className="flex items-center gap-3 px-5 py-4 relative cursor-pointer lg:cursor-default list-none [&::-webkit-details-marker]:hidden">
+            <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center shrink-0">
+              <Receipt size={18} className="text-orange-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground text-base">{t("cityTax.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("cityTax.desc")}</p>
+            </div>
+            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <CardContent className="px-5 pb-5 pt-2 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="city-tax-enabled">{t("cityTax.enable")}</Label>
+              <Switch id="city-tax-enabled" checked={cityTaxEnabled} onCheckedChange={setCityTaxEnabled} />
+            </div>
+            {cityTaxEnabled && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city-tax-adult-rate">{t("cityTax.adultRate")}</Label>
+                    <Input id="city-tax-adult-rate" type="number" min="0" max="100" step="0.10" value={cityTaxAdultRate} onChange={(e) => setCityTaxAdultRate(e.target.value)} placeholder="0.00" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="city-tax-child-rate">{t("cityTax.childRate")}</Label>
+                    <Input id="city-tax-child-rate" type="number" min="0" max="100" step="0.10" value={cityTaxChildRate} onChange={(e) => setCityTaxChildRate(e.target.value)} placeholder="0" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("cityTax.collectLabel")}</Label>
+                  <Select value={cityTaxCollect} onValueChange={(v) => setCityTaxCollect(v as "online" | "onsite")}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="online">{t("cityTax.collectOnline")}</SelectItem>
+                      <SelectItem value="onsite">{t("cityTax.collectOnsite")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="text-sm text-muted-foreground">{t("cityTax.hint")}</p>
+
+                {/* Monthly report download (Task 9) */}
+                <div className="border-t border-border pt-4 space-y-2">
+                  <Label htmlFor="city-tax-report-month">{t("cityTax.reportMonth")}</Label>
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <Input
+                      id="city-tax-report-month"
+                      type="month"
+                      value={cityTaxReportMonth}
+                      onChange={(e) => setCityTaxReportMonth(e.target.value)}
+                      className="sm:w-48"
+                    />
+                    <Button variant="outline" asChild>
+                      <a
+                        href={`/api/manager/city-tax-report?month=${encodeURIComponent(cityTaxReportMonth)}&format=csv`}
+                        download
+                      >
+                        {t("cityTax.downloadReport")}
+                      </a>
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{t("cityTax.reportHint")}</p>
+                </div>
+              </div>
+            )}
           </CardContent>
           </details>
         </Card>

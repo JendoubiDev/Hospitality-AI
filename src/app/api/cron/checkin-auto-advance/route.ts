@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { notifyHostCheckIn, notifyHostCheckOut } from "@/lib/push/notify-host";
@@ -35,7 +36,8 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error("[checkin-auto-advance] Supabase error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    Sentry.captureException(error, { extra: { context: "cron/checkin-auto-advance", today } });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   const advanced = data?.length ?? 0;

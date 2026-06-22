@@ -42,6 +42,23 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Guest-doc companion mini-wizard — camera required for selfie liveness.
+        // Same rationale as /stay: without `camera=(self)` getUserMedia is
+        // rejected at the Permissions-Policy layer before JS code runs.
+        source: "/guest-doc/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "on" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
         // Stay portal (guest-facing wizard) — camera REQUIRED for the
         // check-in v2 doc upload + selfie de visu verification. Without
         // `camera=(self)` the browser rejects getUserMedia at the document
@@ -62,7 +79,7 @@ const nextConfig: NextConfig = {
       },
       {
         // All other pages — strict security
-        source: "/:path((?!book|stay).*)",
+        source: "/:path((?!book|stay|guest-doc).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },

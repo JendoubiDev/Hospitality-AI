@@ -21,7 +21,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
   // Resolve scope + properties server-side so the client hydrates with
   // the correct state on first paint (no flash, no spinner).
   let initialScope: Scope = "all";
-  let initialProperties: Array<{ id: string; name: string }> = [];
+  let initialProperties: Array<{ id: string; name: string; propertyType?: string | null; currency?: string | null; unitKinds?: { room: number; unit: number } }> = [];
   try {
     const cookieStore = await cookies();
     const cookieValue = cookieStore.get(ACTIVE_PROPERTY_COOKIE)?.value;
@@ -45,12 +45,30 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         const admin = createAdminClient();
         const { data: props } = await admin
           .from("properties")
-          .select("id, name")
+          .select("id, name, property_type, currency")
           .in("id", ownedIds)
           .order("created_at", { ascending: true });
+
+        // Per-property unit_kind composition feeds the dynamic lexicon
+        // (Camere / Appartamenti / Alloggi) — spec 2026-06-05.
+        const { data: roomRows } = await admin
+          .from("rooms")
+          .select("property_id, unit_kind")
+          .in("property_id", ownedIds);
+        const kindCounts = new Map<string, { room: number; unit: number }>();
+        for (const r of roomRows ?? []) {
+          const c = kindCounts.get(r.property_id as string) ?? { room: 0, unit: 0 };
+          if (r.unit_kind === "unit") c.unit += 1;
+          else c.room += 1;
+          kindCounts.set(r.property_id as string, c);
+        }
+
         initialProperties = (props ?? []).map((p) => ({
           id: p.id as string,
           name: (p.name as string) ?? "Property",
+          propertyType: (p.property_type as string) ?? null,
+          currency: (p.currency as string) ?? null,
+          unitKinds: kindCounts.get(p.id as string) ?? { room: 0, unit: 0 },
         }));
         if (cookieValue && ownedIds.includes(cookieValue)) {
           initialScope = cookieValue;
@@ -66,7 +84,19 @@ export default async function ManagerLayout({ children }: { children: React.Reac
     <PlanProvider>
     <UndoWrapper>
     <PropertyScopeProvider initialScope={initialScope} initialProperties={initialProperties}>
-      <div className="min-h-screen bg-muted/30">
+      <div
+        className="min-h-screen bg-muted/30"
+        style={
+          {
+            // Named offsets for full-bleed `fixed` manager surfaces (e.g. the
+            // Inbox split view) so they clear the sticky header (top) and the
+            // mobile bottom-tab-bar (bottom) without re-hardcoding pixel
+            // literals at each call site. Single source of truth — change here.
+            "--manager-header-h": "73px",
+            "--manager-bottombar-h": "73px",
+          } as React.CSSProperties
+        }
+      >
         <Sidebar />
         <div className="lg:pl-64">
           <ManagerHeader />

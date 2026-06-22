@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendPaymentReceipt } from "@/lib/email/payment-receipt";
+import { normalizeCurrency } from "@/lib/currency";
 
 /**
  * Manager triggers a receipt email for a pay-at-property booking. The
@@ -36,7 +37,7 @@ export async function POST(
       check_in, check_out,
       stripe_payment_intent_id, pending_payment_method,
       guests!inner(name, email),
-      rooms!inner(name, property_id, properties!inner(name, address, settings))
+      rooms!inner(name, property_id, properties!inner(name, address, settings, currency))
     `)
     .eq("id", bookingId)
     .maybeSingle();
@@ -63,7 +64,7 @@ export async function POST(
 
   const propertyNode = (room as { properties?: unknown }).properties;
   const property = (Array.isArray(propertyNode) ? propertyNode[0] : propertyNode) as
-    | { name: string; address: string | null; settings: { vat_rate?: number } | null }
+    | { name: string; address: string | null; settings: { vat_rate?: number } | null; currency?: string | null }
     | null;
 
   const checkIn = booking.check_in as string;
@@ -99,6 +100,7 @@ export async function POST(
         propertyName: property?.name ?? "",
         propertyAddress: property?.address ?? "",
         vatRate: Number(property?.settings?.vat_rate) || 0,
+        currency: normalizeCurrency(property?.currency),
       });
       await admin.from("audit_logs").insert({
         action: "send_receipt",

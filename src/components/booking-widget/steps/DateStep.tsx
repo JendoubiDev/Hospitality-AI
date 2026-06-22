@@ -12,6 +12,7 @@ import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { formatMoney } from "@/lib/currency";
 import { useWidgetLocale } from "../use-widget-locale";
 
 function formatDate(d: Date | null): string {
@@ -63,7 +64,7 @@ export default function DateStep() {
     [checkIn, checkOut, setCheckIn, setCheckOut]
   );
 
-  const { lowestPrice, unavailableDates, dayPrices, rooms, maxBookingWindowDays } = useWidgetData();
+  const { lowestPrice, unavailableDates, dayPrices, rooms, maxBookingWindowDays, currency } = useWidgetData();
   const canContinue = checkIn && checkOut && nights > 0;
 
   // Party-aware "lowest per-night" — for each room compute the per-night
@@ -86,6 +87,7 @@ export default function DateStep() {
             child_free_under_age: r.child_free_under_age,
             weekend_price: r.weekend_price,
             weekend_days: r.weekend_days,
+            rate_periods: r.ratePeriods ?? undefined,
           },
           { adults, children: childrenCount, children_under_age_count: childrenUnderAgeCount },
           nights || 1,
@@ -149,6 +151,7 @@ export default function DateStep() {
           bookedDates={unavailableDates}
           dayPrices={dayPrices}
           maxBookingWindowDays={maxBookingWindowDays}
+          currency={currency}
         />
 
         <div className="mt-5">
@@ -204,21 +207,25 @@ export default function DateStep() {
           </div>
           <div className="text-sm text-muted-foreground">
             {nights > 0 ? (
-              <>
-                {tt("widget.date.fromPrefix")}{" "}
-                <span className="font-semibold text-foreground">
-                  &euro;{lowestNightlyForParty * nights}
-                </span>
-                {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
-              </>
+              lowestNightlyForParty > 0 ? (
+                <>
+                  {tt("widget.date.fromPrefix")}{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatMoney(lowestNightlyForParty * nights, currency)}
+                  </span>
+                  {" "}{(nights === 1 ? tt("widget.date.forNightSuffix") : tt("widget.date.forNightsSuffix")).replace("{n}", String(nights))}
+                </>
+              ) : null
             ) : (
-              <>
-                {tt("widget.date.fromPrefix")}{" "}
-                <span className="font-semibold text-foreground">
-                  &euro;{lowestNightlyForParty}
-                </span>
-                {tt("widget.date.perNightSuffix")}
-              </>
+              lowestNightlyForParty > 0 ? (
+                <>
+                  {tt("widget.date.fromPrefix")}{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatMoney(lowestNightlyForParty, currency)}
+                  </span>
+                  {tt("widget.date.perNightSuffix")}
+                </>
+              ) : null
             )}
           </div>
         </div>
@@ -227,7 +234,7 @@ export default function DateStep() {
           onClick={() => { analytics.bookingDatesSelected(checkIn ? localISODate(checkIn) : "", checkOut ? localISODate(checkOut) : "", nights); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {canContinue ? tt("widget.date.continueFrom").replace("{total}", String(lowestNightlyForParty * nights)) : tt("widget.common.continue")}
+          {canContinue && lowestNightlyForParty > 0 ? tt("widget.date.continueFrom").replace("{total}", formatMoney(lowestNightlyForParty * nights, currency)) : tt("widget.common.continue")}
         </Button>
       </div>
     </div>

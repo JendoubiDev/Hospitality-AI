@@ -14,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useUserRole } from "@/lib/hooks/useUserRole";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { cn } from "@/lib/utils";
 
 type Tab = {
@@ -88,6 +89,9 @@ function TabItem({ href, label, Icon, active, badge }: {
 export default function BottomTabBar() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const { forms } = useUnitLexicon();
+  const resolveLabel = (key: TranslationKey) =>
+    key === "nav.rooms" ? forms.pluralCap : t(key);
   const { userRole, loading: roleLoading } = useUserRole();
   const [unreadCount, setUnreadCount] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -115,7 +119,7 @@ export default function BottomTabBar() {
             <TabItem
               key={tab.href}
               href={tab.href}
-              label={t(tab.labelKey)}
+              label={resolveLabel(tab.labelKey)}
               Icon={tab.Icon}
               active={pathname.startsWith(tab.href)}
             />
@@ -136,7 +140,7 @@ export default function BottomTabBar() {
             <TabItem
               key={tab.href}
               href={tab.href}
-              label={t(tab.labelKey)}
+              label={resolveLabel(tab.labelKey)}
               Icon={tab.Icon}
               active={pathname.startsWith(tab.href)}
             />
@@ -158,7 +162,7 @@ export default function BottomTabBar() {
             <TabItem
               key={tab.href}
               href={tab.href}
-              label={t(tab.labelKey)}
+              label={resolveLabel(tab.labelKey)}
               Icon={tab.Icon}
               active={pathname.startsWith(tab.href)}
             />
@@ -220,7 +224,7 @@ export default function BottomTabBar() {
                           </Badge>
                         )}
                       </span>
-                      <span className="text-xs">{t(tab.labelKey)}</span>
+                      <span className="text-xs">{resolveLabel(tab.labelKey)}</span>
                     </Link>
                   );
                 })}

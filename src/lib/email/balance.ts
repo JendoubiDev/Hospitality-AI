@@ -1,5 +1,6 @@
 import { resend } from "./resend";
 import { safeFromName } from "./sanitize-from";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 interface BaseEmailData {
   guestName: string;
@@ -8,6 +9,8 @@ interface BaseEmailData {
   propertyName: string;
   amount: number;
   checkIn: string;
+  /** Property currency. Defaults to EUR so existing callers need no changes. */
+  currency?: BookingCurrency;
 }
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://bedly.io";
@@ -34,19 +37,21 @@ function shell(title: string, content: string): string {
 export async function sendBalanceReminder(data: BaseEmailData & { dueDate: string }) {
   if (!resend) return;
   const from = safeFromName(`${data.propertyName} via Bedly`);
+  const cur: BookingCurrency = data.currency ?? "EUR";
   const checkInPretty = new Date(data.checkIn).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const duePretty = new Date(data.dueDate).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const amountFmt = formatMoney(data.amount, cur, { decimals: 2 });
   await resend.emails.send({
     from: `${from} <bookings@bedly.io>`,
     to: data.guestEmail,
-    subject: `Balance reminder · €${data.amount} for your stay at ${data.propertyName}`,
+    subject: `Balance reminder · ${amountFmt} for your stay at ${data.propertyName}`,
     html: shell(
       "Your balance will be charged soon",
       `
         <p style="line-height:1.6;color:#444">Hi ${escapeHtml(data.guestName)},</p>
         <p style="line-height:1.6;color:#444">
           Your stay at <strong>${escapeHtml(data.propertyName)}</strong> is approaching (check-in ${checkInPretty}).
-          We'll automatically charge the remaining <strong>€${data.amount}</strong> on <strong>${duePretty}</strong> using the card on file.
+          We'll automatically charge the remaining <strong>${amountFmt}</strong> on <strong>${duePretty}</strong> using the card on file.
         </p>
         <p style="line-height:1.6;color:#444">
           If your card details have changed, please update your payment method now to avoid issues at check-in.
@@ -67,16 +72,18 @@ export async function sendBalanceReminder(data: BaseEmailData & { dueDate: strin
 export async function sendBalanceCharged(data: BaseEmailData) {
   if (!resend) return;
   const from = safeFromName(`${data.propertyName} via Bedly`);
+  const cur: BookingCurrency = data.currency ?? "EUR";
+  const amountFmt = formatMoney(data.amount, cur, { decimals: 2 });
   await resend.emails.send({
     from: `${from} <bookings@bedly.io>`,
     to: data.guestEmail,
-    subject: `Receipt · €${data.amount} charged for ${data.propertyName}`,
+    subject: `Receipt · ${amountFmt} charged for ${data.propertyName}`,
     html: shell(
       "Balance paid — booking fully settled",
       `
         <p style="line-height:1.6;color:#444">Hi ${escapeHtml(data.guestName)},</p>
         <p style="line-height:1.6;color:#444">
-          We've charged the remaining <strong>€${data.amount}</strong> for your stay at <strong>${escapeHtml(data.propertyName)}</strong>.
+          We've charged the remaining <strong>${amountFmt}</strong> for your stay at <strong>${escapeHtml(data.propertyName)}</strong>.
           Your booking is now fully paid — see you soon.
         </p>
         <p style="font-size:12px;color:#999;margin-top:24px">Booking ref: <strong>${data.bookingRef}</strong></p>
@@ -91,16 +98,18 @@ export async function sendBalanceCharged(data: BaseEmailData) {
 export async function sendBalanceFailed(data: BaseEmailData & { reason?: string }) {
   if (!resend) return;
   const from = safeFromName(`${data.propertyName} via Bedly`);
+  const cur: BookingCurrency = data.currency ?? "EUR";
+  const amountFmt = formatMoney(data.amount, cur, { decimals: 2 });
   await resend.emails.send({
     from: `${from} <bookings@bedly.io>`,
     to: data.guestEmail,
-    subject: `Action needed · We couldn't charge €${data.amount} for ${data.propertyName}`,
+    subject: `Action needed · We couldn't charge ${amountFmt} for ${data.propertyName}`,
     html: shell(
       "We couldn't process your balance",
       `
         <p style="line-height:1.6;color:#444">Hi ${escapeHtml(data.guestName)},</p>
         <p style="line-height:1.6;color:#444">
-          We tried to charge the remaining <strong>€${data.amount}</strong> for your stay at
+          We tried to charge the remaining <strong>${amountFmt}</strong> for your stay at
           <strong>${escapeHtml(data.propertyName)}</strong> but the payment didn't go through.
         </p>
         <p style="line-height:1.6;color:#444">

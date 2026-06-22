@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
     else if (archivedFilter === "only") countQuery = countQuery.not("archived_at", "is", null);
 
     const { count, error: countError } = await countQuery;
-    if (countError) return NextResponse.json({ error: countError.message }, { status: 500 });
+    if (countError) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
     let dataQuery = admin
       .from("bookings")

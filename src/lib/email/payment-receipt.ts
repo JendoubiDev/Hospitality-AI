@@ -1,6 +1,7 @@
 import { resend } from "./resend";
 import { generateReceiptPdf } from "@/lib/pdf/receipt";
 import { safeFromName } from "./sanitize-from";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 interface PaymentReceiptData {
   guestName: string;
@@ -18,24 +19,27 @@ interface PaymentReceiptData {
   propertyName: string;
   propertyAddress: string;
   vatRate: number;
+  /** Property currency. Defaults to EUR so existing callers need no changes. */
+  currency?: BookingCurrency;
 }
 
 export async function sendPaymentReceipt(data: PaymentReceiptData) {
   if (!resend) return;
 
   // const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
+  const currency: BookingCurrency = data.currency ?? "EUR";
   const roomTotal = data.total - data.extras.reduce((s, e) => s + e.price, 0);
   const vatAmount = data.vatRate > 0 ? (data.total - data.total / (1 + data.vatRate / 100)) : 0;
   const subtotal = data.total - vatAmount;
   const paymentMethodLabel = formatPaymentMethod(data.paymentMethod);
 
   const extrasHtml = data.extras.length > 0
-    ? data.extras.map((e) => `<tr><td style="padding:6px 0;color:#666;font-size:13px">${e.name}</td><td style="padding:6px 0;text-align:right;font-size:13px">&euro;${e.price.toFixed(2)}</td></tr>`).join("")
+    ? data.extras.map((e) => `<tr><td style="padding:6px 0;color:#666;font-size:13px">${e.name}</td><td style="padding:6px 0;text-align:right;font-size:13px">${formatMoney(e.price, currency, { decimals: 2 })}</td></tr>`).join("")
     : "";
 
   const vatHtml = data.vatRate > 0 ? `
-    <tr><td style="padding:6px 0;color:#666;font-size:13px">Subtotal (excl. VAT)</td><td style="padding:6px 0;text-align:right;font-size:13px">&euro;${subtotal.toFixed(2)}</td></tr>
-    <tr><td style="padding:6px 0;color:#666;font-size:13px">VAT (${data.vatRate}%)</td><td style="padding:6px 0;text-align:right;font-size:13px">&euro;${vatAmount.toFixed(2)}</td></tr>
+    <tr><td style="padding:6px 0;color:#666;font-size:13px">Subtotal (excl. VAT)</td><td style="padding:6px 0;text-align:right;font-size:13px">${formatMoney(subtotal, currency, { decimals: 2 })}</td></tr>
+    <tr><td style="padding:6px 0;color:#666;font-size:13px">VAT (${data.vatRate}%)</td><td style="padding:6px 0;text-align:right;font-size:13px">${formatMoney(vatAmount, currency, { decimals: 2 })}</td></tr>
   ` : "";
 
   const html = `
@@ -54,7 +58,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
 
       <div style="background:#22c55e;padding:20px;text-align:center">
         <h2 style="color:#fff;font-size:18px;font-weight:700;margin:0">Payment Received</h2>
-        <p style="color:rgba(255,255,255,0.85);font-size:14px;margin:8px 0 0">&euro;${data.paid.toFixed(2)} paid successfully</p>
+        <p style="color:rgba(255,255,255,0.85);font-size:14px;margin:8px 0 0">${formatMoney(data.paid, currency, { decimals: 2 })} paid successfully</p>
       </div>
 
       <div style="padding:24px">
@@ -83,7 +87,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           <tr>
             <td style="padding:6px 0;color:#666;font-size:13px">${data.roomName} (${data.nights} night${data.nights > 1 ? "s" : ""})</td>
-            <td style="padding:6px 0;text-align:right;font-size:13px">&euro;${roomTotal.toFixed(2)}</td>
+            <td style="padding:6px 0;text-align:right;font-size:13px">${formatMoney(roomTotal, currency, { decimals: 2 })}</td>
           </tr>
           ${extrasHtml}
           ${vatHtml}
@@ -92,7 +96,7 @@ export async function sendPaymentReceipt(data: PaymentReceiptData) {
           </tr>
           <tr>
             <td style="padding:8px 0;font-weight:700;font-size:16px;color:#1a1a1a">Total Paid</td>
-            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#22c55e">&euro;${data.paid.toFixed(2)}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#22c55e">${formatMoney(data.paid, currency, { decimals: 2 })}</td>
           </tr>
         </table>
       </div>

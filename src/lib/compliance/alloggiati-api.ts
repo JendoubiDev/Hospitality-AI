@@ -1,15 +1,17 @@
 /**
  * Alloggiati Web SOAP API client.
  *
- * Endpoint: https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/Service.svc
- * Protocol: WCF/SOAP 1.1
+ * Endpoint: https://alloggiatiweb.poliziadistato.it/service/service.asmx
+ * Protocol: ASMX/SOAP 1.1 — WSDL at <endpoint>?wsdl (live-validated 2026-06-05;
+ * the earlier WCF guess /PortaleAlloggiati/Service.svc returned 404).
  *
  * Flow:
- *   1. GeneraToken(wsUser, wsPassword) → wsKey  (session token, ~15 min TTL)
- *   2. SendSchedule(wsKey, Content)              Content = base64(txtBuffer)
+ *   1. GenerateToken(Utente, Password, WsKey) → TokenInfo { token, issued, expires }
+ *   2. Test/Send(Utente, token, ElencoSchedine: string[])  one schedina per row
  *
- * Each accommodation operator has their own wsUser + wsPassword issued by
- * their local Questura.  Credentials are stored in properties.alloggiati_ws_*.
+ * Each accommodation operator has their own Utente + Password issued by their
+ * local Questura, plus the WsKey generated in the Alloggiati portal under
+ * Gestione Certificati.  Credentials live in properties.alloggiati_ws_*.
  *
  * Submissions are recorded in the compliance_submissions table (one row per
  * booking per authority).  A successful row short-circuits retry so the same
@@ -18,11 +20,13 @@
  */
 
 import { generateAlloggiatiTxt } from "./alloggiati";
-import type { ComplianceBooking, ComplianceGuest } from "./types";
+import type { ComplianceBooking } from "./types";
+import { loadComplianceBooking } from "./booking-data";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SubmitResult } from "@/lib/checkin/compliance-gate";
 
 const SOAP_ENDPOINT =
-  "https://alloggiatiweb.poliziadistato.it/PortaleAlloggiati/Service.svc";
+  "https://alloggiatiweb.poliziadistato.it/service/service.asmx";
 
 // ── SOAP helpers ──────────────────────────────────────────────────────────────
 
@@ -40,7 +44,9 @@ async function soapCall(action: string, body: string): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "text/xml; charset=utf-8",
-      SOAPAction: `"AlloggiatiService/IAlloggiati/${action}"`,
+      // ASMX SOAPAction = targetNamespace/operation, no interface segment
+      // (per the live WSDL — the IAlloggiati form was a WCF-style guess).
+      SOAPAction: `"AlloggiatiService/${action}"`,
     },
     body: soapEnvelope(body),
   });
@@ -57,47 +63,105 @@ function extractTag(xml: string, tag: string): string | null {
   return m ? m[1].trim() : null;
 }
 
-// ── GeneraToken ───────────────────────────────────────────────────────────────
-
-async function generaToken(wsUser: string, wsPassword: string): Promise<string> {
-  const xml = await soapCall(
-    "GeneraToken",
-    `<tns:GeneraToken>
-      <tns:Utente>${wsUser}</tns:Utente>
-      <tns:Password>${wsPassword}</tns:Password>
-    </tns:GeneraToken>`
-  );
-
-  const esito = extractTag(xml, "EsitoOperazione");
-  if (esito !== "OK") {
-    const msg = extractTag(xml, "DescrizioneEsitoOperazione") ?? "Unknown error";
-    throw new Error(`[alloggiati-api] GeneraToken failed: ${msg}`);
+function extractAllTags(xml: string, tag: string): string[] {
+  const re = new RegExp(`<[^>]*:?${tag}[^>]*>([^<]*)<`, "g");
+  const results: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(xml)) !== null) {
+    const v = m[1].trim();
+    if (v) results.push(v);
   }
+  return results;
+}
 
+// ── GenerateToken ─────────────────────────────────────────────────────────────
+
+// GenerateToken(Utente, Password, WsKey) → session token. WsKey is the host's
+// Web Service key from the Alloggiati portal (Gestione Certificati), NOT the
+// returned token. Element names match the live WSDL (Utente/Password/WsKey →
+// GenerateTokenResult: TokenInfo { issued, expires, token }).
+async function generateToken(utente: string, password: string, wsKey: string): Promise<string> {
+  const xml = await soapCall(
+    "GenerateToken",
+    `<tns:GenerateToken>
+      <tns:Utente>${utente}</tns:Utente>
+      <tns:Password>${password}</tns:Password>
+      <tns:WsKey>${wsKey}</tns:WsKey>
+    </tns:GenerateToken>`,
+  );
   const token = extractTag(xml, "token");
-  if (!token) throw new Error("[alloggiati-api] GeneraToken returned no token");
+  const esito = extractTag(xml, "esito");
+  if (!token || esito === "false") {
+    const msg =
+      extractTag(xml, "ErroreDes") ??
+      extractTag(xml, "ErroreDettaglio") ??
+      extractTag(xml, "DescrizioneEsitoOperazione") ??
+      "GenerateToken failed";
+    throw new Error(msg);
+  }
   return token;
 }
 
-// ── SendSchedule ──────────────────────────────────────────────────────────────
+// ── Send / Test (token + ElencoSchedine array) ────────────────────────────────
 
-async function sendSchedule(wsKey: string, content: Buffer): Promise<string> {
-  const b64 = content.toString("base64");
+function serializeSchedine(schedine: string[]): string {
+  // WCF ArrayOfString. <string> elements nested inside ElencoSchedine.
+  return `<tns:ElencoSchedine>${schedine.map((s) => `<tns:string>${s}</tns:string>`).join("")}</tns:ElencoSchedine>`;
+}
+
+async function sendSchedine(utente: string, token: string, schedine: string[]): Promise<string> {
   const xml = await soapCall(
-    "SendSchedule",
-    `<tns:SendSchedule>
-      <tns:Utente>${wsKey}</tns:Utente>
-      <tns:Content>${b64}</tns:Content>
-    </tns:SendSchedule>`
+    "Send",
+    `<tns:Send><tns:Utente>${utente}</tns:Utente><tns:token>${token}</tns:token>${serializeSchedine(schedine)}</tns:Send>`,
   );
+  if (extractTag(xml, "esito") === "false") {
+    const errDes = extractTag(xml, "ErroreDes");
+    const errDetails = extractAllTags(xml, "ErroreDettaglio").join("; ");
+    throw new Error(errDes ?? errDetails ?? "Send failed");
+  }
+  return extractTag(xml, "IdOperazione") ?? extractTag(xml, "ricevuta") ?? "";
+}
 
-  const esito = extractTag(xml, "EsitoOperazione");
-  if (esito !== "OK") {
-    const msg = extractTag(xml, "DescrizioneEsitoOperazione") ?? "Unknown error";
-    throw new Error(`[alloggiati-api] SendSchedule failed: ${msg}`);
+async function testSchedine(
+  utente: string,
+  token: string,
+  schedine: string[],
+): Promise<{ ok: boolean; rowErrors: string[] }> {
+  const xml = await soapCall(
+    "Test",
+    `<tns:Test><tns:Utente>${utente}</tns:Utente><tns:token>${token}</tns:token>${serializeSchedine(schedine)}</tns:Test>`,
+  );
+  const rowErrors = extractAllTags(xml, "ErroreDettaglio").filter(Boolean);
+  return { ok: rowErrors.length === 0 && extractTag(xml, "esito") !== "false", rowErrors };
+}
+
+async function buildSchedineForBooking(
+  bookingId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: SupabaseClient<any, any, any>,
+): Promise<string[]> {
+  const buf = await buildTxtForBooking(bookingId, admin);
+  return buf.toString("latin1").split("\r\n").filter((s) => s.length > 0);
+}
+
+// ── Private: fetch booking + build txt buffer (shared by submit + test) ───────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function buildTxtForBooking(bookingId: string, admin: SupabaseClient<any, any, any>): Promise<Buffer> {
+  const compBooking: ComplianceBooking = await loadComplianceBooking(bookingId, admin);
+
+  // IT-born guests require manual submission (comune ISTAT needed). This guard
+  // intentionally lives in the submit path, NOT in loadComplianceBooking, so
+  // the loader remains authority-agnostic and returns all guests as data.
+  const itBorn = compBooking.guests.filter(
+    (g) => (g.birthCountry ?? "").toUpperCase() === "IT",
+  );
+  if (itBorn.length > 0) {
+    throw new Error("Ospiti nati in Italia: invio manuale richiesto (comune ISTAT)");
   }
 
-  return extractTag(xml, "IdOperazione") ?? "";
+  const { content } = generateAlloggiatiTxt(compBooking);
+  return content;
 }
 
 // ── Compliance record helpers ─────────────────────────────────────────────────
@@ -145,14 +209,43 @@ async function recordFailure(
   });
 }
 
+// ── Public: dry-run test submission (validates without registering) ───────────
+
+/**
+ * testAlloggiatiSubmission — calls the Alloggiati WCF `Test` operation.
+ *
+ * Builds the schedine rows for the booking and sends them to the `Test`
+ * endpoint which validates all rows and returns per-row errors WITHOUT
+ * persisting anything to the Questura registry.
+ *
+ * Does NOT write to compliance_submissions.
+ */
+export async function testAlloggiatiSubmission(
+  bookingId: string,
+  utente: string,
+  password: string,
+  wsKey: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: SupabaseClient<any, any, any>,
+): Promise<{ ok: boolean; rowErrors: string[]; error?: string }> {
+  try {
+    const token = await generateToken(utente, password, wsKey);
+    const schedine = await buildSchedineForBooking(bookingId, admin);
+    return await testSchedine(utente, token, schedine);
+  } catch (err) {
+    return { ok: false, rowErrors: [], error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 // ── Public: test credentials ──────────────────────────────────────────────────
 
 export async function testAlloggiatiCredentials(
-  wsUser: string,
-  wsPassword: string
+  utente: string,
+  password: string,
+  wsKey: string,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    await generaToken(wsUser, wsPassword);
+    await generateToken(utente, password, wsKey);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -161,150 +254,49 @@ export async function testAlloggiatiCredentials(
 
 // ── Public: submit booking ────────────────────────────────────────────────────
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function submitAlloggiatiForBooking(
   bookingId: string,
   propertyId: string,
-  wsUser: string,
-  wsPassword: string,
+  utente: string,
+  password: string,
+  wsKey: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  admin: SupabaseClient<any, any, any>
-): Promise<void> {
+  admin: SupabaseClient<any, any, any>,
+): Promise<SubmitResult> {
   // Idempotency: do not re-submit if a successful record already exists.
-  // The unique index on (booking_id, authority) WHERE success=true enforces
-  // this at the DB layer too, but checking here avoids a wasted SOAP call.
   if (await hasSuccessfulSubmission(bookingId, admin)) {
     console.info(`[alloggiati-api] Booking ${bookingId} already submitted — skipping`);
-    return;
+    return { ok: true };
   }
 
-  // Fetch compliance data. Pull guests.email so we can identify the booker
-  // semantically (capofamiglia code 16 must go to the actual booker, not the
-  // first row of a non-deterministic sort) and booking_guests.{id,email} so
-  // we can match against the booker and stabilise the sort.
-  const { data, error } = await admin
-    .from("bookings")
-    .select(`
-      booking_ref, check_in, check_out,
-      guests(email),
-      rooms!inner(properties!inner(name, address)),
-      booking_guests(
-        id, email,
-        first_name, last_name, full_name, sex, birth_date,
-        birth_place_country, nationality, residence_country,
-        doc_type, doc_number, doc_issuing_country, is_minor, created_at
-      )
-    `)
-    .eq("id", bookingId)
-    .single();
-
-  if (error || !data) {
-    await recordFailure(bookingId, propertyId, `Could not fetch booking: ${error?.message}`, admin);
-    throw new Error(`[alloggiati-api] Could not fetch booking ${bookingId}`);
-  }
-
-  const roomRaw = data.rooms as unknown;
-  const room = (Array.isArray(roomRaw) ? roomRaw[0] : roomRaw) as { properties: unknown } | null;
-  const propRaw = room?.properties;
-  const prop = (Array.isArray(propRaw) ? propRaw[0] : propRaw) as { name: string; address: string } | null;
-
-  // Resolve booker email from the parent guest record so we can match it
-  // against booking_guests below (Polizia capofamiglia code 16 must be the
-  // actual booker — not the first row of a sort that ties on created_at).
-  const bookerRaw = data.guests as unknown;
-  const booker = (Array.isArray(bookerRaw) ? bookerRaw[0] : bookerRaw) as { email?: string | null } | null;
-  const bookerEmail = booker?.email?.toLowerCase() ?? null;
-
-  // Block IT-born guests (ISTAT comune not yet collected)
-  const guests = (data.booking_guests ?? []) as Array<{
-    id: string; email: string | null;
-    first_name: string | null; last_name: string | null; full_name: string;
-    sex: "M" | "F" | null; birth_date: string; birth_place_country: string | null;
-    nationality: string; residence_country: string | null;
-    doc_type: string | null; doc_number: string | null; doc_issuing_country: string | null;
-    is_minor: boolean; created_at: string;
-  }>;
-
-  const itBorn = guests.filter((g) => (g.birth_place_country ?? "").toUpperCase() === "IT");
-  if (itBorn.length > 0) {
-    console.warn(
-      `[alloggiati-api] Skipping auto-submit for booking ${bookingId}: ` +
-      `${itBorn.length} Italian-born guest(s) require manual submission`
-    );
-    return;
-  }
-
-  const nights = Math.round(
-    (new Date(data.check_out).getTime() - new Date(data.check_in).getTime()) / 86_400_000
-  );
-
-  // Stable sort: adults before minors, then by created_at, then by id.
-  // The id tie-breaker is essential because createBookingGuests bulk-inserts
-  // adults with the same created_at to the millisecond — without it the
-  // order would shift between runs.
-  const sorted = [...guests].sort((a, b) => {
-    if (a.is_minor !== b.is_minor) return a.is_minor ? 1 : -1;
-    if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
-    return a.id < b.id ? -1 : 1;
-  });
-
-  // Booker is the manifest row whose email matches the parent guest's email.
-  // Fallback to the first non-minor row when no email match (lone-guest
-  // bookings, or older bookings missing booking_guests.email).
-  const bookerRow = bookerEmail
-    ? sorted.find((g) => (g.email ?? "").toLowerCase() === bookerEmail)
-    : null;
-  const leadGuestId = (bookerRow ?? sorted.find((g) => !g.is_minor) ?? sorted[0])?.id;
-
-  const complianceGuests: ComplianceGuest[] = sorted.map((g) => {
-    let firstName = g.first_name ?? "";
-    let lastName = g.last_name ?? "";
-    if (!firstName && !lastName && g.full_name) {
-      const parts = g.full_name.trim().split(/\s+/);
-      lastName = parts.pop() ?? "";
-      firstName = parts.join(" ");
+  // Build schedine rows (fetches booking, blocks IT-born guests).
+  // Throws on fetch failure or IT-born guests; we catch and map to SubmitResult.
+  let schedine: string[];
+  try {
+    schedine = await buildSchedineForBooking(bookingId, admin);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // IT-born guests: needsManual flag, no DB record
+    if (msg.includes("nati in Italia")) {
+      console.warn(
+        `[alloggiati-api] Skipping auto-submit for booking ${bookingId}: ` +
+        `Italian-born guest(s) require manual submission`,
+      );
+      return { ok: false, needsManual: true, error: msg };
     }
-    return {
-      firstName, lastName,
-      sex: g.sex ?? ("" as "M" | "F"),
-      birthDate: g.birth_date,
-      birthCountry: g.birth_place_country ?? g.nationality,
-      nationality: g.nationality,
-      residenceCountry: g.residence_country ?? g.nationality,
-      docType: (g.doc_type ?? "passport") as ComplianceGuest["docType"],
-      docNumber: g.doc_number ?? "",
-      docIssuingCountry: g.doc_issuing_country ?? g.nationality,
-      isMinor: g.is_minor,
-      isLeadGuest: g.id === leadGuestId,
-    };
-  });
-
-  const compBooking: ComplianceBooking = {
-    bookingRef: data.booking_ref,
-    checkIn: data.check_in,
-    checkOut: data.check_out,
-    nights,
-    propertyName: prop?.name ?? "",
-    propertyAddress: prop?.address ?? "",
-    guests: complianceGuests,
-  };
-
-  const { content, errors } = generateAlloggiatiTxt(compBooking);
-  if (errors.length > 0) {
-    console.warn(
-      `[alloggiati-api] Booking ${bookingId} has ${errors.length} validation error(s) — submitting anyway`
-    );
+    await recordFailure(bookingId, propertyId, `Could not fetch booking: ${msg}`, admin);
+    return { ok: false, error: "Could not fetch booking" };
   }
 
   let ref = "";
   try {
-    const wsKey = await generaToken(wsUser, wsPassword);
-    ref = await sendSchedule(wsKey, content);
+    const token = await generateToken(utente, password, wsKey);
+    ref = await sendSchedine(utente, token, schedine);
+    await recordSubmission(bookingId, propertyId, ref, admin);
+    return { ok: true, ref };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await recordFailure(bookingId, propertyId, msg, admin);
-    throw err;
+    return { ok: false, error: msg };
   }
-
-  await recordSubmission(bookingId, propertyId, ref, admin);
 }

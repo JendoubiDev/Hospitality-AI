@@ -6,12 +6,13 @@ import { findOrCreateGuest } from "@/lib/data/guests";
 import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
-import { generateAgreementPdf } from "@/lib/agreements/generate-pdf";
-import { DEFAULT_TEMPLATES } from "@/lib/agreements/templates";
+import { composeStayTerms } from "@/lib/agreements/compose-terms";
+import { describePolicy } from "@/lib/cancellation-policy";
 import { readPolicy } from "@/lib/cancellation-policy";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
 import { calcExtraPrice } from "@/lib/pricing/extras";
+import { readCityTaxConfig, calcCityTax } from "@/lib/pricing/city-tax";
 import { isWithinBookingWindow } from "@/lib/booking-window";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
@@ -20,7 +21,10 @@ import { notifyHostNewBooking } from "@/lib/push/notify-host";
 import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
+import { isTwilioVerifyConfigured } from "@/lib/twilio";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
+import { generateGuideToken } from "@/lib/guide-token";
+import { normalizeCurrency, formatMoney } from "@/lib/currency";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -65,6 +69,15 @@ export async function submitBooking(data: {
     docNumber?: string;
     docIssuingCountry?: string;
   }>;
+  // Stay-terms acceptance (widget-only path).
+  terms_accepted?: boolean;
+  // Conditional OTP (spec 2026-06-06): pay option picked in ReviewStep +
+  // client-observed Twilio outage. See unpaid-booking gate below.
+  pay_option?: "now" | "at_property" | "bank_transfer";
+  otp_unavailable?: boolean;
+  client_locale?: "en" | "it" | "de" | "fr";
+  client_ip?: string;
+  client_user_agent?: string;
 }) {
   // Resolve the property via the room_id the widget submitted — this is the
   // canonical public path (guest widget has no session). The old getProperty()
@@ -104,14 +117,31 @@ export async function submitBooking(data: {
     );
   }
 
-  // If the guest picked 'card' but the property has no Stripe, reject early
-  // rather than letting the widget mint a fake confirmation on Stripe
-  // failure. Pay-at-property and bank-transfer paths are still allowed when
-  // their respective flags are on.
-  if (data.payMethod === "card" && !canCharge) {
+  // If the guest is paying online ('card') but the property has no Stripe,
+  // reject early rather than letting the widget mint a fake confirmation on
+  // Stripe failure. The widget always sends payMethod="card" (the real method
+  // is collected downstream by Stripe Checkout), so we must read pay_option to
+  // tell an online checkout from an unpaid reservation — pay-at-property and
+  // bank-transfer paths stay allowed when their flags are on. Treating a bare
+  // "card" + missing pay_option as online preserves the pre-conditional-OTP
+  // behaviour for older widget bundles / manual bookings.
+  const isOnlinePayment = data.pay_option == null || data.pay_option === "now";
+  if (isOnlinePayment && data.payMethod === "card" && !canCharge) {
     throw new Error(
       "Online card payment isn't available for this property yet. Please choose pay-at-property or bank transfer if offered."
     );
+  }
+
+  // Per-channel availability gate. The combined gate above only rejects when
+  // ALL channels are off; a tampered or legacy client could still send
+  // pay_option="at_property" to a property that has Stripe on but pay-at-
+  // property off (or bank_transfer off) and slip an unpaid hold past the host's
+  // chosen channels. Reject the specific unpaid channel when its flag is off.
+  if (data.pay_option === "at_property" && !canPayAtProperty) {
+    throw new Error("Pay-at-property isn't available for this property.");
+  }
+  if (data.pay_option === "bank_transfer" && !canBankTransfer) {
+    throw new Error("Bank transfer isn't available for this property.");
   }
 
   // H-12: Wrap the rest of the flow in try/catch so a booking creation failure
@@ -130,11 +160,35 @@ export async function submitBooking(data: {
   const cancellationSnapshot = readPolicy(property.settings as Record<string, unknown>);
   const paymentPolicy = readPaymentPolicy(property.settings as Record<string, unknown>);
 
+  const supabaseAdmin = createAdminClient();
+
+  // Conditional-OTP gate (spec 2026-06-06): an unpaid booking (pay at
+  // property / bank transfer) blocks calendar dates with zero money down, so
+  // it requires a verified phone — for ALL plans. Pay-now bookings are
+  // exempt: Stripe SCA/3DS already strong-authenticates the payer.
+  // Defense in depth: the widget gates the confirm button client-side; this
+  // server check stops direct API calls from bypassing it.
+  // Fallback: if Twilio is unconfigured or the client saw the send endpoint
+  // 503 (outage), we do NOT block the funnel — the booking proceeds and the
+  // email-verification cascade below keeps it `pending` until the guest
+  // clicks the magic link (pre-2026-06 behaviour, so a forged
+  // otp_unavailable flag gains nothing beyond the old status quo).
+  // Runs before the submit_booking RPC, so an unverified guest never gets a row.
+  // #315: findOrCreateGuest now lowercases the email (as the verify/* routes
+  // already did), so a guest is never split across case variants and
+  // `guest.phone_verified` here reflects the canonical row directly — the old
+  // case-split "heal" re-query is gone.
+  const unpaidOption = data.pay_option === "at_property" || data.pay_option === "bank_transfer";
+  if (unpaidOption && !guest.phone_verified && isTwilioVerifyConfigured() && !data.otp_unavailable) {
+    throw new Error(
+      "Phone verification is required to reserve without upfront payment. Please verify your phone number and try again.",
+    );
+  }
+
   // Server-side price recalculation — never trust client-supplied total.
   // Pull the full pricing-tier shape so calculateRoomTotal can apply
   // surcharges (#tiered-pricing). Existing rooms with NULL fields fall
   // back to flat price × nights.
-  const supabaseAdmin = createAdminClient();
   const { data: room } = await supabaseAdmin
     .from("rooms")
     .select("price, max_guests, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly)")
@@ -151,8 +205,9 @@ export async function submitBooking(data: {
     const clientFee = data.late_checkin_fee ?? 0;
     const serverFee = verifiedLateCheckinFee ?? 0;
     if (clientFee !== serverFee) {
+      const cur = normalizeCurrency(property.currency);
       throw new Error(
-        `Late check-in fee mismatch (client: €${clientFee}, server: €${serverFee}). Please refresh and try again.`
+        `Late check-in fee mismatch (client: ${formatMoney(clientFee, cur)}, server: ${formatMoney(serverFee, cur)}). Please refresh and try again.`
       );
     }
   }
@@ -201,8 +256,24 @@ export async function submitBooking(data: {
   const lateCheckinFeeAmount = verifiedLateCheckinFee ?? 0;
   const serverTotal = roomTotal + extrasTotal + lateCheckinFeeAmount;
 
+  // City tax (Kurtaxe / tassa di soggiorno) — computed server-side from the
+  // property's own DB-loaded settings (never a client-supplied value) so the
+  // server is the source of truth for what gets charged. The widget's
+  // ReviewStep computes the same grandTotal via the same pure module + the
+  // same adults/children/nights, so client and server agree by construction.
+  // collect="online" → the tax is money the guest pays now, folded into the
+  // charged total (and into the Stripe line item in Task 7). collect="onsite"
+  // → excluded from the total (due at arrival), but still snapshotted.
+  const cityTaxConfig = readCityTaxConfig(property?.settings);
+  const cityTaxAmount = cityTaxConfig
+    ? calcCityTax(cityTaxConfig, { adults, children }, nights)
+    : null;
+  const chargedTotal =
+    serverTotal +
+    (cityTaxConfig?.collect === "online" && cityTaxAmount ? cityTaxAmount : 0);
+
   // Compute deposit/balance split based on the property's payment policy.
-  const split = calculateSplit(paymentPolicy, serverTotal, data.check_in);
+  const split = calculateSplit(paymentPolicy, chargedTotal, data.check_in);
 
   // Atomically create the booking + payment schedule in one transaction.
   // submit_booking() returns { booking_id, booking_ref } or throws on overlap/payment failure.
@@ -214,7 +285,7 @@ export async function submitBooking(data: {
       p_guest_id: guest.id,
       p_check_in: data.check_in,
       p_check_out: data.check_out,
-      p_total: serverTotal,
+      p_total: chargedTotal,
       p_extras: data.extras,
       p_has_balance: split.has_balance,
       p_deposit_amount: split.deposit_amount,
@@ -226,6 +297,8 @@ export async function submitBooking(data: {
       p_adults: adults,
       p_children: children,
       p_children_under_age_count: childrenUnderAgeCount,
+      p_city_tax_amount: cityTaxAmount,
+      p_city_tax_collect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
     });
     if (rpcError) {
       // 23P01 = exclusion_violation (overlap constraint on room + dates)
@@ -336,25 +409,53 @@ export async function submitBooking(data: {
     .eq("id", data.room_id)
     .single();
 
-  // Generate rental agreement PDF
-  let agreementPdf: Buffer | undefined;
-  try {
-    const template = DEFAULT_TEMPLATES[("en" as string)] || DEFAULT_TEMPLATES.en;
-    agreementPdf = await generateAgreementPdf({
-      propertyName: property.name,
-      propertyAddress: property.address,
-      guestName: data.guest.name,
-      guestEmail: data.guest.email,
-      roomName: roomDetails?.name || "Room",
-      checkIn: data.check_in,
-      checkOut: data.check_out,
-      nights,
-      total: serverTotal,
-      bookingRef: bookingRef,
-      agreementText: template,
-    });
-  } catch {
-    // PDF failure should not block booking
+  // Guest language — resolved from the guest record (defaults to "en").
+  // Computed here (ahead of the acceptance block below) because the
+  // stay-terms snapshot is localized to it.
+  type GuestLang = "en" | "it" | "de" | "fr";
+  const rawGuestLang = (guest as { language?: string | null }).language;
+  const guestLanguage: GuestLang =
+    rawGuestLang === "it" || rawGuestLang === "de" || rawGuestLang === "fr"
+      ? rawGuestLang
+      : "en";
+
+  // Record stay-terms acceptance (replaces the old auto-generated PDF).
+  // Widget-only path; the pay button is gated on the guest ticking the box,
+  // so terms_accepted is expected true. Best-effort: a failure here must
+  // never block a booking that already succeeded.
+  if (data.terms_accepted) {
+    try {
+      const settingsObj = property.settings as Record<string, unknown>;
+      const houseRules = typeof settingsObj.houseRules === "string" ? settingsObj.houseRules : null;
+      const override = typeof settingsObj.agreement_template === "string" ? settingsObj.agreement_template : null;
+      const cancellationText = describePolicy(cancellationSnapshot, data.check_in).join(" · ");
+      const snapshot = composeStayTerms({
+        // Prefer the widget UI locale (what the guest actually saw); fall back
+        // to the guest record language / "en" only if the widget didn't send it.
+        locale: data.client_locale ?? guestLanguage,
+        houseRules,
+        cancellationText,
+        override,
+      });
+      await supabaseAdmin
+        .from("rental_agreements")
+        .upsert(
+          {
+            booking_id: bookingId,
+            property_id: property.id,
+            template_snapshot: snapshot,
+            status: "accepted",
+            accepted_at: new Date().toISOString(),
+            accepted_ip: data.client_ip ?? null,
+            accepted_user_agent: data.client_user_agent ?? null,
+            accepted_method: "widget",
+            pdf_url: null,
+          },
+          { onConflict: "booking_id" },
+        );
+    } catch (err) {
+      console.error("[submitBooking] terms acceptance write failed:", err);
+    }
   }
 
   // Generate an email verification token. If the guest has not previously verified
@@ -365,8 +466,9 @@ export async function submitBooking(data: {
   // phone verification (Twilio Verify SMS code, real-time during the
   // booking widget on plans that have the feature) is a stronger
   // anti-fraud signal than an email click and asking for both is
-  // redundant friction. Email verification stays as the fallback for
-  // properties on the free plan where phone_verification is gated off.
+  // redundant friction. Email verification stays as the fallback when
+  // phone OTP was unavailable (Twilio outage/unconfigured) — see the
+  // conditional-OTP gate above.
   let emailVerificationToken: string | undefined;
   if (!guest.email_verified && !guest.phone_verified) {
     try {
@@ -400,12 +502,6 @@ export async function submitBooking(data: {
   //     Removes the smart-lock/WhatsApp lie that was in the old template.
   //   - checkInTime / checkOutTime: read from property.settings, same source
   //     of truth the manager settings page writes to.
-  type GuestLang = "en" | "it" | "de" | "fr";
-  const rawGuestLang = (guest as { language?: string | null }).language;
-  const guestLanguage: GuestLang =
-    rawGuestLang === "it" || rawGuestLang === "de" || rawGuestLang === "fr"
-      ? rawGuestLang
-      : "en";
   const propSettings = property.settings as Record<string, unknown>;
   const checkInTime = typeof propSettings.checkInTime === "string" ? propSettings.checkInTime : "15:00";
   const checkOutTime = typeof propSettings.checkOutTime === "string" ? propSettings.checkOutTime : "11:00";
@@ -421,16 +517,18 @@ export async function submitBooking(data: {
       checkIn: data.check_in,
       checkOut: data.check_out,
       nights,
-      total: serverTotal,
+      total: chargedTotal,
       extras: data.extras,
       propertyName: property.name,
       propertyAddress: property.address,
-      agreementPdf,
       emailVerificationToken,
       language: guestLanguage,
       checkinType: property.checkin_type,
       checkInTime,
       checkOutTime,
+      currency: normalizeCurrency(property.currency),
+      cityTaxAmount: cityTaxAmount,
+      cityTaxCollect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
     });
   } catch {
     // Email failure should not block booking
@@ -452,7 +550,17 @@ export async function submitBooking(data: {
     bookingId,
   });
 
-  return { bookingRef: bookingRef, bookingId: bookingId };
+  // Mint a guide token so the guest can read their chat thread (the
+  // /api/messages GET now requires a valid HMAC token — C-1). Never let token
+  // generation (e.g. missing GUIDE_TOKEN_SECRET) break booking creation.
+  let chatToken: string | null = null;
+  try {
+    chatToken = generateGuideToken(bookingId);
+  } catch {
+    // Secret not configured — the chat link will simply omit the token.
+  }
+
+  return { bookingRef: bookingRef, bookingId: bookingId, chatToken };
 }
 
 // ---------------------------------------------------------------------------

@@ -30,6 +30,9 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useUndo } from "@/lib/undo/context";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
+import { PropertyBadge } from "@/components/ui/property-badge";
 import type { Extra } from "@/lib/supabase/types";
 
 const UNITS: { value: Extra["unit"]; label: string }[] = [
@@ -51,6 +54,12 @@ const emptyForm: FormData = { name: "", price: "", unit: "flat", icon: "" };
 export default function ExtrasPage() {
   const { t } = useI18n();
   const { pushUndo } = useUndo();
+  // Extras are per-property — attribute each one to its property so a
+  // multi-property host sees they belong to a specific property (not the
+  // account), matching the other aggregate pages.
+  const { properties, currencyFor } = useScope();
+  const multiProperty = properties.length > 1;
+  const propertyName = (id: string) => properties.find((p) => p.id === id)?.name ?? null;
 
   const unitLabel = (unit: string) => {
     const map: Record<string, string> = {
@@ -221,7 +230,7 @@ export default function ExtrasPage() {
             <p className="text-sm text-muted-foreground max-w-xs">
               {t("extras.noExtrasDesc")}
             </p>
-            <Button size="sm" className="mt-2" onClick={openAdd}>
+            <Button variant="outline" size="sm" className="mt-2" onClick={openAdd}>
               <Plus size={16} /> {t("extras.addExtra")}
             </Button>
           </CardContent>
@@ -241,7 +250,12 @@ export default function ExtrasPage() {
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-foreground">{extra.name}</div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-foreground">{extra.name}</span>
+                    {multiProperty && (
+                      <PropertyBadge propertyId={extra.property_id} propertyName={propertyName(extra.property_id)} />
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">
                     {unitLabel(extra.unit)}
                   </div>
@@ -249,7 +263,7 @@ export default function ExtrasPage() {
 
                 {/* Price */}
                 <div className="text-sm font-bold text-primary shrink-0">
-                  &euro;{extra.price}
+                  {formatMoney(extra.price, currencyFor(extra.property_id))}
                 </div>
 
                 {/* Actions */}

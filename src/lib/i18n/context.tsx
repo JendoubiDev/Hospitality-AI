@@ -6,7 +6,7 @@ import { t as translate, type Locale, type TranslationKey } from "./translations
 type I18nContextType = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18nContextType>({
@@ -59,7 +59,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // P-H4: memoize t + the context value so consumers don't re-render on every
   // ancestor state change (scope switches, data loads fire constantly in the
   // manager dashboard). t was a fresh reference each render → cascading rerenders.
-  const t = useCallback((key: TranslationKey) => translate(key, locale), [locale]);
+  // Keeps the params arg added on main (unit-lexicon {{key}} interpolation).
+  const t = useCallback(
+    (key: TranslationKey, params?: Record<string, string | number>) => translate(key, locale, params),
+    [locale]
+  );
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 
   return (

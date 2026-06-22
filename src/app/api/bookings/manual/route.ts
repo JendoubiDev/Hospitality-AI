@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total, adults, children } = parsed.data;
+  const { guest_name, guest_email, guest_phone, room_id, check_in, check_out, channel, total, adults, children, extras } = parsed.data;
 
   // Admin client bypasses RLS. RLS on `guests` rejects inserts from the
   // authenticated role, so the old user-scoped client surfaced as a generic
@@ -66,6 +66,26 @@ export async function POST(request: NextRequest) {
   // Snapshot uses the room's actual property, not the cookie-active one.
   const callerPropertyId = room.property_id as string;
 
+  // #309 — data integrity: every attached extra must belong to this room's
+  // property. Keeps a tampered/stale client from persisting cross-property or
+  // orphan extra references on the booking row.
+  if (extras.length > 0) {
+    const extraIds = extras.map((e) => e.id);
+    const { data: validExtras } = await admin
+      .from("extras")
+      .select("id")
+      .eq("property_id", callerPropertyId)
+      .in("id", extraIds);
+    const validIdSet = new Set((validExtras ?? []).map((e) => e.id as string));
+    const unknown = extraIds.filter((id) => !validIdSet.has(id));
+    if (unknown.length > 0) {
+      return NextResponse.json(
+        { error: "One or more extras do not belong to this property" },
+        { status: 400 }
+      );
+    }
+  }
+
   // #85 — server-enforce party size against the room's max_guests so a
   // tampered client can't overbook (Zod only caps each counter at 20).
   const total_guests = adults + children;
@@ -92,10 +112,13 @@ export async function POST(request: NextRequest) {
 
   // Upsert guest by email. Use maybeSingle() — the previous single() threw
   // PGRST116 on 0 rows even though the code tolerated it, noisy in logs.
+  // #315: store/match by lowercased email so one guest is never split across
+  // case variants.
+  const normalizedEmail = guest_email.trim().toLowerCase();
   const { data: existingGuest, error: lookupErr } = await admin
     .from("guests")
     .select("id, visits_count")
-    .eq("email", guest_email)
+    .eq("email", normalizedEmail)
     .maybeSingle();
   if (lookupErr) return dbErrorResponse(lookupErr, "POST /api/bookings/manual guest lookup");
 
@@ -112,7 +135,7 @@ export async function POST(request: NextRequest) {
       .from("guests")
       .insert({
         name: guest_name,
-        email: guest_email,
+        email: normalizedEmail,
         phone: guest_phone || null,
         language: "en",
         visits_count: 1,
@@ -151,7 +174,9 @@ export async function POST(request: NextRequest) {
       status: "confirmed",
       total: Number(total),
       paid: 0,
-      extras: [],
+      // #309: persist selected extras (validated to belong to this room's
+      // property below). Empty array when none chosen — same as before.
+      extras,
       channel: channel || "direct",
       cancellation_policy_snapshot: policySnapshot,
       adults,

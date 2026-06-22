@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
+import { z } from "zod";
 import { getStripe } from "@/lib/stripe";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { rateLimit } from "@/lib/rate-limit";
@@ -7,6 +9,11 @@ import {
   STRIPE_PLAN_CATALOG,
   type StripePlanKey,
 } from "@/lib/stripe/plans";
+
+const subscribeBodySchema = z.object({
+  plan: z.enum(["pro", "business"] as [StripePlanKey, ...StripePlanKey[]]),
+  billing: z.enum(["monthly", "annual"]).optional().default("monthly"),
+});
 
 export async function POST(request: NextRequest) {
   // Rate limit: 5 checkout sessions per 15 minutes per IP
@@ -17,7 +24,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true });
     if (auth.error) return auth.error;
 
     const stripe = getStripe();
@@ -25,11 +32,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
     }
 
-    const body = await request.json();
-    const plan = body.plan as StripePlanKey;
-    const billing = body.billing === "annual" ? "annual" : "monthly";
+    const rawBody = await request.json();
+    const parsed = subscribeBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
+    }
+    const { plan, billing } = parsed.data;
 
-    if (!plan || !STRIPE_PLAN_CATALOG[plan]) {
+    if (!STRIPE_PLAN_CATALOG[plan]) {
       return NextResponse.json({ error: "Invalid plan. Use 'pro' or 'business'." }, { status: 400 });
     }
 
@@ -60,6 +70,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url });
   } catch (err) {
     console.error("[api/stripe/subscribe]", err);
+    Sentry.captureException(err, { extra: { context: "stripe/subscribe" } });
     return NextResponse.json({ error: "Failed to create subscription" }, { status: 500 });
   }
 }

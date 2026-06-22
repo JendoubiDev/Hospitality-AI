@@ -41,8 +41,11 @@ export default function CookiePolicyPage() {
         <h3 className="text-base font-semibold text-foreground mt-4">Analytics Cookies (Optional)</h3>
         <p>These cookies help us understand how visitors use our website. They are only set if you accept non-essential cookies.</p>
         <ul className="list-disc list-inside space-y-1">
-          <li><strong>Sentry</strong> — Error monitoring. Captures technical errors to help us fix bugs. No personal data is collected. Session-based.</li>
+          <li><strong>PostHog</strong> — Product analytics. Tracks page views and feature interactions to help us improve the product. Only activated with your consent. Stores a session identifier. Hosted on PostHog Cloud EU.</li>
         </ul>
+
+        <h3 className="text-base font-semibold text-foreground mt-4">Error Monitoring (Server-side only)</h3>
+        <p>Sentry captures application errors on our servers. It runs server-side only and does not set browser cookies. Emails are truncated to domain level (e.g. @gmail.com) in error reports.</p>
 
         <h3 className="text-base font-semibold text-foreground mt-4">Cookies We Do NOT Use</h3>
         <ul className="list-disc list-inside space-y-1">

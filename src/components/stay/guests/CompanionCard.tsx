@@ -15,9 +15,9 @@ import {
   Clock,
   Share2,
   Edit,
-  MoreHorizontal,
   Copy,
   RefreshCw,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { t as translate } from "@/lib/i18n/translations";
@@ -73,21 +73,14 @@ export function CompanionCard({
       .replace("{link}", guest.link);
   }
 
-  async function share() {
+  function shareWhatsApp() {
     if (!guest.link) return;
     const text = buildShareText();
-    const title = tt("guests.shareTitle");
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({ title, text, url: guest.link });
-        return;
-      } catch (err) {
-        if ((err as { name?: string }).name === "AbortError") return;
-        // Fall through to clipboard on any other share failure.
-      }
-    }
-    await navigator.clipboard.writeText(guest.link);
-    toast.success(tt("guests.fill.savedToast"));
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   async function copyLink() {
@@ -154,7 +147,7 @@ export function CompanionCard({
           </Badge>
         </div>
 
-        {/* Action row: one primary CTA + overflow */}
+        {/* Action row: dropdown with all share/edit actions */}
         <div className="flex items-center justify-end gap-2">
           {isDone && guest.link && (
             <Button size="sm" variant="outline" asChild>
@@ -163,40 +156,34 @@ export function CompanionCard({
               </a>
             </Button>
           )}
-          {isPending && (
-            <Button
-              size="icon"
-              onClick={share}
-              disabled={!guest.link}
-              className="h-9 w-9 rounded-full"
-              aria-label={tt("guests.action.share")}
-            >
-              <Share2 size={16} />
-            </Button>
-          )}
           {(isPending || (isDone && guest.link)) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-9 w-9 p-0"
-                  aria-label={tt("guests.action.more")}
+                  size="icon"
+                  disabled={!guest.link}
+                  className="h-9 w-9 rounded-full"
+                  aria-label={tt("guests.action.share")}
                 >
-                  <MoreHorizontal size={16} />
+                  <Share2 size={16} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {isPending && guest.link && (
-                  <DropdownMenuItem asChild>
-                    <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
-                      <Edit size={14} /> {tt("guests.action.compileSelf")}
-                    </a>
+                  <DropdownMenuItem onClick={shareWhatsApp}>
+                    <MessageCircle size={14} /> {tt("bookingDetail.shareWhatsApp")}
                   </DropdownMenuItem>
                 )}
                 {guest.link && (
                   <DropdownMenuItem onClick={copyLink}>
                     <Copy size={14} /> {tt("guests.action.copyLink")}
+                  </DropdownMenuItem>
+                )}
+                {isPending && guest.link && (
+                  <DropdownMenuItem asChild>
+                    <a href={`${guest.link}${COMPILE_SELF_SOURCE}`}>
+                      <Edit size={14} /> {tt("guests.action.compileSelf")}
+                    </a>
                   </DropdownMenuItem>
                 )}
                 {isPending && (

@@ -11,6 +11,7 @@ import { CalendarPlus, Share2, MapPin, Mail } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { SuccessCheck } from "@/components/manager/SuccessCheck";
 import { Confetti } from "@/components/manager/Confetti";
+import { formatMoney, normalizeCurrency, type BookingCurrency } from "@/lib/currency";
 
 interface BookingDetails {
   booking_ref: string;
@@ -22,6 +23,7 @@ interface BookingDetails {
   total: number;
   nights: number;
   vat_rate: number;
+  currency?: BookingCurrency;
 }
 
 function formatDate(dateStr: string): string {
@@ -128,18 +130,18 @@ function SuccessContent() {
                   <>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Subtotal (excl. VAT)</span>
-                      <span className="font-medium text-foreground">&euro;{(booking.total / (1 + booking.vat_rate / 100)).toFixed(2)}</span>
+                      <span className="font-medium text-foreground">{formatMoney(booking.total / (1 + booking.vat_rate / 100), booking.currency ?? "EUR", { decimals: 2 })}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">VAT ({booking.vat_rate}%)</span>
-                      <span className="font-medium text-foreground">&euro;{(booking.total - booking.total / (1 + booking.vat_rate / 100)).toFixed(2)}</span>
+                      <span className="font-medium text-foreground">{formatMoney(booking.total - booking.total / (1 + booking.vat_rate / 100), booking.currency ?? "EUR", { decimals: 2 })}</span>
                     </div>
                     <Separator />
                   </>
                 ) : null}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Total paid</span>
-                  <span className="font-bold text-foreground text-base">&euro;{booking.total}</span>
+                  <span className="font-bold text-foreground text-base">{formatMoney(booking.total, booking.currency ?? "EUR", { decimals: 2 })}</span>
                 </div>
               </div>
             </>

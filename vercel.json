@@ -39,11 +39,15 @@
     },
     {
       "path": "/api/cron/access-info-send",
-      "schedule": "0 9 * * *"
+      "schedule": "0 * * * *"
     },
     {
       "path": "/api/cron/companion-reminders",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/purge-expired-documents",
+      "schedule": "0 2 1 * *"
     }
   ],
   "functions": {
