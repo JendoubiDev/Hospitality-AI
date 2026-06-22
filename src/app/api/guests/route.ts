@@ -9,7 +9,7 @@ const MAX_LIMIT = 100;
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireOwner: true }); // C-2: collaborators blocked from guest PII
     if (auth.error) return auth.error;
 
     const searchParams = request.nextUrl.searchParams;

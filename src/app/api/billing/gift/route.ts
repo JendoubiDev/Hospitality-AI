@@ -10,7 +10,7 @@ type OwnedProperty = {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth({ requireMfa: true, requireOwner: true });
     if (auth.error) return auth.error;
 
     const rl = await rateLimit(`gift:${auth.user.id}`, 3, 60_000);
@@ -40,30 +40,40 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Gift code has expired" }, { status: 410 });
     }
 
-    // Check for existing redemption by this user (UNIQUE constraint enforces it too).
-    const { data: existingRedemption } = await admin
-      .from("gift_code_redemptions")
-      .select("id")
-      .eq("code", code)
-      .eq("user_id", auth.user.id)
-      .maybeSingle();
-    if (existingRedemption) {
-      return NextResponse.json({ error: "Code already redeemed" }, { status: 409 });
-    }
-
-    // Check max_uses if set.
-    if (giftCode.max_uses != null) {
-      const { count } = await admin
-        .from("gift_code_redemptions")
-        .select("id", { count: "exact", head: true })
-        .eq("code", code);
-      if ((count ?? 0) >= (giftCode.max_uses as number)) {
-        return NextResponse.json({ error: "Gift code has reached its usage limit" }, { status: 410 });
-      }
-    }
-
     const { user } = auth;
     const plan = giftCode.plan as string;
+
+    // H-3: Atomic claim via RPC — eliminates the TOCTOU race where two concurrent
+    // requests both pass the SELECT count check. The RPC locks gift_codes FOR UPDATE
+    // and inserts the redemption row in a single transaction.
+    const { data: redeemResult, error: rpcErr } = await admin.rpc("redeem_gift_code", {
+      p_code: code,
+      p_user_id: user.id,
+    });
+    if (rpcErr) throw rpcErr;
+
+    const result = redeemResult as { error?: string; success?: boolean };
+    if (result.error === "already_redeemed") {
+      return NextResponse.json({ error: "Code already redeemed" }, { status: 409 });
+    }
+    if (result.error === "limit_reached") {
+      return NextResponse.json({ error: "Gift code has reached its usage limit" }, { status: 410 });
+    }
+    if (result.error === "not_found" || !result.success) {
+      return NextResponse.json({ error: "Invalid or expired gift code" }, { status: 400 });
+    }
+
+    // The RPC has now committed the redemption row. If applying the plan fails
+    // below, the code would be "burned" (409 on retry) without the user ever
+    // getting the upgrade. Compensate by deleting the redemption we just made so
+    // the user can retry. (UNIQUE(code,user_id) means this only removes our row.)
+    const rollbackRedemption = async () => {
+      await admin
+        .from("gift_code_redemptions")
+        .delete()
+        .eq("code", code)
+        .eq("user_id", user.id);
+    };
 
     const { data: properties, error: lookupErr } = await admin
       .from("properties")
@@ -71,9 +81,13 @@ export async function POST(request: NextRequest) {
       .eq("owner_user_id", user.id)
       .returns<OwnedProperty[]>();
 
-    if (lookupErr) throw lookupErr;
+    if (lookupErr) {
+      await rollbackRedemption();
+      throw lookupErr;
+    }
 
     if (!properties?.length) {
+      await rollbackRedemption();
       return NextResponse.json({ error: "No owned properties found" }, { status: 404 });
     }
 
@@ -91,12 +105,10 @@ export async function POST(request: NextRequest) {
     );
 
     const updateErr = updates.find((result) => result.error)?.error;
-    if (updateErr) throw updateErr;
-
-    // Record the redemption for audit and double-redeem prevention.
-    await admin
-      .from("gift_code_redemptions")
-      .insert({ code, user_id: user.id });
+    if (updateErr) {
+      await rollbackRedemption();
+      throw updateErr;
+    }
 
     return NextResponse.json({
       success: true,

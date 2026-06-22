@@ -7,6 +7,7 @@ import { getPropertyId } from "@/lib/supabase/get-property-id";
 import { dbErrorResponse } from "@/lib/api-error";
 import { notifyHostNewMessage } from "@/lib/push/notify-host";
 import { rateLimit } from "@/lib/rate-limit";
+import { validateGuideToken } from "@/lib/guide-token";
 import {
   detectLanguage,
   ensureTranslationsForLocale,
@@ -89,6 +90,11 @@ export async function GET(request: NextRequest) {
     const viewerLocale: Locale = isLocale(localeParam) ? localeParam : "en";
 
     if (bookingId) {
+      // C-1: Guest-facing thread read requires a valid HMAC stay-portal token.
+      // Without this check any unauthenticated caller who knows (or guesses) a
+      // booking UUID can read the full conversation including guest PII.
+      const token = request.nextUrl.searchParams.get("token");
+
       const admin = createAdminClient();
       const thread = await resolveBookingThread(admin, bookingId);
       if (thread.error) {
@@ -97,6 +103,19 @@ export async function GET(request: NextRequest) {
       }
       if (!thread.data) {
         return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
+      }
+
+      // Validate token against the resolved (canonical) booking UUID, not the
+      // raw param which may be a booking_ref string.
+      if (!token || !validateGuideToken(thread.data.bookingId, token)) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      // Per-booking rate limit on the guest read path — 60 req/min.
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+      const rl = await rateLimit(`messages:read:${thread.data.bookingId}:${ip}`, 60, 60 * 1000);
+      if (!rl.success) {
+        return NextResponse.json({ error: "Too many requests" }, { status: 429 });
       }
 
       const { data, error } = await admin

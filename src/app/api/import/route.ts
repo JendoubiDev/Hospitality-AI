@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
   }
 
-  const auth = await requireAuth();
+  const auth = await requireAuth({ requireOwner: true }); // C-2: CRM import — owner only
   if (auth.error) return auth.error;
 
   const body = await request.json();

@@ -36,6 +36,11 @@
 grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to anon, authenticated, service_role;
 grant all on all sequences in schema public to anon, authenticated, service_role;
+-- EXECUTE on functions too: the booking RPC submit_booking() is invoked by the
+-- widget path and 500s with "permission denied for function submit_booking"
+-- without this. The WARNING spam this emits for btree_gist extension functions
+-- (owned by a superuser, not grantable) is harmless — psql continues.
+grant execute on all functions in schema public to anon, authenticated, service_role;
 
 -- -----------------------------------------------------------------------
 -- Property 1: "E2E Hotel" — unpaid payment options ON (regression museum)

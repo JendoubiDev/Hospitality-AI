@@ -19,7 +19,24 @@ export async function GET() {
       .single();
 
     if (error) return dbErrorResponse(error, "property");
-    return NextResponse.json(data);
+
+    // Strip Italian State Police web-service credentials — never expose plaintext
+    // secrets to the frontend (H-8). Return boolean indicators instead so the
+    // Settings UI can show "Verified" / "Not configured" without holding the creds.
+    // NOTE: alloggiati_ws_key is a SECRET (host-generated "Chiave Web Service",
+    // feeds GenerateToken) — strip it alongside the passwords.
+    const {
+      alloggiati_ws_password,
+      alloggiati_ws_key,
+      ros1000_ws_password,
+      ...safeData
+    } = data as Record<string, unknown>;
+    return NextResponse.json({
+      ...safeData,
+      // alloggiati needs both password AND ws_key configured to authenticate.
+      alloggiati_configured: !!alloggiati_ws_password && !!alloggiati_ws_key,
+      ros1000_configured: !!ros1000_ws_password,
+    });
   } catch (err) {
     console.error("[api/property GET]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

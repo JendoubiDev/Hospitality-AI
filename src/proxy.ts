@@ -122,26 +122,29 @@ const CSP_DIRECTIVES_BASE = [
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.anthropic.com https://*.ingest.de.sentry.io https://*.posthog.com https://eu.posthog.com https://vercel.live",
   "frame-src 'self' https://js.stripe.com https://vercel.live",
   "form-action 'self'",
-  "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
 ];
 
 // Enforced CSP (current safe state — keeps unsafe-inline while nonce rollout is validated).
-function buildCsp(): string {
+// M-9: /book/* uses frame-ancestors * so hosts can embed the widget in their own site.
+// All other routes keep frame-ancestors 'self' to prevent clickjacking.
+function buildCsp(allowEmbed = false): string {
   return [
     "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://vercel.live",
     ...CSP_DIRECTIVES_BASE,
+    allowEmbed ? "frame-ancestors *" : "frame-ancestors 'self'",
   ].join("; ");
 }
 
 // Report-Only CSP with nonce for HTML paths. Browsers report violations to
 // /api/csp-report (→ Sentry) without blocking anything. Once all violations
 // are resolved this becomes the enforced CSP.
-function buildCspReportOnly(nonce: string): string {
+function buildCspReportOnly(nonce: string, allowEmbed = false): string {
   return [
     `script-src 'nonce-${nonce}' 'strict-dynamic' https://js.stripe.com https://*.posthog.com https://vercel.live`,
     ...CSP_DIRECTIVES_BASE,
+    allowEmbed ? "frame-ancestors *" : "frame-ancestors 'self'",
     "report-uri /api/csp-report",
   ].join("; ");
 }
@@ -256,9 +259,17 @@ export async function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  response.headers.set("Content-Security-Policy", buildCsp());
+  // M-9: booking widget must be embeddable in hosts' own websites via <iframe>.
+  // Allow cross-origin framing only for /book/* — all other routes stay locked.
+  const allowEmbed = pathname.startsWith("/book/");
+  response.headers.set("Content-Security-Policy", buildCsp(allowEmbed));
   if (nonce) {
-    response.headers.set("Content-Security-Policy-Report-Only", buildCspReportOnly(nonce));
+    response.headers.set("Content-Security-Policy-Report-Only", buildCspReportOnly(nonce, allowEmbed));
+  }
+  // Remove X-Frame-Options on widget paths — it's redundant with frame-ancestors
+  // but some older proxies enforce it independently and would block embedding.
+  if (allowEmbed) {
+    response.headers.delete("X-Frame-Options");
   }
 
   const supabase = createServerClient(

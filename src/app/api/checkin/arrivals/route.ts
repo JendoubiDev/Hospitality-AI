@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
 
   if (bookingsError) {
     console.error("[GET /api/checkin/arrivals] bookings query error:", bookingsError);
-    return NextResponse.json({ error: bookingsError.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   if (!bookings || bookings.length === 0) {
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
 
   if (guestsError) {
     console.error("[GET /api/checkin/arrivals] booking_guests query error:", guestsError);
-    return NextResponse.json({ error: guestsError.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   // Index booking_guests by booking_id

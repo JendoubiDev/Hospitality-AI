@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
+import { z } from "zod";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
@@ -7,6 +9,14 @@ import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
 import { normalizeCurrency } from "@/lib/currency";
+
+const checkoutBodySchema = z.object({
+  bookingRef: z.string().min(1).max(100),
+  guestEmail: z.string().email(),
+  guestName: z.string().max(200).optional(),
+  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,12 +31,13 @@ export async function POST(request: NextRequest) {
     if (!stripe) {
       return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
     }
-    const body = await request.json();
-    const { bookingRef, guestEmail, guestName, checkIn, checkOut } = body;
 
-    if (!bookingRef || !guestEmail) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const rawBody = await request.json();
+    const parsed = checkoutBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
     }
+    const { bookingRef, guestEmail, guestName, checkIn, checkOut } = parsed.data;
 
     // C-05: Look up the booking from the DB — never trust client-supplied prices.
     // Pull tiered-pricing columns + party size so calculateRoomTotal can apply
@@ -42,7 +53,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
+    // H-4: Atomic checkout session claim — prevents double-charge on concurrent
+    // requests (double-click, two tabs). Conditionally UPDATE to "pending" only
+    // when stripe_checkout_session_id IS NULL. If 0 rows updated, someone beat us.
     if (booking.stripe_checkout_session_id) {
+      return NextResponse.json(
+        { error: "Checkout session already exists for this booking" },
+        { status: 409 }
+      );
+    }
+    const { data: claimed } = await supabase
+      .from("bookings")
+      .update({ stripe_checkout_session_id: "pending" })
+      .eq("booking_ref", bookingRef)
+      .is("stripe_checkout_session_id", null)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) {
       return NextResponse.json(
         { error: "Checkout session already exists for this booking" },
         { status: 409 }
@@ -324,11 +351,21 @@ export async function POST(request: NextRequest) {
       cancel_url: `${baseUrl}/booking/cancelled?ref=${bookingRef}`,
     };
 
-    const session = stripeAccountId
-      ? await stripe.checkout.sessions.create(sessionParams, {
-          stripeAccount: stripeAccountId,
-        })
-      : await stripe.checkout.sessions.create(sessionParams);
+    let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>;
+    try {
+      session = stripeAccountId
+        ? await stripe.checkout.sessions.create(sessionParams, {
+            stripeAccount: stripeAccountId,
+          })
+        : await stripe.checkout.sessions.create(sessionParams);
+    } catch (stripeErr) {
+      // Release the "pending" claim so the guest can retry.
+      await supabase
+        .from("bookings")
+        .update({ stripe_checkout_session_id: null })
+        .eq("booking_ref", bookingRef);
+      throw stripeErr;
+    }
 
     // Persist the session id (and the connected account, if any) on the booking
     // row so /api/bookings/[ref]/reconcile-stripe can re-fetch the session
@@ -346,6 +383,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
     console.error("[Stripe Checkout]", err);
+    Sentry.captureException(err, { extra: { context: "stripe/checkout" } });
     return NextResponse.json(
       { error: "Checkout failed" },
       { status: 500 }

@@ -51,8 +51,19 @@ export async function GET(request: NextRequest) {
     if (!feed.url) return { ok: true };
 
     try {
-      // SSRF guard: block non-http(s), private IPs, metadata endpoints.
-      const safeUrl = await assertExternalUrl(feed.url);
+      // SSRF guard: block non-http(s), private IPs, metadata endpoints, and
+      // decimal/octal/hex/IPv6-mapped encodings. assertExternalUrl resolves DNS
+      // and rejects if ANY A/AAAA record is private.
+      //
+      // NOTE: we deliberately fetch the validated hostname URL, NOT a rewritten
+      // bare-IP URL. Connecting to `https://<ip>/` with a Host override does not
+      // work: the `Host` header is a forbidden fetch header (silently dropped)
+      // and TLS validates the cert against the IP literal → mismatch breaks every
+      // HTTPS feed (Airbnb/Booking/Google). A bare IPv6 literal also crashes
+      // `new URL()`. The residual DNS-rebinding TOCTOU window is narrow; true
+      // pinning would require a custom undici dispatcher (connect.lookup) that
+      // keeps SNI = hostname — out of scope here.
+      const { url: safeUrl } = await assertExternalUrl(feed.url);
       // Fetch external iCal
       const res = await fetch(safeUrl, {
         headers: { "User-Agent": "Bedly/1.0 iCal Sync" },

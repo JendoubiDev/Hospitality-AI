@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest) {
     .lte("due_at", nowIso);
 
   if (dueErr) {
-    return NextResponse.json({ error: dueErr.message }, { status: 500 });
+    Sentry.captureException(dueErr, { extra: { context: "cron/charge-balances:query", nowIso } });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 
   let charged = 0;

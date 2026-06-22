@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTwilio, getVerifyServiceSid } from "@/lib/twilio";
 import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
+import { toSafeError } from "@/lib/api-error";
 
 /**
  * Send an SMS OTP code to the guest's phone via Twilio Verify.
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     const e = err as { code?: number; message?: string };
     console.error("[verify/phone/send]", e.code, e.message);
     return NextResponse.json(
-      { error: e.message || "Failed to send code" },
+      { error: toSafeError(err, "Failed to send code") },
       { status: 500 }
     );
   }
