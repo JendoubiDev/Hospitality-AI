@@ -56,7 +56,12 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned, NOT `latest`: resolving `latest` hits GitHub's API and was
+          # flaking with "rate limit exceeded", and a `latest` CLI bump silently
+          # changed local-stack default privileges (service_role lost grants on
+          # migration-created tables → demo-login/webhook/booking-RPC 500s).
+          # Seed.sql re-grants explicitly, but pinning keeps the stack reproducible.
+          version: 2.105.0
 
       - name: Start Supabase (applies migrations 001 → latest)
         run: supabase start
