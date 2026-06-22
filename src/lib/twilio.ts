@@ -23,3 +23,20 @@ export function getTwilio(): twilio.Twilio | null {
 export function getVerifyServiceSid(): string | null {
   return process.env.TWILIO_VERIFY_SERVICE_SID || null;
 }
+
+/**
+ * True when the full Twilio Verify config is present. Single definition of
+ * "phone OTP is available" shared by the widget API routes and the
+ * server-side unpaid-booking gate in submitBooking — keep them in sync by
+ * never re-deriving this from env vars elsewhere.
+ *
+ * NOTE: reads env directly (not the cached client) so tests can toggle env
+ * vars without module-cache invalidation.
+ */
+export function isTwilioVerifyConfigured(): boolean {
+  return Boolean(
+    process.env.TWILIO_ACCOUNT_SID &&
+      process.env.TWILIO_AUTH_TOKEN &&
+      process.env.TWILIO_VERIFY_SERVICE_SID,
+  );
+}

@@ -9,6 +9,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Send, Sparkles, RotateCcw, ArrowDown, AlertCircle, Copy, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import ReactMarkdown from "react-markdown";
 
 const SUGGESTIONS: Record<string, string[]> = {
@@ -73,6 +74,7 @@ function TypingDots() {
 function MessageActions({ text, messageId }: { text: string; messageId: string }) {
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+  const { t } = useI18n();
 
   const handleCopy = () => {
     navigator.clipboard.writeText(text);
@@ -87,7 +89,7 @@ function MessageActions({ text, messageId }: { text: string; messageId: string }
 
   return (
     <div className="flex items-center gap-0.5 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={handleCopy}>
+      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={handleCopy} aria-label={t("common.copy")}>
         {copied ? <Check size={13} className="text-primary" /> : <Copy size={13} />}
       </Button>
       <Button
@@ -95,6 +97,7 @@ function MessageActions({ text, messageId }: { text: string; messageId: string }
         size="icon"
         className={cn("h-7 w-7", feedback === "up" ? "text-primary" : "text-muted-foreground")}
         onClick={() => handleFeedback("up")}
+        aria-label={t("common.thumbsUp")}
       >
         <ThumbsUp size={13} />
       </Button>
@@ -103,6 +106,7 @@ function MessageActions({ text, messageId }: { text: string; messageId: string }
         size="icon"
         className={cn("h-7 w-7", feedback === "down" ? "text-destructive" : "text-muted-foreground")}
         onClick={() => handleFeedback("down")}
+        aria-label={t("common.thumbsDown")}
       >
         <ThumbsDown size={13} />
       </Button>
@@ -112,6 +116,7 @@ function MessageActions({ text, messageId }: { text: string; messageId: string }
 
 export default function AIPage() {
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [input, setInput] = useState("");
@@ -219,7 +224,7 @@ export default function AIPage() {
               <div>
                 <h1 className="text-xl font-semibold text-foreground">{t("nav.ai")}</h1>
                 <p className="text-sm text-muted-foreground mt-1.5 max-w-sm">
-                  {t("assistant.helpText")}
+                  {tu("assistant.helpText")}
                 </p>
               </div>
 
@@ -287,7 +292,7 @@ export default function AIPage() {
         {/* Scroll to bottom */}
         {showScrollDown && (
           <div className="sticky bottom-4 flex justify-center">
-            <Button variant="outline" size="icon" className="rounded-full shadow-lg h-8 w-8 bg-background" onClick={scrollToBottom}>
+            <Button variant="outline" size="icon" className="rounded-full shadow-lg h-8 w-8 bg-background" onClick={scrollToBottom} aria-label={t("common.scrollDown")}>
               <ArrowDown size={14} />
             </Button>
           </div>
@@ -338,6 +343,7 @@ export default function AIPage() {
               size="icon"
               disabled={!input.trim() || status !== "ready"}
               className="absolute right-2 bottom-2 h-8 w-8 rounded-xl"
+              aria-label={t("common.send")}
             >
               <Send size={14} />
             </Button>

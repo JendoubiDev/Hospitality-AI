@@ -8,6 +8,7 @@ import { calcExtraPrice } from "@/lib/pricing/extras";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { nightsBetween } from "@/lib/utils/nights";
 import { readPaymentPolicy, calculateSplit } from "@/lib/payment-policy";
+import { normalizeCurrency } from "@/lib/currency";
 
 const checkoutBodySchema = z.object({
   bookingRef: z.string().min(1).max(100),
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     const supabase = createAdminClient();
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly))")
+      .select("id, room_id, check_in, check_out, extras, payment_policy_snapshot, stripe_checkout_session_id, adults, children, children_under_age_count, city_tax_amount, city_tax_collect, rooms(name, price, property_id, base_guests, extra_adult_fee, child_fee, child_free_under_age, weekend_price, weekend_days, room_rate_periods(id, start_date, end_date, nightly_price, weekend_price, recurring_yearly))")
       .eq("booking_ref", bookingRef)
       .single();
 
@@ -109,6 +110,7 @@ export async function POST(request: NextRequest) {
     let stripeAccountId: string | undefined;
     if (room.property_id) {
       type PropWithAccount = {
+        currency?: string | null;
         settings: unknown;
         connect_account?:
           | { stripe_account_id: string | null; charges_enabled: boolean | null }
@@ -118,6 +120,7 @@ export async function POST(request: NextRequest) {
       const { data: propRaw } = await supabase
         .from("properties")
         .select(`
+          currency,
           settings,
           connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)
         `)
@@ -125,10 +128,9 @@ export async function POST(request: NextRequest) {
         .single();
       const prop = propRaw as PropWithAccount | null;
       propSettings = (prop?.settings || {}) as Record<string, unknown>;
-      // settings.currency is set by the geo-pricing middleware ("eur" | "chf")
-      if (typeof propSettings.currency === "string" && propSettings.currency) {
-        propertyCurrency = propSettings.currency.toLowerCase();
-      }
+      // properties.currency (migration 099) is the source of truth; legacy
+      // settings.currency kept as fallback for rows predating the backfill.
+      propertyCurrency = normalizeCurrency(prop?.currency ?? propSettings.currency).toLowerCase();
       // T13: read connected account via FK join. The Supabase JS client returns
       // FK-joined rows as either a single object or an array depending on
       // cardinality inference — guard for both. bookings.stripe_account_id is
@@ -248,6 +250,20 @@ export async function POST(request: NextRequest) {
           });
         }
       }
+    }
+
+    // City tax — only when collected online; the snapshot was computed at
+    // booking creation (src/lib/actions/booking.ts) and is already inside
+    // bookings.total, so checkout line items must include it to match.
+    if (booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0) {
+      lineItems.push({
+        price_data: {
+          currency: propertyCurrency,
+          product_data: { name: "Tourist tax / Tassa di soggiorno" },
+          unit_amount: Math.round(Number(booking.city_tax_amount) * 100),
+        },
+        quantity: 1,
+      });
     }
 
     // Compute the booking total from the line items, then apply the payment

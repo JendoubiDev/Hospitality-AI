@@ -16,9 +16,6 @@ import { isBookingFullyReady } from "@/lib/booking-guests/state";
  * Alloggiati auto-submit) to the shared releaseAccessCodeIfReady helper so
  * the same logic runs whether triggered by the cron or by guest doc upload.
  *
- * manifest_strict=true: cron skips pending bookings — host must manually
- * approve via TodayArrivalsWidget after reviewing the guest manifest.
- *
  * Idempotent: releaseAccessCodeIfReady returns early if access_info_sent_at
  * is already set.
  *
@@ -37,8 +34,6 @@ export async function GET(request: NextRequest) {
   const tomorrowStr = tomorrow.toISOString().split("T")[0];
 
   // Fetch bookings due for access-info release.
-  // Includes manifest_strict so we can skip strict-pending bookings here
-  // rather than inside the helper (which doesn't gate on manifest_strict).
   const { data: due, error: queryError } = await admin
     .from("bookings")
     .select(`
@@ -104,7 +99,7 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    // Manifest completeness gate (replaces the old manifest_strict toggle).
+    // Manifest completeness gate (supersedes the legacy per-property toggle).
     // TULPS Art. 109 and similar regional regs require host-to-police
     // registration BEFORE the guest gets keys. Until every booking_guests
     // row is in a terminal *_done state (self/booker/booker_minor) we don't

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { aiProviderManager } from "@/lib/ai/provider-manager";
 import { type RatePeriod } from "./booking-total";
 import { type OccupancySummary } from "./room-occupancy";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -62,11 +63,12 @@ export function parseSuggestions(rawText: string): RatePeriod[] {
   }
 }
 
-function buildPrompt(roomName: string, basePrice: number, summary: OccupancySummary): string {
+function buildPrompt(roomName: string, basePrice: number, summary: OccupancySummary, currency: string = "EUR"): string {
+  const priceLabel = (n: number) => formatMoney(n, normalizeCurrency(currency));
   const monthLines = summary.months
     .map(
       (m) =>
-        `  ${MONTH_NAMES[m.month - 1]} ${m.year}: ${m.occupancyPct.toFixed(0)}% occupied, avg €${m.avgNightlyRate.toFixed(0)}/night`,
+        `  ${MONTH_NAMES[m.month - 1]} ${m.year}: ${m.occupancyPct.toFixed(0)}% occupied, avg ${priceLabel(Math.round(m.avgNightlyRate))}/night`,
     )
     .join("\n");
 
@@ -77,14 +79,14 @@ function buildPrompt(roomName: string, basePrice: number, summary: OccupancySumm
   // of the variable interpolation and steer the model. Same-tenant trust
   // boundary, but we match the hardening posture used elsewhere
   // (e.g. concierge prompts).
-  return `You are a hotel revenue manager. Analyze the following 12-month occupancy data for the room named below (current base price €${basePrice}/night) and suggest 3-5 seasonal rate periods to maximize revenue.
+  return `You are a hotel revenue manager. Analyze the following 12-month occupancy data for the room named below (current base price ${priceLabel(basePrice)}/night) and suggest 3-5 seasonal rate periods to maximize revenue.
 
 <room_name>${roomName}</room_name>
 
 Historical occupancy (last 12 months):
 ${monthLines}
 
-Peak month: ${summary.peakMonth ? `${MONTH_NAMES[summary.peakMonth.month - 1]} (${summary.peakMonth.occupancyPct.toFixed(0)}% occupied, avg €${summary.peakMonth.avgNightlyRate.toFixed(0)}/night)` : "n/a"}
+Peak month: ${summary.peakMonth ? `${MONTH_NAMES[summary.peakMonth.month - 1]} (${summary.peakMonth.occupancyPct.toFixed(0)}% occupied, avg ${priceLabel(Math.round(summary.peakMonth.avgNightlyRate))}/night)` : "n/a"}
 Low month: ${summary.lowMonth ? `${MONTH_NAMES[summary.lowMonth.month - 1]} (${summary.lowMonth.occupancyPct.toFixed(0)}% occupied)` : "n/a"}
 Average occupancy: ${summary.avgOccupancyPct.toFixed(0)}%
 
@@ -106,9 +108,10 @@ export async function generateRateSuggestions(
   summary: OccupancySummary,
   propertyId?: string | null,
   userId?: string | null,
+  currency: string = "EUR",
 ): Promise<RatePeriod[]> {
   const result = await aiProviderManager.generateText({
-    messages: [{ role: "user", content: buildPrompt(roomName, basePrice, summary) }],
+    messages: [{ role: "user", content: buildPrompt(roomName, basePrice, summary, currency) }],
     maxOutputTokens: 1024,
     feature: "ai_rate_suggestions",
     propertyId: propertyId ?? null,

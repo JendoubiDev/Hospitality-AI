@@ -15,6 +15,8 @@ import ConfirmationStep from "./steps/ConfirmationStep";
 import { analytics } from "@/lib/analytics/events";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale, resolveWidgetLocale } from "./use-widget-locale";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import type { PropertyType } from "@/lib/supabase/types";
 import {
   Sheet,
   SheetContent,
@@ -131,6 +133,24 @@ function StepContent() {
   );
 }
 
+/** Renders the sr-only SheetTitle using unit-aware params from WidgetDataProvider.
+ *  Must be a child of WidgetDataProvider to read rooms + propertyType. */
+function DialogTitleContent({ step, locale }: { step: keyof typeof DIALOG_TITLE_KEY; locale: Locale }) {
+  const { rooms, propertyType } = useWidgetData();
+  const forms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: rooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: rooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(forms);
+  return <>{translate(DIALOG_TITLE_KEY[step], locale, up)}</>;
+}
+
 export default function BookingWidget({ propertyId, demoMode = false }: { propertyId?: string; demoMode?: boolean }) {
   const { isOpen, close, step, back } = useBookingStore();
   // This component is the PARENT of WidgetDataProvider in the tree —
@@ -180,7 +200,7 @@ export default function BookingWidget({ propertyId, demoMode = false }: { proper
               SheetDescription closes Radix's "Missing 'Description'"
               console warning (audit G2-001). */}
           <SheetTitle className="sr-only">
-            {tt(DIALOG_TITLE_KEY[step as keyof typeof DIALOG_TITLE_KEY] ?? "widget.dialog.dates")}
+            <DialogTitleContent step={(step as keyof typeof DIALOG_TITLE_KEY) ?? "dates"} locale={locale} />
           </SheetTitle>
           <SheetDescription className="sr-only">
             {tt("widget.dialog.description")}

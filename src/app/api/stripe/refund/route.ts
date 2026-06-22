@@ -5,6 +5,7 @@ import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { z } from "zod";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 const refundSchema = z.object({
   bookingId: z.string().uuid(),
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
     // Verify booking belongs to ANY property the user owns or collaborates on
     const { data: bookingCheck } = await supabase
       .from("bookings")
-      .select("id, stripe_account_id, rooms!inner(property_id)")
+      .select("id, stripe_account_id, rooms!inner(property_id, properties!inner(currency))")
       .eq("id", parsed.data.bookingId)
       .in("rooms.property_id", ownedIds)
       .single();
@@ -144,8 +145,12 @@ export async function POST(request: NextRequest) {
       .eq("id", parsed.data.bookingId)
       .single();
 
+    const bookingRoom = Array.isArray(bookingCheck?.rooms) ? bookingCheck?.rooms[0] : bookingCheck?.rooms;
+    const bookingProp = Array.isArray((bookingRoom as Record<string, unknown> | null)?.properties) ? ((bookingRoom as Record<string, unknown>)?.properties as { currency?: string | null }[])[0] : (bookingRoom as Record<string, unknown> | null)?.properties as { currency?: string | null } | null;
+    const refundCur = normalizeCurrency(bookingProp?.currency);
+
     notifySlack(
-      `Refund processed: €${(refund.amount / 100).toFixed(2)} for booking ${booking?.booking_ref || parsed.data.bookingId}`,
+      `Refund processed: ${formatMoney(refund.amount / 100, refundCur, { decimals: 2 })} for booking ${booking?.booking_ref || parsed.data.bookingId}`,
       "payment"
     );
 

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { localISODate } from "@/lib/utils/local-date";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useScope } from "@/lib/scope/context";
 import { TaskCheckbox } from "./task-checkbox";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -25,6 +26,7 @@ import {
   Home,
   LogIn,
 } from "lucide-react";
+import { PendingReviewsWidget } from "@/components/manager/PendingReviewsWidget";
 import { TodayArrivalsWidget } from "@/components/manager/TodayArrivalsWidget";
 import { PushPermissionPrompt } from "@/components/manager/PushPermissionPrompt";
 import { PropertyBadge } from "@/components/ui/property-badge";
@@ -79,6 +81,7 @@ function formatToday(): string {
 
 export default function HomePage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const router = useRouter();
   const { scope, properties } = useScope();
   const isMulti = scope === "all" && properties.length > 1;
@@ -136,10 +139,15 @@ export default function HomePage() {
     return "available";
   }
 
-  const roomStatusColors: Record<string, string> = {
-    occupied: "bg-destructive",
-    cleaning: "bg-primary",
-    available: "bg-green-600",
+  // Colorblind-safe room status: states differ by FILL/SHAPE, hue is secondary.
+  // Available  → hollow ring (border, transparent fill) — empty circle
+  // Occupied   → solid filled dot                       — full circle
+  // Cleaning   → solid dot + inset white ring (bullseye) — ringed circle
+  // Grayscale: hollow / solid / solid-with-ring are distinct without any color.
+  const roomStatusDot: Record<string, string> = {
+    available: "border-2 border-green-600 bg-transparent",
+    occupied:  "bg-destructive",
+    cleaning:  "bg-primary ring-2 ring-white ring-offset-[1.5px] ring-offset-background",
   };
 
   // Count alerts
@@ -149,7 +157,7 @@ export default function HomePage() {
   const settings = (property?.settings || {}) as Record<string, unknown>;
   const onboardingSteps = [
     { key: "property", label: t("home.setupProperty"), desc: t("home.setupPropertyDesc"), href: "/manager/settings/property", done: !!(property?.name && property?.address) },
-    { key: "rooms", label: t("home.addFirstRoom"), desc: t("home.addFirstRoomDesc"), href: "/manager/rooms", done: rooms.length > 0 },
+    { key: "rooms", label: tu("home.addFirstRoom"), desc: t("home.addFirstRoomDesc"), href: "/manager/rooms", done: rooms.length > 0 },
     { key: "times", label: t("home.setTimes"), desc: t("home.setTimesDesc"), href: "/manager/settings/property", done: !!(settings.checkInTime && settings.checkOutTime) },
     { key: "branding", label: t("home.uploadLogo"), desc: t("home.uploadLogoDesc"), href: "/manager/settings/property", done: !!settings.logoUrl },
     { key: "guide", label: t("home.setupGuide"), desc: t("home.setupGuideDesc"), href: "/manager/settings/property", done: !!(settings.wifiName && settings.houseRules) },
@@ -186,6 +194,7 @@ export default function HomePage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-6">
+      <PendingReviewsWidget />
       <Confetti active={showConfetti} />
 
       <PageHeader icon={Home} title={`${t(getGreetingKey() as Parameters<typeof t>[0])} 👋`} subtitle={formatToday()} />
@@ -290,7 +299,7 @@ export default function HomePage() {
                 ? t("home.pendingBookingsTitleOne")
                 : t("home.pendingBookingsTitle").replace("{count}", String(pendingBookings.length))}
             </AlertTitle>
-            <AlertDescription>{t("home.pendingBookingsDesc")}</AlertDescription>
+            <AlertDescription>{tu("home.pendingBookingsDesc")}</AlertDescription>
             <Button type="button" size="sm" variant="outline" onClick={() => router.push("/manager/bookings?status=pending")}>
               {t("home.pendingBookingsCta")}
             </Button>
@@ -397,7 +406,7 @@ export default function HomePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BedDouble size={16} className="text-primary" />
-                <CardTitle className="text-base">{t("home.roomStatus")}</CardTitle>
+                <CardTitle className="text-base">{tu("home.roomStatus")}</CardTitle>
               </div>
               <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => router.push("/manager/rooms")}>
                 {t("home.manage")} <ChevronRight size={14} />
@@ -410,17 +419,29 @@ export default function HomePage() {
                 const status = getRoomStatus(room.id);
                 return (
                   <div key={room.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
-                    <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", roomStatusColors[status])} />
+                    <span
+                      className={cn("h-3 w-3 rounded-full shrink-0", roomStatusDot[status])}
+                      aria-hidden="true"
+                    />
                     <span className="text-sm font-medium text-foreground truncate">{room.name}</span>
                   </div>
                 );
               })}
             </div>
-            {/* Legend */}
+            {/* Legend — mirrors dot shapes so color is never the sole channel */}
             <div className="flex gap-4 mt-3 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> {t("home.available")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-destructive" /> {t("home.occupied")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> {t("home.cleaning")}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 border-2 border-green-600 bg-transparent" aria-hidden="true" />
+                {t("home.available")}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-destructive" aria-hidden="true" />
+                {t("home.occupied")}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-primary ring-2 ring-white ring-offset-[1.5px] ring-offset-background" aria-hidden="true" />
+                {t("home.cleaning")}
+              </div>
             </div>
           </CardContent>
         </Card>

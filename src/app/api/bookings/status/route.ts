@@ -37,15 +37,19 @@ export async function GET(request: NextRequest) {
   const roomRaw = data.room as any;
   const room = Array.isArray(roomRaw) ? roomRaw[0] : roomRaw;
 
-  // Get VAT rate from property settings
+  // Get VAT rate and currency from property settings
   let vatRate = 0;
+  let propertyCurrency = "EUR";
   if (room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
-      .select("settings")
+      .select("settings, currency")
       .eq("id", room.property_id)
       .single();
     vatRate = (prop?.settings as { vatRate?: number })?.vatRate || 0;
+    if (prop && (prop as { currency?: string | null }).currency) {
+      propertyCurrency = (prop as { currency?: string | null }).currency!;
+    }
   }
 
   const checkIn = data.check_in as string;
@@ -70,6 +74,7 @@ export async function GET(request: NextRequest) {
     nights,
     status: data.status,
     vat_rate: vatRate,
+    currency: propertyCurrency,
   });
 }
 

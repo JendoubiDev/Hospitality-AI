@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Building2, MapPin, Users, BedDouble } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 export type PropertyCardData = {
   id: string;
@@ -14,6 +15,7 @@ export type PropertyCardData = {
   maxGuests: number;
   bedrooms: number;
   bookable: boolean;
+  currency?: BookingCurrency;
 };
 
 export function PropertyCard({ property }: { property: PropertyCardData }) {
@@ -27,6 +29,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
     maxGuests,
     bedrooms,
     bookable,
+    currency,
   } = property;
 
   const cardInner = (
@@ -82,7 +85,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
             <div>
               <span className="text-xs text-muted-foreground">{t("host.card.from")}</span>
               <div className="text-xl font-bold text-foreground">
-                €{minPricePerNight}
+                {formatMoney(minPricePerNight!, currency ?? "EUR")}
                 <span className="text-sm font-normal text-muted-foreground"> / {t("host.card.night")}</span>
               </div>
             </div>

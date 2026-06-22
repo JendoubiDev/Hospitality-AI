@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         : Promise.resolve({ data: [] as Array<{ id: string; name: string; email: string; phone: string; visits_count: number }> }),
       supabase
         .from("rooms")
-        .select("id, name, type, price")
+        .select("id, name, type, price, property_id")
         .eq("property_id", propertyId)
         .or(`name.ilike.%${safe}%,type.ilike.%${safe}%`)
         .limit(5),

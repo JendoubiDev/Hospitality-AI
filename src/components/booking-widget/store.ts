@@ -137,6 +137,8 @@ export interface BookingState {
   setGuestInfo: (info: Partial<GuestInfo>) => void;
   marketingConsent: boolean;
   setMarketingConsent: (v: boolean) => void;
+  termsAccepted: boolean;
+  setTermsAccepted: (v: boolean) => void;
 
   /* guest manifest (additional party members beyond the booker) */
   additionalGuests: AdditionalGuest[];
@@ -160,8 +162,16 @@ export interface BookingState {
      by submitBooking; signed over the canonical booking UUID. */
   chatToken: string | null;
 
+  /* confirmation snapshot — the authoritative grand total + the chosen pay
+   * option captured at submit time. #316: ConfirmationStep must show the SAME
+   * figure the guest saw on Review (extras / extra-adult / weekend / city-tax
+   * all included), and label it "paid" vs "due" based on whether money has
+   * actually moved (online = paid; pay-at-property / bank-transfer = due). */
+  confirmedTotal: number | null;
+  confirmedPayOption: "now" | "at_property" | "bank_transfer" | null;
+
   /* actions */
-  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>) => void;
+  confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean; grandTotal?: number }) => void;
   reset: () => void;
 
   /* persistence */
@@ -334,6 +344,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ guestInfo: { ...get().guestInfo, ...info } }),
   marketingConsent: false,
   setMarketingConsent: (v) => set({ marketingConsent: v }),
+  termsAccepted: false,
+  setTermsAccepted: (v) => set({ termsAccepted: v }),
 
   additionalGuests: [],
   setAdditionalGuests: (g) => set({ additionalGuests: g }),
@@ -350,8 +362,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   bookingId: null,
   chatToken: null,
+  confirmedTotal: null,
+  confirmedPayOption: null,
 
-  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>) => {
+  confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>, locale?: "en" | "it" | "de" | "fr", opts?: { payOption?: "now" | "at_property" | "bank_transfer"; otpUnavailable?: boolean; grandTotal?: number }) => {
     const s = get();
     if (s.selectedRooms.length === 0 || !s.checkIn || !s.checkOut) return;
 
@@ -389,6 +403,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // store still has its initial null so the server schema (which expects
       // a string with default "card") doesn't reject the payload.
       payMethod: s.paymentMethod ?? "card",
+      pay_option: opts?.payOption,
+      otp_unavailable: opts?.otpUnavailable,
+      terms_accepted: s.termsAccepted,
+      locale,
       group_ref: groupRef,
       adults: s.adults,
       children: s.children,
@@ -430,6 +448,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
           : firstRef,
         chatToken: firstResult.chatToken ?? null,
+        // #316 — snapshot the authoritative total (Review's grandTotal, with
+        // extras/surcharges/city-tax) + the pay option for the confirmation
+        // screen. Fall back to the summed per-room payload total when Review
+        // didn't pass an explicit grandTotal.
+        confirmedTotal:
+          opts?.grandTotal ?? payloads.reduce((sum, p) => sum + p.total, 0),
+        confirmedPayOption: opts?.payOption ?? "now",
         pendingBooking: null,
       });
     } catch (err) {
@@ -467,9 +492,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       paymentMethod: null,
       bookingId: null,
       chatToken: null,
+      confirmedTotal: null,
+      confirmedPayOption: null,
       savedAt: null,
       expectedArrivalTime: null,
       lateCheckinFee: 0,
+      termsAccepted: false,
     });
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_KEY);
@@ -533,11 +561,15 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       }
       const checkIn = data.checkIn ? new Date(data.checkIn) : null;
       const checkOut = data.checkOut ? new Date(data.checkOut) : null;
-      // Restore only IDs — full Room/Extra objects are fetched fresh from the server
-      // so we don't persist stale object shapes. selectedRoom will be populated when
-      // the rooms list loads and the user picks the same room again, or via WidgetDataProvider.
+      // Room objects are NOT persisted (only selectedRoomId, to avoid stale
+      // shapes) and nothing reconstructs them on load — a restored session
+      // always has selectedRooms = []. Never restore PAST the rooms step:
+      // landing on review without a room renders a 0.00 total and a pay
+      // button that silently no-ops on the handlePay guard. Dates, extras
+      // and guest info are kept, so re-picking the room is one tap.
+      const restoredStep: Step = !checkIn || data.step === "dates" ? "dates" : "rooms";
       set({
-        step: data.step,
+        step: restoredStep,
         checkIn,
         checkOut,
         nights: calcNights(checkIn, checkOut),

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { Spinner } from "@/components/ui/spinner";
 import { usePlan } from "@/lib/plans/context";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 import { UpgradeBadge } from "@/components/manager/FeatureGate";
 
 interface RatePeriod {
@@ -49,7 +50,7 @@ function fmt(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-export function SeasonalPricing({ roomId }: { roomId: string }) {
+export function SeasonalPricing({ roomId, currency = "EUR" }: { roomId: string; currency?: BookingCurrency }) {
   const { t } = useI18n();
   const { has: hasFeature } = usePlan();
   const aiUnlocked = hasFeature("ai_dynamic_pricing");
@@ -219,13 +220,13 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
                   {fmt(p.start_date)} – {fmt(p.end_date)}
-                  <span className="ml-2 font-medium text-foreground">€{p.nightly_price}{t("seasonalPricing.nightSuffix")}</span>
+                  <span className="ml-2 font-medium text-foreground">{formatMoney(p.nightly_price, currency)}{t("seasonalPricing.nightSuffix")}</span>
                   {p.weekend_price != null && (
-                    <span className="ml-1 text-muted-foreground">(€{p.weekend_price} {t("seasonalPricing.weekendsLabel")})</span>
+                    <span className="ml-1 text-muted-foreground">({formatMoney(p.weekend_price, currency)} {t("seasonalPricing.weekendsLabel")})</span>
                   )}
                 </div>
               </div>
-              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => openEdit(p)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => openEdit(p)} aria-label={t("seasonalPricing.editPeriod")}>
                 <Pencil size={14} />
               </Button>
               <Button
@@ -234,6 +235,7 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                 className="h-7 w-7 shrink-0"
                 onClick={() => remove(p.id)}
                 disabled={deleting === p.id}
+                aria-label={t("seasonalPricing.deletePeriod")}
               >
                 <Trash2 size={14} className="text-destructive" />
               </Button>
@@ -281,8 +283,8 @@ export function SeasonalPricing({ roomId }: { roomId: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {fmt(s.start_date)} – {fmt(s.end_date)} · €{s.nightly_price}{t("seasonalPricing.nightSuffix")}
-                    {s.weekend_price ? ` · €${s.weekend_price} ${t("seasonalPricing.weekendsLabel")}` : ""}
+                    {fmt(s.start_date)} – {fmt(s.end_date)} · {formatMoney(s.nightly_price, currency)}{t("seasonalPricing.nightSuffix")}
+                    {s.weekend_price ? ` · ${formatMoney(s.weekend_price, currency)} ${t("seasonalPricing.weekendsLabel")}` : ""}
                     {s.recurring_yearly ? ` · ${t("seasonalPricing.yearly")}` : ""}
                   </p>
                 </div>

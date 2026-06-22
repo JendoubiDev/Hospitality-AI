@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState, Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Building2, Copy, Check as CheckIcon, Clock, Upload, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatMoney, normalizeCurrency, type BookingCurrency } from "@/lib/currency";
 
 interface TransferInfo {
   booking_ref: string;
@@ -17,6 +19,7 @@ interface TransferInfo {
   property_name: string;
   check_in: string;
   amount_due: number;
+  currency?: BookingCurrency;
   payment_due_at: string | null;
   receipt_uploaded: boolean;
   bank: {
@@ -29,18 +32,27 @@ interface TransferInfo {
   };
 }
 
-export default function BankTransferPage() {
+function BankTransferContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const ref = params.ref as string;
+
+  const emailFromUrl = searchParams.get("email") ?? "";
+
+  const [email, setEmail] = useState(emailFromUrl);
+  const [emailInput, setEmailInput] = useState("");
   const [info, setInfo] = useState<TransferInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!emailFromUrl);
   const [copied, setCopied] = useState<"iban" | "ref" | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/bookings/bank-transfer-info?ref=${ref}`)
+    if (!email) return;
+    setLoading(true);
+    setError(null);
+    fetch(`/api/bookings/bank-transfer-info?ref=${ref}&email=${encodeURIComponent(email)}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.error) setError(data.error);
@@ -51,7 +63,7 @@ export default function BankTransferPage() {
       })
       .catch(() => setError("Failed to load booking"))
       .finally(() => setLoading(false));
-  }, [ref]);
+  }, [ref, email]);
 
   const copy = async (value: string, label: "iban" | "ref") => {
     try {
@@ -79,6 +91,34 @@ export default function BankTransferPage() {
     setUploading(false);
   };
 
+  // No email available yet — show verification form
+  if (!email) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-8 pb-6 space-y-4">
+            <h1 className="text-xl font-bold text-foreground">Verify your booking</h1>
+            <p className="text-muted-foreground text-sm">Enter the email address you used when booking to view your transfer details.</p>
+            <Input
+              type="email"
+              placeholder="your@email.com"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && emailInput) setEmail(emailInput.trim()); }}
+            />
+            <Button
+              className="w-full"
+              disabled={!emailInput}
+              onClick={() => setEmail(emailInput.trim())}
+            >
+              Continue
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -94,6 +134,11 @@ export default function BankTransferPage() {
           <CardContent className="pt-8 pb-6 text-center space-y-3">
             <h1 className="text-xl font-bold text-foreground">Booking not found</h1>
             <p className="text-muted-foreground">{error || "We couldn't find this reservation."}</p>
+            {emailFromUrl && (
+              <Button variant="outline" onClick={() => { setEmail(""); setError(null); setInfo(null); }}>
+                Try a different email
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -135,7 +180,7 @@ export default function BankTransferPage() {
           <CardContent className="p-5 space-y-4">
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Amount to transfer</div>
-              <div className="text-3xl font-bold text-foreground mt-1">&euro;{info.amount_due}</div>
+              <div className="text-3xl font-bold text-foreground mt-1">{formatMoney(info.amount_due, info.currency ?? "EUR", { decimals: 2 })}</div>
             </div>
 
             <div className="pt-3 border-t border-border space-y-3">
@@ -250,5 +295,17 @@ export default function BankTransferPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function BankTransferPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <p className="text-muted-foreground">Loading…</p>
+      </div>
+    }>
+      <BankTransferContent />
+    </Suspense>
   );
 }

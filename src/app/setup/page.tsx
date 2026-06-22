@@ -22,25 +22,25 @@ import { Sparkles, Plus, Trash2, Lock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { AMENITIES } from "@/lib/amenities";
-import type { PropertyType, BookingModel } from "@/lib/supabase/types";
-import PropertyTypePicker from "@/components/setup/PropertyTypePicker";
+import type { PropertyType } from "@/lib/supabase/types";
+import PropertyTypePicker, { DEFAULT_UNIT_KIND } from "@/components/setup/PropertyTypePicker";
 import AddressAutocomplete from "@/components/setup/AddressAutocomplete";
-import EntireUnitForm, {
-  emptyUnit,
-  type EntireUnitData,
-} from "@/components/setup/EntireUnitForm";
 import SetupShell from "@/components/setup/SetupShell";
 import { PaymentsStep } from "@/components/setup/PaymentsStep";
 import { submitSetup } from "@/lib/api/setup";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/translations";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 const INTRO_SEEN_KEY = "bedly:setup:intro-seen";
 const DRAFT_KEY = "bedly:setup:draft";
 
 type RoomData = {
   name: string;
-  type: string;
+  kind: "room" | "unit";
+  type: string;          // room kind only
+  bedrooms: string;      // unit kind only
+  bathrooms: string;     // unit kind only
   price: string;
   maxGuests: string;
   sizeSqm: string;
@@ -57,8 +57,8 @@ type ExtraData = {
   icon: string;
 };
 
-function emptyRoom(): RoomData {
-  return { name: "", type: "Double", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠", photos: [] };
+function emptyRoom(kind: "room" | "unit" = "room"): RoomData {
+  return { name: "", kind, type: "Double", bedrooms: "1", bathrooms: "1", price: "", maxGuests: "2", sizeSqm: "", amenities: "", description: "", emoji: "🏠", photos: [] };
 }
 
 function emptyExtra(): ExtraData {
@@ -128,7 +128,6 @@ export default function SetupPage() {
 
   // Step 0 — type
   const [propertyType, setPropertyType] = useState<PropertyType | null>(null);
-  const [bookingModel, setBookingModel] = useState<BookingModel | null>(null);
 
   // Step 1 — property
   const [propertyName, setPropertyName] = useState("");
@@ -153,12 +152,13 @@ export default function SetupPage() {
     }
   }, [user?.email, sessionLoading, router]);
 
-  // Step 2 — unit (entire_unit branch)
-  const [unit, setUnit] = useState<EntireUnitData>(emptyUnit());
-  // Step 2 — rooms (room_by_room branch)
+  // Step 2 — unified per-unit list. Each entry carries its own `kind`
+  // ("room" | "unit"); the V2 payload discriminator is derived from the
+  // list at submit time (see handleCreate).
   const [rooms, setRooms] = useState<RoomData[]>([emptyRoom()]);
   // Step 3 — extras
   const [extras, setExtras] = useState<ExtraData[]>([]);
+
 
   const [aiLoading, setAiLoading] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
@@ -169,7 +169,9 @@ export default function SetupPage() {
   // property without re-fetching.
   const [createdPropertyId, setCreatedPropertyId] = useState<string | null>(null);
 
-  const isEntireUnit = bookingModel === "entire_unit";
+  // Drives the step-2 narrative framing (entire-unit vs rooms) based on the
+  // property type's default kind — minimal change from the old branch.
+  const typeDefaultsToUnit = propertyType != null && DEFAULT_UNIT_KIND[propertyType] === "unit";
 
   const updateRoom = (i: number, field: string, value: any) => {
     const updated = [...rooms];
@@ -184,16 +186,11 @@ export default function SetupPage() {
   };
 
   const canProceed = () => {
-    if (step === 0) return propertyType !== null && bookingModel !== null;
+    if (step === 0) return propertyType !== null;
     if (step === 1) return propertyName.trim().length > 0 && address.trim().length > 0 && email.includes("@") && /^[+\d][\d\s().-]{5,}$/.test(hostPhone);
     if (step === 2) {
-      if (isEntireUnit) {
-        // entire_unit reuses propertyName as the unit name (a villa is one
-        // thing with one name) — no separate field collected here.
-        return Number(unit.maxGuests) >= 1
-          && Number(unit.bedrooms) >= 1
-          && Number(unit.pricePerNight) > 0;
-      }
+      // Every kind needs a name + price. bedrooms/bathrooms carry defaults
+      // ("1"/"1") so no extra validation is required for unit-kind entries.
       return rooms.some(r => r.name.trim() && r.price.trim());
     }
     return true;
@@ -228,12 +225,10 @@ export default function SetupPage() {
     const payload = {
       step,
       propertyType,
-      bookingModel,
       propertyName,
       address,
       description,
       hostPhone,
-      unit,
       rooms,
       extras,
       savedAt: new Date().toISOString(),
@@ -246,7 +241,7 @@ export default function SetupPage() {
   };
 
   const handleCreate = async () => {
-    if (!propertyType || !bookingModel) return;
+    if (!propertyType) return;
     setCreating(true);
     setCreateError(null);
     try {
@@ -264,39 +259,22 @@ export default function SetupPage() {
         })),
       };
 
-      const payload = isEntireUnit
-        ? {
-            ...basePayload,
-            bookingModel: "entire_unit" as const,
-            unit: {
-              // For entire_unit the property IS the unit — reuse propertyName
-              // so the host doesn't have to enter the same string twice.
-              name: propertyName,
-              maxGuests: Number(unit.maxGuests) || 2,
-              bedrooms: Number(unit.bedrooms) || 1,
-              sizeSqm: unit.sizeSqm ? Number(unit.sizeSqm) : undefined,
-              amenities: unit.amenities,
-              description: unit.description,
-              pricePerNight: Number(unit.pricePerNight) || 0,
-              photos: unit.photos,
-            },
-          }
-        : {
-            ...basePayload,
-            bookingModel: "room_by_room" as const,
-            rooms: rooms
-              .filter(r => r.name.trim())
-              .map(r => ({
-                name: r.name,
-                type: r.type,
-                price: r.price,
-                maxGuests: r.maxGuests,
-                sizeSqm: r.sizeSqm,
-                amenities: r.amenities,
-                description: r.description,
-                photos: r.photos,
-              })),
-          };
+      const payload = {
+        ...basePayload,
+        units: rooms.filter(r => r.name.trim()).map(r => ({
+          name: r.name,
+          unitKind: r.kind,
+          type: r.kind === "room" ? r.type : undefined,
+          bedrooms: r.kind === "unit" ? r.bedrooms : undefined,
+          bathrooms: r.kind === "unit" ? r.bathrooms : undefined,
+          price: r.price,
+          maxGuests: r.maxGuests,
+          sizeSqm: r.sizeSqm,
+          amenities: r.amenities,
+          description: r.description,
+          photos: r.photos,
+        })),
+      };
 
       const data = await submitSetup(payload);
       // Wipe the draft on successful submit so a future /setup visit starts clean.
@@ -332,10 +310,19 @@ export default function SetupPage() {
     <div className="space-y-6">
       <PropertyTypePicker
         selectedType={propertyType}
-        selectedModel={bookingModel}
-        onChange={(typ, m) => { setPropertyType(typ); setBookingModel(m); }}
+        onChange={(typ) => {
+          setPropertyType(typ);
+          // Seed the first card's default kind from the chosen type, but only
+          // when the host hasn't typed anything yet — don't clobber real input
+          // when they go back and switch type.
+          setRooms((prev) =>
+            prev.length === 1 && !prev[0].name.trim()
+              ? [emptyRoom(DEFAULT_UNIT_KIND[typ])]
+              : prev,
+          );
+        }}
       />
-      {showErrors && (!propertyType || !bookingModel) && (
+      {showErrors && !propertyType && (
         <p className="text-sm text-destructive">{t("setup.typeRequired")}</p>
       )}
     </div>
@@ -410,14 +397,6 @@ export default function SetupPage() {
     </Card>
   );
 
-  const renderStep2EntireUnit = () => (
-    <Card>
-      <CardContent className="p-4">
-        <EntireUnitForm value={unit} onChange={setUnit} showErrors={showErrors} />
-      </CardContent>
-    </Card>
-  );
-
   const renderStep2Rooms = () => (
     <div className="space-y-6">
       {rooms.map((room, i) => (
@@ -432,28 +411,53 @@ export default function SetupPage() {
               )}
             </div>
 
+            {/* Per-unit kind selector — drives whether the rest of this card
+                collects room fields (type) or unit fields (bedrooms/bathrooms). */}
+            <div className="flex flex-col gap-1.5">
+              <Label>{t("rooms.unitKind.label")}</Label>
+              <Select value={room.kind} onValueChange={v => updateRoom(i, "kind", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="room">{t("rooms.unitKind.room")}</SelectItem>
+                  <SelectItem value="unit">{t("rooms.unitKind.unit")}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t("rooms.unitKind.hint")}</p>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label>{t("setup.room.name")} <span className="text-destructive">*</span></Label>
                 <Input value={room.name} onChange={e => updateRoom(i, "name", e.target.value)} placeholder={t("setup.room.namePlaceholder")} className={cn(showErrors && !room.name.trim() && "border-destructive")} />
                 {showErrors && !room.name.trim() && <p className="text-xs text-destructive">{t("setup.required")}</p>}
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{t("setup.room.type")} <span className="text-destructive">*</span></Label>
-                <Select value={room.type} onValueChange={v => updateRoom(i, "type", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Double">{t("setup.room.typeDouble")}</SelectItem>
-                    <SelectItem value="Twin">{t("setup.room.typeTwin")}</SelectItem>
-                    <SelectItem value="Single">{t("setup.room.typeSingle")}</SelectItem>
-                    <SelectItem value="Family">{t("setup.room.typeFamily")}</SelectItem>
-                    <SelectItem value="Suite">{t("setup.room.typeSuite")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {room.kind === "unit" ? (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{t("rooms.formBedrooms")} <span className="text-destructive">*</span></Label>
+                  <Input type="number" min={1} max={50} value={room.bedrooms} onChange={e => updateRoom(i, "bedrooms", e.target.value)} placeholder="1" />
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{t("setup.room.type")} <span className="text-destructive">*</span></Label>
+                  <Select value={room.type} onValueChange={v => updateRoom(i, "type", v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Double">{t("setup.room.typeDouble")}</SelectItem>
+                      <SelectItem value="Twin">{t("setup.room.typeTwin")}</SelectItem>
+                      <SelectItem value="Single">{t("setup.room.typeSingle")}</SelectItem>
+                      <SelectItem value="Family">{t("setup.room.typeFamily")}</SelectItem>
+                      <SelectItem value="Suite">{t("setup.room.typeSuite")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            {/* Price / guests / size. For unit kind, bathrooms joins this row;
+                we use a 2-col grid on mobile that becomes 4-col on sm so the
+                four unit fields sit 2×2 then 1×4 without leaving holes. Room
+                kind keeps the original 3-up layout. */}
+            <div className={cn("grid gap-3", room.kind === "unit" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
               <div className="flex flex-col gap-1.5">
                 <Label>{t("setup.room.pricePerNight")} <span className="text-destructive">*</span></Label>
                 <Input type="number" value={room.price} onChange={e => updateRoom(i, "price", e.target.value)} placeholder="89" className={cn(showErrors && !room.price.trim() && "border-destructive")} />
@@ -462,6 +466,12 @@ export default function SetupPage() {
                 <Label>{t("setup.room.maxGuests")} <span className="text-destructive">*</span></Label>
                 <Input type="number" value={room.maxGuests} onChange={e => updateRoom(i, "maxGuests", e.target.value)} placeholder="2" />
               </div>
+              {room.kind === "unit" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>{t("rooms.formBathrooms")}</Label>
+                  <Input type="number" min={0} max={20} value={room.bathrooms} onChange={e => updateRoom(i, "bathrooms", e.target.value)} placeholder="1" />
+                </div>
+              )}
               <div className="flex flex-col gap-1.5">
                 <Label>{t("setup.room.size")} <span className="text-muted-foreground font-normal">{t("setup.opt")}</span></Label>
                 <Input type="number" value={room.sizeSqm} onChange={e => updateRoom(i, "sizeSqm", e.target.value)} placeholder="28" />
@@ -516,7 +526,7 @@ export default function SetupPage() {
         </Card>
       ))}
 
-      <Button variant="outline" className="w-full" onClick={() => setRooms([...rooms, emptyRoom()])}>
+      <Button variant="outline" className="w-full" onClick={() => setRooms([...rooms, emptyRoom(DEFAULT_UNIT_KIND[propertyType ?? "bnb"])])}>
         <Plus size={16} /> {t("setup.room.addAnother")}
       </Button>
     </div>
@@ -604,6 +614,8 @@ export default function SetupPage() {
     </div>
   );
 
+  const wizardCurrency: BookingCurrency = /\b(ch|schweiz|suisse|svizzera|switzerland)\b/i.test(address) ? "CHF" : "EUR";
+
   const renderStep4Preview = () => (
     <div className="space-y-4">
       <Card>
@@ -620,55 +632,42 @@ export default function SetupPage() {
         </CardContent>
       </Card>
 
-      {isEntireUnit ? (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("setup.review.wholeUnit")}</h3>
-              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>{t("common.edit")}</Button>
-            </div>
-            <div className="flex items-center gap-3 py-2">
-              <div className="flex-1">
-                <div className="font-semibold text-foreground">{propertyName}</div>
-                <div className="text-sm text-muted-foreground">
-                  {(Number(unit.bedrooms) === 1
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("setup.review.units").replace("{n}", String(rooms.filter(r => r.name.trim()).length))}
+            </h3>
+            <Button variant="ghost" size="sm" onClick={() => setStep(2)}>{t("common.edit")}</Button>
+          </div>
+          {rooms.filter(r => r.name.trim()).map((room, i) => {
+            // Meta line differs by kind: unit-kind shows bedrooms · bathrooms ·
+            // guests · sqm; room-kind keeps type · sqm · guests.
+            const meta = room.kind === "unit"
+              ? [
+                  (Number(room.bedrooms) === 1
                     ? t("setup.review.bedroomsOne")
-                    : t("setup.review.bedroomsMany")).replace("{n}", String(unit.bedrooms))}
-                  {" · "}
-                  {t("setup.review.maxGuests").replace("{n}", String(unit.maxGuests))}
-                  {unit.sizeSqm ? ` · ${unit.sizeSqm}m²` : ""}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="font-bold text-foreground">€{unit.pricePerNight}</div>
-                <div className="text-sm text-muted-foreground">{t("setup.review.perNight")}</div>
-              </div>
-            </div>
-            {unit.photos.length > 0 && (
-              <PhotoStrip photos={unit.photos} alt={propertyName} />
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                {t("setup.review.rooms").replace("{n}", String(rooms.filter(r => r.name.trim()).length))}
-              </h3>
-              <Button variant="ghost" size="sm" onClick={() => setStep(2)}>{t("common.edit")}</Button>
-            </div>
-            {rooms.filter(r => r.name.trim()).map((room, i) => (
+                    : t("setup.review.bedroomsMany")).replace("{n}", String(room.bedrooms || "1")),
+                  (Number(room.bathrooms) === 1
+                    ? t("setup.review.bathroomsOne")
+                    : t("setup.review.bathroomsMany")).replace("{n}", String(room.bathrooms || "0")),
+                  t("setup.review.maxGuests").replace("{n}", String(room.maxGuests)),
+                  ...(room.sizeSqm ? [`${room.sizeSqm}m²`] : []),
+                ].join(" · ")
+              : [
+                  room.type,
+                  ...(room.sizeSqm ? [`${room.sizeSqm}m²`] : []),
+                  t("setup.review.maxGuests").replace("{n}", String(room.maxGuests)),
+                ].join(" · ");
+            return (
               <div key={i} className="space-y-2 py-2 border-b border-border last:border-0">
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
                     <div className="font-semibold text-foreground">{room.name}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {room.type} · {room.sizeSqm}m² · {t("setup.review.maxGuests").replace("{n}", String(room.maxGuests))}
-                    </div>
+                    <div className="text-sm text-muted-foreground">{meta}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-foreground">€{room.price}</div>
+                    <div className="font-bold text-foreground">{formatMoney(Number(room.price), wizardCurrency)}</div>
                     <div className="text-sm text-muted-foreground">{t("setup.review.perNight")}</div>
                   </div>
                 </div>
@@ -676,10 +675,10 @@ export default function SetupPage() {
                   <PhotoStrip photos={room.photos} alt={room.name} />
                 )}
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+            );
+          })}
+        </CardContent>
+      </Card>
 
       {extras.filter(e => e.name.trim()).length > 0 && (
         <Card>
@@ -694,7 +693,7 @@ export default function SetupPage() {
               <div key={i} className="flex items-center gap-3 py-2">
                 <span className="text-xl">{extra.icon}</span>
                 <span className="flex-1 text-sm text-foreground">{extra.name}</span>
-                <span className="text-sm text-muted-foreground">€{extra.price} / {extra.unit}</span>
+                <span className="text-sm text-muted-foreground">{formatMoney(Number(extra.price), wizardCurrency)} / {extra.unit}</span>
               </div>
             ))}
           </CardContent>
@@ -709,10 +708,24 @@ export default function SetupPage() {
       return;
     }
     setShowErrors(false);
+    // Leaving step 1 → entering step 2: if the first card is unit-kind and
+    // unnamed, prefill it with the property name so a single-apartment host
+    // doesn't retype it. Never overwrites a typed name.
+    if (step === 1) {
+      setRooms((prev) => {
+        const first = prev[0];
+        if (!first || first.kind !== "unit" || first.name.trim() || !propertyName.trim()) {
+          return prev;
+        }
+        const next = [...prev];
+        next[0] = { ...first, name: propertyName };
+        return next;
+      });
+    }
     setStep(step + 1);
   };
 
-  const { stepLabelKey, titleKey, descriptionKey } = narrativeKeysFor(step, isEntireUnit);
+  const { stepLabelKey, titleKey, descriptionKey } = narrativeKeysFor(step, typeDefaultsToUnit);
   const stepLabel = stepLabelKey ? t(stepLabelKey) : "";
   const title = titleKey ? t(titleKey) : "";
   const narrativeDescription = descriptionKey ? t(descriptionKey) : "";
@@ -743,7 +756,7 @@ export default function SetupPage() {
     >
       {step === 0 && renderStep0()}
       {step === 1 && renderStep1()}
-      {step === 2 && (isEntireUnit ? renderStep2EntireUnit() : renderStep2Rooms())}
+      {step === 2 && renderStep2Rooms()}
       {step === 3 && renderStep3Extras()}
       {step === 4 && renderStep4Preview()}
       {step === 5 && createdPropertyId && (

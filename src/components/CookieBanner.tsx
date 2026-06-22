@@ -17,6 +17,7 @@ const HIDDEN_PATH_PREFIXES = [
   "/book/",
   "/booking/",
   "/guide/",
+  "/stay/",
   "/verify",
   "/chat/",
   "/review/",

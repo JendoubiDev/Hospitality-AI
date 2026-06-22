@@ -190,3 +190,23 @@ export async function clearFailureRecord(key: string): Promise<void> {
   }
   inMemory.delete(key);
 }
+
+/**
+ * True when an E2E test environment has explicitly opted out of rate limiting.
+ * Double-locked: requires E2E_OTP_BYPASS="true" AND a non-production VERCEL_ENV,
+ * so it is inert on Vercel production and only active in local/CI runs (and on
+ * staging ONLY if someone deliberately sets the var there). Warns once at first
+ * activation so an accidental staging set is visible in logs.
+ */
+let _bypassWarned = false;
+export function isE2ERateLimitBypass(): boolean {
+  const active =
+    process.env.E2E_OTP_BYPASS === "true" && process.env.VERCEL_ENV !== "production";
+  if (active && !_bypassWarned) {
+    _bypassWarned = true;
+    console.warn(
+      `[rate-limit] E2E bypass ACTIVE — rate limiting disabled (VERCEL_ENV=${process.env.VERCEL_ENV ?? "unset"})`,
+    );
+  }
+  return active;
+}

@@ -13,11 +13,13 @@ import {
 import { Receipt, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 interface Props {
   bookingId: string;
   guestEmail: string | null;
   amount: number;
+  currency?: BookingCurrency;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * on the booking detail page when the visibility gate matches in
  * page.tsx. Re-send is allowed; rate-limited server-side.
  */
-export function SendReceiptButton({ bookingId, guestEmail, amount }: Props) {
+export function SendReceiptButton({ bookingId, guestEmail, amount, currency = "EUR" }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -76,7 +78,7 @@ export function SendReceiptButton({ bookingId, guestEmail, amount }: Props) {
             <ResponsiveDialogTitle>{t("receipt.dialogTitle")}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               {t("receipt.dialogBody")
-                .replace("{amount}", String(amount))
+                .replace("{formattedAmount}", formatMoney(amount, currency))
                 .replace("{email}", guestEmail ?? "")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>

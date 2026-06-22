@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateBookingGuestToken } from "@/lib/booking-guests/token";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 import { extractDocumentFields } from "@/lib/ai/extract-document-fields";
 import { compareFaceWithDocument } from "@/lib/ai/face-match";
 import { checkLiveness } from "@/lib/ai/liveness-didit";
@@ -40,10 +40,16 @@ export async function POST(
 ) {
   const { token } = await params;
 
+  // E2E bypass (double-locked off prod, same pattern as the booking routes):
+  // the per-IP extraction cap accumulates across the suite's companion runs,
+  // which 429s under repeated local/CI runs. Skip the limiter only in E2E.
+  const e2eBypass = isE2ERateLimitBypass();
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`guest-doc-extract:${ip}`, 5, 60 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`guest-doc-extract:${ip}`, 5, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
   }
 
   const admin = createAdminClient();
@@ -137,19 +143,22 @@ export async function POST(
   }
 
   // Resolve CRM guest_id for guest_documents FK.
+  // #315: match/insert by lowercased email (booking_guests.email is already
+  // lowercased, but normalize here too so the CRM row is never case-split).
   let guestIdForDoc: string | null = null;
   if (guest.email) {
+    const crmEmail = guest.email.trim().toLowerCase();
     const { data: existingCrm } = await admin
       .from("guests")
       .select("id")
-      .eq("email", guest.email)
+      .eq("email", crmEmail)
       .maybeSingle();
     if (existingCrm?.id) {
       guestIdForDoc = existingCrm.id as string;
     } else {
       const { data: newCrm } = await admin
         .from("guests")
-        .insert({ name: guest.full_name, email: guest.email })
+        .insert({ name: guest.full_name, email: crmEmail })
         .select("id")
         .maybeSingle();
       guestIdForDoc = (newCrm?.id as string) ?? null;

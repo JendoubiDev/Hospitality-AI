@@ -9,11 +9,14 @@ import { BookOpen, Users, BedDouble, Search, Clock, X, ArrowLeft } from "lucide-
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { formatMoney } from "@/lib/currency";
+import { useScope } from "@/lib/scope/context";
 
 type SearchResults = {
   bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string }>;
   guests: Array<{ id: string; name: string; email: string; visits_count: number }>;
-  rooms: Array<{ id: string; name: string; type: string; price: number }>;
+  rooms: Array<{ id: string; name: string; type: string; price: number; property_id?: string }>;
 };
 
 const RECENT_KEY = "bedly-recent-searches";
@@ -37,6 +40,8 @@ function clearRecentSearches() {
 
 export default function GlobalSearch() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
+  const { currencyFor } = useScope();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>({ bookings: [], guests: [], rooms: [] });
@@ -187,11 +192,11 @@ export default function GlobalSearch() {
               </ResultGroup>
             )}
             {results.rooms.length > 0 && (
-              <ResultGroup title={t("search.rooms")} icon={BedDouble}>
+              <ResultGroup title={tu("search.rooms")} icon={BedDouble}>
                 {results.rooms.map((r) => (
                   <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                     <span className="font-medium">{r.name}</span>
-                    <span className="text-muted-foreground ml-2">€{r.price}{t("common.perNight")}</span>
+                    <span className="text-muted-foreground ml-2">{formatMoney(r.price, currencyFor(r.property_id))}{t("common.perNight")}</span>
                   </ResultItem>
                 ))}
               </ResultGroup>
@@ -216,7 +221,7 @@ export default function GlobalSearch() {
   const mobileFullScreen = mobileOpen && (
     <div className="fixed inset-0 z-50 bg-background lg:hidden flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => { setMobileOpen(false); setQuery(""); }}>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => { setMobileOpen(false); setQuery(""); }} aria-label={t("common.back")}>
           <ArrowLeft size={18} />
         </Button>
         <div className="flex-1 relative">
@@ -280,7 +285,7 @@ export default function GlobalSearch() {
               <ResultItem key={r.id} onClick={() => handleSelect(`/manager/rooms/${r.id}`)}>
                 <div>
                   <div className="text-sm font-medium">{r.name}</div>
-                  <div className="text-xs text-muted-foreground">{r.type} · €{r.price}{t("common.perNight")}</div>
+                  <div className="text-xs text-muted-foreground">{r.type} · {formatMoney(r.price, currencyFor(r.property_id))}{t("common.perNight")}</div>
                 </div>
               </ResultItem>
             ))}
@@ -290,7 +295,7 @@ export default function GlobalSearch() {
         {/* Placeholder when empty */}
         {query.length < 2 && recentSearches.length === 0 && (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            {t("search.emptyHint")}
+            {tu("search.emptyHint")}
           </div>
         )}
       </div>

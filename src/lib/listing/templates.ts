@@ -3,6 +3,8 @@
  * Used by the AI Listing Generator to format content correctly per platform.
  */
 
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
+
 export type Platform = "booking" | "airbnb";
 
 export interface ListingContent {
@@ -24,6 +26,8 @@ export interface PropertyData {
   description: string;
   photos: string[];
   settings: Record<string, unknown>;
+  /** ISO currency code — used to label prices in AI prompts. Defaults to EUR. */
+  currency?: string;
   rooms: {
     name: string;
     type: string;
@@ -100,8 +104,9 @@ RULES:
 }
 
 export function buildUserPrompt(property: PropertyData): string {
+  const priceLabel = (price: number) => formatMoney(price, normalizeCurrency(property.currency));
   const rooms = property.rooms.map((r) =>
-    `- ${r.name} (${r.type}): €${r.price}/night, max ${r.max_guests} guests${r.size_sqm ? `, ${r.size_sqm}m²` : ""}, amenities: ${r.amenities.join(", ")}${r.description ? `. ${r.description}` : ""}`
+    `- ${r.name} (${r.type}): ${priceLabel(r.price)}/night, max ${r.max_guests} guests${r.size_sqm ? `, ${r.size_sqm}m²` : ""}, amenities: ${r.amenities.join(", ")}${r.description ? `. ${r.description}` : ""}`
   ).join("\n");
 
   const settings = property.settings || {};

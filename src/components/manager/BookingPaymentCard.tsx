@@ -5,12 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 interface Props {
   total: number;
   paid: number;
   refunded?: number;
   refundedAt?: string | null;
+  currency?: BookingCurrency;
 }
 
 const LOCALE_BCP47: Record<Locale, string> = {
@@ -33,7 +35,7 @@ function deriveVariant(total: number, paid: number, refunded: number): Variant {
  * State-driven payment block. Tone communicates the financial state
  * at a glance using DS tokens (success/destructive/warning/muted).
  */
-export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt }: Props) {
+export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt, currency = "EUR" }: Props) {
   const { t, locale } = useI18n();
   const safeTotal = Math.max(0, Number(total) || 0);
   const safePaid = Math.max(0, Number(paid) || 0);
@@ -69,7 +71,7 @@ export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt }: Pr
               (variant === "refunded" ? "line-through text-muted-foreground" : "text-foreground")
             }
           >
-            €{safeTotal}
+            {formatMoney(safeTotal, currency)}
           </div>
           {variant === "unpaid" && (
             <Badge variant="destructive">{t("bookingDetail.toPay")}</Badge>
@@ -79,14 +81,15 @@ export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt }: Pr
           )}
           {variant === "partial" && (
             <Badge variant="warning">
-              {t("bookingDetail.paidOf")
-                .replace("{paid}", String(safePaid))
-                .replace("{total}", String(safeTotal))}
+              {t("bookingDetail.paidOf", {
+                paid: formatMoney(safePaid, currency),
+                total: formatMoney(safeTotal, currency),
+              })}
             </Badge>
           )}
           {variant === "refunded" && (
             <Badge variant="outline">
-              {t("bookingDetail.refunded").replace("{amount}", String(safeRefunded))}
+              {t("bookingDetail.refunded", { amount: formatMoney(safeRefunded, currency) })}
             </Badge>
           )}
         </div>
@@ -95,9 +98,10 @@ export function BookingPaymentCard({ total, paid, refunded = 0, refundedAt }: Pr
         )}
         {variant === "refunded" && safeRefunded > 0 && (
           <p className="text-xs text-muted-foreground">
-            {t("bookingDetail.refundedOn")
-              .replace("{amount}", String(safeRefunded))
-              .replace("{date}", formattedDate)}
+            {t("bookingDetail.refundedOn", {
+              amount: formatMoney(safeRefunded, currency),
+              date: formattedDate,
+            })}
           </p>
         )}
       </CardContent>

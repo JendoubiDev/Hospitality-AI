@@ -26,6 +26,7 @@ export interface NotificationVariables {
   portalLink?: string;    // /stay/[token] — guest portal
   hostName?: string;
   roomName?: string;
+  accessPhotos?: string[];  // check-in instruction photos (used in access_info_release only)
 }
 
 export interface RenderedNotification {

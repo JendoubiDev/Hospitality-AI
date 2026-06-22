@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const name = row[mapping.name] || "";
-      const email = row[mapping.email] || "";
+      // #315: store/match guests by lowercased email (no case-split rows).
+      const email = (row[mapping.email] || "").trim().toLowerCase();
       const phone = row[mapping.phone] || "";
       const language = row[mapping.language] || "";
       const notes = row[mapping.notes] || "";
@@ -82,7 +83,8 @@ export async function POST(request: NextRequest) {
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const guestEmail = row[mapping.guest_email] || "";
+      // #315: match guests by lowercased email (consistent with guest import).
+      const guestEmail = (row[mapping.guest_email] || "").trim().toLowerCase();
       const roomName = row[mapping.room_name] || "";
       const checkIn = row[mapping.check_in] || "";
       const checkOut = row[mapping.check_out] || "";

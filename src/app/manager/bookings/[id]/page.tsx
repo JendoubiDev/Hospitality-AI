@@ -25,6 +25,9 @@ import { ExternalLink, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { calculateRoomTotal as calculateRoomTotalLocal } from "@/lib/pricing/booking-total";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { SendReceiptButton } from "@/components/manager/SendReceiptButton";
 import { BookingBackLink } from "@/components/manager/BookingBackLink";
 import { BookingStickyHeader } from "@/components/manager/BookingStickyHeader";
@@ -50,6 +53,8 @@ type BookingDetail = {
   children?: number;
   children_under_age_count?: number;
   archived_at?: string | null;
+  city_tax_amount?: number | null;
+  city_tax_collect?: "online" | "onsite" | null;
   precheckin_completed_at?: string | null;
   stripe_checkout_session_id?: string | null;
   stripe_payment_intent_id?: string | null;
@@ -61,6 +66,7 @@ type BookingDetail = {
     price: number;
     size_sqm: number;
     photos: string[];
+    property_id?: string | null;
     base_guests?: number | null;
     extra_adult_fee?: number | null;
     child_fee?: number | null;
@@ -71,6 +77,8 @@ type BookingDetail = {
 
 export default function BookingDetailPage() {
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
+  const { currencyFor } = useScope();
   const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
@@ -230,6 +238,8 @@ export default function BookingDetailPage() {
     // Token mint failed (missing GUIDE_TOKEN_SECRET in env). Skip the menu item.
   }
 
+  const bookingCurrency = currencyFor(booking.rooms?.property_id);
+
   // Tiered pricing breakdown (reused below)
   const pricingBreakdown = booking.rooms && (booking.rooms.base_guests || booking.rooms.extra_adult_fee || booking.rooms.child_fee) && nights > 0
     ? calculateRoomTotalLocal(
@@ -277,6 +287,7 @@ export default function BookingDetailPage() {
           paid={Number(booking.paid) || 0}
           refunded={Math.max(0, Number((booking as { total_refunded?: number }).total_refunded) || 0)}
           refundedAt={(booking as { refunded_at?: string }).refunded_at ?? null}
+          currency={bookingCurrency}
         />
 
         {(booking.status === "checked-in" || booking.status === "checked-out") &&
@@ -287,6 +298,7 @@ export default function BookingDetailPage() {
               bookingId={booking.id}
               guestEmail={booking.guests?.email ?? null}
               amount={Number(booking.paid) || 0}
+              currency={bookingCurrency}
             />
           )}
 
@@ -325,14 +337,14 @@ export default function BookingDetailPage() {
                 <span className="text-muted-foreground">
                   {booking.rooms?.name} · {nights} {nights !== 1 ? t("bookings.nights") : t("bookings.night")}
                 </span>
-                <span className="text-foreground">&euro;{pricingBreakdown.base}</span>
+                <span className="text-foreground">{formatMoney(pricingBreakdown.base, bookingCurrency)}</span>
               </div>
               {pricingBreakdown.extra_adults > 0 && pricingBreakdown.extra_adults_total > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
                     + {pricingBreakdown.extra_adults} {pricingBreakdown.extra_adults > 1 ? t("widget.review.extraAdults") : t("widget.review.extraAdult")}
                   </span>
-                  <span className="text-foreground">&euro;{pricingBreakdown.extra_adults_total}</span>
+                  <span className="text-foreground">{formatMoney(pricingBreakdown.extra_adults_total, bookingCurrency)}</span>
                 </div>
               )}
               {pricingBreakdown.paying_children > 0 && pricingBreakdown.paying_children_total > 0 && (
@@ -340,7 +352,7 @@ export default function BookingDetailPage() {
                   <span className="text-muted-foreground">
                     + {pricingBreakdown.paying_children} {pricingBreakdown.paying_children > 1 ? t("widget.review.payingChildren") : t("widget.review.payingChild")}
                   </span>
-                  <span className="text-foreground">&euro;{pricingBreakdown.paying_children_total}</span>
+                  <span className="text-foreground">{formatMoney(pricingBreakdown.paying_children_total, bookingCurrency)}</span>
                 </div>
               )}
               {pricingBreakdown.free_children > 0 && (
@@ -351,26 +363,44 @@ export default function BookingDetailPage() {
                       ? ` (${t("widget.review.freeChildren").replace("{age}", String(booking.rooms.child_free_under_age))})`
                       : ""}
                   </span>
-                  <span className="text-success-foreground">&euro;0</span>
+                  <span className="text-success-foreground">{formatMoney(0, bookingCurrency)}</span>
                 </div>
               )}
             </CardContent>
           </Card>
         )}
 
-        {/* Extras */}
-        {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+        {/* Extras + online city tax (both are charges; shown in the same card) */}
+        {(Array.isArray(booking.extras) && booking.extras.length > 0) || (booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0) ? (
           <Card>
             <CardContent className="space-y-1">
-              <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
-              {booking.extras.map((extra) => (
-                <div key={extra.id} className="flex justify-between text-base py-1">
-                  <span className="text-foreground">{extra.name}</span>
-                  <span className="font-semibold text-foreground">&euro;{extra.price}</span>
+              {Array.isArray(booking.extras) && booking.extras.length > 0 && (
+                <>
+                  <div className="text-sm text-muted-foreground uppercase tracking-wider font-medium mb-2">{t("bookingDetail.extras")}</div>
+                  {booking.extras.map((extra) => (
+                    <div key={extra.id} className="flex justify-between text-base py-1">
+                      <span className="text-foreground">{extra.name}</span>
+                      <span className="font-semibold text-foreground">{formatMoney(extra.price, bookingCurrency)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {/* Online city tax — included in booking.total (shown as a line, not additive) */}
+              {booking.city_tax_collect === "online" && Number(booking.city_tax_amount) > 0 && (
+                <div className="flex justify-between text-sm pt-1">
+                  <span className="text-muted-foreground">{t("bookingDetail.cityTax")}</span>
+                  <span className="text-foreground">{formatMoney(Number(booking.city_tax_amount), bookingCurrency)}</span>
                 </div>
-              ))}
+              )}
             </CardContent>
           </Card>
+        ) : null}
+
+        {/* Onsite city tax — NOT included in total; amber notice so host doesn't mistake it as charged */}
+        {booking.city_tax_collect === "onsite" && Number(booking.city_tax_amount) > 0 && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700">
+            {t("bookingDetail.cityTaxOnsite").replace("{amount}", formatMoney(Number(booking.city_tax_amount), bookingCurrency))}
+          </div>
         )}
 
         <BookerCheckinShare
@@ -381,9 +411,9 @@ export default function BookingDetailPage() {
         />
 
         <BookingSection title={t("bookingDetail.documentsSection")}>
-          <BankTransferPending bookingId={params.id as string} />
+          <BankTransferPending bookingId={params.id as string} currency={bookingCurrency} />
           <AgreementCard bookingId={params.id as string} />
-          <PaymentSchedule bookingId={params.id as string} />
+          <PaymentSchedule bookingId={params.id as string} currency={bookingCurrency} />
         </BookingSection>
 
         {booking.status !== "cancelled" && (
@@ -412,7 +442,7 @@ export default function BookingDetailPage() {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{t("bookingDetail.cancelConfirm")}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {t("bookingDetail.cancelDesc")}
+              {tu("bookingDetail.cancelDesc")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <div className="flex flex-col gap-2 pt-2">

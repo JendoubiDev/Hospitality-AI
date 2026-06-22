@@ -230,7 +230,7 @@ function computeNightlyBase(
  * room.price (legacy). Inside a winning period weekend_price is used when
  * available and the night is a weekend day per room.weekend_days.
  */
-function resolveNightlyRate(
+export function resolveNightlyRate(
   room: RoomPricing,
   date: Date,
   periods: RatePeriod[],

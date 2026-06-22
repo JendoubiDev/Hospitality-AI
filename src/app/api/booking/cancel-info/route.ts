@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readPolicy, calculateRefund, describePolicy } from "@/lib/cancellation-policy";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
+  // E2E bypass — the cancel page loads cancel-info on every render; a full
+  // run blows past 20/IP/15min. Same guard-rail as the cancel POST.
+  const e2eBypass = isE2ERateLimitBypass();
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`cancel-info:${ip}`, 20, 15 * 60 * 1000);
-  if (!rl.success) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!e2eBypass) {
+    const rl = await rateLimit(`cancel-info:${ip}`, 20, 15 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
   }
 
   const ref = request.nextUrl.searchParams.get("ref");
@@ -38,13 +43,17 @@ export async function GET(request: NextRequest) {
   let policy = booking.cancellation_policy_snapshot
     ? readPolicy({ cancellation_policy: booking.cancellation_policy_snapshot })
     : null;
-  if (!policy && room?.property_id) {
+  let propertyCurrency: string | null = null;
+  if (room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
-      .select("settings")
+      .select("settings, currency")
       .eq("id", room.property_id)
       .single();
-    policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    if (!policy) {
+      policy = readPolicy((prop?.settings || {}) as Record<string, unknown>);
+    }
+    propertyCurrency = (prop as { currency?: string | null } | null)?.currency ?? null;
   }
   if (!policy) policy = readPolicy({});
 
@@ -75,5 +84,6 @@ export async function GET(request: NextRequest) {
     can_cancel_free: refund.refund_percent === 100,
     days_until_checkin: refund.days_until_checkin,
     hours_until_checkin: Math.max(0, refund.days_until_checkin * 24),
+    currency: propertyCurrency ?? "EUR",
   });
 }

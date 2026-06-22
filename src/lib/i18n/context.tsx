@@ -6,7 +6,7 @@ import { t as translate, type Locale, type TranslationKey } from "./translations
 type I18nContextType = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18nContextType>({
@@ -56,7 +56,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("locale", newLocale);
   };
 
-  const t = (key: TranslationKey) => translate(key, locale);
+  const t = (key: TranslationKey, params?: Record<string, string | number>) =>
+    translate(key, locale, params);
 
   return (
     <I18nContext.Provider value={{ locale, setLocale, t }}>

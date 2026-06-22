@@ -277,6 +277,8 @@ export type Database = {
           group_ref: string | null
           guest_id: string
           id: string
+          city_tax_amount: number | null
+          city_tax_collect: "online" | "onsite" | null
           late_checkin_fee: number | null
           paid: number | null
           payment_due_at: string | null
@@ -313,6 +315,8 @@ export type Database = {
           group_ref?: string | null
           guest_id: string
           id?: string
+          city_tax_amount?: number | null
+          city_tax_collect?: "online" | "onsite" | null
           late_checkin_fee?: number | null
           paid?: number | null
           payment_due_at?: string | null
@@ -347,6 +351,8 @@ export type Database = {
           expected_arrival_time?: string | null
           extras?: Json | null
           group_ref?: string | null
+          city_tax_amount?: number | null
+          city_tax_collect?: "online" | "onsite" | null
           guest_id?: string
           id?: string
           late_checkin_fee?: number | null
@@ -1095,10 +1101,12 @@ export type Database = {
         Row: {
           access_info: Json | null
           address: string | null
+          alloggiati_ws_key: string | null
           alloggiati_ws_password: string | null
           alloggiati_ws_user: string | null
           booking_model: string
           checkin_type: string
+          compliance_mode: string
           created_at: string | null
           description: string | null
           id: string
@@ -1126,10 +1134,12 @@ export type Database = {
         Insert: {
           access_info?: Json | null
           address?: string | null
+          alloggiati_ws_key?: string | null
           alloggiati_ws_password?: string | null
           alloggiati_ws_user?: string | null
           booking_model?: string
           checkin_type?: string
+          compliance_mode?: string
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1157,10 +1167,12 @@ export type Database = {
         Update: {
           access_info?: Json | null
           address?: string | null
+          alloggiati_ws_key?: string | null
           alloggiati_ws_password?: string | null
           alloggiati_ws_user?: string | null
           booking_model?: string
           checkin_type?: string
+          compliance_mode?: string
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1386,6 +1398,7 @@ export type Database = {
           active: boolean | null
           amenities: string[] | null
           base_guests: number | null
+          bathrooms: number | null
           bedrooms: number | null
           child_fee: number | null
           child_free_under_age: number | null
@@ -1401,6 +1414,7 @@ export type Database = {
           property_id: string
           size_sqm: number | null
           type: string
+          unit_kind: string
           weekend_days: number[]
           weekend_price: number | null
         }
@@ -1409,6 +1423,7 @@ export type Database = {
           active?: boolean | null
           amenities?: string[] | null
           base_guests?: number | null
+          bathrooms?: number | null
           bedrooms?: number | null
           child_fee?: number | null
           child_free_under_age?: number | null
@@ -1424,6 +1439,7 @@ export type Database = {
           property_id: string
           size_sqm?: number | null
           type: string
+          unit_kind?: string
           weekend_days?: number[]
           weekend_price?: number | null
         }
@@ -1432,6 +1448,7 @@ export type Database = {
           active?: boolean | null
           amenities?: string[] | null
           base_guests?: number | null
+          bathrooms?: number | null
           bedrooms?: number | null
           child_fee?: number | null
           child_free_under_age?: number | null
@@ -1447,6 +1464,7 @@ export type Database = {
           property_id?: string
           size_sqm?: number | null
           type?: string
+          unit_kind?: string
           weekend_days?: number[]
           weekend_price?: number | null
         }

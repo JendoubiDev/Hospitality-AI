@@ -5,6 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { notifySlack } from "@/lib/slack";
 import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { normalizeCurrency, formatMoney } from "@/lib/currency";
 
 /**
  * Daily cron — charge any scheduled balance payments whose due_at has passed.
@@ -90,16 +91,17 @@ export async function GET(request: NextRequest) {
       return { ok: false };
     }
 
+    let chargeCurrency = "eur";
     try {
       // Resolve connected account and property currency for Direct Charges.
       // Currency must come from the property — CHF deposits must be charged in CHF.
       // T16 host-account refactor: connected account comes from the FK-joined
       // stripe_connect_accounts row, not the deprecated property columns.
       let stripeAccountId: string | undefined;
-      let chargeCurrency = "eur";
       const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
       if (room?.property_id) {
         type PropWithAccount = {
+          currency?: string | null;
           settings: unknown;
           connect_account?:
             | { stripe_account_id: string | null; charges_enabled: boolean | null }
@@ -109,7 +111,8 @@ export async function GET(request: NextRequest) {
         const { data: propRaw } = await supabase
           .from("properties")
           .select(
-            `settings,
+            `currency,
+             settings,
              connect_account:stripe_connect_accounts(stripe_account_id, charges_enabled)`
           )
           .eq("id", room.property_id)
@@ -122,9 +125,9 @@ export async function GET(request: NextRequest) {
           stripeAccountId = connectAccount.stripe_account_id;
         }
         const propSettings = (prop?.settings || {}) as Record<string, unknown>;
-        if (typeof propSettings.currency === "string" && propSettings.currency) {
-          chargeCurrency = propSettings.currency.toLowerCase();
-        }
+        // properties.currency (migration 099) is the source of truth; legacy
+        // settings.currency kept as fallback for rows predating the backfill.
+        chargeCurrency = normalizeCurrency(prop?.currency ?? propSettings.currency).toLowerCase();
       }
 
       // For Direct Charges, the PaymentIntent must be created on the connected
@@ -163,12 +166,13 @@ export async function GET(request: NextRequest) {
           .update({ paid: (booking.paid || 0) + payment.amount })
           .eq("id", payment.booking_id);
 
-        notifySlack(`Balance charged: €${payment.amount} for booking ${booking.booking_ref}`, "payment");
+        const paymentCur = normalizeCurrency(chargeCurrency);
+        notifySlack(`Balance charged: ${formatMoney(payment.amount, paymentCur, { decimals: 2 })} for booking ${booking.booking_ref}`, "payment");
 
         try {
           const ctx = await emailContext(booking);
           if (ctx.guestEmail) {
-            await sendBalanceCharged({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount });
+            await sendBalanceCharged({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount, currency: paymentCur });
           }
         } catch (emailErr) {
           console.error("[charge-balances] email send failed:", emailErr);
@@ -201,9 +205,10 @@ export async function GET(request: NextRequest) {
       notifySlack(`Balance charge FAILED for ${booking.booking_ref}: ${stripeErr.code || "error"}`, "payment");
 
       try {
+        const failCur = normalizeCurrency(chargeCurrency);
         const ctx = await emailContext(booking);
         if (ctx.guestEmail) {
-          await sendBalanceFailed({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount, reason: stripeErr.code });
+          await sendBalanceFailed({ ...ctx, bookingRef: booking.booking_ref, amount: payment.amount, reason: stripeErr.code, currency: failCur });
         }
       } catch (emailErr) {
         console.error("[charge-balances] failure email send failed:", emailErr);

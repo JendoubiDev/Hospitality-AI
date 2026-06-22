@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { localISODate } from "@/lib/utils/local-date";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,10 +17,13 @@ import { PageHeader } from "@/components/manager/PageHeader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import { PropertyBadge } from "@/components/ui/property-badge";
+import { AgendaView } from "@/components/manager/calendar/AgendaView";
 
 type Room = {
   id: string;
@@ -149,11 +152,23 @@ function BookingPopover({
   onExtend: (bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, days: number) => void;
   onViewDetails: (bookingId: string) => void;
   children: React.ReactNode;
-  labels: { night: string; nights: string; viewDetails: string };
+  labels: { night: string; nights: string; viewDetails: string; extend: string; shorten: string };
 }) {
+  const [open, setOpen] = React.useState(false);
   const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  // Close the popover before opening the confirm dialog. Two Radix portal
+  // layers stacked at the same z-index were eating the dialog's pointer
+  // events — leaving the user clicking + with nothing happening.
+  const handleExtend = (days: number) => {
+    setOpen(false);
+    setTimeout(() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, days), 80);
+  };
+  const handleViewDetails = () => {
+    setOpen(false);
+    onViewDetails(bookingId);
+  };
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent className="w-60 p-4" align="center">
         <div className="space-y-3">
@@ -162,17 +177,32 @@ function BookingPopover({
             <div className="text-xs text-muted-foreground mt-1">{fmtDate(checkIn)} → {fmtDate(checkOut)}</div>
             <Badge variant="secondary" className="mt-1.5 text-xs">{nights} {nights !== 1 ? labels.nights : labels.night}</Badge>
           </div>
+          {/* Icon-only buttons — the duration badge above already says
+              "N notte/i", so repeating "1 notte" inside each button was
+              triple-redundant. The aria-labels carry the semantics for
+              screen readers. */}
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs" disabled={nights <= 1}
-              onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, -1)}>
-              <Minus size={12} /> 1 {labels.night}
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 h-9"
+              disabled={nights <= 1}
+              aria-label={`${labels.shorten} 1 ${labels.night}`}
+              title={`${labels.shorten} 1 ${labels.night}`}
+              onClick={() => handleExtend(-1)}>
+              <Minus size={14} />
             </Button>
-            <Button variant="outline" size="sm" className="flex-1 h-9 text-xs"
-              onClick={() => onExtend(bookingId, guest, roomId, checkIn, checkOut, nights, 1)}>
-              <Plus size={12} /> 1 {labels.night}
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 h-9"
+              aria-label={`${labels.extend} 1 ${labels.night}`}
+              title={`${labels.extend} 1 ${labels.night}`}
+              onClick={() => handleExtend(1)}>
+              <Plus size={14} />
             </Button>
           </div>
-          <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={() => onViewDetails(bookingId)}>
+          <Button variant="ghost" size="sm" className="w-full h-9 text-xs" onClick={handleViewDetails}>
             {labels.viewDetails}
           </Button>
         </div>
@@ -184,13 +214,20 @@ function BookingPopover({
 export default function CalendarPage() {
   const router = useRouter();
   const { t, locale } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has } = usePlan();
   const isMulti = has("multi_property");
-  const { scope } = useScope();
+  const { scope, currencyFor } = useScope();
 
   const WEEK_DAYS = t("calendar.weekDays").split(",");
   const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(dateLocale, { day: "numeric", month: "short" });
-  const popoverLabels = { night: t("calendar.night"), nights: t("calendar.nights"), viewDetails: t("calendar.viewDetails") };
+  const popoverLabels = {
+    night: t("calendar.night"),
+    nights: t("calendar.nights"),
+    viewDetails: t("calendar.viewDetails"),
+    extend: t("calendar.extend"),
+    shorten: t("calendar.shorten"),
+  };
   const localeMap: Record<string, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
   const dateLocale = localeMap[locale] || "en-GB";
 
@@ -203,9 +240,14 @@ export default function CalendarPage() {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Navigate to a booking detail — the right mobile affordance (the desktop
+  // grid keeps its popover; mobile Agenda rows push to the detail page).
+  const openBooking = (b: Booking) => router.push(`/manager/bookings/${b.id}`);
+
   // Extend dialog
   const [extendDialog, setExtendDialog] = useState<{
     bookingId: string; guest: string; roomName: string; roomPrice: number;
+    roomPropertyId: string | undefined;
     checkIn: string; checkOut: string; nights: number; days: number;
   } | null>(null);
   const [paymentOption, setPaymentOption] = useState<"payment-link" | "paid-in-person" | "courtesy">("paid-in-person");
@@ -266,7 +308,7 @@ export default function CalendarPage() {
 
   function openExtendDialog(bookingId: string, guest: string, roomId: string, checkIn: string, checkOut: string, nights: number, daysDelta: number) {
     const room = rooms.find((r) => r.id === roomId);
-    setExtendDialog({ bookingId, guest, roomName: room?.name || "Room", roomPrice: room?.price || 0, checkIn, checkOut, nights, days: daysDelta });
+    setExtendDialog({ bookingId, guest, roomName: room?.name || "Room", roomPrice: room?.price || 0, roomPropertyId: room?.property_id, checkIn, checkOut, nights, days: daysDelta });
     setPaymentOption(daysDelta < 0 ? "courtesy" : "paid-in-person");
   }
 
@@ -280,9 +322,18 @@ export default function CalendarPage() {
     try {
       const res = await fetch("/api/bookings/status", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: extendDialog.bookingId, check_out: newCheckOut }) });
       if (!res.ok) throw new Error();
-      const action = extendDialog.days > 0 ? "Extended" : "Shortened";
-      const payLabel = extendDialog.days > 0 ? (paymentOption === "courtesy" ? " (courtesy)" : paymentOption === "payment-link" ? " — payment link sent" : " — paid in person") : "";
-      toast.success(`${action} ${Math.abs(extendDialog.days)} night${payLabel}`);
+      const action = extendDialog.days > 0 ? t("calendar.extend") : t("calendar.shorten");
+      const n = Math.abs(extendDialog.days);
+      const unit = n === 1 ? t("calendar.night") : t("calendar.nights");
+      const payLabel =
+        extendDialog.days > 0
+          ? paymentOption === "courtesy"
+            ? ` (${t("calendar.courtesy")})`
+            : paymentOption === "payment-link"
+              ? ` — ${t("calendar.paymentLinkSent")}`
+              : ` — ${t("calendar.paidInPerson")}`
+          : "";
+      toast.success(`${action} ${n} ${unit}${payLabel}`);
     } catch {
       setBookings((prev) => prev.map((b) => b.id === extendDialog.bookingId ? { ...b, check_out: extendDialog.checkOut } : b));
       toast.error(t("toast.calendarError"));
@@ -303,8 +354,8 @@ export default function CalendarPage() {
     <Card>
       <CardContent className="py-12 flex flex-col items-center text-center gap-3">
         <BedDouble size={40} className="text-muted-foreground" />
-        <h3 className="font-semibold text-foreground text-sm">{t("calendar.noRooms")}</h3>
-        <p className="text-sm text-muted-foreground">{t("calendar.noRoomsDesc")}</p>
+        <h3 className="font-semibold text-foreground text-sm">{tu("calendar.noRooms")}</h3>
+        <p className="text-sm text-muted-foreground">{tu("calendar.noRoomsDesc")}</p>
       </CardContent>
     </Card>
   );
@@ -345,7 +396,30 @@ export default function CalendarPage() {
 
   return (
     <div className="p-2 lg:p-0 space-y-4">
-      <Tabs defaultValue="week">
+      {/* ══════════════════ MOBILE (<lg): Agenda / Day ══════════════════ */}
+      {/* The desktop 7-col grid is too cramped on phones — mobile gets the
+          week-scoped Agenda/Day views instead. Week nav drives the same
+          `weekStart` the desktop week-grid uses, so prev/next/today move both. */}
+      <div className="lg:hidden space-y-4">
+        <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
+        <div className="flex items-center justify-between gap-3 flex-wrap -mt-4">
+          <CalendarNav
+            label={`${days[0].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}`}
+            onPrev={() => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); }}
+            onNext={() => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); }}
+            onToday={() => setWeekStart(getMonday(new Date()))}
+            todayLabel={t("calendar.today")}
+          />
+        </div>
+
+        {displayedRooms.length === 0 ? emptyState : (
+          <AgendaView days={days} bookings={displayedBookings} rooms={displayedRooms} onOpenBooking={openBooking} locale={locale} />
+        )}
+        {legend}
+      </div>
+
+      {/* ══════════════════ DESKTOP (lg+): week / month grid ══════════════════ */}
+      <Tabs defaultValue="week" className="hidden lg:block">
         <PageHeader icon={CalendarIcon} title={t("calendar.title")} />
         <div className="flex items-center justify-end gap-3 flex-wrap -mt-4 mb-4">
           <div className="flex items-center gap-2">
@@ -601,7 +675,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <span className="text-sm text-muted-foreground">{isExtending ? t("calendar.extraCost") : t("calendar.refundAmount")}</span>
-                  <span className="text-lg font-bold text-foreground">€{extraCost}</span>
+                  <span className="text-lg font-bold text-foreground">{formatMoney(extraCost, currencyFor(extendDialog.roomPropertyId))}</span>
                 </div>
                 <Separator />
                 {isExtending && (

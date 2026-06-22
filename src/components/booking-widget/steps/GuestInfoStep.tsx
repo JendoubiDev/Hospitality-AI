@@ -11,8 +11,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useWidgetData } from "../WidgetDataProvider";
 import { analytics } from "@/lib/analytics/events";
 import { useWidgetLocale } from "../use-widget-locale";
-import { ShieldCheck, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -57,34 +55,17 @@ function getDefaultPhonePrefix(): string {
   return hit?.prefix ?? "+39";
 }
 
-const RESEND_COOLDOWN_SECONDS = 30;
-
 export default function GuestInfoStep() {
   const { guestInfo, setGuestInfo, marketingConsent, setMarketingConsent, next } = useBookingStore();
-  const { propertyName, marketingConsentEnabled, phoneVerificationRequired } = useWidgetData();
+  const { propertyName, marketingConsentEnabled } = useWidgetData();
   const [autoFilled, setAutoFilled] = useState(false);
   const [phonePrefix, setPhonePrefix] = useState("+41");
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
 
-  // Phone OTP state
-  const [otpStage, setOtpStage] = useState<"idle" | "sending" | "code" | "checking" | "verified">("idle");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpError, setOtpError] = useState<string | null>(null);
-  // Cooldown for the "Resend code" button — prevents accidental double-tap
-  // and gives the SMS time to actually arrive (avg ~10-15s in EU).
-  const [resendCooldown, setResendCooldown] = useState(0);
-
   useEffect(() => {
     requestAnimationFrame(() => setPhonePrefix(getDefaultPhonePrefix()));
   }, []);
-
-  // Resend countdown — 30s by default, decrements every second.
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-    const id = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [resendCooldown]);
 
   // E.164-ish: optional +, 8–15 digits, allow spaces/dashes/parens as separators
   const phoneDigits = guestInfo.phone.replace(/[^\d]/g, "");
@@ -102,66 +83,6 @@ export default function GuestInfoStep() {
       setAutoFilled(true);
     }
   }, [guestInfo.email, autoFilled, setGuestInfo]);
-
-  const sendOtp = async () => {
-    setOtpError(null);
-    setOtpStage("sending");
-    try {
-      // Step 1: check if this guest is already phone-verified from a previous booking
-      // If yes, skip the OTP flow entirely — zero friction for returning guests.
-      const checkRes = await fetch(
-        `/api/guests/check-verification?email=${encodeURIComponent(guestInfo.email)}`
-      );
-      if (checkRes.ok) {
-        const checkData = await checkRes.json();
-        if (checkData.phone_verified) {
-          analytics.bookingGuestInfoCompleted();
-          next();
-          return;
-        }
-      }
-
-      // Step 2: new/unverified guest → trigger SMS OTP
-      const res = await fetch("/api/verify/phone/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: guestInfo.phone }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to send code");
-      setOtpStage("code");
-      setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      if (data.dev_mode) toast.info("Dev mode: enter 000000 as the code");
-    } catch (err) {
-      setOtpError((err as Error).message);
-      setOtpStage("idle");
-    }
-  };
-
-  const skipOtp = () => {
-    analytics.bookingGuestInfoCompleted();
-    next();
-  };
-
-  const checkOtp = async () => {
-    setOtpError(null);
-    setOtpStage("checking");
-    try {
-      const res = await fetch("/api/verify/phone/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: guestInfo.phone, code: otpCode, email: guestInfo.email }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Invalid code");
-      setOtpStage("verified");
-      analytics.bookingGuestInfoCompleted();
-      next();
-    } catch (err) {
-      setOtpError((err as Error).message);
-      setOtpStage("code");
-    }
-  };
 
   return (
     <div className="flex flex-col h-full">
@@ -322,95 +243,19 @@ export default function GuestInfoStep() {
         </div>
       )}
 
-      {/* OTP code entry */}
-      {otpStage === "code" || otpStage === "checking" ? (
-        <div className="border-t border-border px-6 py-4 bg-muted/30 space-y-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={14} className="text-primary shrink-0" />
-            <p className="text-sm text-foreground font-medium">
-              Enter the 6-digit code we sent to {guestInfo.phone}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Input
-              autoFocus
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              autoComplete="one-time-code"
-              name="one-time-code"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-              placeholder="000000"
-              aria-label="6-digit verification code"
-              className="h-11 rounded-xl text-center font-mono text-lg tracking-widest"
-            />
-            <Button
-              onClick={checkOtp}
-              disabled={otpStage === "checking" || otpCode.length < 4}
-              className="rounded-xl"
-            >
-              {otpStage === "checking" ? <Loader2 size={14} className="animate-spin" /> : "Verify"}
-            </Button>
-          </div>
-          {otpError && <p className="text-xs text-destructive">{otpError}</p>}
-          <div className="flex items-center justify-between gap-4 pt-1">
-            <button
-              type="button"
-              onClick={sendOtp}
-              disabled={resendCooldown > 0 || otpStage === "checking"}
-              className="text-xs text-muted-foreground hover:text-foreground underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
-            >
-              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
-            </button>
-            <button
-              type="button"
-              onClick={skipOtp}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
-            >
-              {tt("widget.common.skip")}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {/* Bottom bar */}
-      {otpStage !== "code" && otpStage !== "checking" && (
-        <div className="border-t border-border px-6 py-4 bg-card space-y-2">
-          <Button
-            disabled={!isValid || otpStage === "sending"}
-            onClick={() => {
-              // Free plan: skip OTP entirely and go straight to Review
-              if (!phoneVerificationRequired) {
-                analytics.bookingGuestInfoCompleted();
-                next();
-                return;
-              }
-              sendOtp();
-            }}
-            className="w-full rounded-xl py-3.5 h-auto"
-          >
-            {otpStage === "sending" ? (
-              <><Loader2 size={14} className="animate-spin mr-1.5" /> Checking…</>
-            ) : phoneVerificationRequired ? (
-              "Continue — verify phone"
-            ) : (
-              "Review Booking"
-            )}
-          </Button>
-          {otpError && <p className="text-xs text-destructive">{otpError}</p>}
-          {phoneVerificationRequired && otpStage === "idle" && isValid && (
-            <button
-              type="button"
-              onClick={skipOtp}
-              className="w-full text-center text-xs text-muted-foreground hover:text-foreground underline"
-            >
-              {tt("widget.guestInfo.skipPhoneVerify")}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="border-t border-border px-6 py-4 bg-card">
+        <Button
+          disabled={!isValid}
+          onClick={() => {
+            analytics.bookingGuestInfoCompleted();
+            next();
+          }}
+          className="w-full rounded-xl py-3.5 h-auto"
+        >
+          Review Booking
+        </Button>
+      </div>
     </div>
   );
 }

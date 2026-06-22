@@ -37,7 +37,7 @@ const translations = {
   "home.checkOuts": { en: "Check-outs", it: "Partenze", de: "Check-outs", fr: "Départs" },
   "home.today": { en: "Today", it: "Oggi", de: "Heute", fr: "Aujourd'hui" },
   "home.todayActivity": { en: "Today's Activity", it: "Attività di oggi", de: "Heutige Aktivität", fr: "Activité du jour" },
-  "home.roomStatus": { en: "Room Status", it: "Stato camere", de: "Zimmerstatus", fr: "État des chambres" },
+  "home.roomStatus": { en: "{unitsCap} status", it: "Stato {units}", de: "Status der {units}", fr: "État des {units}" },
   "home.tasks": { en: "Tasks", it: "Attività", de: "Aufgaben", fr: "Tâches" },
   "home.noActivity": { en: "No activity today yet", it: "Nessuna attività oggi", de: "Heute noch keine Aktivität", fr: "Aucune activité aujourd'hui" },
   "home.noTasks": { en: "No tasks yet", it: "Nessuna attività", de: "Noch keine Aufgaben", fr: "Aucune tâche" },
@@ -53,7 +53,7 @@ const translations = {
   "home.stepsCompleted": { en: "{done} of {total} completed", it: "{done} di {total} completati", de: "{done} von {total} erledigt", fr: "{done} sur {total} terminés" },
   "home.setupProperty": { en: "Set up your property", it: "Configura la tua struttura", de: "Unterkunft einrichten", fr: "Configurez votre propriété" },
   "home.setupPropertyDesc": { en: "Name, address, description", it: "Nome, indirizzo, descrizione", de: "Name, Adresse, Beschreibung", fr: "Nom, adresse, description" },
-  "home.addFirstRoom": { en: "Add your first room", it: "Aggiungi la tua prima camera", de: "Erstes Zimmer hinzufügen", fr: "Ajoutez votre première chambre" },
+  "home.addFirstRoom": { en: "Add your first {unit}", it: "Aggiungi {indefUnit}", de: "{indefUnitCap} hinzufügen", fr: "Ajouter {indefUnit}" },
   "home.addFirstRoomDesc": { en: "Photos, pricing, amenities", it: "Foto, prezzi, servizi", de: "Fotos, Preise, Ausstattung", fr: "Photos, tarifs, équipements" },
   "home.setTimes": { en: "Set check-in & check-out times", it: "Imposta orari check-in e check-out", de: "Check-in/out-Zeiten festlegen", fr: "Définissez les horaires" },
   "home.setTimesDesc": { en: "When guests can arrive and leave", it: "Quando gli ospiti possono arrivare e partire", de: "Wann Gäste ankommen und abreisen können", fr: "Quand les clients peuvent arriver et partir" },
@@ -68,9 +68,9 @@ const translations = {
   "empty.bookingsAction": { en: "New booking", it: "Nuova prenotazione", de: "Neue Buchung", fr: "Nouvelle réservation" },
   "empty.reviewsTitle": { en: "No reviews yet", it: "Nessuna recensione", de: "Noch keine Bewertungen", fr: "Aucun avis" },
   "empty.reviewsDesc": { en: "Reviews will appear here after guests rate their stay. Share your Google review link to collect feedback.", it: "Le recensioni appariranno dopo che gli ospiti valuteranno il soggiorno. Condividi il link Google per raccogliere feedback.", de: "Bewertungen erscheinen hier, nachdem Gäste ihren Aufenthalt bewerten. Teilen Sie Ihren Google-Link.", fr: "Les avis apparaîtront après que les clients évaluent leur séjour. Partagez votre lien Google." },
-  "empty.statsDesc": { en: "Statistics will appear here once you receive your first booking. Create a room and share your booking link to get started.", it: "Le statistiche appariranno dopo la prima prenotazione. Crea una camera e condividi il link per iniziare.", de: "Statistiken erscheinen nach Ihrer ersten Buchung. Erstellen Sie ein Zimmer und teilen Sie Ihren Link.", fr: "Les statistiques apparaîtront après votre première réservation. Créez une chambre et partagez votre lien." },
-  "empty.statsAction": { en: "Create a room", it: "Crea una camera", de: "Zimmer erstellen", fr: "Créer une chambre" },
-  "empty.statsShareDesc": { en: "Your rooms are ready. Share your booking link to start receiving reservations and see stats here.", it: "Le tue camere sono pronte. Condividi il tuo link di prenotazione per ricevere le prime prenotazioni e vedere le statistiche.", de: "Ihre Zimmer sind bereit. Teilen Sie Ihren Buchungslink, um erste Buchungen zu erhalten und Statistiken anzuzeigen.", fr: "Vos chambres sont prêtes. Partagez votre lien de réservation pour recevoir vos premières réservations et voir les statistiques." },
+  "empty.statsDesc": { en: "Statistics will appear here once you receive your first booking. Create {indefUnit} and share your booking link to get started.", it: "Le statistiche appariranno dopo la prima prenotazione. Crea {indefUnit} e condividi il link per iniziare.", de: "Statistiken erscheinen nach Ihrer ersten Buchung. Erstellen Sie {indefUnit} und teilen Sie Ihren Link.", fr: "Les statistiques apparaîtront après votre première réservation. Créez {indefUnit} et partagez votre lien." },
+  "empty.statsAction": { en: "Create {indefUnit}", it: "Crea {indefUnit}", de: "{indefUnitCap} erstellen", fr: "Créer {indefUnit}" },
+  "empty.statsShareDesc": { en: "Your {units} are ready. Share your booking link to start receiving reservations and see stats here.", it: "Tutto pronto. Condividi il tuo link di prenotazione per ricevere le prime prenotazioni e vedere le statistiche.", de: "Ihre {units} sind bereit. Teilen Sie Ihren Buchungslink, um erste Buchungen zu erhalten und Statistiken anzuzeigen.", fr: "Tout est prêt. Partagez votre lien de réservation pour recevoir vos premières réservations et voir les statistiques." },
   "empty.statsShareAction": { en: "Share your booking link", it: "Condividi il tuo link", de: "Buchungslink teilen", fr: "Partager votre lien" },
   "empty.inboxTitle": { en: "No conversations yet", it: "Nessuna conversazione", de: "Noch keine Gespräche", fr: "Aucune conversation" },
   "empty.inboxDesc": { en: "Messages from guests will appear here. Conversations are created automatically when a guest makes a booking.", it: "I messaggi degli ospiti appariranno qui. Le conversazioni vengono create automaticamente quando un ospite prenota.", de: "Nachrichten von Gästen erscheinen hier. Gespräche werden automatisch erstellt, wenn ein Gast bucht.", fr: "Les messages des clients apparaîtront ici. Les conversations sont créées automatiquement lors d'une réservation." },
@@ -91,9 +91,16 @@ const translations = {
   "home.overdueTasksCta": { en: "Review tasks", it: "Gestisci attività", de: "Aufgaben ansehen", fr: "Voir les tâches" },
   "home.pendingBookingsTitle": { en: "{count} bookings waiting for confirmation", it: "{count} prenotazioni in attesa di conferma", de: "{count} Buchungen warten auf Bestätigung", fr: "{count} réservations en attente de confirmation" },
   "home.pendingBookingsTitleOne": { en: "1 booking waiting for confirmation", it: "1 prenotazione in attesa di conferma", de: "1 Buchung wartet auf Bestätigung", fr: "1 réservation en attente de confirmation" },
-  "home.pendingBookingsDesc": { en: "Guests have requested these stays but they're not confirmed yet. Confirm or cancel from the booking detail so the rooms show the right availability.", it: "Gli ospiti hanno richiesto questi soggiorni ma non sono ancora confermati. Conferma o annulla dal dettaglio così le camere mostrano la disponibilità corretta.", de: "Gäste haben diese Aufenthalte angefragt, aber noch nicht bestätigt. Bestätigen oder stornieren Sie sie, damit die Zimmerverfügbarkeit stimmt.", fr: "Les clients ont demandé ces séjours mais ils ne sont pas encore confirmés. Confirmez ou annulez depuis le détail pour que la disponibilité soit correcte." },
+  "home.pendingBookingsDesc": { en: "Guests have requested these stays but they're not confirmed yet. Confirm or cancel from the booking detail so the {units} show the right availability.", it: "Gli ospiti hanno richiesto questi soggiorni ma non sono ancora confermati. Conferma o annulla dal dettaglio così la disponibilità risulta corretta.", de: "Gäste haben diese Aufenthalte angefragt, aber noch nicht bestätigt. Bestätigen oder stornieren Sie sie, damit die Verfügbarkeit stimmt.", fr: "Les clients ont demandé ces séjours mais ils ne sont pas encore confirmés. Confirmez ou annulez depuis le détail pour que la disponibilité soit correcte." },
   "home.pendingBookingsCta": { en: "Review pending bookings", it: "Gestisci prenotazioni in attesa", de: "Wartende Buchungen ansehen", fr: "Voir les réservations en attente" },
   "home.checkOut": { en: "Check out", it: "Check-out", de: "Abreise", fr: "Départ" },
+  "home.pendingReviews.title":          { en: "Verifications to review",   it: "Verifiche da revisionare",       de: "Zu prüfende Verifikationen",  fr: "Vérifications à examiner" },
+  "home.pendingReviews.itemHintFuture": { en: "Check-in in {n} days",      it: "Check-in fra {n} giorni",         de: "Check-in in {n} Tagen",         fr: "Check-in dans {n} jours" },
+  "home.pendingReviews.itemHintToday":  { en: "Check-in today",            it: "Check-in oggi",                    de: "Check-in heute",                fr: "Check-in aujourd'hui" },
+  "home.pendingReviews.itemHintPast":   { en: "Check-in {n} days ago",     it: "Check-in {n} giorni fa",          de: "Check-in vor {n} Tagen",        fr: "Check-in il y a {n} jours" },
+  "home.pendingReviews.faceScore":      { en: "Face {n}%",                 it: "Face {n}%",                        de: "Face {n}%",                     fr: "Face {n}%" },
+  "home.pendingReviews.livenessReview": { en: "Liveness needs review",     it: "Liveness da rivedere",             de: "Liveness prüfen",               fr: "Liveness à vérifier" },
+  "home.pendingReviews.truncatedHint":  { en: "Showing the 10 most urgent. Open the bookings list to see more.", it: "Vengono mostrati i 10 più urgenti. Apri la lista prenotazioni per vederli tutti.", de: "Es werden die 10 dringendsten angezeigt. Öffne die Buchungsliste, um mehr zu sehen.", fr: "Les 10 plus urgents sont affichés. Ouvre la liste des réservations pour en voir plus." },
 
   // Tasks sections
   "tasks.overdue": { en: "Overdue", it: "Scadute", de: "Überfällig", fr: "En retard" },
@@ -103,6 +110,7 @@ const translations = {
   "tasks.completed": { en: "Completed", it: "Completate", de: "Erledigt", fr: "Terminées" },
   "tasks.show": { en: "Show", it: "Mostra", de: "Anzeigen", fr: "Afficher" },
   "tasks.hide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
+  "tasks.showCompleted": { en: "Show completed", it: "Mostra completate", de: "Erledigte anzeigen", fr: "Afficher terminées" },
   "tasks.newTask": { en: "New Task", it: "Nuova attività", de: "Neue Aufgabe", fr: "Nouvelle tâche" },
   "tasks.editTask": { en: "Edit Task", it: "Modifica attività", de: "Aufgabe bearbeiten", fr: "Modifier la tâche" },
   "tasks.cleaning": { en: "Cleaning", it: "Pulizia", de: "Reinigung", fr: "Ménage" },
@@ -212,7 +220,6 @@ const translations = {
   "property.checkOutTime": { en: "Check-out Time", it: "Orario check-out", de: "Check-out-Zeit", fr: "Heure de check-out" },
   "property.taxVat": { en: "Tax / VAT", it: "IVA / Tasse", de: "MwSt. / Steuer", fr: "TVA / Taxe" },
   "property.typeLabel": { en: "Property type", it: "Tipo di struttura", de: "Unterkunftsart", fr: "Type d'établissement" },
-  "property.typeBlockedNote": { en: "Changing the type or booking model is blocked if you have active bookings. Cancel or complete them first.", it: "Non puoi cambiare tipo o modello di prenotazione se hai prenotazioni attive. Annullale o completale prima.", de: "Art und Buchungsmodell können bei aktiven Buchungen nicht geändert werden. Stornieren oder abschließen Sie diese zuerst.", fr: "Impossible de modifier le type ou le modèle de réservation si vous avez des réservations actives. Annulez-les ou terminez-les d'abord." },
   "property.saveType": { en: "Save property type", it: "Salva tipo struttura", de: "Unterkunftsart speichern", fr: "Enregistrer le type" },
   "property.typeUpdated": { en: "Property type updated", it: "Tipo struttura aggiornato", de: "Unterkunftsart aktualisiert", fr: "Type d'établissement mis à jour" },
   "property.vatRate": { en: "VAT Rate (%)", it: "Aliquota IVA (%)", de: "MwSt.-Satz (%)", fr: "Taux TVA (%)" },
@@ -240,6 +247,21 @@ const translations = {
   "property.fileTooLarge": { en: "File too large (max 5MB)", it: "File troppo grande (max 5MB)", de: "Datei zu groß (max 5MB)", fr: "Fichier trop volumineux (max 5 Mo)" },
   "property.vatDesc": { en: "Prices shown to guests are inclusive of VAT. The VAT breakdown will appear on receipts and confirmation emails.", it: "I prezzi mostrati agli ospiti sono comprensivi di IVA. Il dettaglio IVA apparirà su ricevute e email di conferma.", de: "Die angezeigten Preise sind inkl. MwSt. Die MwSt.-Aufschlüsselung erscheint auf Quittungen und Bestätigungsmails.", fr: "Les prix affichés incluent la TVA. Le détail TVA apparaîtra sur les reçus et emails de confirmation." },
   "property.vatHint": { en: "Italy: 10% · Switzerland: 3.8% · 0 if exempt", it: "Italia: 10% · Svizzera: 3.8% · 0 se esente", de: "Italien: 10% · Schweiz: 3.8% · 0 wenn befreit", fr: "Italie : 10% · Suisse : 3.8% · 0 si exempté" },
+  "cityTax.title": { en: "Tourist tax", it: "Tassa di soggiorno", de: "Kurtaxe", fr: "Taxe de séjour" },
+  "cityTax.desc": { en: "Added automatically to every booking", it: "Aggiunta automaticamente a ogni prenotazione", de: "Wird jeder Buchung automatisch hinzugefügt", fr: "Ajoutée automatiquement à chaque réservation" },
+  "cityTax.enable": { en: "Charge tourist tax", it: "Applica la tassa di soggiorno", de: "Kurtaxe erheben", fr: "Appliquer la taxe de séjour" },
+  "cityTax.adultRate": { en: "Adults (per person / night)", it: "Adulti (a persona / notte)", de: "Erwachsene (pro Person / Nacht)", fr: "Adultes (par personne / nuit)" },
+  "cityTax.childRate": { en: "Children (per child / night, 0 = exempt)", it: "Bambini (a bambino / notte, 0 = esenti)", de: "Kinder (pro Kind / Nacht, 0 = befreit)", fr: "Enfants (par enfant / nuit, 0 = exonérés)" },
+  "cityTax.collectLabel": { en: "Collection method", it: "Modalità di riscossione", de: "Erhebungsart", fr: "Mode de perception" },
+  "cityTax.collectOnline": { en: "Collect online with the booking", it: "Incassa online con la prenotazione", de: "Online mit der Buchung einziehen", fr: "Encaisser en ligne avec la réservation" },
+  "cityTax.collectOnsite": { en: "Guest pays on arrival", it: "L'ospite paga all'arrivo", de: "Gast zahlt bei Ankunft", fr: "Le client paie à l'arrivée" },
+  "cityTax.hint": { en: "Your commune sets the rate — check its website or your tourist board.", it: "La tariffa la decide il tuo comune — la trovi sul sito comunale o dall'ente turistico.", de: "Den Tarif legt deine Gemeinde fest — siehe Gemeinde-Website oder Tourismusbüro.", fr: "Le tarif est fixé par votre commune — voir son site web ou l'office de tourisme." },
+  "cityTax.downloadReport": { en: "Download monthly report (CSV)", it: "Scarica riepilogo mensile (CSV)", de: "Monatsbericht herunterladen (CSV)", fr: "Télécharger le rapport mensuel (CSV)" },
+  "cityTax.reportHint": { en: "Person-nights and tax collected, for your communal declaration.", it: "Notti-persona e tassa incassata, per la dichiarazione al comune.", de: "Personennächte und eingezogene Kurtaxe für die Meldung an die Gemeinde.", fr: "Nuitées-personnes et taxe perçue, pour la déclaration à la commune." },
+  "cityTax.reportMonth": { en: "Report month", it: "Mese del riepilogo", de: "Berichtsmonat", fr: "Mois du rapport" },
+  "property.country": { en: "Country", it: "Paese", de: "Land", fr: "Pays" },
+  "property.currency": { en: "Currency", it: "Valuta", de: "Währung", fr: "Devise" },
+  "property.currencyHint": { en: "Booking currency. Changing it does not convert existing prices.", it: "La valuta delle prenotazioni. Cambiarla non converte i prezzi esistenti.", de: "Buchungswährung. Eine Änderung rechnet bestehende Preise nicht um.", fr: "Devise des réservations. La modifier ne convertit pas les prix existants." },
   "property.cancellationHowTo": { en: "How cancellation works", it: "Come funziona la cancellazione", de: "So funktioniert die Stornierung", fr: "Comment fonctionne l'annulation" },
   "property.cancellationStep1": { en: "Set the free cancellation window (e.g. 48 hours before check-in)", it: "Imposta il periodo di cancellazione gratuita (es. 48 ore prima del check-in)", de: "Legen Sie das kostenlose Stornierungsfenster fest (z.B. 48 Stunden vor Check-in)", fr: "Définissez la période d'annulation gratuite (ex. 48 heures avant le check-in)" },
   "property.cancellationStep2": { en: "Guests can self-cancel via a link in their confirmation email", it: "Gli ospiti possono cancellare autonomamente tramite un link nell'email di conferma", de: "Gäste können über einen Link in der Bestätigungsmail selbst stornieren", fr: "Les clients peuvent annuler via un lien dans l'email de confirmation" },
@@ -268,9 +290,9 @@ const translations = {
   "property.paymentCustom": { en: "Custom (set deposit + balance window)", it: "Personalizzata (acconto + finestra saldo)", de: "Individuell (Anzahlung + Restbetrag-Fenster)", fr: "Personnalisé (acompte + fenêtre du solde)" },
   "property.depositType": { en: "Deposit type", it: "Tipo di acconto", de: "Anzahlungstyp", fr: "Type d'acompte" },
   "property.depositPct": { en: "Percentage", it: "Percentuale", de: "Prozentsatz", fr: "Pourcentage" },
-  "property.depositFixed": { en: "Fixed amount (€)", it: "Importo fisso (€)", de: "Fester Betrag (€)", fr: "Montant fixe (€)" },
+  "property.depositFixed": { en: "Fixed amount", it: "Importo fisso", de: "Fester Betrag", fr: "Montant fixe" },
   "property.depositPercent": { en: "Deposit %", it: "Acconto %", de: "Anzahlung %", fr: "Acompte %" },
-  "property.depositEuros": { en: "Deposit €", it: "Acconto €", de: "Anzahlung €", fr: "Acompte €" },
+  "property.depositEuros": { en: "Deposit amount", it: "Importo acconto", de: "Anzahlungsbetrag", fr: "Montant de l'acompte" },
   "property.balanceDueDays": { en: "Balance due (days before check-in)", it: "Saldo dovuto (giorni prima del check-in)", de: "Restbetrag fällig (Tage vor Check-in)", fr: "Solde dû (jours avant l'arrivée)" },
   "property.paymentAddendum": { en: "Optional note (shown to guests)", it: "Nota opzionale (mostrata agli ospiti)", de: "Optionaler Hinweis (Gästen angezeigt)", fr: "Note optionnelle (affichée aux clients)" },
   "property.paymentAddendumPlaceholder": { en: "e.g. Balance can also be paid in cash on arrival.", it: "es. Il saldo può essere pagato anche in contanti all'arrivo.", de: "z. B. Der Restbetrag kann auch in bar bei Ankunft bezahlt werden.", fr: "ex. Le solde peut aussi être payé en espèces à l'arrivée." },
@@ -347,6 +369,10 @@ const translations = {
 
   // Bookings
   "bookings.title": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
+  "bookings.viewList": { en: "List view", it: "Vista elenco", de: "Listenansicht", fr: "Vue liste" },
+  "bookings.viewCalendar": { en: "Calendar view", it: "Vista calendario", de: "Kalenderansicht", fr: "Vue calendrier" },
+  "bookings.weekPrev": { en: "Previous week", it: "Settimana precedente", de: "Vorherige Woche", fr: "Semaine précédente" },
+  "bookings.weekNext": { en: "Next week", it: "Settimana successiva", de: "Nächste Woche", fr: "Semaine suivante" },
   "bookings.new": { en: "New Booking", it: "Nuova prenotazione", de: "Neue Buchung", fr: "Nouvelle réservation" },
   "bookings.export": { en: "Export", it: "Esporta", de: "Exportieren", fr: "Exporter" },
   "bookings.noBookings": { en: "No bookings found", it: "Nessuna prenotazione", de: "Keine Buchungen", fr: "Aucune réservation" },
@@ -400,8 +426,10 @@ const translations = {
   "guests.searchAria":   { en: "Search guests", it: "Cerca ospiti", de: "Gäste suchen", fr: "Rechercher des clients" },
 
   // Rooms
-  "rooms.title": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
-  "rooms.addRoom": { en: "Add Room", it: "Aggiungi camera", de: "Zimmer hinzufügen", fr: "Ajouter chambre" },
+  "rooms.title": { en: "{unitsCap}", it: "{unitsCap}", de: "{unitsCap}", fr: "{unitsCap}" },
+  "rooms.viewGrid": { en: "Grid view", it: "Vista griglia", de: "Rasteransicht", fr: "Vue grille" },
+  "rooms.viewList": { en: "List view", it: "Vista elenco", de: "Listenansicht", fr: "Vue liste" },
+  "rooms.addRoom": { en: "Add {indefUnit}", it: "Aggiungi {unit}", de: "{unitCap} hinzufügen", fr: "Ajouter {indefUnit}" },
   "rooms.night": { en: "night", it: "notte", de: "Nacht", fr: "nuit" },
   "rooms.nights": { en: "nights", it: "notti", de: "Nächte", fr: "nuits" },
   "rooms.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
@@ -409,7 +437,7 @@ const translations = {
   "rooms.inactive": { en: "Inactive", it: "Inattiva", de: "Inaktiv", fr: "Inactive" },
   "rooms.allTypes": { en: "All types", it: "Tutti i tipi", de: "Alle Typen", fr: "Tous les types" },
   "rooms.search": { en: "Search...", it: "Cerca...", de: "Suche...", fr: "Recherche..." },
-  "rooms.noMatch": { en: "No rooms match your filters", it: "Nessuna camera corrisponde ai filtri", de: "Keine Zimmer gefunden", fr: "Aucune chambre ne correspond" },
+  "rooms.noMatch": { en: "No {units} match your filters", it: "Nessun risultato con questi filtri", de: "Keine {units} gefunden", fr: "Aucun résultat avec ces filtres" },
 
   // Toasts
   "toast.taskCompleted": { en: "Task completed", it: "Attivit\u00e0 completata", de: "Aufgabe erledigt", fr: "T\u00e2che termin\u00e9e" },
@@ -419,8 +447,8 @@ const translations = {
   "toast.taskDeleted": { en: "Task deleted", it: "Attivit\u00e0 eliminata", de: "Aufgabe gel\u00f6scht", fr: "T\u00e2che supprim\u00e9e" },
   "toast.taskError": { en: "Could not update task. Please try again.", it: "Impossibile aggiornare l'attivit\u00e0. Riprova.", de: "Aufgabe konnte nicht aktualisiert werden.", fr: "Impossible de mettre \u00e0 jour la t\u00e2che." },
   "toast.settingsSaved": { en: "Settings saved", it: "Impostazioni salvate", de: "Einstellungen gespeichert", fr: "Param\u00e8tres enregistr\u00e9s" },
-  "toast.roomCreated": { en: "Room created", it: "Camera creata", de: "Zimmer erstellt", fr: "Chambre cr\u00e9\u00e9e" },
-  "toast.roomDeleted": { en: "Room deleted", it: "Camera eliminata", de: "Zimmer gel\u00f6scht", fr: "Chambre supprim\u00e9e" },
+  "toast.roomCreated": { en: "{unitCap} created", it: "Creazione completata", de: "{unitCap} erstellt", fr: "Cr\u00e9ation r\u00e9ussie" },
+  "toast.roomDeleted": { en: "{unitCap} deleted", it: "Eliminazione completata", de: "{unitCap} gel\u00f6scht", fr: "Suppression r\u00e9ussie" },
   "toast.extraCreated": { en: "Extra created", it: "Extra creato", de: "Extra erstellt", fr: "Extra cr\u00e9\u00e9" },
   "toast.extraUpdated": { en: "Extra updated", it: "Extra aggiornato", de: "Extra aktualisiert", fr: "Extra mis \u00e0 jour" },
   "toast.extraDeleted": { en: "Extra deleted", it: "Extra eliminato", de: "Extra gel\u00f6scht", fr: "Extra supprim\u00e9" },
@@ -443,7 +471,7 @@ const translations = {
   "toast.fileTooLarge": { en: "File too large (max 5MB)", it: "File troppo grande (max 5MB)", de: "Datei zu gro\u00df (max 5MB)", fr: "Fichier trop volumineux (max 5 Mo)" },
   "alert.error": { en: "Error", it: "Errore", de: "Fehler", fr: "Erreur" },
   "alert.emailSent": { en: "Confirmation email sent. Check your inbox.", it: "Email di conferma inviata. Controlla la tua casella.", de: "Best\u00e4tigungs-E-Mail gesendet. Pr\u00fcfen Sie Ihren Posteingang.", fr: "Email de confirmation envoy\u00e9. V\u00e9rifiez votre bo\u00eete de r\u00e9ception." },
-  "alert.importTip": { en: "Import in this order: 1) Rooms, 2) Guests, 3) Bookings. Bookings need existing guests and rooms to link to.", it: "Importa in questo ordine: 1) Camere, 2) Ospiti, 3) Prenotazioni.", de: "Importreihenfolge: 1) Zimmer, 2) G\u00e4ste, 3) Buchungen.", fr: "Importez dans cet ordre : 1) Chambres, 2) Clients, 3) R\u00e9servations." },
+  "alert.importTip": { en: "Import in this order: 1) {unitsCap}, 2) Guests, 3) Bookings. Bookings need existing guests and {units} to link to.", it: "Importa in questo ordine: 1) {unitsCap}, 2) Ospiti, 3) Prenotazioni.", de: "Importreihenfolge: 1) {unitsCap}, 2) G\u00e4ste, 3) Buchungen.", fr: "Importez dans cet ordre : 1) {unitsCap}, 2) Clients, 3) R\u00e9servations." },
 
   // Calendar
   "calendar.title": { en: "Calendar", it: "Calendario", de: "Kalender", fr: "Calendrier" },
@@ -460,11 +488,16 @@ const translations = {
   "calendar.shorten": { en: "Shorten stay", it: "Accorcia soggiorno", de: "Aufenthalt verk\u00fcrzen", fr: "R\u00e9duire le s\u00e9jour" },
   "calendar.paidInPerson": { en: "Paid in person", it: "Pagato di persona", de: "Vor Ort bezahlt", fr: "Pay\u00e9 en personne" },
   "calendar.paymentLink": { en: "Payment link", it: "Link di pagamento", de: "Zahlungslink", fr: "Lien de paiement" },
+  "calendar.paymentLinkSent": { en: "payment link sent", it: "link di pagamento inviato", de: "Zahlungslink gesendet", fr: "lien de paiement envoyé" },
   "calendar.courtesy": { en: "Courtesy", it: "Cortesia", de: "Kulanz", fr: "Courtoisie" },
   "calendar.confirmChange": { en: "Confirm change", it: "Conferma modifica", de: "\u00c4nderung best\u00e4tigen", fr: "Confirmer la modification" },
   "calendar.weekDays": { en: "Mon,Tue,Wed,Thu,Fri,Sat,Sun", it: "Lun,Mar,Mer,Gio,Ven,Sab,Dom", de: "Mo,Di,Mi,Do,Fr,Sa,So", fr: "Lun,Mar,Mer,Jeu,Ven,Sam,Dim" },
-  "calendar.noRooms": { en: "No rooms added yet", it: "Nessuna camera aggiunta", de: "Noch keine Zimmer", fr: "Aucune chambre ajout\u00e9e" },
-  "calendar.noRoomsDesc": { en: "Add rooms to see the calendar.", it: "Aggiungi camere per vedere il calendario.", de: "Zimmer hinzuf\u00fcgen, um den Kalender zu sehen.", fr: "Ajoutez des chambres pour voir le calendrier." },
+  "calendar.tagArrival": { en: "Arrival", it: "Arrivo", de: "Anreise", fr: "Arrivée" },
+  "calendar.tagDeparture": { en: "Departure", it: "Partenza", de: "Abreise", fr: "Départ" },
+  "calendar.tagStay": { en: "Staying", it: "In corso", de: "Aufenthalt", fr: "En cours" },
+  "calendar.agendaEmpty": { en: "No bookings this week", it: "Nessuna prenotazione questa settimana", de: "Keine Buchungen diese Woche", fr: "Aucune réservation cette semaine" },
+  "calendar.noRooms": { en: "No {units} added yet", it: "Nessuna unit\u00e0 aggiunta", de: "Noch keine {units}", fr: "Aucun h\u00e9bergement ajout\u00e9" },
+  "calendar.noRoomsDesc": { en: "Add {units} to see the calendar.", it: "Aggiungi {units} per vedere il calendario.", de: "{unitsCap} hinzuf\u00fcgen, um den Kalender zu sehen.", fr: "Ajoutez des {units} pour voir le calendrier." },
   "calendar.current": { en: "Current", it: "Attuale", de: "Aktuell", fr: "Actuel" },
   "calendar.new": { en: "New", it: "Nuovo", de: "Neu", fr: "Nouveau" },
   "calendar.extraCost": { en: "Extra cost", it: "Costo aggiuntivo", de: "Zusatzkosten", fr: "Co\u00fbt suppl\u00e9mentaire" },
@@ -490,7 +523,7 @@ const translations = {
   "stats.thisWeek": { en: "This Week", it: "Questa settimana", de: "Diese Woche", fr: "Cette semaine" },
   "stats.occupancyRate": { en: "Occupancy Rate", it: "Tasso di occupazione", de: "Auslastungsrate", fr: "Taux d'occupation" },
   "stats.channels": { en: "Booking Channels", it: "Canali prenotazione", de: "Buchungskanäle", fr: "Canaux de réservation" },
-  "stats.topRooms": { en: "Top Rooms", it: "Camere top", de: "Top Zimmer", fr: "Meilleures chambres" },
+  "stats.topRooms": { en: "Top {unitsCap}", it: "{unitsCap} top", de: "Top {unitsCap}", fr: "Top {units}" },
   "stats.noData": { en: "No data yet", it: "Nessun dato", de: "Noch keine Daten", fr: "Pas de données" },
 
   // Settings
@@ -505,11 +538,11 @@ const translations = {
   "rooms.filterProperty": { en: "Property", it: "Proprietà", de: "Unterkunft", fr: "Propriété" },
   "rooms.allProperties": { en: "All properties", it: "Tutte le proprietà", de: "Alle Unterkünfte", fr: "Toutes les propriétés" },
   "rooms.targetProperty": { en: "Target property", it: "Proprietà di destinazione", de: "Ziel-Unterkunft", fr: "Propriété cible" },
-  "rooms.targetPropertyHelp": { en: "Pick the property this room belongs to.", it: "Scegli la proprietà a cui appartiene questa camera.", de: "Wählen Sie die Unterkunft, zu der dieses Zimmer gehört.", fr: "Choisissez la propriété à laquelle appartient cette chambre." },
+  "rooms.targetPropertyHelp": { en: "Pick the property this {unit} belongs to.", it: "Scegli la proprietà di destinazione.", de: "Wählen Sie die zugehörige Unterkunft.", fr: "Choisissez la propriété de destination." },
   "rooms.weekend.title": { en: "Weekend pricing", it: "Tariffe weekend", de: "Wochenendpreis", fr: "Tarif week-end" },
   "rooms.weekend.subtitle": { en: "Charge a different rate on specific days of the week", it: "Applica una tariffa diversa in certi giorni della settimana", de: "Abweichenden Preis an bestimmten Wochentagen berechnen", fr: "Appliquer un tarif différent certains jours de la semaine" },
   "rooms.weekend.enable": { en: "Enable weekend pricing", it: "Attiva tariffa weekend", de: "Wochenendpreis aktivieren", fr: "Activer le tarif week-end" },
-  "rooms.weekend.price": { en: "Weekend price (€)", it: "Prezzo weekend (€)", de: "Wochenendpreis (€)", fr: "Prix week-end (€)" },
+  "rooms.weekend.price": { en: "Weekend price", it: "Prezzo weekend", de: "Wochenendpreis", fr: "Prix week-end" },
   "rooms.weekend.days": { en: "Weekend days", it: "Giorni weekend", de: "Wochentage", fr: "Jours week-end" },
   "rooms.weekend.day.sun": { en: "Sun", it: "Dom", de: "So", fr: "Dim" },
   "rooms.weekend.day.mon": { en: "Mon", it: "Lun", de: "Mo", fr: "Lun" },
@@ -526,9 +559,9 @@ const translations = {
   "properties.overLimit.title": { en: "Property limit exceeded", it: "Limite proprietà superato", de: "Property-Limit überschritten", fr: "Limite de propriétés dépassée" },
   "properties.overLimit.body": { en: "You have {count} properties but your {plan} plan only allows {max}. Upgrade or remove extras to manage them all.", it: "Hai {count} proprietà ma il tuo piano {plan} ne consente solo {max}. Aggiorna il piano o rimuovi le proprietà extra per gestirle tutte.", de: "Sie haben {count} Unterkünfte, aber Ihr {plan}-Tarif erlaubt nur {max}. Upgraden Sie oder entfernen Sie zusätzliche Unterkünfte.", fr: "Vous avez {count} propriétés mais votre plan {plan} n'en permet que {max}. Mettez à niveau ou supprimez les propriétés en trop." },
   "rooms.duplicate.button": { en: "Duplicate to another property", it: "Duplica in un'altra proprietà", de: "In andere Unterkunft duplizieren", fr: "Dupliquer dans une autre propriété" },
-  "rooms.duplicate.dialogTitle": { en: "Duplicate room", it: "Duplica camera", de: "Zimmer duplizieren", fr: "Dupliquer la chambre" },
-  "rooms.duplicate.dialogBody": { en: "Pick the property to copy this room into. The new room keeps the same name, photos, pricing, and amenities, but stays inactive until you switch it on.", it: "Scegli la proprietà in cui copiare questa camera. La nuova camera mantiene lo stesso nome, foto, prezzi e servizi, ma resta inattiva finché non la attivi.", de: "Wählen Sie die Unterkunft, in die diese Zimmerkopie soll. Das neue Zimmer behält Name, Fotos, Preise und Ausstattung, bleibt aber inaktiv, bis Sie es einschalten.", fr: "Choisissez la propriété dans laquelle copier cette chambre. La nouvelle chambre conserve le même nom, les mêmes photos, tarifs et équipements, mais reste inactive jusqu'à activation." },
-  "rooms.duplicate.success": { en: "Room duplicated", it: "Camera duplicata", de: "Zimmer dupliziert", fr: "Chambre dupliquée" },
+  "rooms.duplicate.dialogTitle": { en: "Duplicate {unit}", it: "Duplica {unit}", de: "{unitCap} duplizieren", fr: "Dupliquer {indefUnit}" },
+  "rooms.duplicate.dialogBody": { en: "Pick the property to copy this {unit} into. The copy keeps the same name, photos, pricing, and amenities, but stays inactive until you switch it on.", it: "Scegli la proprietà in cui copiare. La copia mantiene lo stesso nome, foto, prezzi e servizi, ma resta inattiva finché non la attivi.", de: "Wählen Sie die Unterkunft, in die kopiert werden soll. Die Kopie behält Name, Fotos, Preise und Ausstattung, bleibt aber inaktiv, bis Sie sie einschalten.", fr: "Choisissez la propriété dans laquelle copier. La copie conserve le même nom, les mêmes photos, tarifs et équipements, mais reste inactive jusqu'à activation." },
+  "rooms.duplicate.success": { en: "{unitCap} duplicated", it: "Copia creata", de: "Kopie erstellt", fr: "Copie créée" },
   "settings.propertySubtitle": { en: "Name, address, check-in/out times and house rules.", it: "Nome, indirizzo, orari check-in/out e regole della casa.", de: "Name, Adresse, Check-in/-out-Zeiten und Hausregeln.", fr: "Nom, adresse, horaires check-in/out et règlement intérieur." },
   "settings.teamSubtitle": { en: "Invite collaborators and manage their roles.", it: "Invita collaboratori e gestisci i loro ruoli.", de: "Mitarbeiter einladen und ihre Rollen verwalten.", fr: "Invitez des collaborateurs et gérez leurs rôles." },
   "settings.payoutsSubtitle": { en: "Connect Stripe so guests can pay you and you receive your payouts.", it: "Collega Stripe per ricevere i pagamenti degli ospiti.", de: "Verbinden Sie Stripe, um Zahlungen der Gäste zu erhalten.", fr: "Connectez Stripe pour recevoir les paiements des clients." },
@@ -536,7 +569,7 @@ const translations = {
   "settings.propertiesSubtitle": { en: "Manage all properties under your account and switch between them.", it: "Gestisci tutte le proprietà del tuo account e passa da una all'altra.", de: "Verwalten Sie alle Unterkünfte Ihres Kontos und wechseln Sie zwischen ihnen.", fr: "Gérez toutes les propriétés de votre compte et passez de l'une à l'autre." },
   "settings.billingSubtitle": { en: "Your plan, payment method and invoice history.", it: "Il tuo piano, metodo di pagamento e storico fatture.", de: "Ihr Plan, Zahlungsmethode und Rechnungsverlauf.", fr: "Votre plan, mode de paiement et historique de factures." },
   "settings.notificationsSubtitle": { en: "Choose which events trigger an email or push notification.", it: "Scegli quali eventi attivano un'email o una notifica push.", de: "Wählen Sie aus, welche Ereignisse eine E-Mail oder Push-Benachrichtigung auslösen.", fr: "Choisissez quels événements déclenchent un e-mail ou une notification push." },
-  "settings.importSubtitle": { en: "Import bookings, guests and rooms from a CSV or another platform.", it: "Importa prenotazioni, ospiti e camere da un CSV o un'altra piattaforma.", de: "Importieren Sie Buchungen, Gäste und Zimmer aus einer CSV oder einer anderen Plattform.", fr: "Importez réservations, clients et chambres depuis un CSV ou une autre plateforme." },
+  "settings.importSubtitle": { en: "Import bookings, guests and {units} from a CSV or another platform.", it: "Importa prenotazioni, ospiti e {units} da un CSV o un'altra piattaforma.", de: "Importieren Sie Buchungen, Gäste und {units} aus einer CSV oder einer anderen Plattform.", fr: "Importez réservations, clients et {units} depuis un CSV ou une autre plateforme." },
   "settings.save": { en: "Save Changes", it: "Salva modifiche", de: "Änderungen speichern", fr: "Enregistrer" },
   "settings.language": { en: "Language", it: "Lingua", de: "Sprache", fr: "Langue" },
 
@@ -551,7 +584,7 @@ const translations = {
   "extras.noExtrasDesc": { en: "Add extras like breakfast, parking, or airport transfer.", it: "Aggiungi extra come colazione, parcheggio o trasferimento aeroporto.", de: "F\u00fcgen Sie Extras wie Fr\u00fchst\u00fcck, Parken oder Flughafentransfer hinzu.", fr: "Ajoutez des extras comme le petit-d\u00e9jeuner, le parking ou le transfert a\u00e9roport." },
   "extras.formName":      { en: "Name",          it: "Nome",         de: "Name",         fr: "Nom" },
   "extras.formNameHint":  { en: "e.g. Breakfast",it: "es. Colazione",de: "z.B. Fr\u00fchst\u00fcck",fr: "ex. Petit-d\u00e9jeuner" },
-  "extras.formPrice":     { en: "Price (\u20ac)",     it: "Prezzo (\u20ac)",   de: "Preis (\u20ac)",    fr: "Prix (\u20ac)" },
+  "extras.formPrice":     { en: "Price",     it: "Prezzo",   de: "Preis",    fr: "Prix" },
   "extras.formUnit":      { en: "Unit",          it: "Unit\u00e0",        de: "Einheit",      fr: "Unit\u00e9" },
   "extras.formIcon":      { en: "Icon",          it: "Icona",        de: "Symbol",       fr: "Ic\u00f4ne" },
   "extras.formSaving":    { en: "Saving...",     it: "Salvataggio...",de: "Speichern...",fr: "Enregistrement..." },
@@ -581,14 +614,6 @@ const translations = {
   // Multi-properties page
   "properties.yourProperties":      { en: "Your Properties",      it: "Le tue strutture",       de: "Ihre Unterk\u00fcnfte",         fr: "Vos \u00e9tablissements" },
   "properties.addProperty":         { en: "Add Property",         it: "Aggiungi struttura",     de: "Unterkunft hinzuf\u00fcgen",    fr: "Ajouter un \u00e9tablissement" },
-  "properties.nameLabel":           { en: "Property name",        it: "Nome struttura",         de: "Name der Unterkunft",      fr: "Nom de l'\u00e9tablissement" },
-  "properties.namePlaceholder":     { en: "e.g. Casa Mia",        it: "es. Casa Mia",           de: "z.B. Casa Mia",            fr: "ex. Casa Mia" },
-  "properties.address":             { en: "Address",              it: "Indirizzo",              de: "Adresse",                  fr: "Adresse" },
-  "properties.addressPlaceholder":  { en: "Via Roma 1, Milan",    it: "Via Roma 1, Milano",     de: "Via Roma 1, Mailand",      fr: "Via Roma 1, Milan" },
-  "properties.description":         { en: "Description",          it: "Descrizione",            de: "Beschreibung",             fr: "Description" },
-  "properties.descriptionPlaceholder": { en: "Brief description...", it: "Breve descrizione...", de: "Kurze Beschreibung...",   fr: "Br\u00e8ve description..." },
-  "properties.creating":            { en: "Creating...",          it: "Creazione...",           de: "Wird erstellt...",         fr: "Cr\u00e9ation..." },
-  "properties.create":              { en: "Create Property",      it: "Crea struttura",         de: "Unterkunft erstellen",     fr: "Cr\u00e9er l'\u00e9tablissement" },
   "properties.switching":           { en: "Switching...",         it: "Passaggio in corso...",  de: "Wechseln...",              fr: "Basculement..." },
   "properties.manage":              { en: "Manage",               it: "Gestisci",               de: "Verwalten",                fr: "G\u00e9rer" },
 
@@ -621,6 +646,25 @@ const translations = {
   "alloggiati.invalid":        { en: "Invalid credentials",  it: "Credenziali non valide", de: "Ung\u00fcltige Zugangsdaten", fr: "Identifiants invalides" },
   "alloggiati.testHint":       { en: "Enter username and password to test the connection", it: "Inserisci nome utente e password per verificare la connessione", de: "Geben Sie Benutzername und Passwort ein, um die Verbindung zu testen", fr: "Saisissez l'identifiant et le mot de passe pour tester la connexion" },
   "alloggiati.lastSubmission": { en: "Last submission",      it: "Ultima trasmissione",    de: "Letzte \u00dcbermittlung",  fr: "Dernier envoi" },
+  "settings.alloggiati.wsKeyLabel": { en: "Web Service Key", it: "Chiave Web Service", de: "Web-Service-Schl\u00fcssel", fr: "Cl\u00e9 Web Service" },
+  "settings.alloggiati.wsKeyHint":  { en: "Generate it in the Alloggiati portal under Gestione Certificati.", it: "Generala nel portale Alloggiati in Gestione Certificati.", de: "Im Alloggiati-Portal unter Gestione Certificati generieren.", fr: "G\u00e9n\u00e9rez-la dans le portail Alloggiati sous Gestione Certificati." },
+  "alloggiati.modeTitle":      { en: "Police registration", it: "Registrazione in Questura", de: "Polizei-Registrierung", fr: "Enregistrement Police" },
+  "alloggiati.modeAuto":       { en: "Automatic", it: "Automatica", de: "Automatisch", fr: "Automatique" },
+  "alloggiati.modeAutoDesc":   { en: "Bedly submits the guest schedule to the Questura before releasing the access code", it: "Bedly invia la schedina alla Questura prima di rilasciare il codice d'accesso", de: "Bedly \u00fcbermittelt die G\u00e4stemeldung an die Questura, bevor der Zugangscode freigegeben wird", fr: "Bedly soumet la fiche client \u00e0 la Questura avant de communiquer le code d'acc\u00e8s" },
+  "alloggiati.modeAutoHint":   { en: "Enter your Alloggiati Web credentials above to enable", it: "Inserisci le credenziali Alloggiati Web qui sopra per attivarla", de: "Geben Sie oben Ihre Alloggiati-Web-Zugangsdaten ein, um dies zu aktivieren", fr: "Saisissez vos identifiants Alloggiati Web ci-dessus pour l'activer" },
+  "alloggiati.modeManual":     { en: "Manual", it: "Manuale", de: "Manuell", fr: "Manuel" },
+  "alloggiati.modeManualDesc": { en: "You download the schedule file and upload it to the Alloggiati portal yourself", it: "Scarichi il file della schedina e lo carichi tu sul portale Alloggiati", de: "Sie laden die Meldedatei herunter und laden sie selbst im Alloggiati-Portal hoch", fr: "Vous t\u00e9l\u00e9chargez le fichier de la fiche et le d\u00e9posez vous-m\u00eame sur le portail Alloggiati" },
+  "alloggiati.modeDisclaimer": { en: "Registering guests with the Questura is a legal obligation (art. 109 TULPS) within 24 hours of arrival, regardless of the chosen mode.", it: "La registrazione degli ospiti in Questura \u00e8 un obbligo di legge (art. 109 TULPS) entro 24 ore dall'arrivo, indipendentemente dalla modalit\u00e0 scelta.", de: "Die Registrierung der G\u00e4ste bei der Questura ist eine gesetzliche Pflicht (Art. 109 TULPS) innerhalb von 24 Stunden nach Ankunft, unabh\u00e4ngig vom gew\u00e4hlten Modus.", fr: "L'enregistrement des clients aupr\u00e8s de la Questura est une obligation l\u00e9gale (art. 109 TULPS) dans les 24 heures suivant l'arriv\u00e9e, quel que soit le mode choisi." },
+  // \u2500\u2500 Meldewesen (Switzerland) \u2500\u2500
+  "meldewesen.title":       { en: "Guest registration (Meldewesen)", it: "Registrazione ospiti (Meldewesen)", de: "G\u00e4stemeldung (Meldewesen)", fr: "D\u00e9claration des h\u00f4tes (Meldewesen)" },
+  "meldewesen.desc":        { en: "Registration form for your canton", it: "Modulo di notifica per il tuo cantone", de: "Meldeschein f\u00fcr deinen Kanton", fr: "Formulaire de d\u00e9claration pour votre canton" },
+  "meldewesen.canton":      { en: "Canton", it: "Cantone", de: "Kanton", fr: "Canton" },
+  "meldewesen.info":        { en: "No credentials needed: Bedly generates a pre-filled registration form (Meldeschein) from the online check-in data. Download it from the booking page and submit it according to your commune or canton\u2019s rules.", it: "Niente credenziali: Bedly genera il Meldeschein precompilato dai dati del check-in online. Lo scarichi dal dettaglio prenotazione e lo invii secondo le regole del tuo comune o cantone.", de: "Keine Zugangsdaten n\u00f6tig: Bedly erstellt den vorausgef\u00fcllten Meldeschein aus den Online-Check-in-Daten. Lade ihn auf der Buchungsseite herunter und reiche ihn gem\u00e4ss den Regeln deiner Gemeinde oder deines Kantons ein.", fr: "Aucun identifiant requis\u00a0: Bedly g\u00e9n\u00e8re le formulaire pr\u00e9-rempli \u00e0 partir des donn\u00e9es du check-in en ligne. T\u00e9l\u00e9chargez-le depuis la r\u00e9servation et transmettez-le selon les r\u00e8gles de votre commune ou canton." },
+  "meldewesen.downloadPdf": { en: "Download Meldeschein (PDF)", it: "Scarica Meldeschein (PDF)", de: "Meldeschein herunterladen (PDF)", fr: "T\u00e9l\u00e9charger le Meldeschein (PDF)" },
+  "compliance.ready": { en: "Ready", it: "Pronto", de: "Bereit", fr: "Pr\u00eat" },
+  "compliance.waitingDocs": { en: "Waiting for guest documents", it: "In attesa dei documenti ospiti", de: "Wartet auf G\u00e4stedokumente", fr: "En attente des documents" },
+  "compliance.cityTaxCollected": { en: "collected online", it: "incassata online", de: "online eingezogen", fr: "encaiss\u00e9e en ligne" },
+  "compliance.cityTaxOnArrival": { en: "due at the property", it: "da incassare in struttura", de: "vor Ort zu zahlen", fr: "\u00e0 percevoir sur place" },
 
   // ROS 1000 (Tuscany regional compliance)
   "ros1000.title":         { en: "Guest Register \u2014 ROS 1000 (Tuscany)", it: "Registro Ospiti \u2014 ROS 1000 (Toscana)", de: "G\u00e4steregister \u2014 ROS 1000 (Toskana)", fr: "Registre des clients \u2014 ROS 1000 (Toscane)" },
@@ -704,7 +748,7 @@ const translations = {
   "bookingDetail.toastActionFailed":   { en: "Action failed. Please try again.", it: "Azione fallita. Riprova.", de: "Aktion fehlgeschlagen. Bitte erneut versuchen.", fr: "Action \u00e9chou\u00e9e. R\u00e9essayez." },
 
   // Rooms list extras
-  "rooms.emptyDesc":   { en: "Create your first room to start accepting bookings.", it: "Crea la prima camera per iniziare ad accettare prenotazioni.", de: "Erstellen Sie Ihr erstes Zimmer, um Buchungen anzunehmen.", fr: "Cr\u00e9ez votre premi\u00e8re chambre pour commencer \u00e0 accepter des r\u00e9servations." },
+  "rooms.emptyDesc":   { en: "Add your first {unit} to start receiving bookings.", it: "Aggiungi la tua prima unit\u00e0 per iniziare a ricevere prenotazioni.", de: "F\u00fcgen Sie Ihre erste Einheit hinzu, um Buchungen zu erhalten.", fr: "Ajoutez votre premier h\u00e9bergement pour commencer \u00e0 recevoir des r\u00e9servations." },
   "rooms.colName":     { en: "Name",  it: "Nome",  de: "Name", fr: "Nom" },
   "rooms.colType":     { en: "Type",  it: "Tipo",  de: "Typ",  fr: "Type" },
   "rooms.colPrice":    { en: "Price", it: "Prezzo",de: "Preis",fr: "Prix" },
@@ -739,8 +783,6 @@ const translations = {
   "property.toastSaveFailed":    { en: "Failed to save settings. Please try again.", it: "Impossibile salvare le impostazioni. Riprova.", de: "Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.", fr: "Impossible d'enregistrer les param\u00e8tres. R\u00e9essayez." },
 
   // Properties list page \u2014 toasts
-  "properties.toastNameRequired":{ en: "Property name is required", it: "Il nome della struttura \u00e8 obbligatorio", de: "Name der Unterkunft ist erforderlich", fr: "Le nom de l'\u00e9tablissement est requis" },
-  "properties.toastCreated":     { en: "Property created",       it: "Struttura creata",          de: "Unterkunft erstellt",     fr: "\u00c9tablissement cr\u00e9\u00e9" },
   "properties.toastSwitched":    { en: "Switched to property",   it: "Passato alla struttura",    de: "Zur Unterkunft gewechselt", fr: "Bascul\u00e9 vers l'\u00e9tablissement" },
   "properties.toastSwitchFailed":{ en: "Failed to switch property", it: "Impossibile cambiare struttura", de: "Wechsel zur Unterkunft fehlgeschlagen", fr: "\u00c9chec du basculement" },
 
@@ -809,13 +851,13 @@ const translations = {
   "search.noResults": { en: "No results found", it: "Nessun risultato", de: "Keine Ergebnisse", fr: "Aucun résultat" },
   "search.bookings": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
   "search.guests": { en: "Guests", it: "Ospiti", de: "Gäste", fr: "Clients" },
-  "search.rooms": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
+  "search.rooms": { en: "{unitsCap}", it: "{unitsCap}", de: "{unitsCap}", fr: "{unitsCap}" },
 
   // Common
   "receipt.sendButton":   { en: "Send receipt",               it: "Invia ricevuta",                  de: "Beleg senden",                       fr: "Envoyer le reçu" },
   "receipt.resendButton": { en: "Re-send receipt",            it: "Rinvia ricevuta",                 de: "Beleg erneut senden",                fr: "Renvoyer le reçu" },
   "receipt.dialogTitle":  { en: "Send payment receipt",       it: "Invia ricevuta di pagamento",     de: "Zahlungsbeleg senden",               fr: "Envoyer le reçu de paiement" },
-  "receipt.dialogBody":   { en: "Send a receipt for €{amount} to {email}?", it: "Inviare una ricevuta di €{amount} a {email}?", de: "Beleg über €{amount} an {email} senden?", fr: "Envoyer un reçu de €{amount} à {email} ?" },
+  "receipt.dialogBody":   { en: "Send a receipt for {formattedAmount} to {email}?", it: "Inviare una ricevuta di {formattedAmount} a {email}?", de: "Beleg über {formattedAmount} an {email} senden?", fr: "Envoyer un reçu de {formattedAmount} à {email} ?" },
   "receipt.confirmCta":   { en: "Send",                       it: "Invia",                           de: "Senden",                             fr: "Envoyer" },
   "receipt.toastSent":    { en: "Receipt sent",               it: "Ricevuta inviata",                de: "Beleg gesendet",                     fr: "Reçu envoyé" },
   "receipt.toastError":   { en: "Could not send receipt",     it: "Impossibile inviare la ricevuta", de: "Beleg konnte nicht gesendet werden", fr: "Impossible d'envoyer le reçu" },
@@ -825,6 +867,13 @@ const translations = {
   "common.save": { en: "Save", it: "Salva", de: "Speichern", fr: "Enregistrer" },
   "common.cancel": { en: "Cancel", it: "Annulla", de: "Abbrechen", fr: "Annuler" },
   "common.close": { en: "Close", it: "Chiudi", de: "Schließen", fr: "Fermer" },
+  "common.previous": { en: "Previous", it: "Precedente", de: "Vorherige", fr: "Précédent" },
+  "common.next": { en: "Next", it: "Successivo", de: "Nächste", fr: "Suivant" },
+  "common.send": { en: "Send", it: "Invia", de: "Senden", fr: "Envoyer" },
+  "common.scrollDown": { en: "Scroll to bottom", it: "Scorri in basso", de: "Nach unten scrollen", fr: "Défiler vers le bas" },
+  "common.resetChat": { en: "Reset chat", it: "Azzera chat", de: "Chat zurücksetzen", fr: "Réinitialiser le chat" },
+  "common.thumbsUp": { en: "Helpful", it: "Utile", de: "Hilfreich", fr: "Utile" },
+  "common.thumbsDown": { en: "Not helpful", it: "Non utile", de: "Nicht hilfreich", fr: "Pas utile" },
   "common.unsavedDiscard": { en: "You have unsaved changes. Discard them?", it: "Hai modifiche non salvate. Vuoi scartarle?", de: "Sie haben nicht gespeicherte Änderungen. Verwerfen?", fr: "Vous avez des modifications non enregistrées. Les abandonner ?" },
   "common.delete": { en: "Delete", it: "Elimina", de: "Löschen", fr: "Supprimer" },
   "common.edit": { en: "Edit", it: "Modifica", de: "Bearbeiten", fr: "Modifier" },
@@ -837,6 +886,7 @@ const translations = {
   "common.actions": { en: "Actions", it: "Azioni", de: "Aktionen", fr: "Actions" },
   "common.date": { en: "Date", it: "Data", de: "Datum", fr: "Date" },
   "common.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
+  "common.filters": { en: "Filters", it: "Filtri", de: "Filter", fr: "Filtres" },
 
   // Booking detail
   "bookingDetail.booking": { en: "Booking", it: "Prenotazione", de: "Buchung", fr: "Réservation" },
@@ -845,6 +895,8 @@ const translations = {
   "bookingDetail.checkOutGuest": { en: "Check Out Guest", it: "Registra partenza", de: "Gast auschecken", fr: "Enregistrer le départ" },
   "bookingDetail.cancelBooking": { en: "Cancel Booking", it: "Annulla prenotazione", de: "Buchung stornieren", fr: "Annuler la réservation" },
   "bookingDetail.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "bookingDetail.cityTax": { en: "Tourist tax", it: "Tassa di soggiorno", de: "Kurtaxe", fr: "Taxe de séjour" },
+  "bookingDetail.cityTaxOnsite": { en: "Tourist tax {amount} — collected at the property", it: "Tassa di soggiorno {amount} — incassata in struttura", de: "Kurtaxe {amount} — wird vor Ort bezahlt", fr: "Taxe de séjour {amount} — encaissée sur place" },
   "bookingDetail.priceBreakdown": { en: "Price breakdown", it: "Dettaglio prezzo", de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "bookingDetail.verifySent": { en: "Verification link sent", it: "Link di verifica inviato", de: "Verifizierungslink gesendet", fr: "Lien de vérification envoyé" },
   "bookingDetail.verifyResent": { en: "Verification link re-sent", it: "Link di verifica re-inviato", de: "Verifizierungslink erneut gesendet", fr: "Lien de vérification renvoyé" },
@@ -855,39 +907,44 @@ const translations = {
   "bookingDetail.sendVerification": { en: "Send verification link", it: "Invia link verifica", de: "Verifizierungslink senden", fr: "Envoyer le lien de vérification" },
   "bookingDetail.paid": { en: "Paid", it: "Pagato", de: "Bezahlt", fr: "Payé" },
   "bookingDetail.cancelConfirm": { en: "Cancel this booking?", it: "Annullare questa prenotazione?", de: "Diese Buchung stornieren?", fr: "Annuler cette réservation?" },
-  "bookingDetail.cancelDesc": { en: "This action cannot be undone. The room will become available for other guests.", it: "Questa azione non può essere annullata. La camera sarà disponibile per altri ospiti.", de: "Diese Aktion kann nicht rückgängig gemacht werden.", fr: "Cette action est irréversible." },
+  "bookingDetail.cancelDesc": { en: "This action cannot be undone. The {unit} will become available for other guests.", it: "Questa azione non può essere annullata. Le date torneranno disponibili per altri ospiti.", de: "Diese Aktion kann nicht rückgängig gemacht werden.", fr: "Cette action est irréversible." },
   "bookingDetail.keepBooking": { en: "Keep booking", it: "Mantieni prenotazione", de: "Buchung behalten", fr: "Garder la réservation" },
 
   // New booking
   "newBooking.title": { en: "New Booking", it: "Nuova prenotazione", de: "Neue Buchung", fr: "Nouvelle réservation" },
   "newBooking.details": { en: "Booking Details", it: "Dettagli prenotazione", de: "Buchungsdetails", fr: "Détails de la réservation" },
-  "newBooking.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
-  "newBooking.selectRoom": { en: "Select a room", it: "Seleziona una camera", de: "Zimmer auswählen", fr: "Choisir une chambre" },
+  "newBooking.room": { en: "{unitCap}", it: "{unitCap}", de: "{unitCap}", fr: "{unitCap}" },
+  "newBooking.selectRoom": { en: "Select {indefUnit}", it: "Seleziona {indefUnit}", de: "{unitCap} auswählen", fr: "Choisir {indefUnit}" },
   "newBooking.guestName": { en: "Guest Name", it: "Nome ospite", de: "Name des Gastes", fr: "Nom du client" },
   "newBooking.email": { en: "Email", it: "Email", de: "E-Mail", fr: "Email" },
   "newBooking.phone": { en: "Phone (optional)", it: "Telefono (opzionale)", de: "Telefon (optional)", fr: "Téléphone (optionnel)" },
   "newBooking.channel": { en: "Channel", it: "Canale", de: "Kanal", fr: "Canal" },
-  "newBooking.total": { en: "Total (€)", it: "Totale (€)", de: "Gesamt (€)", fr: "Total (€)" },
+  "newBooking.total": { en: "Total", it: "Totale", de: "Gesamt", fr: "Total" },
   "newBooking.notes": { en: "Notes (optional)", it: "Note (opzionale)", de: "Notizen (optional)", fr: "Notes (optionnel)" },
   "newBooking.create": { en: "Create Booking", it: "Crea prenotazione", de: "Buchung erstellen", fr: "Créer la réservation" },
   "newBooking.errorGenericTitle": { en: "Something went wrong", it: "Qualcosa è andato storto", de: "Etwas ist schiefgelaufen", fr: "Une erreur est survenue" },
   "newBooking.errorGenericDesc": { en: "We couldn't save the booking. It's likely temporary — try again, or contact support if it keeps happening.", it: "Non siamo riusciti a salvare la prenotazione. È probabilmente temporaneo — riprova, o contatta il supporto se persiste.", de: "Die Buchung konnte nicht gespeichert werden. Wahrscheinlich nur vorübergehend — bitte erneut versuchen oder den Support kontaktieren.", fr: "Impossible d'enregistrer la réservation. C'est probablement temporaire — réessayez ou contactez le support si cela persiste." },
-  "newBooking.errorRoomTitle": { en: "Select a room", it: "Seleziona una camera", de: "Zimmer auswählen", fr: "Choisissez une chambre" },
-  "newBooking.errorRoomDesc": { en: "Pick one of your rooms from the dropdown above before creating the booking.", it: "Scegli una delle tue camere dal menu qui sopra prima di creare la prenotazione.", de: "Wählen Sie oben ein Zimmer aus, bevor Sie die Buchung erstellen.", fr: "Choisissez l'une de vos chambres dans le menu ci-dessus avant de créer la réservation." },
-  "newBooking.errorRoomAction": { en: "Focus room field", it: "Vai al campo camera", de: "Zum Zimmer-Feld", fr: "Aller au champ chambre" },
+  "newBooking.errorRoomTitle": { en: "Select {indefUnit}", it: "Seleziona {indefUnit}", de: "{unitCap} auswählen", fr: "Choisissez {indefUnit}" },
+  "newBooking.errorRoomDesc": { en: "Pick one of your {units} from the dropdown above before creating the booking.", it: "Scegli {indefUnit} dal menu qui sopra prima di creare la prenotazione.", de: "Wählen Sie oben {indefUnit} aus, bevor Sie die Buchung erstellen.", fr: "Choisissez {indefUnit} dans le menu ci-dessus avant de créer la réservation." },
+  "newBooking.errorRoomAction": { en: "Focus {unit} field", it: "Vai al campo {unit}", de: "Zum {unitCap}-Feld", fr: "Aller au champ {unit}" },
   "newBooking.errorServerTitle": { en: "Server error", it: "Errore del server", de: "Serverfehler", fr: "Erreur serveur" },
   "newBooking.errorServerDesc": { en: "Our server couldn't save this booking. This isn't your fault — it's on our side. Try again in a moment, or contact support if it persists.", it: "Il nostro server non è riuscito a salvare la prenotazione. Non è un problema tuo — è dalla nostra parte. Riprova tra un attimo o contatta il supporto se persiste.", de: "Unser Server konnte die Buchung nicht speichern. Das liegt nicht an Ihnen — es ist ein Problem auf unserer Seite. Versuchen Sie es gleich noch einmal oder kontaktieren Sie den Support.", fr: "Notre serveur n'a pas pu enregistrer la réservation. Ce n'est pas de votre faute — c'est de notre côté. Réessayez dans un instant ou contactez le support si cela persiste." },
   "newBooking.errorConflictTitle": { en: "Dates unavailable", it: "Date non disponibili", de: "Termine nicht verfügbar", fr: "Dates indisponibles" },
-  "newBooking.errorConflictDesc": { en: "This room is already booked for part of those dates. Choose different dates or pick another room.", it: "Questa camera è già prenotata in parte di queste date. Scegli date diverse o seleziona un'altra camera.", de: "Dieses Zimmer ist für einen Teil dieser Daten bereits gebucht. Wählen Sie andere Daten oder ein anderes Zimmer.", fr: "Cette chambre est déjà réservée pour une partie de ces dates. Choisissez d'autres dates ou une autre chambre." },
+  "newBooking.errorConflictDesc": { en: "This {unit} is already booked for part of those dates. Choose different dates or pick another one.", it: "Le date scelte sono già in parte occupate. Scegli date diverse o seleziona un'altra unità.", de: "Für einen Teil dieser Daten liegt bereits eine Buchung vor. Wählen Sie andere Daten oder eine andere Einheit.", fr: "Une partie de ces dates est déjà réservée. Choisissez d'autres dates ou un autre hébergement." },
   "newBooking.errorRetry": { en: "Try again", it: "Riprova", de: "Erneut versuchen", fr: "Réessayer" },
   "newBooking.errorContactSupport": { en: "Contact support", it: "Contatta il supporto", de: "Support kontaktieren", fr: "Contacter le support" },
+  // #309 — extras selector on the manual booking form
+  "newBooking.extras": { en: "Extras", it: "Extra", de: "Extras", fr: "Extras" },
+  "newBooking.extrasHint": { en: "Optional add-ons. Selecting them updates the suggested total.", it: "Aggiunte opzionali. Selezionandole si aggiorna il totale suggerito.", de: "Optionale Zusätze. Bei Auswahl wird der vorgeschlagene Gesamtbetrag aktualisiert.", fr: "Options facultatives. Les sélectionner met à jour le total suggéré." },
+  "newBooking.extrasNone": { en: "This property has no extras yet — extras are per-property. Add them on the Extras page.", it: "Questa proprietà non ha ancora extra — gli extra sono per proprietà. Aggiungili dalla pagina Extra.", de: "Diese Unterkunft hat noch keine Extras — Extras sind pro Unterkunft. Füge sie auf der Extras-Seite hinzu.", fr: "Cette propriété n'a pas encore d'extras — les extras sont par propriété. Ajoutez-les sur la page Extras." },
+  "newBooking.extrasPickRoom": { en: "Select a room first to see available extras.", it: "Seleziona prima una camera per vedere gli extra disponibili.", de: "Wählen Sie zuerst ein Zimmer, um verfügbare Extras zu sehen.", fr: "Sélectionnez d'abord une chambre pour voir les extras disponibles." },
 
   // Edit room
-  "editRoom.title": { en: "Edit Room", it: "Modifica camera", de: "Zimmer bearbeiten", fr: "Modifier la chambre" },
-  "editRoom.backToRooms": { en: "Back to Rooms", it: "Torna alle camere", de: "Zurück zu Zimmern", fr: "Retour aux chambres" },
-  "editRoom.deleteRoom": { en: "Delete this room", it: "Elimina questa camera", de: "Dieses Zimmer löschen", fr: "Supprimer cette chambre" },
+  "editRoom.title": { en: "Edit {unitCap}", it: "Modifica {unit}", de: "{unitCap} bearbeiten", fr: "Modifier {indefUnit}" },
+  "editRoom.backToRooms": { en: "Back to {unitsCap}", it: "Torna all'elenco", de: "Zurück zur Übersicht", fr: "Retour à la liste" },
+  "editRoom.deleteRoom": { en: "Delete this {unit}", it: "Elimina questa unità", de: "Diese Einheit löschen", fr: "Supprimer cet hébergement" },
   "editRoom.deleteDesc": { en: "This action cannot be undone.", it: "Questa azione non può essere annullata.", de: "Diese Aktion kann nicht rückgängig gemacht werden.", fr: "Cette action est irréversible." },
-  "editRoom.deleteConfirm": { en: "Delete Room", it: "Elimina camera", de: "Zimmer löschen", fr: "Supprimer la chambre" },
+  "editRoom.deleteConfirm": { en: "Delete {unitCap}", it: "Elimina {unit}", de: "{unitCap} löschen", fr: "Supprimer {indefUnit}" },
 
   // Login
   "login.welcome": { en: "Welcome back", it: "Bentornato", de: "Willkommen zurück", fr: "Bienvenue" },
@@ -909,13 +966,13 @@ const translations = {
 
   // Import
   "import.title": { en: "Import Data", it: "Importa dati", de: "Daten importieren", fr: "Importer des données" },
-  "import.subtitle": { en: "Import guests, bookings, and rooms from CSV files exported from your previous system.", it: "Importa ospiti, prenotazioni e camere da file CSV esportati dal tuo sistema precedente.", de: "Importieren Sie Gäste, Buchungen und Zimmer aus CSV-Dateien Ihres bisherigen Systems.", fr: "Importez clients, réservations et chambres depuis des fichiers CSV exportés de votre ancien système." },
+  "import.subtitle": { en: "Import guests, bookings, and {units} from CSV files exported from your previous system.", it: "Importa ospiti, prenotazioni e {units} da file CSV esportati dal tuo sistema precedente.", de: "Importieren Sie Gäste, Buchungen und {units} aus CSV-Dateien Ihres bisherigen Systems.", fr: "Importez clients, réservations et {units} depuis des fichiers CSV exportés de votre ancien système." },
   "import.guests": { en: "Guests", it: "Ospiti", de: "Gäste", fr: "Clients" },
   "import.bookings": { en: "Bookings", it: "Prenotazioni", de: "Buchungen", fr: "Réservations" },
-  "import.rooms": { en: "Rooms", it: "Camere", de: "Zimmer", fr: "Chambres" },
+  "import.rooms": { en: "{unitsCap}", it: "{unitsCap}", de: "{unitsCap}", fr: "{unitsCap}" },
   "import.guestsDesc": { en: "Import guest names, emails, phones", it: "Importa nomi, email e telefoni degli ospiti", de: "Gästenamen, E-Mails, Telefonnummern importieren", fr: "Importer noms, emails et téléphones des clients" },
   "import.bookingsDesc": { en: "Import past and future bookings", it: "Importa prenotazioni passate e future", de: "Vergangene und zukünftige Buchungen importieren", fr: "Importer les réservations passées et futures" },
-  "import.roomsDesc": { en: "Import rooms with prices and amenities", it: "Importa camere con prezzi e servizi", de: "Zimmer mit Preisen und Ausstattung importieren", fr: "Importer chambres avec prix et équipements" },
+  "import.roomsDesc": { en: "Import {units} with prices and amenities", it: "Importa {units} con prezzi e servizi", de: "{unitsCap} mit Preisen und Ausstattung importieren", fr: "Importer {units} avec prix et équipements" },
   "import.continue": { en: "Continue", it: "Continua", de: "Weiter", fr: "Continuer" },
   "import.downloadTemplate": { en: "Download CSV template", it: "Scarica modello CSV", de: "CSV-Vorlage herunterladen", fr: "Télécharger le modèle CSV" },
   "import.uploadTitle": { en: "Upload CSV", it: "Carica CSV", de: "CSV hochladen", fr: "Télécharger CSV" },
@@ -945,7 +1002,7 @@ const translations = {
   "import.browse": { en: "browse", it: "sfoglia", de: "durchsuchen", fr: "parcourir" },
   "import.howTo": { en: "How to import your data", it: "Come importare i tuoi dati", de: "So importieren Sie Ihre Daten", fr: "Comment importer vos données" },
   "import.howToStep1": { en: "Export CSV from your current PMS (Settings → Export)", it: "Esporta CSV dal tuo PMS attuale (Impostazioni → Esporta)", de: "CSV aus Ihrem aktuellen PMS exportieren (Einstellungen → Export)", fr: "Exportez le CSV depuis votre PMS actuel (Paramètres → Export)" },
-  "import.howToStep2": { en: "Import in this order: 1) Rooms, 2) Guests, 3) Bookings", it: "Importa in quest'ordine: 1) Camere, 2) Ospiti, 3) Prenotazioni", de: "In dieser Reihenfolge importieren: 1) Zimmer, 2) Gäste, 3) Buchungen", fr: "Importez dans cet ordre : 1) Chambres, 2) Clients, 3) Réservations" },
+  "import.howToStep2": { en: "Import in this order: 1) {unitsCap}, 2) Guests, 3) Bookings", it: "Importa in quest'ordine: 1) {unitsCap}, 2) Ospiti, 3) Prenotazioni", de: "In dieser Reihenfolge importieren: 1) {unitsCap}, 2) Gäste, 3) Buchungen", fr: "Importez dans cet ordre : 1) {unitsCap}, 2) Clients, 3) Réservations" },
   "import.howToStep3": { en: "Upload the CSV file and map columns", it: "Carica il file CSV e mappa le colonne", de: "CSV-Datei hochladen und Spalten zuordnen", fr: "Téléchargez le fichier CSV et associez les colonnes" },
   "import.howToStep4": { en: "Preview and confirm the import", it: "Anteprima e conferma l'importazione", de: "Vorschau und Import bestätigen", fr: "Prévisualisez et confirmez l'importation" },
   "import.howToNote": { en: "Supported formats: CSV (.csv). Column names are auto-detected in EN, IT, DE, FR.", it: "Formati supportati: CSV (.csv). I nomi delle colonne sono rilevati automaticamente in EN, IT, DE, FR.", de: "Unterstützte Formate: CSV (.csv). Spaltennamen werden automatisch in EN, IT, DE, FR erkannt.", fr: "Formats pris en charge : CSV (.csv). Les noms de colonnes sont détectés automatiquement en EN, IT, DE, FR." },
@@ -959,6 +1016,7 @@ const translations = {
   "stats.cancellationRate": { en: "Cancellation rate", it: "Tasso di cancellazione", de: "Stornierungsrate", fr: "Taux d'annulation" },
   "stats.noChannelData": { en: "No channel data yet", it: "Nessun dato sui canali", de: "Noch keine Kanaldaten", fr: "Pas de données de canaux" },
   "stats.totalRevenue": { en: "Total revenue", it: "Ricavo totale", de: "Gesamtumsatz", fr: "Revenu total" },
+  "stats.mixedCurrencies": { en: "These properties use different currencies — totals are shown per currency.", it: "Queste proprietà usano valute diverse — i totali sono mostrati per valuta.", de: "Diese Unterkünfte verwenden unterschiedliche Währungen — Summen werden pro Währung angezeigt.", fr: "Ces propriétés utilisent des devises différentes — les totaux sont affichés par devise." },
   "stats.noDataDesc": { en: "Statistics will appear here once you receive your first booking.", it: "Le statistiche appariranno qui dopo la prima prenotazione.", de: "Statistiken erscheinen hier nach Ihrer ersten Buchung.", fr: "Les statistiques apparaîtront ici après votre première réservation." },
   "stats.understandTitle": { en: "Understanding your stats", it: "Comprendere le statistiche", de: "Ihre Statistiken verstehen", fr: "Comprendre vos statistiques" },
   "stats.understandStep1": { en: "Revenue: total income from confirmed bookings in the period", it: "Ricavo: reddito totale dalle prenotazioni confermate nel periodo", de: "Umsatz: Gesamteinnahmen aus bestätigten Buchungen im Zeitraum", fr: "Revenu : total des revenus des réservations confirmées sur la période" },
@@ -972,8 +1030,8 @@ const translations = {
   "welcome.desc1": { en: "Your all-in-one booking management system. Let's take a quick tour of what you can do.", it: "Il tuo sistema di gestione prenotazioni tutto-in-uno. Facciamo un rapido tour.", de: "Ihr All-in-One-Buchungsverwaltungssystem. Machen wir eine kurze Tour.", fr: "Votre système de gestion des réservations tout-en-un. Faisons un tour rapide." },
   "welcome.title2": { en: "Manage bookings effortlessly", it: "Gestisci le prenotazioni facilmente", de: "Buchungen mühelos verwalten", fr: "Gérez les réservations facilement" },
   "welcome.desc2": { en: "See today's arrivals and departures at a glance. Confirm, check in, and check out guests with one tap.", it: "Vedi arrivi e partenze di oggi a colpo d'occhio. Conferma, check-in e check-out con un tocco.", de: "Sehen Sie Ankünfte und Abreisen auf einen Blick. Check-in und Check-out mit einem Tippen.", fr: "Voyez les arrivées et départs du jour d'un coup d'œil. Confirmez, enregistrez et libérez les clients en un clic." },
-  "welcome.title3": { en: "Your rooms, your way", it: "Le tue camere, a modo tuo", de: "Ihre Zimmer, auf Ihre Art", fr: "Vos chambres, à votre façon" },
-  "welcome.desc3": { en: "Add rooms with photos and pricing. Manage availability from the calendar. Guests book directly through your shareable link.", it: "Aggiungi camere con foto e prezzi. Gestisci la disponibilità dal calendario. Gli ospiti prenotano direttamente dal tuo link.", de: "Fügen Sie Zimmer mit Fotos und Preisen hinzu. Verwalten Sie die Verfügbarkeit im Kalender. Gäste buchen direkt über Ihren Link.", fr: "Ajoutez des chambres avec photos et tarifs. Gérez la disponibilité depuis le calendrier. Les clients réservent directement via votre lien." },
+  "welcome.title3": { en: "Your {units}, your way", it: "Le tue unità, a modo tuo", de: "Ihre {units}, auf Ihre Art", fr: "Vos {units}, à votre façon" },
+  "welcome.desc3": { en: "Add {units} with photos and pricing. Manage availability from the calendar. Guests book directly through your shareable link.", it: "Aggiungi {units} con foto e prezzi. Gestisci la disponibilità dal calendario. Gli ospiti prenotano direttamente dal tuo link.", de: "Fügen Sie {units} mit Fotos und Preisen hinzu. Verwalten Sie die Verfügbarkeit im Kalender. Gäste buchen direkt über Ihren Link.", fr: "Ajoutez des {units} avec photos et tarifs. Gérez la disponibilité depuis le calendrier. Les clients réservent directement via votre lien." },
   "welcome.title4": { en: "Everything in one place", it: "Tutto in un unico posto", de: "Alles an einem Ort", fr: "Tout au même endroit" },
   "welcome.desc4": { en: "Messages, tasks, stats, guest CRM, and team management — all from your pocket. Set up takes just 5 minutes.", it: "Messaggi, attività, statistiche, CRM ospiti e gestione team — tutto a portata di mano. La configurazione richiede solo 5 minuti.", de: "Nachrichten, Aufgaben, Statistiken, Gäste-CRM und Teamverwaltung — alles aus der Tasche. Einrichtung in nur 5 Minuten.", fr: "Messages, tâches, statistiques, CRM clients et gestion d'équipe — le tout dans votre poche. Configuration en 5 minutes." },
   "welcome.skip": { en: "Skip", it: "Salta", de: "Überspringen", fr: "Passer" },
@@ -984,11 +1042,11 @@ const translations = {
   // Search
   "search.recent": { en: "Recent", it: "Recenti", de: "Zuletzt", fr: "Récents" },
   "search.clear": { en: "Clear", it: "Cancella", de: "Löschen", fr: "Effacer" },
-  "search.emptyHint": { en: "Search for bookings, guests, or rooms", it: "Cerca prenotazioni, ospiti o camere", de: "Suche nach Buchungen, Gästen oder Zimmern", fr: "Recherchez des réservations, clients ou chambres" },
+  "search.emptyHint": { en: "Search for bookings, guests, or {units}", it: "Cerca prenotazioni, ospiti o {units}", de: "Suche nach Buchungen, Gästen oder {units}", fr: "Recherchez des réservations, clients ou {units}" },
 
   // Common (additional)
   "common.undo": { en: "Undo", it: "Annulla", de: "Rückgängig", fr: "Annuler" },
-  "common.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
+  "common.room": { en: "{unitCap}", it: "{unitCap}", de: "{unitCap}", fr: "{unitCap}" },
   "common.search": { en: "Search", it: "Cerca", de: "Suche", fr: "Recherche" },
   "common.perNight": { en: "/night", it: "/notte", de: "/Nacht", fr: "/nuit" },
   "common.notFound": { en: "Not found", it: "Non trovato", de: "Nicht gefunden", fr: "Non trouvé" },
@@ -1049,14 +1107,14 @@ const translations = {
   "bookingDetail.willBeCheckedOut": { en: "The guest will be marked as checked out.", it: "L'ospite sarà registrato come partito.", de: "Der Gast wird als ausgecheckt markiert.", fr: "Le client sera marqué comme parti." },
 
   // Rooms page
-  "rooms.noRooms": { en: "No rooms yet", it: "Nessuna camera", de: "Noch keine Zimmer", fr: "Aucune chambre" },
-  "rooms.noRoomsDesc": { en: "Create your first room to start accepting bookings.", it: "Crea la tua prima camera per iniziare a ricevere prenotazioni.", de: "Erstellen Sie Ihr erstes Zimmer, um Buchungen zu empfangen.", fr: "Créez votre première chambre pour commencer à accepter des réservations." },
-  "rooms.created": { en: "Room created", it: "Camera creata", de: "Zimmer erstellt", fr: "Chambre créée" },
-  "rooms.deleted": { en: "Room deleted", it: "Camera eliminata", de: "Zimmer gelöscht", fr: "Chambre supprimée" },
-  "rooms.notFound": { en: "Room not found", it: "Camera non trovata", de: "Zimmer nicht gefunden", fr: "Chambre introuvable" },
+  "rooms.noRooms": { en: "No {units} yet", it: "Nessuna unità ancora", de: "Noch keine {units}", fr: "Aucun hébergement pour le moment" },
+  "rooms.noRoomsDesc": { en: "Create your first {unit} to start accepting bookings.", it: "Crea {indefUnit} per iniziare a ricevere prenotazioni.", de: "Erstellen Sie {indefUnit}, um Buchungen zu empfangen.", fr: "Créez {indefUnit} pour commencer à accepter des réservations." },
+  "rooms.created": { en: "{unitCap} created", it: "Creazione completata", de: "{unitCap} erstellt", fr: "Création réussie" },
+  "rooms.deleted": { en: "{unitCap} deleted", it: "Eliminazione completata", de: "{unitCap} gelöscht", fr: "Suppression réussie" },
+  "rooms.notFound": { en: "{unitCap} not found", it: "Unità non trovata", de: "{unitCap} nicht gefunden", fr: "{unitCap} introuvable" },
   "rooms.livePreview": { en: "Live preview — updates when you save", it: "Anteprima live — si aggiorna al salvataggio", de: "Live-Vorschau — aktualisiert sich beim Speichern", fr: "Aperçu en direct — se met à jour à l'enregistrement" },
   "rooms.deleteConfirmTitle": { en: "Delete {name}?", it: "Eliminare {name}?", de: "{name} löschen?", fr: "Supprimer {name} ?" },
-  "rooms.deleteConfirmDesc": { en: "This will permanently delete this room and remove it from your booking page. Any existing bookings for this room will not be affected.", it: "Questa azione eliminerà permanentemente la camera dalla tua pagina di prenotazione. Le prenotazioni esistenti non saranno modificate.", de: "Dieses Zimmer wird dauerhaft gelöscht und von Ihrer Buchungsseite entfernt. Bestehende Buchungen sind nicht betroffen.", fr: "Cette chambre sera définitivement supprimée de votre page de réservation. Les réservations existantes ne seront pas affectées." },
+  "rooms.deleteConfirmDesc": { en: "This will permanently delete this {unit} and remove it from your booking page. Any existing bookings for this {unit} will not be affected.", it: "Questa azione eliminerà permanentemente l'elemento dalla tua pagina di prenotazione. Le prenotazioni esistenti non saranno modificate.", de: "Der Eintrag wird dauerhaft gelöscht und von Ihrer Buchungsseite entfernt. Bestehende Buchungen sind nicht betroffen.", fr: "L'élément sera définitivement supprimé de votre page de réservation. Les réservations existantes ne seront pas affectées." },
   "rooms.size": { en: "Size", it: "Dimensione", de: "Größe", fr: "Surface" },
   "rooms.max": { en: "Max", it: "Max", de: "Max", fr: "Max" },
   "rooms.filterType": { en: "Type", it: "Tipo", de: "Typ", fr: "Type" },
@@ -1111,8 +1169,8 @@ const translations = {
   "seasonalPricing.namePlaceholder":    { en: "e.g. Summer, Christmas, Low season", it: "es. Estate, Natale, Bassa stagione", de: "z.B. Sommer, Weihnachten, Nebensaison", fr: "ex. Été, Noël, Basse saison" },
   "seasonalPricing.startDate":          { en: "Start date",                it: "Data inizio",                   de: "Startdatum",                   fr: "Date de début" },
   "seasonalPricing.endDate":            { en: "End date",                  it: "Data fine",                     de: "Enddatum",                     fr: "Date de fin" },
-  "seasonalPricing.nightlyPrice":       { en: "Nightly price (€)",         it: "Prezzo a notte (€)",            de: "Preis pro Nacht (€)",          fr: "Prix par nuit (€)" },
-  "seasonalPricing.weekendPrice":       { en: "Weekend price (€, optional)", it: "Prezzo weekend (€, opzionale)", de: "Wochenendpreis (€, optional)", fr: "Prix week-end (€, optionnel)" },
+  "seasonalPricing.nightlyPrice":       { en: "Nightly price",         it: "Prezzo a notte",            de: "Preis pro Nacht",          fr: "Prix par nuit" },
+  "seasonalPricing.weekendPrice":       { en: "Weekend price (optional)", it: "Prezzo weekend (opzionale)", de: "Wochenendpreis (optional)", fr: "Prix week-end (optionnel)" },
   "seasonalPricing.weekendPlaceholder": { en: "Same as nightly",           it: "Come a notte",                  de: "Wie Nacht",                    fr: "Comme nuit" },
   "seasonalPricing.repeatYearly":       { en: "Repeat every year",         it: "Ripeti ogni anno",              de: "Jährlich wiederholen",         fr: "Répéter chaque année" },
   "seasonalPricing.repeatYearlyHint":   { en: "Match by month/day regardless of year (e.g. every Christmas)", it: "Corrispondi per mese/giorno indipendentemente dall'anno (es. ogni Natale)", de: "Nach Monat/Tag unabhängig vom Jahr abgleichen (z.B. jedes Weihnachten)", fr: "Correspondance par mois/jour indépendamment de l'année (ex. chaque Noël)" },
@@ -1134,6 +1192,8 @@ const translations = {
   "seasonalPricing.suggestionsLoading": { en: "Analyzing your occupancy data...",   it: "Analisi dati occupazione...",           de: "Belegungsdaten werden analysiert...",   fr: "Analyse des données d'occupation..." },
   "seasonalPricing.applyToAllRooms":    { en: "Apply to all rooms",                it: "Applica a tutte le camere",             de: "Auf alle Unterkünfte anwenden",        fr: "Appliquer à toutes les chambres" },
   "seasonalPricing.applyToAllRoomsHint": { en: "Creates one period per room with the same price. Edit each room individually to scale proportionally.", it: "Crea un periodo per ogni camera con lo stesso prezzo. Modifica ciascuna camera dopo per scalare proporzionalmente.", de: "Erstellt einen Zeitraum pro Unterkunft mit demselben Preis. Bearbeite jede Unterkunft danach, um proportional anzupassen.", fr: "Crée une période par chambre avec le même prix. Modifiez chaque chambre ensuite pour ajuster proportionnellement." },
+  "seasonalPricing.editPeriod":          { en: "Edit rate period",             it: "Modifica periodo tariffario",   de: "Tarifperiode bearbeiten",      fr: "Modifier la période tarifaire" },
+  "seasonalPricing.deletePeriod":        { en: "Delete rate period",           it: "Elimina periodo tariffario",    de: "Tarifperiode löschen",         fr: "Supprimer la période tarifaire" },
 
   // Agreement
   "agreement.title": { en: "Rental Agreement", it: "Contratto di locazione", de: "Mietvertrag", fr: "Contrat de location" },
@@ -1148,6 +1208,8 @@ const translations = {
   "agreement.resend": { en: "Resend", it: "Reinvia", de: "Erneut senden", fr: "Renvoyer" },
   "agreement.acceptedAt": { en: "Accepted", it: "Accettato", de: "Akzeptiert", fr: "Accepté" },
   "agreement.method": { en: "Method", it: "Metodo", de: "Methode", fr: "Méthode" },
+  "agreement.viewText": { en: "View text", it: "Vedi testo", de: "Text ansehen", fr: "Voir le texte" },
+  "agreement.stayTerms": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
 
   // Review Response Tool
   "reviewTool.title": { en: "AI Review Response", it: "Risposta AI alle recensioni", de: "KI-Bewertungsantwort", fr: "Réponse IA aux avis" },
@@ -1175,7 +1237,7 @@ const translations = {
   "assistant.title": { en: "Bedly Assistant", it: "Assistente Bedly", de: "Bedly-Assistent", fr: "Assistant Bedly" },
   "assistant.subtitle": { en: "AI-powered help", it: "Assistenza AI", de: "KI-gestützte Hilfe", fr: "Aide alimentée par l'IA" },
   "assistant.greeting": { en: "Hi! How can I help you?", it: "Ciao! Come posso aiutarti?", de: "Hallo! Wie kann ich helfen?", fr: "Bonjour ! Comment puis-je vous aider ?" },
-  "assistant.helpText": { en: "Ask me about bookings, guests, stats, rooms, and settings.", it: "Chiedimi informazioni su prenotazioni, ospiti, statistiche, camere e impostazioni.", de: "Fragen Sie mich zu Buchungen, Gästen, Statistiken, Zimmern und Einstellungen.", fr: "Interrogez-moi sur les réservations, clients, statistiques, chambres et paramètres." },
+  "assistant.helpText": { en: "Ask me about bookings, guests, stats, {units}, and settings.", it: "Chiedimi informazioni su prenotazioni, ospiti, statistiche, {units} e impostazioni.", de: "Fragen Sie mich zu Buchungen, Gästen, Statistiken, {units} und Einstellungen.", fr: "Interrogez-moi sur les réservations, clients, statistiques, {units} et paramètres." },
   "assistant.suggestion1": { en: "Who's checking in today?", it: "Chi arriva oggi?", de: "Wer kommt heute an?", fr: "Qui arrive aujourd'hui ?" },
   "assistant.suggestion2": { en: "How's this month going?", it: "Come va questo mese?", de: "Wie läuft dieser Monat?", fr: "Comment va ce mois ?" },
   "assistant.suggestion3": { en: "Any pending tasks?", it: "Task in sospeso?", de: "Offene Aufgaben?", fr: "Tâches en attente ?" },
@@ -1230,12 +1292,12 @@ const translations = {
   "agreement.generatedOn":   { en: "Generated {date}",          it: "Creato il {date}",           de: "Erstellt am {date}",         fr: "Créé le {date}" },
 
   // Booking detail — paid context
-  "bookingDetail.paidOf":    { en: "€{paid} paid of €{total}",  it: "€{paid} pagati di €{total}", de: "€{paid} von €{total} bezahlt", fr: "€{paid} payés sur €{total}" },
-  "bookingDetail.refunded":  { en: "€{amount} refunded",        it: "€{amount} rimborsati",        de: "€{amount} erstattet",          fr: "€{amount} remboursés" },
+  "bookingDetail.paidOf":    { en: "{paid} paid of {total}",  it: "{paid} pagati di {total}", de: "{paid} von {total} bezahlt", fr: "{paid} payés sur {total}" },
+  "bookingDetail.refunded":  { en: "{amount} refunded",        it: "{amount} rimborsati",        de: "{amount} erstattet",          fr: "{amount} remboursés" },
   "bookingDetail.fullyPaid": { en: "Paid in full",               it: "Pagamento completo",          de: "Vollständig bezahlt",          fr: "Entièrement payé" },
   "bookingDetail.total":             { en: "Total",                    it: "Totale",                        de: "Gesamt",                       fr: "Total" },
   "bookingDetail.toPay":             { en: "To collect",               it: "Da incassare",                  de: "Einzuziehen",                  fr: "À encaisser" },
-  "bookingDetail.refundedOn":        { en: "−€{amount} refunded on {date}", it: "−€{amount} rimborsato il {date}", de: "−€{amount} erstattet am {date}", fr: "−€{amount} remboursé le {date}" },
+  "bookingDetail.refundedOn":        { en: "−{amount} refunded on {date}", it: "−{amount} rimborsato il {date}", de: "−{amount} erstattet am {date}", fr: "−{amount} remboursé le {date}" },
   "bookingDetail.openStayPortal":    { en: "Open guest portal",        it: "Apri portale ospite",           de: "Gästeportal öffnen",           fr: "Ouvrir le portail invité" },
   "bookingDetail.returningGuestNth": { en: "Stay #{n}",                it: "{n}ª visita",                   de: "{n}. Aufenthalt",              fr: "{n}e séjour" },
   "bookingDetail.dateArrow":         { en: " → ",                      it: " → ",                           de: " → ",                          fr: " → " },
@@ -1319,14 +1381,14 @@ const translations = {
   // Room toggle
   "rooms.activated": { en: "activated", it: "attivata", de: "aktiviert", fr: "activée" },
   "rooms.deactivated": { en: "deactivated", it: "disattivata", de: "deaktiviert", fr: "désactivée" },
-  "rooms.updateFailed": { en: "Failed to update room", it: "Errore nell'aggiornamento camera", de: "Zimmer konnte nicht aktualisiert werden", fr: "Échec de la mise à jour de la chambre" },
+  "rooms.updateFailed": { en: "Failed to update {unit}", it: "Aggiornamento non riuscito", de: "{unitCap} konnte nicht aktualisiert werden", fr: "Échec de la mise à jour" },
 
   // Room form (dialog + standalone)
-  "rooms.addNewRoom": { en: "Add new room", it: "Aggiungi nuova camera", de: "Neues Zimmer hinzufügen", fr: "Ajouter une nouvelle chambre" },
-  "rooms.addNewRoomDesc": { en: "Create a new room. You can edit it later.", it: "Crea una nuova camera. Puoi modificarla in seguito.", de: "Erstellen Sie ein neues Zimmer. Sie können es später bearbeiten.", fr: "Créez une nouvelle chambre. Vous pourrez la modifier plus tard." },
+  "rooms.addNewRoom": { en: "Add new {unit}", it: "Aggiungi {indefUnit}", de: "{unitCap} hinzufügen", fr: "Ajouter {indefUnit}" },
+  "rooms.addNewRoomDesc": { en: "Create a new {unit}. You can edit it later.", it: "Crea {indefUnit}. Potrai modificare i dettagli più tardi.", de: "Erstellen Sie {indefUnit}. Details können Sie später anpassen.", fr: "Créez {indefUnit}. Vous pourrez modifier les détails plus tard." },
   "rooms.formPhotos": { en: "Photos", it: "Foto", de: "Fotos", fr: "Photos" },
-  "rooms.toastCreated": { en: "Room created", it: "Camera creata", de: "Zimmer erstellt", fr: "Chambre créée" },
-  "rooms.toastUpdated": { en: "Room updated", it: "Camera aggiornata", de: "Zimmer aktualisiert", fr: "Chambre mise à jour" },
+  "rooms.toastCreated": { en: "{unitCap} created", it: "Creazione completata", de: "{unitCap} erstellt", fr: "Création réussie" },
+  "rooms.toastUpdated": { en: "{unitCap} updated", it: "Aggiornamento completato", de: "{unitCap} aktualisiert", fr: "Mise à jour réussie" },
   "rooms.formName": { en: "Room name", it: "Nome camera", de: "Zimmername", fr: "Nom de la chambre" },
   "rooms.formNamePlaceholder": { en: "e.g. Olive Suite", it: "es. Camera Rossa", de: "z.B. Suite Olive", fr: "ex. Suite Olive" },
   "rooms.formType": { en: "Type", it: "Tipologia", de: "Typ", fr: "Type" },
@@ -1335,7 +1397,7 @@ const translations = {
   "rooms.typeSingle": { en: "Single", it: "Singola",    de: "Einzelzimmer",  fr: "Simple" },
   "rooms.typeFamily": { en: "Family", it: "Familiare",  de: "Familienzimmer",fr: "Familiale" },
   "rooms.typeSuite":  { en: "Suite",  it: "Suite",      de: "Suite",         fr: "Suite" },
-  "rooms.formPrice": { en: "Price / night (€)", it: "Prezzo / notte (€)", de: "Preis / Nacht (€)", fr: "Prix / nuit (€)" },
+  "rooms.formPrice": { en: "Price / night", it: "Prezzo / notte", de: "Preis / Nacht", fr: "Prix / nuit" },
   "rooms.formMaxGuests": { en: "Max guests", it: "Ospiti max", de: "Max. Gäste", fr: "Voyageurs max" },
   "rooms.formSize": { en: "Size (m²)", it: "Dimensione (m²)", de: "Größe (m²)", fr: "Surface (m²)" },
   "rooms.formAmenities": { en: "Amenities", it: "Servizi", de: "Ausstattung", fr: "Équipements" },
@@ -1343,6 +1405,12 @@ const translations = {
   "rooms.formDescriptionPlaceholder": { en: "A cozy room with beautiful views…", it: "Una camera accogliente con una bella vista…", de: "Ein gemütliches Zimmer mit schöner Aussicht…", fr: "Une chambre confortable avec une belle vue…" },
   "rooms.createButton": { en: "Create room", it: "Crea camera", de: "Zimmer erstellen", fr: "Créer la chambre" },
   "rooms.updateButton": { en: "Update room", it: "Aggiorna camera", de: "Zimmer aktualisieren", fr: "Mettre à jour" },
+  "rooms.unitKind.label": { en: "Unit type", it: "Tipo di unità", de: "Einheitstyp", fr: "Type d'unité" },
+  "rooms.unitKind.room": { en: "Room", it: "Camera", de: "Zimmer", fr: "Chambre" },
+  "rooms.unitKind.unit": { en: "Entire accommodation", it: "Alloggio intero", de: "Ganze Unterkunft", fr: "Logement entier" },
+  "rooms.unitKind.hint": { en: "A room lives inside your structure; an entire accommodation is self-contained (apartment, villa, annex).", it: "Una camera è dentro la struttura; un alloggio intero è indipendente (appartamento, villa, dependance).", de: "Ein Zimmer liegt in der Unterkunft; eine ganze Unterkunft ist eigenständig (Wohnung, Villa, Nebengebäude).", fr: "Une chambre fait partie de la structure ; un logement entier est indépendant (appartement, villa, dépendance)." },
+  "rooms.formBedrooms": { en: "Bedrooms", it: "Camere da letto", de: "Schlafzimmer", fr: "Chambres à coucher" },
+  "rooms.formBathrooms": { en: "Bathrooms", it: "Bagni", de: "Badezimmer", fr: "Salles de bain" },
   "common.saving": { en: "Saving…", it: "Salvataggio…", de: "Wird gespeichert…", fr: "Enregistrement…" },
 
   // Bottom tab / Sidebar
@@ -1511,6 +1579,17 @@ const translations = {
 
   // Account
   "account.currentPasswordIncorrect": { en: "Current password is incorrect", it: "Password attuale non corretta", de: "Aktuelles Passwort ist nicht korrekt", fr: "Mot de passe actuel incorrect" },
+  "account.deleteTitle": { en: "Delete account", it: "Elimina account", de: "Konto löschen", fr: "Supprimer le compte" },
+  "account.deleteDesc": { en: "Permanently delete your account. This cannot be undone.", it: "Elimina definitivamente il tuo account. L'operazione è irreversibile.", de: "Lösche dein Konto endgültig. Dies kann nicht rückgängig gemacht werden.", fr: "Supprimez définitivement votre compte. Cette action est irréversible." },
+  "account.deleteButton": { en: "Delete my account", it: "Elimina il mio account", de: "Mein Konto löschen", fr: "Supprimer mon compte" },
+  "account.deleteDialogTitle": { en: "Delete your account?", it: "Eliminare il tuo account?", de: "Konto wirklich löschen?", fr: "Supprimer votre compte ?" },
+  "account.deleteDialogDesc": { en: "Your account and personal data will be deleted and you'll be signed out, and your subscription cancelled. Records required by law (invoices, guest/authority registrations) are retained as required.", it: "Il tuo account e i tuoi dati personali verranno eliminati, verrai disconnesso e l'abbonamento sarà disdetto. I documenti obbligatori per legge (fatture, registrazioni ospiti/autorità) sono conservati come richiesto.", de: "Dein Konto und deine persönlichen Daten werden gelöscht, du wirst abgemeldet und dein Abonnement gekündigt. Gesetzlich vorgeschriebene Unterlagen (Rechnungen, Gäste-/Behördenmeldungen) werden wie vorgeschrieben aufbewahrt.", fr: "Votre compte et vos données personnelles seront supprimés, vous serez déconnecté et votre abonnement résilié. Les documents requis par la loi (factures, déclarations clients/autorités) sont conservés comme l'exige la réglementation." },
+  "account.deleteEmailLabel": { en: "Type your email to confirm", it: "Digita la tua email per confermare", de: "Gib deine E-Mail-Adresse zur Bestätigung ein", fr: "Saisissez votre e-mail pour confirmer" },
+  "account.deleteConfirmButton": { en: "Delete permanently", it: "Elimina definitivamente", de: "Endgültig löschen", fr: "Supprimer définitivement" },
+  "account.deleteFailed": { en: "Could not delete the account. Please try again.", it: "Impossibile eliminare l'account. Riprova.", de: "Konto konnte nicht gelöscht werden. Bitte versuche es erneut.", fr: "Impossible de supprimer le compte. Veuillez réessayer." },
+  "accountDeleted.title": { en: "Your account has been deleted", it: "Il tuo account è stato eliminato", de: "Dein Konto wurde gelöscht", fr: "Votre compte a été supprimé" },
+  "accountDeleted.body": { en: "Your personal data has been deleted. Records required by law are retained as required. You can sign up again anytime.", it: "I tuoi dati personali sono stati eliminati. I documenti obbligatori per legge sono conservati come richiesto. Puoi registrarti di nuovo quando vuoi.", de: "Deine persönlichen Daten wurden gelöscht. Gesetzlich vorgeschriebene Unterlagen werden wie vorgeschrieben aufbewahrt. Du kannst dich jederzeit neu registrieren.", fr: "Vos données personnelles ont été supprimées. Les documents requis par la loi sont conservés comme l'exige la réglementation. Vous pouvez vous réinscrire à tout moment." },
+  "accountDeleted.home": { en: "Back to homepage", it: "Torna alla homepage", de: "Zur Startseite", fr: "Retour à l'accueil" },
 
   // Verify (guest-facing identity verification flow)
   "verify.badge": { en: "Verification", it: "Verifica", de: "Verifizierung", fr: "Vérification" },
@@ -1605,9 +1684,9 @@ const translations = {
   "rooms.tieredPricing.subtitle": { en: "Charge differently for solo / couple / family stays. Leave all fields empty for flat per-night pricing.", it: "Tariffe diverse per soggiorni singoli / coppia / famiglia. Lascia tutti i campi vuoti per una tariffa flat.", de: "Unterschiedliche Preise für Einzel- / Paar- / Familienaufenthalte. Leer lassen für eine pauschale Übernachtungsrate.", fr: "Tarifs différents pour séjours solo / couple / famille. Laissez vide pour un tarif fixe par nuit." },
   "rooms.tieredPricing.baseGuests": { en: "Guests included in base price", it: "Ospiti inclusi nel prezzo base", de: "Im Grundpreis enthaltene Gäste", fr: "Invités inclus dans le prix de base" },
   "rooms.tieredPricing.baseGuestsHint": { en: "e.g. 2 — first 2 adults pay the base nightly rate.", it: "es. 2 — i primi 2 adulti pagano la tariffa base.", de: "z. B. 2 — die ersten 2 Erwachsenen zahlen den Grundpreis.", fr: "ex. 2 — les 2 premiers adultes paient le tarif de base." },
-  "rooms.tieredPricing.extraAdultFee": { en: "Extra adult fee per night (€)", it: "Supplemento adulto extra per notte (€)", de: "Aufschlag pro zusätzlichem Erwachsenen pro Nacht (€)", fr: "Supplément adulte supplémentaire par nuit (€)" },
+  "rooms.tieredPricing.extraAdultFee": { en: "Extra adult fee per night", it: "Supplemento adulto extra per notte", de: "Aufschlag pro zusätzlichem Erwachsenen pro Nacht", fr: "Supplément adulte supplémentaire par nuit" },
   "rooms.tieredPricing.extraAdultFeeHint": { en: "Charged for each adult above the included threshold.", it: "Addebitato per ogni adulto oltre la soglia inclusa.", de: "Wird für jeden Erwachsenen über der Schwelle berechnet.", fr: "Facturé pour chaque adulte au-delà du seuil inclus." },
-  "rooms.tieredPricing.childFee": { en: "Child fee per night (€)", it: "Tariffa bambino per notte (€)", de: "Kindergebühr pro Nacht (€)", fr: "Tarif enfant par nuit (€)" },
+  "rooms.tieredPricing.childFee": { en: "Child fee per night", it: "Tariffa bambino per notte", de: "Kindergebühr pro Nacht", fr: "Tarif enfant par nuit" },
   "rooms.tieredPricing.childFeeHint": { en: "Per paying child. Leave empty if children stay free.", it: "Per ogni bambino pagante. Lascia vuoto se i bambini stanno gratis.", de: "Pro zahlendem Kind. Leer lassen, wenn Kinder kostenlos sind.", fr: "Par enfant payant. Laissez vide si les enfants sont gratuits." },
   "rooms.tieredPricing.childFreeUnderAge": { en: "Children free under age", it: "Bambini gratis sotto i (anni)", de: "Kinder kostenlos unter (Jahre)", fr: "Enfants gratuits sous (ans)" },
   "rooms.tieredPricing.childFreeUnderAgeHint": { en: "e.g. 3 — kids under 3 stay free regardless of child fee.", it: "es. 3 — bambini sotto i 3 anni gratis a prescindere dal child fee.", de: "z. B. 3 — Kinder unter 3 Jahren immer kostenlos.", fr: "ex. 3 — enfants de moins de 3 ans gratuits dans tous les cas." },
@@ -1646,7 +1725,7 @@ const translations = {
   // Setup wizard — narrative (left column per step)
   "setup.step1.label": { en: "Step 1 · About your place", it: "Passo 1 · La tua struttura", de: "Schritt 1 · Über deine Unterkunft", fr: "Étape 1 · Votre établissement" },
   "setup.step1.title": { en: "Tell us about your place", it: "Raccontaci della tua struttura", de: "Erzähl uns von deiner Unterkunft", fr: "Parlez-nous de votre établissement" },
-  "setup.step1.description": { en: "Pick the category that matches best. We'll also ask whether you rent the place whole or room by room — your answer shapes the rest of the setup.", it: "Scegli la categoria che corrisponde meglio. Ti chiederemo anche se affitti la struttura intera o camera per camera — la tua risposta guida il resto della configurazione.", de: "Wähle die passende Kategorie. Wir fragen auch, ob du das Ganze oder Zimmer einzeln vermietest — deine Antwort prägt den Rest des Setups.", fr: "Choisissez la catégorie qui correspond le mieux. Nous demanderons aussi si vous louez l'ensemble ou chambre par chambre — votre réponse guide la suite." },
+  "setup.step1.description": { en: "Pick the category that fits best — it shapes the rest of the setup.", it: "Scegli la categoria che corrisponde meglio — guida il resto della configurazione.", de: "Wähle die passende Kategorie — sie prägt den Rest des Setups.", fr: "Choisissez la catégorie qui correspond le mieux — elle guide la suite de la configuration." },
   "setup.step2.label": { en: "Step 2 · About your place", it: "Passo 2 · La tua struttura", de: "Schritt 2 · Über deine Unterkunft", fr: "Étape 2 · Votre établissement" },
   "setup.step2.title": { en: "A few basics", it: "Qualche informazione di base", de: "Ein paar Eckdaten", fr: "Quelques informations de base" },
   "setup.step2.description": { en: "Name, address, and where you'd like booking notifications sent. You can change any of this later.", it: "Nome, indirizzo e dove vuoi ricevere le notifiche delle prenotazioni. Puoi modificare tutto in seguito.", de: "Name, Adresse und wo Buchungsbenachrichtigungen ankommen sollen. Du kannst alles später ändern.", fr: "Nom, adresse et où recevoir les notifications de réservation. Vous pourrez tout modifier plus tard." },
@@ -1707,11 +1786,6 @@ const translations = {
   "setup.types.farm_stay.description": { en: "Farm stay with rooms", it: "Soggiorno in fattoria con camere", de: "Bauernhof-Aufenthalt mit Zimmern", fr: "Séjour à la ferme avec chambres" },
   "setup.types.other.label": { en: "Other", it: "Altro", de: "Andere", fr: "Autre" },
   "setup.types.other.description": { en: "Cabin, boat, treehouse, etc.", it: "Baita, barca, casa sull'albero, ecc.", de: "Hütte, Boot, Baumhaus usw.", fr: "Cabane, bateau, cabane perchée, etc." },
-  "setup.bookingModel.question": { en: "How do guests book it?", it: "Come prenotano gli ospiti?", de: "Wie buchen Gäste?", fr: "Comment les invités réservent-ils ?" },
-  "setup.bookingModel.entire": { en: "Whole place", it: "Struttura intera", de: "Ganze Unterkunft", fr: "Établissement entier" },
-  "setup.bookingModel.entireHint": { en: "One booking for the entire property", it: "Una prenotazione per l'intera struttura", de: "Eine Buchung für die gesamte Unterkunft", fr: "Une réservation pour tout l'établissement" },
-  "setup.bookingModel.rooms": { en: "Individual rooms", it: "Camere singole", de: "Einzelne Zimmer", fr: "Chambres individuelles" },
-  "setup.bookingModel.roomsHint": { en: "One booking per room", it: "Una prenotazione per camera", de: "Eine Buchung pro Zimmer", fr: "Une réservation par chambre" },
   "setup.typeRequired": { en: "Please pick a property type to continue.", it: "Scegli un tipo di struttura per continuare.", de: "Bitte wähle eine Kategorie, um fortzufahren.", fr: "Choisissez un type d'établissement pour continuer." },
 
   // Setup wizard — Step 2 basics form
@@ -1733,7 +1807,7 @@ const translations = {
   "setup.opt": { en: "opt.", it: "opz.", de: "opt.", fr: "opt." },
 
   // Setup wizard — Step 3 rooms (room_by_room branch)
-  "setup.room.title": { en: "Room {n}", it: "Camera {n}", de: "Zimmer {n}", fr: "Chambre {n}" },
+  "setup.room.title": { en: "Unit {n}", it: "Unità {n}", de: "Einheit {n}", fr: "Unité {n}" },
   "setup.room.name": { en: "Room Name", it: "Nome camera", de: "Zimmername", fr: "Nom de la chambre" },
   "setup.room.namePlaceholder": { en: "e.g. Olive Suite", it: "es. Suite Oliva", de: "z.B. Oliven-Suite", fr: "ex. Suite Olivier" },
   "setup.room.type": { en: "Type", it: "Tipo", de: "Typ", fr: "Type" },
@@ -1742,7 +1816,7 @@ const translations = {
   "setup.room.typeSingle": { en: "Single", it: "Singola", de: "Einzelzimmer", fr: "Chambre simple" },
   "setup.room.typeFamily": { en: "Family", it: "Familiare", de: "Familienzimmer", fr: "Familiale" },
   "setup.room.typeSuite": { en: "Suite", it: "Suite", de: "Suite", fr: "Suite" },
-  "setup.room.pricePerNight": { en: "Price/night (€)", it: "Prezzo/notte (€)", de: "Preis/Nacht (€)", fr: "Prix/nuit (€)" },
+  "setup.room.pricePerNight": { en: "Price/night", it: "Prezzo/notte", de: "Preis/Nacht", fr: "Prix/nuit" },
   "setup.room.maxGuests": { en: "Max guests", it: "Ospiti max", de: "Max. Gäste", fr: "Invités max" },
   "setup.room.size": { en: "Size (m²)", it: "Dimensione (m²)", de: "Größe (m²)", fr: "Taille (m²)" },
   "setup.room.amenities": { en: "Amenities", it: "Servizi", de: "Ausstattung", fr: "Équipements" },
@@ -1754,7 +1828,7 @@ const translations = {
   "setup.unit.maxGuests": { en: "Max guests", it: "Ospiti max", de: "Max. Gäste", fr: "Invités max" },
   "setup.unit.bedrooms": { en: "Bedrooms", it: "Camere da letto", de: "Schlafzimmer", fr: "Chambres" },
   "setup.unit.size": { en: "Size (m²)", it: "Dimensione (m²)", de: "Größe (m²)", fr: "Taille (m²)" },
-  "setup.unit.pricePerNight": { en: "Price per night (€)", it: "Prezzo per notte (€)", de: "Preis pro Nacht (€)", fr: "Prix par nuit (€)" },
+  "setup.unit.pricePerNight": { en: "Price per night", it: "Prezzo per notte", de: "Preis pro Nacht", fr: "Prix par nuit" },
   "setup.unit.descriptionPlaceholder": { en: "Describe your place…", it: "Descrivi la tua struttura…", de: "Beschreibe deine Unterkunft…", fr: "Décrivez votre établissement…" },
 
   // Setup wizard — Step 4 extras
@@ -1763,7 +1837,7 @@ const translations = {
   "setup.extras.aiSuggest": { en: "AI suggest", it: "Suggerisci con AI", de: "KI-Vorschlag", fr: "Suggestion IA" },
   "setup.extras.name": { en: "Name", it: "Nome", de: "Name", fr: "Nom" },
   "setup.extras.namePlaceholder": { en: "Breakfast", it: "Colazione", de: "Frühstück", fr: "Petit-déjeuner" },
-  "setup.extras.price": { en: "Price (€)", it: "Prezzo (€)", de: "Preis (€)", fr: "Prix (€)" },
+  "setup.extras.price": { en: "Price", it: "Prezzo", de: "Preis", fr: "Prix" },
   "setup.extras.unit": { en: "Unit", it: "Unità", de: "Einheit", fr: "Unité" },
   "setup.extras.unitPersonNight": { en: "per person/night", it: "per persona/notte", de: "pro Person/Nacht", fr: "par personne/nuit" },
   "setup.extras.unitNight": { en: "per night", it: "per notte", de: "pro Nacht", fr: "par nuit" },
@@ -1779,8 +1853,11 @@ const translations = {
   "setup.review.wholeUnit": { en: "Whole unit", it: "Struttura intera", de: "Ganze Einheit", fr: "Unité entière" },
   "setup.review.rooms": { en: "Rooms ({n})", it: "Camere ({n})", de: "Zimmer ({n})", fr: "Chambres ({n})" },
   "setup.review.extras": { en: "Extras ({n})", it: "Extra ({n})", de: "Extras ({n})", fr: "Extras ({n})" },
+  "setup.review.units": { en: "Accommodations ({n})", it: "Alloggi ({n})", de: "Unterkünfte ({n})", fr: "Hébergements ({n})" },
   "setup.review.bedroomsOne": { en: "{n} bedroom", it: "{n} camera da letto", de: "{n} Schlafzimmer", fr: "{n} chambre" },
   "setup.review.bedroomsMany": { en: "{n} bedrooms", it: "{n} camere da letto", de: "{n} Schlafzimmer", fr: "{n} chambres" },
+  "setup.review.bathroomsOne": { en: "{n} bathroom", it: "{n} bagno", de: "{n} Badezimmer", fr: "{n} salle de bain" },
+  "setup.review.bathroomsMany": { en: "{n} bathrooms", it: "{n} bagni", de: "{n} Badezimmer", fr: "{n} salles de bain" },
   "setup.review.maxGuests": { en: "Max {n} guests", it: "Max {n} ospiti", de: "Max. {n} Gäste", fr: "Max {n} invités" },
   "setup.review.perNight": { en: "/night", it: "/notte", de: "/Nacht", fr: "/nuit" },
 
@@ -1873,7 +1950,7 @@ const translations = {
   "settings.lateCheckin.addTier": { en: "Add tier", it: "Aggiungi fascia", de: "Stufe hinzufügen", fr: "Ajouter un palier" },
   "settings.lateCheckin.from": { en: "From", it: "Dalle", de: "Von", fr: "De" },
   "settings.lateCheckin.to": { en: "To", it: "Alle", de: "Bis", fr: "À" },
-  "settings.lateCheckin.fee": { en: "Fee (€)", it: "Tariffa (€)", de: "Gebühr (€)", fr: "Frais (€)" },
+  "settings.lateCheckin.fee": { en: "Fee", it: "Tariffa", de: "Gebühr", fr: "Frais" },
   "settings.lateCheckin.saved": { en: "Late check-in settings saved", it: "Impostazioni check-in tardivo salvate", de: "Spät-Check-in-Einstellungen gespeichert", fr: "Paramètres d'arrivée tardive enregistrés" },
   "settings.lateCheckin.noTiers": { en: "No tiers configured yet.", it: "Nessuna fascia configurata.", de: "Noch keine Stufen konfiguriert.", fr: "Aucun palier configuré." },
   "settings.lateCheckin.errorFromBeforeTo": { en: "Start time must be before end time", it: "L'orario di inizio deve essere prima di quello di fine", de: "Startzeit muss vor der Endzeit liegen", fr: "L'heure de début doit être avant l'heure de fin" },
@@ -1889,12 +1966,20 @@ const translations = {
   "settings.accessCode": { en: "Access code", it: "Codice di accesso", de: "Zugangscode", fr: "Code d'accès" },
   "settings.accessInstructions": { en: "Check-in instructions", it: "Istruzioni check-in", de: "Check-in-Anweisungen", fr: "Instructions d'arrivée" },
   "settings.accessInfoHint": { en: "Sent automatically 24 h before check-in for guests on the Self check-in flow", it: "Inviato automaticamente 24 h prima del check-in per gli ospiti con self check-in", de: "Wird automatisch 24 Stunden vor dem Check-in für Gäste mit Selbst-Check-in gesendet", fr: "Envoyé automatiquement 24 h avant l'arrivée pour les clients en self check-in" },
-  "settings.manifestStrict": { en: "Require verified manifest before sending access info", it: "Richiedi manifesto verificato prima di inviare le info di accesso", de: "Verifizierten Meldeschein vor dem Versand der Zugangsdaten verlangen", fr: "Exiger un manifeste vérifié avant d'envoyer les infos d'accès" },
-  "settings.manifestStrictDesc": { en: "Off: send access info regardless, with a reminder", it: "Disattivo: invia le info di accesso comunque, con un promemoria", de: "Aus: Zugangsdaten werden trotzdem gesendet, mit einer Erinnerung", fr: "Désactivé : envoyer les infos d'accès quand même, avec un rappel" },
-
+  "settings.access.sectionTitle": { en: "Access codes", it: "Codici d'accesso", de: "Zugangscodes", fr: "Codes d'accès" },
+  "settings.access.modeShared": { en: "Same code for all", it: "Stesso codice per tutti", de: "Gleicher Code für alle", fr: "Même code pour tous" },
+  "settings.access.modePerUnit": { en: "A code per apartment", it: "Un codice per appartamento", de: "Ein Code pro Wohnung", fr: "Un code par logement" },
+  "settings.access.codeLabel": { en: "Access code", it: "Codice d'accesso", de: "Zugangscode", fr: "Code d'accès" },
+  "settings.access.instructionsLabel": { en: "Instructions", it: "Istruzioni", de: "Anweisungen", fr: "Instructions" },
+  "settings.access.applyToAll": { en: "Apply to all", it: "Applica a tutti", de: "Für alle übernehmen", fr: "Appliquer à tous" },
+  "settings.access.noCodeHint": { en: "No code set yet", it: "Nessun codice impostato", de: "Noch kein Code", fr: "Aucun code défini" },
+  "settings.access.perUnitHint": { en: "Each apartment releases its own code at check-in.", it: "Ogni appartamento rilascia il proprio codice al check-in.", de: "Jede Wohnung gibt beim Check-in ihren eigenen Code frei.", fr: "Chaque logement communique son propre code à l'arrivée." },
+  "settings.access.photosLabel": { en: "Photos", it: "Foto", de: "Fotos", fr: "Photos" },
+  "settings.access.photoUploadError": { en: "Photo upload failed", it: "Caricamento foto non riuscito", de: "Foto-Upload fehlgeschlagen", fr: "Échec du téléversement de la photo" },
+  "settings.access.photoRemove": { en: "Remove photo", it: "Rimuovi foto", de: "Foto entfernen", fr: "Supprimer la photo" },
   "widget.arrivalTime.title": { en: "What time will you arrive?", it: "A che ora arriverete?", de: "Wann werden Sie ankommen?", fr: "À quelle heure arriverez-vous ?" },
   "widget.arrivalTime.noFee": { en: "No late check-in fee", it: "Nessun supplemento check-in tardivo", de: "Keine Spät-Check-in-Gebühr", fr: "Aucun frais d'arrivée tardive" },
-  "widget.arrivalTime.fee": { en: "Late check-in fee: €{fee}", it: "Supplemento check-in tardivo: €{fee}", de: "Spät-Check-in-Gebühr: EUR{fee}", fr: "Frais d'arrivée tardive : €{fee}" },
+  "widget.arrivalTime.fee": { en: "Late check-in fee: {fee}", it: "Supplemento check-in tardivo: {fee}", de: "Spät-Check-in-Gebühr: {fee}", fr: "Frais d'arrivée tardive : {fee}" },
   "widget.arrivalTime.contactHost": { en: "Please contact the host directly for very late arrivals", it: "Per arrivi molto tardi contatta direttamente l'host", de: "Bitte kontaktieren Sie den Gastgeber direkt für sehr späte Ankünfte", fr: "Veuillez contacter l'hôte directement pour les arrivées très tardives" },
   "widget.arrivalTime.selectPlaceholder": { en: "Select arrival time", it: "Seleziona orario di arrivo", de: "Ankunftszeit auswählen", fr: "Sélectionner l'heure d'arrivée" },
 
@@ -1916,7 +2001,7 @@ const translations = {
   // console warning radix-ui emits when DialogContent has no description
   // (audit G2-001).
   "widget.dialog.dates":         { en: "Select dates",      it: "Seleziona le date", de: "Daten auswählen",   fr: "Sélectionner les dates" },
-  "widget.dialog.rooms":         { en: "Choose a room",     it: "Scegli una camera", de: "Zimmer wählen",     fr: "Choisir une chambre" },
+  "widget.dialog.rooms":         { en: "Choose {indefUnit}", it: "Scegli {indefUnit}", de: "{unitCap} wählen",   fr: "Choisir {indefUnit}" },
   "widget.dialog.extras":        { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
   "widget.dialog.arrivalTime":   { en: "Arrival time",      it: "Orario di arrivo",  de: "Ankunftszeit",      fr: "Heure d'arrivée" },
   "widget.dialog.guestInfo":     { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
@@ -1931,7 +2016,7 @@ const translations = {
   // placeholders so each locale can re-order the numbers naturally.
   "widget.progress.stepIndicator":   { en: "Step {current} of {total}", it: "Passo {current} di {total}", de: "Schritt {current} von {total}", fr: "Étape {current} sur {total}" },
   "widget.progress.step.dates":      { en: "Dates",   it: "Date",     de: "Daten",    fr: "Dates" },
-  "widget.progress.step.rooms":      { en: "Room",    it: "Camera",   de: "Zimmer",   fr: "Chambre" },
+  "widget.progress.step.rooms":      { en: "{unitCap}", it: "{unitCap}", de: "{unitCap}", fr: "{unitCap}" },
   "widget.progress.step.extras":     { en: "Extras",  it: "Extra",    de: "Extras",   fr: "Extras" },
   "widget.progress.step.arrivalTime":{ en: "Arrival", it: "Arrivo",   de: "Ankunft",  fr: "Arrivée" },
   "widget.progress.step.guestInfo":  { en: "Details", it: "Dati",     de: "Daten",    fr: "Coordonnées" },
@@ -1962,7 +2047,7 @@ const translations = {
   "widget.date.perNightSuffix":  { en: "/night",            it: "/notte",            de: "/Nacht",            fr: "/nuit" },
   "widget.date.forNightsSuffix": { en: "for {n} nights",    it: "per {n} notti",     de: "für {n} Nächte",    fr: "pour {n} nuits" },
   "widget.date.forNightSuffix":  { en: "for {n} night",     it: "per {n} notte",     de: "für {n} Nacht",     fr: "pour {n} nuit" },
-  "widget.date.continueFrom":    { en: "Continue · From €{total}", it: "Continua · Da €{total}", de: "Weiter · Ab €{total}", fr: "Continuer · À partir de €{total}" },
+  "widget.date.continueFrom":    { en: "Continue · From {total}", it: "Continua · Da {total}", de: "Weiter · Ab {total}", fr: "Continuer · À partir de {total}" },
 
   // Widget — ExtrasStep
   "widget.extras.title":         { en: "Add extras",        it: "Aggiungi extra",    de: "Extras hinzufügen", fr: "Ajouter des extras" },
@@ -1971,13 +2056,14 @@ const translations = {
   // Widget — RoomStep
   "widget.room.bestValue":       { en: "Best value",        it: "Miglior prezzo",    de: "Bestes Angebot",    fr: "Meilleur rapport" },
   "widget.room.errorLoad":       { en: "Something went wrong loading availability. Please try again.", it: "Errore nel caricamento della disponibilità. Riprova.", de: "Beim Laden der Verfügbarkeit ist ein Fehler aufgetreten. Bitte erneut versuchen.", fr: "Erreur lors du chargement de la disponibilité. Réessayez." },
-  "widget.room.noRooms":         { en: "No rooms available for these dates", it: "Nessuna camera disponibile per queste date", de: "Keine Zimmer für diese Daten verfügbar", fr: "Aucune chambre disponible pour ces dates" },
+  "widget.room.noRooms":         { en: "No {units} available for these dates", it: "Nessuna disponibilità per queste date", de: "Keine Verfügbarkeit für diese Daten", fr: "Aucune disponibilité pour ces dates" },
   "widget.room.changeDates":     { en: "Change dates",      it: "Cambia date",       de: "Daten ändern",      fr: "Changer les dates" },
   "widget.room.checkingNearby":  { en: "Checking nearby dates...", it: "Controllo date vicine...", de: "Suche nahegelegene Daten...", fr: "Recherche de dates proches..." },
   "widget.room.availableNearby": { en: "Available nearby dates", it: "Date vicine disponibili", de: "Verfügbare nahe Daten", fr: "Dates proches disponibles" },
   "widget.room.noAvailNearby":   { en: "No availability found nearby. Try changing your dates.", it: "Nessuna disponibilità trovata nelle vicinanze. Prova a cambiare le date.", de: "Keine Verfügbarkeit in der Nähe gefunden. Versuchen Sie, die Daten zu ändern.", fr: "Aucune disponibilité trouvée à proximité. Essayez de changer vos dates." },
-  "widget.room.needMultiple":    { en: "Need multiple rooms?", it: "Servono più camere?", de: "Mehrere Zimmer benötigt?", fr: "Besoin de plusieurs chambres ?" },
-  "widget.room.singleMode":      { en: "Single room mode",  it: "Modalità camera singola", de: "Einzelzimmer-Modus", fr: "Mode chambre unique" },
+  "widget.room.needMultiple":    { en: "Need more than one?", it: "Te ne servono più di una?", de: "Mehr als eine Einheit benötigt?", fr: "Besoin de plusieurs ?" },
+  "widget.room.singleMode":      { en: "Single room mode",  it: "Prenotazione singola", de: "Einzelzimmer-Modus", fr: "Mode chambre unique" },
+  "widget.room.guestsMeta":      { en: "{n} guests", it: "{n} ospiti", de: "{n} Gäste", fr: "{n} voyageurs" },
 
   // Widget — GuestInfoStep
   "widget.guestInfo.title":      { en: "Your details",      it: "I tuoi dati",       de: "Ihre Daten",        fr: "Vos coordonnées" },
@@ -1987,23 +2073,24 @@ const translations = {
   "widget.guestInfo.email":      { en: "Email",             it: "Email",             de: "E-Mail",            fr: "Email" },
   "widget.guestInfo.phone":      { en: "Phone (WhatsApp)",  it: "Telefono (WhatsApp)", de: "Telefon (WhatsApp)", fr: "Téléphone (WhatsApp)" },
   "widget.guestInfo.privacy":    { en: "Your information is only used for this booking. We never share your data with third parties.", it: "I tuoi dati sono usati solo per questa prenotazione. Non condividiamo mai i dati con terze parti.", de: "Ihre Daten werden ausschließlich für diese Buchung verwendet. Wir geben Ihre Daten niemals an Dritte weiter.", fr: "Vos informations sont utilisées uniquement pour cette réservation. Nous ne partageons jamais vos données avec des tiers." },
-  "widget.guestInfo.skipPhoneVerify":{ en: "Skip phone verification", it: "Salta verifica telefono", de: "Telefonverifizierung überspringen", fr: "Ignorer la vérification du téléphone" },
 
   // Widget — GuestListStep (Alloggiati manifest fields, mostly reuse manifest.*)
   "widget.guestList.title":      { en: "Guest manifest",    it: "Anagrafica ospiti", de: "Gästeliste",        fr: "Liste des clients" },
 
   // Widget — ReviewStep
   "widget.review.title":         { en: "Review your booking", it: "Rivedi la prenotazione", de: "Überprüfen Sie Ihre Buchung", fr: "Vérifiez votre réservation" },
-  "widget.review.room":          { en: "Room",              it: "Camera",            de: "Zimmer",            fr: "Chambre" },
-  "widget.review.roomsCount":    { en: "Rooms ({n})",       it: "Camere ({n})",      de: "Zimmer ({n})",      fr: "Chambres ({n})" },
+  "widget.review.room":          { en: "{unitCap}",         it: "{unitCap}",         de: "{unitCap}",         fr: "{unitCap}" },
+  "widget.review.roomsCount":    { en: "{unitsCap} ({n})",  it: "{unitsCap} ({n})",  de: "{unitsCap} ({n})",  fr: "{unitsCap} ({n})" },
   "widget.review.maxGuests":     { en: "Max {n} guests",    it: "Max {n} ospiti",    de: "Max. {n} Gäste",    fr: "Max. {n} invités" },
   "widget.review.priceBreakdown":{ en: "Price breakdown",   it: "Dettaglio prezzo",  de: "Preisaufschlüsselung", fr: "Détail du prix" },
   "widget.review.editExtras":    { en: "Edit extras",       it: "Modifica extra",    de: "Extras bearbeiten", fr: "Modifier les extras" },
   "widget.review.noExtras":      { en: "No extras added",   it: "Nessun extra aggiunto", de: "Keine Extras hinzugefügt", fr: "Aucun extra ajouté" },
-  "widget.review.verifyId":      { en: "Verify your ID for instant confirmation", it: "Verifica il tuo documento per conferma istantanea", de: "Bestätigen Sie Ihren Ausweis für sofortige Bestätigung", fr: "Vérifiez votre pièce d'identité pour une confirmation instantanée" },
-  "widget.review.verify":        { en: "Verify",            it: "Verifica",          de: "Verifizieren",      fr: "Vérifier" },
   "widget.review.howToPay":      { en: "How do you want to pay?", it: "Come vuoi pagare?", de: "Wie möchten Sie bezahlen?", fr: "Comment souhaitez-vous payer ?" },
   "widget.review.payOnline":     { en: "Pay online now",    it: "Paga online adesso", de: "Jetzt online bezahlen", fr: "Payer en ligne maintenant" },
+  // Static hint only — the real method list is decided dynamically by Stripe
+  // Checkout (payment_method_types omitted). TWINT shows for CHF properties.
+  "widget.review.payOnlineMethodsEur": { en: "Card, Apple Pay, PayPal, SEPA…", it: "Carta, Apple Pay, PayPal, SEPA…", de: "Karte, Apple Pay, PayPal, SEPA…", fr: "Carte, Apple Pay, PayPal, SEPA…" },
+  "widget.review.payOnlineMethodsChf": { en: "TWINT, card, Apple Pay…", it: "TWINT, carta, Apple Pay…", de: "TWINT, Karte, Apple Pay…", fr: "TWINT, carte, Apple Pay…" },
   "widget.review.bankTransfer":  { en: "Bank transfer (IBAN)", it: "Bonifico (IBAN)", de: "Banküberweisung (IBAN)", fr: "Virement bancaire (IBAN)" },
   "widget.review.payAtProperty": { en: "Pay at the property", it: "Paga in struttura", de: "Vor Ort bezahlen",  fr: "Payer sur place" },
   "widget.review.payAtPropertyHint":{ en: "On arrival (cash, card, or transfer)", it: "All'arrivo (contanti, carta o bonifico)", de: "Bei Ankunft (Bar, Karte oder Überweisung)", fr: "À l'arrivée (espèces, carte ou virement)" },
@@ -2011,6 +2098,13 @@ const translations = {
   "widget.review.paymentPlan":   { en: "Payment plan",      it: "Piano di pagamento", de: "Zahlungsplan",     fr: "Plan de paiement" },
   "widget.review.payNowDeposit": { en: "Pay now (deposit)", it: "Paga ora (acconto)", de: "Jetzt zahlen (Anzahlung)", fr: "Payer maintenant (acompte)" },
   "widget.review.total":         { en: "Total",             it: "Totale",            de: "Gesamt",            fr: "Total" },
+  "widget.review.cityTax":       { en: "Tourist tax ({detail})", it: "Tassa di soggiorno ({detail})", de: "Kurtaxe ({detail})", fr: "Taxe de séjour ({detail})" },
+  "widget.review.cityTaxOnsite": { en: "Tourist tax not included: {amount} — to be paid at the property.", it: "Tassa di soggiorno esclusa: {amount} — da pagare in struttura.", de: "Kurtaxe nicht inbegriffen: {amount} — vor Ort zu bezahlen.", fr: "Taxe de séjour non incluse : {amount} — à régler sur place." },
+  "widget.review.vatIncluded": { en: "incl. VAT {rate}%", it: "di cui IVA {rate}%", de: "inkl. MwSt. {rate}%", fr: "dont TVA {rate}%" },
+  "widget.review.termsTitle": { en: "Stay terms", it: "Termini del soggiorno", de: "Aufenthaltsbedingungen", fr: "Conditions du séjour" },
+  "widget.review.termsAcceptLabel": { en: "I accept the house rules, stay terms and cancellation policy", it: "Accetto le regole della casa, i termini del soggiorno e la politica di cancellazione", de: "Ich akzeptiere die Hausordnung, die Aufenthaltsbedingungen und die Stornierungsbedingungen", fr: "J'accepte le règlement intérieur, les conditions du séjour et la politique d'annulation" },
+  "widget.review.termsRead": { en: "Read", it: "Leggi", de: "Lesen", fr: "Lire" },
+  "widget.review.termsHide": { en: "Hide", it: "Nascondi", de: "Ausblenden", fr: "Masquer" },
   "widget.review.extraAdultPlural":{ en: "{n} extra adult", it: "{n} adulto extra",  de: "{n} zusätzlicher Erwachsener", fr: "{n} adulte supplémentaire" },
   "widget.review.extraAdultsPlural":{ en: "{n} extra adults", it: "{n} adulti extra", de: "{n} zusätzliche Erwachsene", fr: "{n} adultes supplémentaires" },
   "widget.review.childrenPlural":{ en: "{n} children",      it: "{n} bambini",       de: "{n} Kinder",        fr: "{n} enfants" },
@@ -2018,6 +2112,15 @@ const translations = {
   // freeChildren / freeChild are defined above as separate-purpose keys; not duplicating here.
   "widget.review.aria.decrease": { en: "Decrease",          it: "Diminuisci",        de: "Verringern",        fr: "Diminuer" },
   "widget.review.aria.increase": { en: "Increase",          it: "Aumenta",           de: "Erhöhen",           fr: "Augmenter" },
+  "widget.review.verifyPhone.title":      { en: "Verify your phone number", it: "Verifica il tuo numero di telefono", de: "Telefonnummer bestätigen", fr: "Vérifiez votre numéro de téléphone" },
+  "widget.review.verifyPhone.body":       { en: "To confirm without paying upfront, we need to verify your phone number.", it: "Per confermare senza pagamento anticipato dobbiamo verificare il tuo numero di telefono.", de: "Um ohne Vorauszahlung zu bestätigen, müssen wir deine Telefonnummer verifizieren.", fr: "Pour confirmer sans paiement anticipé, nous devons vérifier votre numéro de téléphone." },
+  "widget.review.verifyPhone.send":       { en: "Send code", it: "Invia codice", de: "Code senden", fr: "Envoyer le code" },
+  "widget.review.verifyPhone.sent":       { en: "Enter the 6-digit code we sent to {phone}", it: "Inserisci il codice a 6 cifre inviato a {phone}", de: "Gib den 6-stelligen Code ein, den wir an {phone} gesendet haben", fr: "Saisissez le code à 6 chiffres envoyé au {phone}" },
+  "widget.review.verifyPhone.verify":     { en: "Verify", it: "Verifica", de: "Bestätigen", fr: "Vérifier" },
+  "widget.review.verifyPhone.resend":     { en: "Resend code", it: "Reinvia codice", de: "Code erneut senden", fr: "Renvoyer le code" },
+  "widget.review.verifyPhone.resendIn":   { en: "Resend in {s}s", it: "Reinvia tra {s}s", de: "Erneut senden in {s}s", fr: "Renvoyer dans {s}s" },
+  "widget.review.verifyPhone.verified":   { en: "Phone verified", it: "Telefono verificato", de: "Telefon verifiziert", fr: "Téléphone vérifié" },
+  "widget.review.verifyPhone.unavailable":{ en: "SMS verification is temporarily unavailable. You can continue — we'll confirm your booking by email instead.", it: "La verifica via SMS non è al momento disponibile. Puoi continuare: confermeremo la prenotazione via email.", de: "Die SMS-Verifizierung ist vorübergehend nicht verfügbar. Du kannst fortfahren — wir bestätigen deine Buchung stattdessen per E-Mail.", fr: "La vérification par SMS est temporairement indisponible. Vous pouvez continuer : nous confirmerons votre réservation par e-mail." },
 
   // Widget — ConfirmationStep
   "widget.confirmation.title":   { en: "Booking Confirmed!", it: "Prenotazione confermata!", de: "Buchung bestätigt!", fr: "Réservation confirmée !" },
@@ -2026,6 +2129,7 @@ const translations = {
   "widget.confirmation.checkOut":{ en: "Check-out",         it: "Check-out",         de: "Check-out",         fr: "Départ" },
   "widget.confirmation.nights":  { en: "Nights",            it: "Notti",             de: "Nächte",            fr: "Nuits" },
   "widget.confirmation.totalPaid":{ en: "Total paid",       it: "Totale pagato",     de: "Gesamt bezahlt",    fr: "Total payé" },
+  "widget.confirmation.totalDue":{ en: "Total due",         it: "Totale da pagare",  de: "Zu zahlen",         fr: "Total à payer" },
   "widget.confirmation.openWhatsApp":{ en: "Open in WhatsApp", it: "Apri in WhatsApp", de: "In WhatsApp öffnen", fr: "Ouvrir dans WhatsApp" },
   "widget.confirmation.addToCalendar":{ en: "Add to Calendar", it: "Aggiungi al calendario", de: "Zum Kalender hinzufügen", fr: "Ajouter au calendrier" },
   "widget.confirmation.chatHost":{ en: "Chat with your host", it: "Chatta con l'host", de: "Mit Ihrem Gastgeber chatten", fr: "Discuter avec votre hôte" },
@@ -2245,6 +2349,9 @@ const translations = {
   "wizard.selfie.uploadInstead":{ en: "Upload a photo instead",  it: "Carica una foto",               de: "Foto hochladen",                fr: "Téléverser une photo" },
   "wizard.selfie.cameraDenied":{ en: "Camera access is needed to record the selfie video.", it: "L'accesso alla fotocamera è necessario per registrare il video selfie.", de: "Kamerazugriff wird benötigt, um das Selfie-Video aufzunehmen.", fr: "L'accès à la caméra est nécessaire pour enregistrer la vidéo selfie." },
   "wizard.selfie.cameraEnableHint":{ en: "Allow camera in your browser or system settings, then tap Retry.", it: "Consenti la fotocamera nelle impostazioni del browser o del sistema, poi tocca Riprova.", de: "Erlauben Sie die Kamera in den Browser- oder Systemeinstellungen und tippen Sie dann auf Erneut versuchen.", fr: "Autorisez la caméra dans les paramètres du navigateur ou du système, puis appuyez sur Réessayer." },
+  "wizard.selfie.cameraBusy":{ en: "Camera is in use by another app or browser tab.", it: "La fotocamera è già in uso da un'altra app o scheda.", de: "Die Kamera wird gerade von einer anderen App oder einem Browser-Tab verwendet.", fr: "L'appareil photo est utilisé par une autre application ou un autre onglet." },
+  "wizard.selfie.cameraBusyHint":{ en: "Close other tabs that may be using the camera (FaceTime, Zoom, another check-in tab) and tap Retry.", it: "Chiudi le altre app o schede che usano la fotocamera (FaceTime, Zoom, un'altra scheda di check-in) e tocca Riprova.", de: "Schließe andere Tabs oder Apps, die die Kamera verwenden (FaceTime, Zoom, ein weiterer Check-in-Tab), und tippe auf Erneut versuchen.", fr: "Ferme les autres onglets ou applications qui utilisent l'appareil photo (FaceTime, Zoom, un autre onglet de check-in) puis touche Réessayer." },
+  "wizard.selfie.cameraNotFound":{ en: "No camera detected on this device. Upload a selfie photo instead.", it: "Nessuna fotocamera rilevata su questo dispositivo. Carica una foto invece.", de: "Auf diesem Gerät wurde keine Kamera gefunden. Lade stattdessen ein Selfie-Foto hoch.", fr: "Aucun appareil photo détecté sur cet appareil. Téléchargez une photo à la place." },
   "wizard.selfie.retryCamera": { en: "Retry camera",                 it: "Riprova fotocamera",            de: "Erneut versuchen",              fr: "Réessayer la caméra" },
   "wizard.selfie.retake":    { en: "Retake",                     it: "Rifai",                         de: "Erneut aufnehmen",              fr: "Reprendre" },
   "wizard.selfie.previewAlt":{ en: "Selfie preview",             it: "Anteprima selfie",              de: "Selfie-Vorschau",               fr: "Aperçu du selfie" },
@@ -2368,6 +2475,13 @@ const translations = {
   "wizard.step4.remainingBody":      { en: "After you confirm, you'll share a link with the other {n} guest(s). They'll upload their own ID.", it: "Dopo aver confermato, condividerai un link con gli altri {n} ospiti per il loro check-in.", de: "Nach der Bestätigung teilst du einen Link mit den {n} anderen Gästen für deren Check-in.", fr: "Après votre confirmation, vous partagerez un lien avec les autres {n} invités pour leur check-in." },
   "wizard.step4.toastShareNext":     { en: "You're done. Next: share the links with the other guests.", it: "Tu sei a posto. Ora condividi i link con gli altri ospiti.", de: "Du bist fertig. Jetzt teile die Links mit den anderen Gästen.", fr: "C'est fait pour toi. Maintenant, partage les liens avec les autres invités." },
 
+  // Phone handoff (desktop → QR → phone)
+  "wizard.phone.required.title": { en: "Continue on your phone",       it: "Continua dal telefono",           de: "Weiter auf dem Handy",              fr: "Continuez sur votre téléphone" },
+  "wizard.phone.required.body":  { en: "Check-in needs your phone camera for ID and a quick selfie. Scan this code to open the page on mobile.", it: "Per il check-in serve la fotocamera del telefono per il documento e un selfie. Scansiona il codice per aprire la pagina sul cellulare.", de: "Für den Check-in brauchst du die Handy-Kamera für den Ausweis und ein kurzes Selfie. Scanne den Code, um die Seite auf dem Handy zu öffnen.", fr: "Le check-in a besoin de l'appareil photo de votre téléphone pour la pièce d'identité et un selfie. Scannez le code pour ouvrir la page sur mobile." },
+  "wizard.phone.qrBody":    { en: "Open the camera app and point it at this code. The check-in page will open automatically.", it: "Apri la fotocamera e puntala su questo codice. La pagina di check-in si apre automaticamente.", de: "Öffne die Kamera-App und halte sie auf diesen Code. Die Check-in-Seite öffnet sich automatisch.", fr: "Ouvre l'appareil photo et pointe-le vers ce code. La page d'enregistrement s'ouvrira automatiquement." },
+  "wizard.phone.copyLink":  { en: "Or copy the link",             it: "Oppure copia il link",            de: "Oder Link kopieren",                fr: "Ou copier le lien" },
+  "wizard.phone.copied":    { en: "Link copied!",                 it: "Link copiato!",                   de: "Link kopiert!",                     fr: "Lien copié !" },
+
   // Step 5 — Save docs + video
   "wizard.save.title":       { en: "Saving your documents",     it: "Salvataggio documenti",         de: "Dokumente werden gespeichert",  fr: "Sauvegarde des documents" },
   "wizard.save.subtitle":    { en: "Just a moment while we securely store your document photos and identity video.", it: "Un attimo mentre salviamo in modo sicuro le tue foto e il video d'identità.", de: "Einen Moment, während wir Ihre Dokumentfotos und das Video sicher speichern.", fr: "Un instant pendant que nous sauvegardons vos photos et votre vidéo d'identité de manière sécurisée." },
@@ -2452,10 +2566,20 @@ const translations = {
 
 export type TranslationKey = keyof typeof translations;
 
-export function t(key: TranslationKey, locale: Locale): string {
+export function t(
+  key: TranslationKey,
+  locale: Locale,
+  params?: Record<string, string | number>
+): string {
   const entry = translations[key];
   if (!entry) return key;
-  return entry[locale] || entry.en;
+  let out: string = entry[locale] || entry.en;
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      out = out.split(`{${k}}`).join(String(v));
+    }
+  }
+  return out;
 }
 
 export default translations;

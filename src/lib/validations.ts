@@ -20,6 +20,14 @@ export const manualBookingSchema = z.object({
   // #85 Phase 1: simple counts. Server enforces adults+children <= room.max_guests.
   adults: z.number().int().min(1).max(20).default(2),
   children: z.number().int().min(0).max(20).default(0),
+  // #309: extras attached at manual-booking time. Same shape the widget
+  // persists — { id, name, price } where price is the COMPUTED line total
+  // (unit × nights already folded in by the client). Defaults to none.
+  extras: z.array(z.object({
+    id: z.string().uuid(),
+    name: z.string().max(200),
+    price: z.number().min(0).max(999999),
+  })).optional().default([]),
 }).refine(
   (data) => data.check_in < data.check_out,
   { message: "Check-in must be before check-out", path: ["check_out"] }
@@ -143,8 +151,16 @@ export const propertySettingsSchema = z.object({
   bank_transfer: bankTransferSchema,
   concierge_faq: conciergeFaqSchema,
   google_review_link: z.string().url().max(500).optional().or(z.literal("")),
+  city_tax: z.object({
+    enabled: z.boolean(),
+    adult_rate: z.coerce.number().min(0).max(100),
+    child_rate: z.coerce.number().min(0).max(100),
+    collect: z.enum(["online", "onsite"]),
+  }).optional(),
   // Written by Stripe portal route only — preserved across partial saves
   owner_user_id: z.string().uuid().optional(),
+  // Swiss Meldewesen — canton stored in settings JSONB (no migration needed)
+  canton: z.string().length(2).nullable().optional(),
   // #171 Late check-in pricing tiers (stored inside settings JSONB for reads,
   // but also exposed as top-level column via late_checkin_tiers below)
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
@@ -159,19 +175,23 @@ export const updatePropertySchema = z.object({
   late_checkin_tiers: z.array(lateCheckinTierSchema).nullable().optional(),
   // #PR6 Automated check-in — top-level columns added by migration 073
   checkin_type: z.enum(["self", "concierge"]).optional(),
-  manifest_strict: z.boolean().optional(),
-  access_info: z.object({ code: z.string().max(200), instructions: z.string().max(2000) }).nullable().optional(),
+  // access_info removed from PUT schema — single-writer is POST /api/manager/property-access-codes
   // Migration 075 — per-property booking window cap. Range matches the
   // DB CHECK constraint exactly so a Zod 400 fires before the DB does.
   max_booking_window_days: z.number().int().min(30).max(540).optional(),
   // Alloggiati Web credentials (migration 077)
   alloggiati_ws_user: z.string().max(100).nullable().optional(),
   alloggiati_ws_password: z.string().max(200).optional(),
+  alloggiati_ws_key: z.string().max(500).nullable().optional(),
+  // Migration 098 — Questura registration mode
+  compliance_mode: z.enum(["auto", "manual"]).optional(),
   // ROS 1000 credentials — Tuscany regional reporting (migration 079)
   ros1000_ws_user: z.string().max(100).nullable().optional(),
   ros1000_ws_password: z.string().max(200).optional(),
   ros1000_structure_code: z.string().max(50).nullable().optional(),
   region_code: z.string().max(10).nullable().optional(),
+  country: z.string().length(2).nullable().optional(),
+  currency: z.enum(["EUR", "CHF"]).optional(),
 });
 
 // ── Messages ──
@@ -220,10 +240,28 @@ export const guestBookingSchema = z.object({
   // `.default()` only fires on undefined, so a client sending `null`
   // (e.g. an uninitialised store value) used to fail validation.
   payMethod: z.preprocess((v) => (v == null ? "card" : v), z.string().max(50)),
+  // Conditional OTP (spec 2026-06-06): which pay option the guest picked in
+  // ReviewStep. Drives the server-side unpaid-booking verification gate.
+  // Optional for backward compat (older widget bundles / manual bookings).
+  pay_option: z.enum(["now", "at_property", "bank_transfer"]).optional(),
+  // Client-observed Twilio outage (send returned 503). Worst-case abuse of
+  // this flag degrades to the pre-2026-06 behaviour: pending booking +
+  // email-verification link — never a confirmed booking.
+  otp_unavailable: z.boolean().optional(),
+  // Stay-terms acceptance — the widget blocks pay until ticked; recorded
+  // server-side as a rental_agreements row (status=accepted, method=widget).
+  terms_accepted: z.boolean().optional().default(false),
+  // Widget UI locale — used as the locale of the stored stay-terms snapshot so
+  // the persisted consent record matches exactly what the guest was shown.
+  locale: z.enum(["en", "it", "de", "fr"]).optional(),
   group_ref: z.string().max(100).optional(),
   // #85 Phase 1
   adults: z.number().int().min(1).max(20).default(2),
   children: z.number().int().min(0).max(20).default(0),
+  // Free-under-age sub-counter the widget sends alongside children — was
+  // silently stripped (not in the schema) so child-free pricing never
+  // reached the server-side recalculation.
+  children_under_age_count: z.number().int().min(0).max(20).default(0),
   // #171 late check-in tiers
   expected_arrival_time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   late_checkin_fee: z.number().min(0).optional(),
@@ -326,12 +364,12 @@ export const setupSchema = z.object({
   })),
 });
 
-// ── Setup v2: property type + booking model ──
-// Contract between FE and BE for the redesigned onboarding wizard.
-// See: Notion spec "Bedly — Setup Wizard Redesign (v2, Airbnb-style)".
-// Discriminated union on `bookingModel` so the BE can route to the right
-// insert path (single synthetic room for entire_unit, loop for room_by_room)
-// without runtime shape guessing.
+// ── Setup v3: property type + flat units array ──
+// Contract between FE and BE for the redesigned onboarding wizard (V3).
+// Replaces the V2 discriminated union on `bookingModel` with a flat
+// `units` array where each entry carries its own `unitKind` ("room"|"unit").
+// This allows mixed setups (e.g. a property with both B&B rooms and an
+// entire apartment) and preserves bedrooms/bathrooms per unit natively.
 
 export const propertyTypeSchema = z.enum([
   "bnb",
@@ -342,7 +380,11 @@ export const propertyTypeSchema = z.enum([
   "other",
 ]);
 
+// bookingModelSchema kept for backward-compatibility with types.ts BookingModel
+// (which is deprecated-documented). No longer consumed by setupSchemaV3.
 export const bookingModelSchema = z.enum(["entire_unit", "room_by_room"]);
+
+export const unitKindSchema = z.enum(["room", "unit"]);
 
 // Shared amenity/extra shape.
 const extraV2Schema = z.object({
@@ -352,25 +394,15 @@ const extraV2Schema = z.object({
   icon: z.string().optional(),
 });
 
-// Single-unit form for Apartment / Villa / Other-entire.
-// Per Ali's decision: require BOTH max_guests AND bedrooms (max_guests alone
-// is not enough for accurate filtering once search is added post-launch).
-const entireUnitSchema = z.object({
+// Per-unit shape for the V3 flat array. Both room-kind and unit-kind entries
+// share the same schema; BE applies kind-specific defaults (type, bedrooms,
+// bathrooms) during insert.
+const unitV3Schema = z.object({
   name: z.string().min(1).max(200),
-  maxGuests: z.number().int().positive().max(50),
-  bedrooms: z.number().int().positive().max(50),
-  sizeSqm: z.number().int().positive().max(10000).optional(),
-  amenities: z.array(z.string().max(S)).default([]),
-  description: z.string().max(2000).optional().default(""),
-  pricePerNight: z.number().positive().max(999999),
-  photos: z.array(z.string().max(500)).optional().default([]),
-});
-
-// Multi-room form for B&B / Boutique hotel / Agriturismo — mirrors the
-// existing v1 room shape so BE can reuse its room-insert loop unchanged.
-const roomV2Schema = z.object({
-  name: z.string().min(1).max(200),
-  type: z.string().min(1).max(100),
+  unitKind: unitKindSchema,
+  type: z.string().max(50).optional(),                        // room-kind: e.g. "Double", "Suite"
+  bedrooms: z.union([z.string(), z.number()]).optional(),     // unit-kind only
+  bathrooms: z.union([z.string(), z.number()]).optional(),    // unit-kind only
   price: z.union([z.string(), z.number()]),
   maxGuests: z.union([z.string(), z.number()]).optional(),
   sizeSqm: z.union([z.string(), z.number()]).optional(),
@@ -379,7 +411,7 @@ const roomV2Schema = z.object({
   photos: z.array(z.string().max(500)).optional(),
 });
 
-const setupV2Base = {
+const setupBase = {
   propertyType: propertyTypeSchema,
   propertyName: z.string().min(1).max(200),
   address: z.string().min(1).max(500),
@@ -392,25 +424,15 @@ const setupV2Base = {
   extras: z.array(extraV2Schema).default([]),
 };
 
-export const setupSchemaV2 = z.discriminatedUnion("bookingModel", [
-  z.object({
-    ...setupV2Base,
-    bookingModel: z.literal("entire_unit"),
-    unit: entireUnitSchema,
-  }),
-  z.object({
-    ...setupV2Base,
-    bookingModel: z.literal("room_by_room"),
-    rooms: z.array(roomV2Schema).min(1),
-  }),
-]);
+export const setupSchemaV3 = z.object({
+  ...setupBase,
+  units: z.array(unitV3Schema).min(1),
+});
 
-// PATCH /api/properties/[id] — type/model change (owner: Ali).
-// The BE guards with: reject if booking_model changes AND the property has
-// any active bookings (status IN confirmed, pending, checked-in).
+// PATCH /api/properties/[id] — property type is a display category + default
+// unit kind for new units. No structural impact, no booking guard (spec 2026-06-05).
 export const updatePropertyTypeSchema = z.object({
-  propertyType: propertyTypeSchema.optional(),
-  bookingModel: bookingModelSchema.optional(),
+  propertyType: propertyTypeSchema,
 });
 
 // ── Stripe Connect Express (migration 032) ──

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendBalanceReminder } from "@/lib/email/balance";
 import { dbErrorResponse } from "@/lib/api-error";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { normalizeCurrency } from "@/lib/currency";
 
 /**
  * Daily cron — send T-3 day reminders for upcoming balance charges.
@@ -45,14 +46,18 @@ export async function GET(request: NextRequest) {
     if (!guest?.email) return false;
 
     let propertyName = "the property";
+    let propertyCurrency = "EUR";
     const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
     if (room?.property_id) {
       const { data: prop } = await supabase
         .from("properties")
-        .select("name")
+        .select("name, currency")
         .eq("id", room.property_id)
         .single();
       if (prop?.name) propertyName = prop.name;
+      if ((prop as { currency?: string | null } | null)?.currency) {
+        propertyCurrency = (prop as { currency?: string | null }).currency!;
+      }
     }
 
     try {
@@ -64,6 +69,7 @@ export async function GET(request: NextRequest) {
         amount: payment.amount,
         checkIn: booking.check_in,
         dueDate: payment.due_at!,
+        currency: normalizeCurrency(propertyCurrency),
       });
       return true;
     } catch (err) {

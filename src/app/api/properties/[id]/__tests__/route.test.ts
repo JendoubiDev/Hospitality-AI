@@ -4,11 +4,10 @@ import { NextRequest } from "next/server";
 const getUserMock = vi.fn();
 
 // Per-table resolvers. Each returns a thenable query builder that the route
-// code chains (.select/.eq/.maybeSingle/.single/.in/.limit). The terminal
-// resolver (maybeSingle/single/limit) returns `{ data, error }`.
+// code chains (.select/.eq/.maybeSingle/.single). The terminal
+// resolver (maybeSingle/single) returns `{ data, error }`.
 const propertyFetchMock = vi.fn(); // .from("properties").select(...).eq("id", ...).maybeSingle()
 const propertyUpdateMock = vi.fn(); // .from("properties").update(...).eq("id", ...).select().single()
-const bookingsQueryMock = vi.fn(); // .from("bookings").select(...).eq(...).in(...).limit(...)
 
 vi.mock("@/lib/supabase/api-client", () => ({
   createApiClient: async () => ({
@@ -35,17 +34,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         };
         return builder;
       }
-      if (table === "bookings") {
-        const builder: Record<string, unknown> = {
-          select: () => builder,
-          eq: () => builder,
-          in: () => builder,
-          limit: () => Promise.resolve(bookingsQueryMock()),
-          then: (onFulfilled: (r: unknown) => unknown) =>
-            Promise.resolve(bookingsQueryMock()).then(onFulfilled),
-        };
-        return builder;
-      }
+      // No bookings table expected — property type is cosmetic, no booking guard.
       throw new Error(`Unexpected table: ${table}`);
     },
   }),
@@ -70,7 +59,6 @@ beforeEach(() => {
   getUserMock.mockReset();
   propertyFetchMock.mockReset();
   propertyUpdateMock.mockReset();
-  bookingsQueryMock.mockReset();
 });
 
 describe("PATCH /api/properties/[id]", () => {
@@ -88,7 +76,7 @@ describe("PATCH /api/properties/[id]", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when neither field is provided", async () => {
+  it("returns 400 when propertyType is absent (required field)", async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
     const { nextRequest, params } = req({});
     const res = await PATCH(nextRequest, { params });
@@ -106,7 +94,7 @@ describe("PATCH /api/properties/[id]", () => {
   it("returns 403 when the caller is not the property owner", async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "intruder" } }, error: null });
     propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb" },
       error: null,
     });
     const { nextRequest, params } = req({ propertyType: "villa" });
@@ -114,74 +102,53 @@ describe("PATCH /api/properties/[id]", () => {
     expect(res.status).toBe(403);
   });
 
-  it("updates property_type alone without querying bookings", async () => {
+  it("updates property_type successfully (no booking query runs — type is cosmetic)", async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
     propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb" },
       error: null,
     });
     propertyUpdateMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, property_type: "villa", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, property_type: "villa" },
       error: null,
     });
     const { nextRequest, params } = req({ propertyType: "villa" });
     const res = await PATCH(nextRequest, { params });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      id: PROPERTY_ID,
-      property_type: "villa",
-      booking_model: "room_by_room",
-    });
-    expect(bookingsQueryMock).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({ id: PROPERTY_ID, property_type: "villa" });
   });
 
-  it("skips the booking-guard when booking_model is unchanged", async () => {
+  it("succeeds with active bookings present (no 409 guard)", async () => {
+    // The mock admin client throws if "bookings" table is queried — this test
+    // implicitly asserts no bookings query is made when propertyType is valid.
     getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
     propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "apartment" },
       error: null,
     });
     propertyUpdateMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, property_type: "bnb", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, property_type: "villa" },
       error: null,
     });
-    const { nextRequest, params } = req({ bookingModel: "room_by_room" });
+    const { nextRequest, params } = req({ propertyType: "villa" });
     const res = await PATCH(nextRequest, { params });
     expect(res.status).toBe(200);
-    expect(bookingsQueryMock).not.toHaveBeenCalled();
   });
 
-  it("returns 409 when booking_model changes and active bookings exist", async () => {
+  it("extra unknown fields (e.g. bookingModel) are silently stripped — still 200", async () => {
+    // Settings page still sends { propertyType, bookingModel }; Zod strips unknown keys.
     getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
     propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb", booking_model: "room_by_room" },
+      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "bnb" },
       error: null,
     });
-    bookingsQueryMock.mockResolvedValue({
-      data: [{ id: "b1", rooms: { property_id: PROPERTY_ID } }],
-      error: null,
-    });
-    const { nextRequest, params } = req({ bookingModel: "entire_unit" });
-    const res = await PATCH(nextRequest, { params });
-    expect(res.status).toBe(409);
-    expect(propertyUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("allows booking_model change when there are no active bookings", async () => {
-    getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
-    propertyFetchMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, owner_user_id: "owner", property_type: "apartment", booking_model: "room_by_room" },
-      error: null,
-    });
-    bookingsQueryMock.mockResolvedValue({ data: [], error: null });
     propertyUpdateMock.mockResolvedValue({
-      data: { id: PROPERTY_ID, property_type: "apartment", booking_model: "entire_unit" },
+      data: { id: PROPERTY_ID, property_type: "apartment" },
       error: null,
     });
-    const { nextRequest, params } = req({ bookingModel: "entire_unit" });
+    const { nextRequest, params } = req({ propertyType: "apartment", bookingModel: "entire_unit" });
     const res = await PATCH(nextRequest, { params });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ booking_model: "entire_unit" });
   });
 
   it("rejects unknown property_type values at the schema layer", async () => {

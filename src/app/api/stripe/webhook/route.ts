@@ -5,6 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { processCheckoutSession } from "@/lib/stripe/process-checkout-session";
+import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -301,12 +302,13 @@ export async function POST(request: NextRequest) {
       }
 
       case "charge.dispute.created": {
-        const dispute = event.data.object as { payment_intent?: string; amount?: number; reason?: string; id?: string };
+        const dispute = event.data.object as { payment_intent?: string; amount?: number; currency?: string; reason?: string; id?: string };
+        const disputeCur = normalizeCurrency(dispute.currency?.toUpperCase());
         console.error(
           `[Stripe Webhook] DISPUTE CREATED: ${dispute.id} | PI: ${dispute.payment_intent} | amount: ${(dispute.amount ?? 0) / 100} | reason: ${dispute.reason}`
         );
         notifySlack(
-          `⚠️ Chargeback dispute created: ${dispute.id} | €${((dispute.amount ?? 0) / 100).toFixed(2)} | reason: ${dispute.reason}`,
+          `⚠️ Chargeback dispute created: ${dispute.id} | ${formatMoney((dispute.amount ?? 0) / 100, disputeCur, { decimals: 2 })} | reason: ${dispute.reason}`,
           "payment"
         );
         // Flag the booking as disputed so the manager sees it

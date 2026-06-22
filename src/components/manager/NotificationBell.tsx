@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Bell, BookOpen, MessageCircle, LogIn, LogOut, XCircle, ClipboardList, Wallet, Undo2, ShieldCheck, Banknote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { formatMoney } from "@/lib/currency";
 
 type Notification = {
   id: string;
@@ -278,13 +279,15 @@ export default function NotificationBell() {
         // Only fire for completed payments (or refunds, which arrive completed).
         if (!isRefund && row.status !== "completed") return;
         const id = isRefund ? `refund-${row.id}` : `payment-${row.id}`;
-        const abs = Math.abs(amountNum).toFixed(0);
         const note: Notification = {
           id,
           type: isRefund ? "refund" : "payment",
+          // Realtime payment payloads carry no property_id; server-built
+          // notification titles (Task 11) are the authoritative user-visible
+          // source. EUR fallback is acceptable here for the transient bell pop.
           title: isRefund
-            ? `${t("notifications.refundIssued")} €${abs}`
-            : `${t("notifications.paymentReceived")} €${abs}`,
+            ? `${t("notifications.refundIssued")} ${formatMoney(Math.abs(amountNum), "EUR")}`
+            : `${t("notifications.paymentReceived")} ${formatMoney(Math.abs(amountNum), "EUR")}`,
           description: t("notifications.justNow"),
           time: t("notifications.justNow"),
           read: false,

@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { notifyHostGuestPreCheckinComplete } from "@/lib/push/notify-host";
 import { sendBookerCheckinConfirmation } from "@/lib/email/booker-checkin-confirmation";
 import { generateGuideToken } from "@/lib/guide-token";
+import { serverFaceFields, firstUnknownDocumentId } from "./verification";
 
 /**
  * Guest-facing manifest endpoint.
@@ -61,10 +62,11 @@ const guestRowSchema = z.object({
   docIssuingCountry: z.string().max(2).optional(),
   extractedFields: z.record(z.string(), z.unknown()).optional(), // AI extraction snapshot for audit
   documentId: z.string().uuid().optional(),          // links guest_documents row
-  // face_verified is NEVER written by this route — only by /api/guest-doc/[token]/extract
-  // and /api/stay/[bookingId]/extract-doc after running the Didit pipeline server-side.
-  // Accepting client-supplied verdicts would be compliance fraud against TULPS Art. 109.
-  // C-3 security fix: these fields were previously accepted and trusted — removed.
+  // NOTE: face/liveness scores are deliberately NOT accepted from the client.
+  // face_verified is a TULPS compliance gate, so it must be derived server-side
+  // from the extract-doc snapshot on guest_documents.ai_result, looked up by
+  // documentId — never from the request body (#303). Any score keys the wizard
+  // still sends are stripped by Zod.
 });
 
 const bodySchema = z.object({
@@ -175,6 +177,33 @@ export async function PATCH(
       .eq("booking_id", bookingId);
     const validIds = new Set((existingRows ?? []).map((r) => r.id as string));
 
+    // Resolve every submitted documentId against THIS booking's
+    // guest_documents rows. extract-doc is the only writer of those rows and
+    // stamps the authoritative biometric snapshot on each (`ai_result`).
+    //   - A documentId not found here is forged or cross-booking → reject,
+    //     so it can never satisfy the `document_id IS NULL` finalisation gate
+    //     with a junk UUID (#285).
+    //   - The matched row's ai_result is the ONLY source for face_verified,
+    //     so a client cannot forge a "pass" verdict (#303).
+    const requestedDocIds = parsed.data.guests.map((g) => g.documentId);
+    const docSnapshots = new Map<string, unknown>();
+    const knownDocIds = [...new Set(requestedDocIds.filter((id): id is string => !!id))];
+    if (knownDocIds.length > 0) {
+      const { data: docRows } = await admin
+        .from("guest_documents")
+        .select("id, ai_result")
+        .eq("booking_id", bookingId)
+        .in("id", knownDocIds);
+      for (const d of docRows ?? []) docSnapshots.set(d.id as string, d.ai_result);
+    }
+    const forgedId = firstUnknownDocumentId(requestedDocIds, new Set(docSnapshots.keys()));
+    if (forgedId) {
+      return NextResponse.json(
+        { error: "Unknown document reference" },
+        { status: 403 },
+      );
+    }
+
     // Build a partial patch per row. The DB has NOT NULL on full_name,
     // birth_date, nationality (and is_minor), so brand-new rows can only
     // be inserted once those are populated. Existing rows accept partial
@@ -219,9 +248,16 @@ export async function PATCH(
       // Wizard v2: persist AI extraction snapshot + document link in the same
       // PATCH that saves the user-validated fields (single round-trip).
       if (g.extractedFields !== undefined) patch.extracted_fields = g.extractedFields;
+      // documentId was validated above against this booking's guest_documents.
+      // Both the link AND the biometric verdict come from that server row —
+      // extract-doc is the only writer, so the client cannot forge a document
+      // reference (#285) or a "pass" face_verified (#303).
+      const faceFields =
+        g.documentId !== undefined
+          ? serverFaceFields(docSnapshots.get(g.documentId), new Date().toISOString())
+          : {};
       if (g.documentId !== undefined) patch.document_id = g.documentId;
-      // face_verified is NOT set here — only /api/guest-doc/[token]/extract and
-      // /api/stay/[bookingId]/extract-doc may write it after calling Didit server-side.
+      Object.assign(patch, faceFields);
 
       // Wizard retry / page-refresh: guest submitted without an id but a row
       // already exists. Match by full_name + birth_date and promote to UPDATE
@@ -252,6 +288,12 @@ export async function PATCH(
         birth_date: g.birthDate,
         nationality: g.nationality.toUpperCase(),
         is_minor: g.isMinor,
+        // First-time insert on a final=true PATCH is the booker confirming
+        // their own data — same row never existed before because extract-doc
+        // skips the booker (no row at extract time). Without this attribution
+        // the dashboard's deriveGuestState reports the booker as 'pending'
+        // forever even though their wizard is done.
+        ...(parsed.data.final === true ? { submitted_by: "self" } : {}),
         email: g.isMinor ? null : (g.email || null),
         sex: g.isMinor ? null : (g.sex || null),
         birth_place_country: g.isMinor ? null : (g.birthPlaceCountry?.toUpperCase() || null),
@@ -261,7 +303,8 @@ export async function PATCH(
         doc_issuing_country: g.isMinor ? null : (g.docIssuingCountry?.toUpperCase() || null),
         ...(g.extractedFields !== undefined ? { extracted_fields: g.extractedFields } : {}),
         ...(g.documentId !== undefined ? { document_id: g.documentId } : {}),
-        // face_verified not set here — see update path comment above.
+        // Server-derived biometric verdict (same source as the update path).
+        ...faceFields,
       });
     }
 
@@ -313,15 +356,22 @@ export async function PATCH(
     // re-submit) are no-ops at the DB level so the host never gets a
     // duplicate notification.
     if (parsed.data.final === true && !booking.precheckin_completed_at) {
-      // TULPS Art. 109 gate: every non-minor adult must have uploaded their
-      // document before we stamp completion. Companions submit independently
-      // via /guest-doc/[token] — booker can't finalise until all docs are in.
+      // TULPS Art. 109 gate: every non-minor adult who has ENGAGED with the
+      // upload flow must have a document before we stamp completion.
+      //
+      // Placeholder rows (nationality='XX', birth_date='1900-01-01') are
+      // created by ensureCompanionPlaceholders so the booker can share upload
+      // links AFTER confirming their own check-in — these must NOT block the
+      // booker. Companions complete /guest-doc/[token] independently; the
+      // access-code release (manifest completeness gate) handles the final TULPS
+      // check once all documents are in.
       const { count: missingDocs } = await admin
         .from("booking_guests")
         .select("id", { count: "exact", head: true })
         .eq("booking_id", bookingId)
         .eq("is_minor", false)
-        .is("document_id", null);
+        .is("document_id", null)
+        .not("nationality", "eq", "XX"); // exclude companion placeholders
       if ((missingDocs ?? 0) > 0) {
         return NextResponse.json(
           { error: "All guests must upload their document before finalising check-in" },
@@ -386,7 +436,8 @@ export async function PATCH(
             .select("id", { count: "exact", head: true })
             .eq("booking_id", bookingId)
             .eq("is_minor", false)
-            .is("document_id", null);
+            .is("document_id", null)
+            .not("nationality", "eq", "XX"); // exclude companion placeholders
           try {
             await sendBookerCheckinConfirmation({
               to: bookerEmail,

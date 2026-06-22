@@ -62,6 +62,19 @@ export async function GET(
 
   const summary = buildOccupancySummary(intervals, 12);
 
+  // Resolve property currency for AI prompt labels.
+  let propertyCurrency = "EUR";
+  if (room.property_id) {
+    const { data: prop } = await admin
+      .from("properties")
+      .select("currency")
+      .eq("id", room.property_id)
+      .single();
+    if ((prop as { currency?: string | null } | null)?.currency) {
+      propertyCurrency = (prop as { currency?: string }).currency!;
+    }
+  }
+
   // Wrap the AI call so a provider outage (Claude down, rate-limited,
   // network blip) returns a clean JSON 503 instead of Next's default HTML
   // 500 — the client falls into a toast either way, but Sentry breadcrumbs
@@ -75,6 +88,7 @@ export async function GET(
       summary,
       room.property_id as string | null,
       auth.user.id,
+      propertyCurrency,
     );
   } catch (err) {
     console.error("[rate-suggestions] AI generation failed", err);

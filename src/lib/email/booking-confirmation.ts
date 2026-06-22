@@ -1,6 +1,7 @@
 import { resend } from "./resend";
 import { generateGuideToken } from "@/lib/guide-token";
 import { safeFromName } from "./sanitize-from";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 
 function escapeHtml(value: string | number): string {
   return String(value)
@@ -218,6 +219,18 @@ export const T = {
     de: "chatten Sie mit uns",
     fr: "discutez avec nous",
   },
+  touristTax: {
+    en: "Tourist tax",
+    it: "Tassa di soggiorno",
+    de: "Kurtaxe",
+    fr: "Taxe de séjour",
+  },
+  touristTaxOnsite: {
+    en: "Tourist tax {amount} — to be paid at the property.",
+    it: "Tassa di soggiorno {amount} — da pagare in struttura.",
+    de: "Kurtaxe {amount} — vor Ort zu bezahlen.",
+    fr: "Taxe de séjour {amount} — à régler sur place.",
+  },
 } as const satisfies Record<string, Record<EmailLocale, string>>;
 
 export type EmailTranslationKey = keyof typeof T;
@@ -241,7 +254,6 @@ interface BookingEmailData {
   extras: Array<{ name: string; price: number }>;
   propertyName: string;
   propertyAddress: string;
-  agreementPdf?: Buffer;
   /** When set, a "Verify your email" call-to-action is prepended to the email body. */
   emailVerificationToken?: string;
   /** Guest's preferred language. Falls back to "en" when not provided. */
@@ -255,11 +267,17 @@ interface BookingEmailData {
    *  Default to "15:00" / "11:00" — same as the manager settings default. */
   checkInTime?: string;
   checkOutTime?: string;
+  /** Property currency. Defaults to EUR so existing callers need no changes. */
+  currency?: BookingCurrency;
+  /** City-tax snapshot from the booking row. Undefined/null = no tax. */
+  cityTaxAmount?: number | null;
+  cityTaxCollect?: "online" | "onsite" | null;
 }
 
 export async function sendBookingConfirmation(data: BookingEmailData) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bedly.io";
   const lang: EmailLocale = data.language ?? "en";
+  const currency: BookingCurrency = data.currency ?? "EUR";
   const checkinType: CheckinType = data.checkinType ?? "self";
   const checkInTime = data.checkInTime ?? "15:00";
   const checkOutTime = data.checkOutTime ?? "11:00";
@@ -283,8 +301,18 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
   }
 
   const extrasHtml = data.extras.length > 0
-    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(e.price)}</td></tr>`).join("")
+    ? data.extras.map((e) => `<tr><td style="padding:8px 0;color:#666">${escapeHtml(e.name)}</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(e.price, currency, { decimals: 2 }))}</td></tr>`).join("")
     : "";
+
+  const cityTaxOnlineHtml =
+    data.cityTaxCollect === "online" && Number(data.cityTaxAmount) > 0
+      ? `<tr><td style="padding:8px 0;color:#666">${escapeHtml(tr("touristTax", lang))}</td><td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(Number(data.cityTaxAmount), currency, { decimals: 2 }))}</td></tr>`
+      : "";
+
+  const cityTaxOnsiteHtml =
+    data.cityTaxCollect === "onsite" && Number(data.cityTaxAmount) > 0
+      ? `<p style="font-size:12px;color:#888;margin:8px 0 0">${escapeHtml(tr("touristTaxOnsite", lang).replace("{amount}", formatMoney(Number(data.cityTaxAmount), currency, { decimals: 2 })))}</p>`
+      : "";
 
   // The middle bullet flips on checkin_type: self → access code in portal
   // (no WhatsApp promise — we don't ship that integration), concierge →
@@ -376,17 +404,19 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
         <table style="width:100%;border-collapse:collapse;font-size:14px">
           <tr>
             <td style="padding:8px 0;color:#666">${tr("roomLine", lang)} (${escapeHtml(data.nights)} × ${nightWord})</td>
-            <td style="padding:8px 0;text-align:right;font-weight:600">€${escapeHtml(data.total - data.extras.reduce((s, e) => s + e.price, 0))}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">${escapeHtml(formatMoney(data.total - data.extras.reduce((s, e) => s + e.price, 0) - (data.cityTaxCollect === "online" && data.cityTaxAmount ? data.cityTaxAmount : 0), currency, { decimals: 2 }))}</td>
           </tr>
           ${extrasHtml}
+          ${cityTaxOnlineHtml}
           <tr>
             <td colspan="2"><hr style="border:none;border-top:1px solid #eee;margin:8px 0" /></td>
           </tr>
           <tr>
             <td style="padding:8px 0;font-weight:700;font-size:16px;color:#1a1a1a">${tr("total", lang)}</td>
-            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">€${escapeHtml(data.total)}</td>
+            <td style="padding:8px 0;text-align:right;font-weight:800;font-size:20px;color:#FF385C">${escapeHtml(formatMoney(data.total, currency, { decimals: 2 }))}</td>
           </tr>
         </table>
+        ${cityTaxOnsiteHtml}
       </div>
 
       <!-- Stay Portal CTA -->
@@ -438,9 +468,7 @@ export async function sendBookingConfirmation(data: BookingEmailData) {
     return;
   }
 
-  const attachments = data.agreementPdf
-    ? [{ filename: `rental-agreement-${data.bookingRef}.pdf`, content: data.agreementPdf }]
-    : [];
+  const attachments: { filename: string; content: Buffer }[] = [];
 
   await resend.emails.send({
     from: `${safeFromName(data.propertyName)} <booking@bedly.io>`,

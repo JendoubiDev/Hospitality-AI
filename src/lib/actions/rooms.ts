@@ -93,6 +93,9 @@ export async function createRoom(formData: FormData) {
     weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
     weekend_days: weekendDays,
     access_info: accessInfo,
+    unit_kind: (formData.get("unit_kind") as string) === "unit" ? "unit" : "room",
+    bedrooms: numOrNull("bedrooms"),
+    bathrooms: numOrNull("bathrooms"),
   });
 
   if (error) return { error: error.message };
@@ -166,6 +169,9 @@ export async function updateRoom(id: string, formData: FormData) {
       weekend_price: weekendEnabled ? numOrNull("weekend_price") : null,
       weekend_days: weekendDays,
       access_info: accessInfo,
+      unit_kind: (formData.get("unit_kind") as string) === "unit" ? "unit" : "room",
+      bedrooms: numOrNull("bedrooms"),
+      bathrooms: numOrNull("bathrooms"),
     })
     .eq("id", id)
     .eq("property_id", propertyId);

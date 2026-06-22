@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatMoney, type BookingCurrency } from "@/lib/currency";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ interface PendingInfo {
   booking_ref: string;
 }
 
-export function BankTransferPending({ bookingId }: { bookingId: string }) {
+export function BankTransferPending({ bookingId, currency = "EUR" }: { bookingId: string; currency?: BookingCurrency }) {
   const { t } = useI18n();
   const [info, setInfo] = useState<PendingInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +81,7 @@ export function BankTransferPending({ bookingId }: { bookingId: string }) {
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
             <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("bankTransfer.amount")}</div>
-            <div className="font-semibold text-foreground">€{info.amount_due}</div>
+            <div className="font-semibold text-foreground">{formatMoney(info.amount_due, currency)}</div>
           </div>
           {dueDate && (
             <div>

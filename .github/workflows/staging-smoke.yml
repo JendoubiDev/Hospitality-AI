@@ -1,0 +1,67 @@
+name: Staging smoke
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The smoke pack needs SMOKE_PROPERTY_ID / SMOKE_BOOKING_REF (repo vars)
+      # and SMOKE_SECRET (repo secret, also set on the Vercel Preview env).
+      # Until those are configured it skips the whole job instead of red-X'ing
+      # every push to main. Once set, the checks run.
+      - name: Check smoke config
+        id: cfg
+        run: |
+          if [ -n "${{ vars.SMOKE_PROPERTY_ID }}" ] && [ -n "${{ vars.SMOKE_BOOKING_REF }}" ] && [ -n "${{ secrets.SMOKE_SECRET }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Staging smoke not configured (SMOKE_PROPERTY_ID / SMOKE_BOOKING_REF / SMOKE_SECRET) — skipping."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wait for staging deploy
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          for i in $(seq 1 60); do
+            V=$(curl -s --max-time 5 https://staging.bedly.io/api/health | grep -oE '"version":"[a-f0-9]+"' | cut -d'"' -f4 || true)
+            [ "$V" = "$SHORT_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "staging never reached $SHORT_SHA (last: $V)"; exit 1
+
+      - name: Health all-green
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          OUT=$(curl -s https://staging.bedly.io/api/health)
+          echo "$OUT"
+          echo "$OUT" | grep -q '"status":"healthy"'
+
+      # /book/[propertyId] is a pure client component ("use client") — no SSR-rendered
+      # booking copy. The root layout injects <title>Bedly …</title> server-side, so
+      # "Bedly" is always present in the HTML shell even before hydration.
+      - name: Widget renders
+        if: steps.cfg.outputs.configured == 'true'
+        run: curl -sf "https://staging.bedly.io/book/${{ vars.SMOKE_PROPERTY_ID }}" | grep -qi "Bedly"
+
+      - name: Cancel-info responds for the permanent fixture booking
+        if: steps.cfg.outputs.configured == 'true'
+        run: curl -sf "https://staging.bedly.io/api/booking/cancel-info?ref=${{ vars.SMOKE_BOOKING_REF }}" | grep -q '"booking_ref"'
+
+      - name: Email base URL points at staging
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          OUT=$(curl -sf -H "x-smoke-secret: ${{ secrets.SMOKE_SECRET }}" https://staging.bedly.io/api/debug/base-url)
+          echo "$OUT"
+          echo "$OUT" | grep -q '"base_url":"https://staging.bedly.io"'
+
+      - name: Notify Slack on failure
+        if: failure() && steps.cfg.outputs.configured == 'true'
+        run: |
+          curl -s -X POST -H 'Content-Type: application/json' \
+            -d '{"text":"🔴 Staging smoke FAILED for ${{ github.sha }} — ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' \
+            "${{ secrets.SLACK_WEBHOOK_URL }}"

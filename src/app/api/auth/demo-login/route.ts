@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
 
 // Persistent sales-demo login. See migration 068 for the why.
 // Staging-only by host check — production refuses to even acknowledge the
@@ -32,13 +32,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const rl = await rateLimit(`demo-login:${ip}`, 5, FIFTEEN_MIN);
-  if (!rl.success) {
-    return NextResponse.json(
-      { error: "Too many attempts. Try again later." },
-      { status: 429 },
-    );
+  // The E2E auth-setup project hits this route once per run (and CI retries
+  // it), so the 5/15min cap would exhaust across runs. Mirror the guest-doc
+  // routes: skip the limit only when the double-locked E2E bypass is active
+  // (E2E_OTP_BYPASS=true AND non-production VERCEL_ENV). Inert on prod.
+  if (!isE2ERateLimitBypass()) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+    const rl = await rateLimit(`demo-login:${ip}`, 5, FIFTEEN_MIN);
+    if (!rl.success) {
+      return NextResponse.json(
+        { error: "Too many attempts. Try again later." },
+        { status: 429 },
+      );
+    }
   }
 
   const parsed = DEMO_LOGIN_SCHEMA.safeParse(

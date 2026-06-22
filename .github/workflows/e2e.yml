@@ -1,0 +1,106 @@
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Static boot env shared by `pnpm build` and `pnpm start` (run via Playwright's
+    # webServer). GitHub Actions has NO YAML anchors, so we hoist everything that's
+    # constant to job-level `env:`. The Supabase keys are NOT here — `supabase start`
+    # generates them at runtime, so the "Export Supabase env" step writes them into
+    # $GITHUB_ENV under the app's expected names (see that step).
+    env:
+      # App / boot contract — mirrors e2e/.env.e2e.example.
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      E2E_OTP_BYPASS: "true"
+      E2E_EXTRACT_BYPASS: "true"
+      GUIDE_TOKEN_SECRET: e2e-guide-secret
+      # Stripe: the app/webServer needs *some* key or the webhook route 503s, and
+      # the webhook-only E2E test (booking-paynow.spec.ts) needs it to accept the
+      # signed event. A dummy is correct here: the full pay-now flow test self-skips
+      # unless STRIPE_SECRET_KEY is a real, non-dummy sk_test_ key (guard in
+      # booking-paynow.spec.ts:101-105). The Playwright runner inherits this same
+      # job env, so it sees "sk_test_dummy" and skips the full-flow test — intended.
+      #
+      # FOLLOW-UP (un-skip full pay-now flow): when Giuseppe adds a real test-mode
+      # key to repo secrets as STRIPE_TEST_SECRET_KEY, change the next line to:
+      #   STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY || 'sk_test_dummy' }}
+      # That un-skips "full pay-now flow → checkout session created" while keeping
+      # the dummy fallback for forks/PRs without secret access.
+      STRIPE_SECRET_KEY: sk_test_dummy
+      STRIPE_WEBHOOK_SECRET: whsec_e2e_local
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start Supabase (applies migrations 001 → latest)
+        run: supabase start
+
+      # `supabase status -o env` prints ANON_KEY=, SERVICE_ROLE_KEY=, API_URL=
+      # (verified against CLI 2.105). The app reads NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      # SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL — so we map names here
+      # and write the FINAL app names into $GITHUB_ENV. (We can't reference these
+      # via ${{ env.X }} in a job-level env block: that block is evaluated at job
+      # start, before this step runs, so the values would be empty.)
+      - name: Export Supabase env
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=${API_URL}"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY}"
+            echo "SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}"
+          } >> "$GITHUB_ENV"
+
+      # psql ships on the ubuntu-latest runner. Connects to the supabase-local DB
+      # on 54322 (matches e2e/helpers/db.ts default + e2e/global-setup.ts). The
+      # seed file is pure SQL (fixed UUIDs + ON CONFLICT DO NOTHING) — no docker
+      # assumptions.
+      - name: Seed fixtures
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f e2e/fixtures/seed.sql
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build app
+        run: pnpm build
+
+      # Playwright's webServer (CI branch in playwright.config.ts) starts
+      # `pnpm start` and waits on /book/<seeded id> (200 shell, NOT /api/health
+      # which 503s on unset integrations). The runner inherits the full job env
+      # above + the Supabase keys from $GITHUB_ENV.
+      - name: Run E2E
+        run: pnpm e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

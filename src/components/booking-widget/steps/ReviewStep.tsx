@@ -1,18 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import PhoneVerifyInline from "../PhoneVerifyInline";
 import Image from "next/image";
 import { useBookingStore, saveReturningGuest } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, BadgeCheck, Clock } from "lucide-react";
+import { composeStayTerms } from "@/lib/agreements/compose-terms";
+import { describePolicy, type CancellationPolicy } from "@/lib/cancellation-policy";
+import { AlertTriangle, Lock, ShieldCheck, Zap, Ban, ChevronDown, Clock } from "lucide-react";
 import { analytics } from "@/lib/analytics/events";
 import { localISODate } from "@/lib/utils/local-date";
 import { calculateRoomTotal } from "@/lib/pricing/booking-total";
+import { calcCityTax } from "@/lib/pricing/city-tax";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
 import { useWidgetLocale } from "../use-widget-locale";
+import { deriveUnitTerm, getUnitForms, unitParams } from "@/lib/i18n/unit-lexicon";
+import { formatMoney } from "@/lib/currency";
+import type { PropertyType } from "@/lib/supabase/types";
 
 function formatDate(d: Date | null): string {
   if (!d) return "---";
@@ -54,17 +62,40 @@ export default function ReviewStep() {
     lateCheckinFee,
   } = useBookingStore();
 
-  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, idPreBookingAvailable } = useWidgetData();
+  const { extras: EXTRAS, propertyId, demoMode, cancellationPolicy, paymentPolicy, allowPayAtProperty, allowBankTransfer, houseRules, agreementTemplate, rooms: widgetRooms, propertyType, currency, cityTax, vatRate } = useWidgetData();
+  const setTermsAccepted = useBookingStore((s) => s.setTermsAccepted);
 
   // Auto-detects locale via the shared 5-step fallback chain (URL ?lang
   // → localStorage → property default → browser → "en"). SSR-safe.
   const locale: Locale = useWidgetLocale();
-  const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+  const unitForms = getUnitForms(
+    deriveUnitTerm([{
+      propertyType: (propertyType as PropertyType | null) ?? null,
+      unitKinds: {
+        room: widgetRooms.filter((r) => r.unit_kind !== "unit").length,
+        unit: widgetRooms.filter((r) => r.unit_kind === "unit").length,
+      },
+    }]),
+    locale
+  );
+  const up = unitParams(unitForms);
+  const tt = (key: Parameters<typeof translate>[0], extra?: Record<string, string | number>) =>
+    translate(key, locale, { ...up, ...extra });
 
+  const [termsAccepted, setLocalTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState(false);
   const [payOption, setPayOption] = useState<"now" | "at_property" | "bank_transfer">("now");
+
+  // Conditional OTP: unpaid options require a verified phone. Once verified
+  // (or Twilio reported down), the state survives pay-option toggles so the
+  // guest is never re-asked in the same session.
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [otpUnavailable, setOtpUnavailable] = useState(false);
+  const needsPhoneVerify =
+    payOption !== "now" && !demoMode && !phoneVerified && !otpUnavailable;
 
   // Tiered pricing breakdown — applied per-room so a multi-room booking
   // (rare today) sums correctly. Extra-adult / child fees only apply to
@@ -108,7 +139,8 @@ export default function ReviewStep() {
     0
   );
 
-  const grandTotal = roomTotal + extrasTotal + lateCheckinFee;
+  const cityTaxAmount = cityTax ? calcCityTax(cityTax, { adults, children: childrenCount }, nights) : 0;
+  const grandTotal = roomTotal + extrasTotal + lateCheckinFee + (cityTax?.collect === "online" ? cityTaxAmount : 0);
 
   // Compute deposit/balance split from the property's payment policy.
   // Default to full payment when policy is missing (legacy widget).
@@ -124,6 +156,16 @@ export default function ReviewStep() {
   const balanceDueDate = hasBalance && checkIn && paymentPolicy
     ? new Date(checkIn.getTime() - paymentPolicy.balance_due_days_before_checkin * 86400000)
     : null;
+
+  const cancellationText = cancellationPolicy?.tiers && cancellationPolicy.tiers.length > 0 && checkIn
+    ? describePolicy(cancellationPolicy as CancellationPolicy, localISODate(checkIn)).join(" · ")
+    : "";
+  const termsText = composeStayTerms({
+    locale,
+    houseRules,
+    cancellationText,
+    override: agreementTemplate,
+  });
 
   const handlePay = async () => {
     if (selectedRooms.length === 0 || !checkIn || !checkOut) return;
@@ -159,7 +201,13 @@ export default function ReviewStep() {
         price: calcExtraPrice(e, nights),
       }));
 
-      await confirmBooking(extrasForBooking);
+      await confirmBooking(extrasForBooking, locale, {
+        payOption,
+        otpUnavailable: otpUnavailable || undefined,
+        // #316 — hand the same grand total the guest sees here to the store so
+        // the confirmation screen shows it verbatim (not a price×nights recompute).
+        grandTotal,
+      });
 
       // Get the bookingRef that was just created
       const currentBookingId = useBookingStore.getState().bookingId;
@@ -184,7 +232,7 @@ export default function ReviewStep() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ref: currentBookingId, method: "bank_transfer" }),
         }).catch(() => {});
-        window.location.href = `/booking/bank-transfer/${currentBookingId}`;
+        window.location.href = `/booking/bank-transfer/${currentBookingId}?email=${encodeURIComponent(guestInfo.email)}`;
         return;
       }
 
@@ -244,7 +292,7 @@ export default function ReviewStep() {
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  {selectedRooms.length > 1 ? tt("widget.review.roomsCount").replace("{n}", String(selectedRooms.length)) : tt("widget.review.room")}
+                  {selectedRooms.length > 1 ? tt("widget.review.roomsCount", { n: selectedRooms.length }) : tt("widget.review.room")}
                 </span>
                 <span className="text-sm text-primary">{tt("widget.common.edit")}</span>
               </div>
@@ -333,7 +381,7 @@ export default function ReviewStep() {
                     {room.name} &times; {nights} night{nights !== 1 ? "s" : ""}
                   </span>
                   <span className="text-foreground font-medium">
-                    &euro;{breakdown.base}
+                    {formatMoney(breakdown.base, currency)}
                   </span>
                 </div>
                 {breakdown.weekend_nights > 0 && (
@@ -341,12 +389,12 @@ export default function ReviewStep() {
                     {breakdown.weekday_nights > 0 && (
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>{breakdown.weekday_nights} {breakdown.weekday_nights === 1 ? tt("widget.review.weekdayNight") : tt("widget.review.weekdayNights")}</span>
-                        <span>&euro;{breakdown.weekday_total}</span>
+                        <span>{formatMoney(breakdown.weekday_total, currency)}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{breakdown.weekend_nights} {breakdown.weekend_nights === 1 ? tt("widget.review.weekendNight") : tt("widget.review.weekendNights")}</span>
-                      <span>&euro;{breakdown.weekend_total}</span>
+                      <span>{formatMoney(breakdown.weekend_total, currency)}</span>
                     </div>
                   </div>
                 )}
@@ -355,7 +403,7 @@ export default function ReviewStep() {
                     <span>
                       + {breakdown.extra_adults} extra adult{breakdown.extra_adults > 1 ? "s" : ""}
                     </span>
-                    <span>&euro;{breakdown.extra_adults_total}</span>
+                    <span>{formatMoney(breakdown.extra_adults_total, currency)}</span>
                   </div>
                 )}
                 {breakdown.paying_children > 0 && breakdown.paying_children_total > 0 && (
@@ -363,7 +411,7 @@ export default function ReviewStep() {
                     <span>
                       + {breakdown.paying_children} child{breakdown.paying_children > 1 ? "ren" : ""}
                     </span>
-                    <span>&euro;{breakdown.paying_children_total}</span>
+                    <span>{formatMoney(breakdown.paying_children_total, currency)}</span>
                   </div>
                 )}
                 {breakdown.free_children > 0 && (
@@ -372,7 +420,7 @@ export default function ReviewStep() {
                       − {breakdown.free_children} child{breakdown.free_children > 1 ? "ren" : ""} free
                       {room.childFreeUnderAge ? ` under ${room.childFreeUnderAge}y` : ""}
                     </span>
-                    <span>&euro;0</span>
+                    <span>{formatMoney(0, currency)}</span>
                   </div>
                 )}
               </div>
@@ -432,7 +480,7 @@ export default function ReviewStep() {
                   {e.icon || "✨"} {e.name}
                 </span>
                 <span className="text-foreground font-medium">
-                  &euro;{calcExtraPrice(e, nights)}
+                  {formatMoney(calcExtraPrice(e, nights), currency)}
                 </span>
               </div>
             ))}
@@ -449,10 +497,26 @@ export default function ReviewStep() {
                   {tt("review.lateCheckinFee")}
                 </span>
                 <span className="text-foreground font-medium">
-                  &euro;{lateCheckinFee}
+                  {formatMoney(lateCheckinFee, currency)}
                 </span>
               </div>
             )}
+
+            {/* City tax — online collection: breakdown row */}
+            {cityTax?.collect === "online" && cityTaxAmount > 0 && (() => {
+              const detail = `${formatMoney(cityTax.adult_rate, currency)} × ${adults} × ${nights}` +
+                (cityTax.child_rate > 0 && childrenCount > 0
+                  ? ` + ${formatMoney(cityTax.child_rate, currency)} × ${childrenCount} × ${nights}`
+                  : "");
+              return (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {tt("widget.review.cityTax").replace("{detail}", detail)}
+                  </span>
+                  <span className="text-foreground font-medium">{formatMoney(cityTaxAmount, currency)}</span>
+                </div>
+              );
+            })()}
 
             <div className="mt-3 mb-2">
               <Separator />
@@ -462,36 +526,33 @@ export default function ReviewStep() {
             <div className="flex items-center justify-between">
               <span className="text-base font-bold text-foreground">{tt("widget.review.total")}</span>
               <span className="text-xl font-bold text-foreground">
-                &euro;{grandTotal}
+                {formatMoney(grandTotal, currency)}
               </span>
             </div>
+
+            {/* Informational VAT line — prices are VAT-inclusive; shown only
+                when the host configured a rate (exempt hosts leave it unset).
+                The tourist tax is not VATable, so it is excluded from the base. */}
+            {typeof vatRate === "number" && vatRate > 0 && (() => {
+              const vatBase = grandTotal - (cityTax?.collect === "online" ? cityTaxAmount : 0);
+              const vatIncluded = Math.round((vatBase - vatBase / (1 + vatRate / 100)) * 100) / 100;
+              return (
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-xs text-muted-foreground">
+                    {tt("widget.review.vatIncluded").replace("{rate}", String(vatRate))}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{formatMoney(vatIncluded, currency, { decimals: 2 })}</span>
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
 
-        {/* Optional ID verification CTA — host trust signal (Pro+ only) */}
-        {idPreBookingAvailable && (
-          <Card className="mb-4 border-dashed">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
-                <BadgeCheck size={18} className="text-primary shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {tt("widget.review.verifyId")}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Optional — adds a verified badge for the host and skips ID checks at check-in.
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" className="shrink-0" onClick={() => {
-                  // Open the existing verification flow in a new tab so the booking flow stays intact
-                  const verifyUrl = `/verify?email=${encodeURIComponent(guestInfo.email)}`;
-                  window.open(verifyUrl, "_blank", "noopener,noreferrer");
-                }}>
-                  {tt("widget.review.verify")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+        {/* City tax — onsite collection: amber notice below the total card */}
+        {cityTax?.collect === "onsite" && cityTaxAmount > 0 && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-700 mb-4">
+            {tt("widget.review.cityTaxOnsite").replace("{amount}", formatMoney(cityTaxAmount, currency))}
+          </div>
         )}
 
         {/* Pay option toggle — shown when the host allows pay-at-property or bank transfer */}
@@ -512,7 +573,7 @@ export default function ReviewStep() {
                   }`}
                 >
                   <div className="text-sm font-medium">{tt("widget.review.payOnline")}</div>
-                  <div className="text-xs text-muted-foreground">Card, Apple Pay, PayPal, SEPA…</div>
+                  <div className="text-xs text-muted-foreground">{tt(currency === "CHF" ? "widget.review.payOnlineMethodsChf" : "widget.review.payOnlineMethodsEur")}</div>
                 </button>
                 {allowBankTransfer && (
                   <button
@@ -553,6 +614,29 @@ export default function ReviewStep() {
                   After you reserve we&apos;ll show the IBAN and a reference code. Your booking is held until the transfer arrives.
                 </p>
               )}
+              {payOption !== "now" && phoneVerified && (
+                <p className="flex items-center gap-1.5 text-xs text-success-foreground pt-1">
+                  <ShieldCheck size={12} className="shrink-0" />
+                  {tt("widget.review.verifyPhone.verified")}
+                </p>
+              )}
+              {payOption !== "now" && otpUnavailable && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  {tt("widget.review.verifyPhone.unavailable")}
+                </p>
+              )}
+              {needsPhoneVerify && (
+                <div className="pt-1">
+                  <PhoneVerifyInline
+                    phone={guestInfo.phone}
+                    email={guestInfo.email}
+                    name={guestInfo.name}
+                    locale={locale}
+                    onVerified={() => setPhoneVerified(true)}
+                    onUnavailable={() => setOtpUnavailable(true)}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -568,13 +652,13 @@ export default function ReviewStep() {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-foreground">{tt("widget.review.payNowDeposit")}</span>
-                <span className="font-medium text-foreground">&euro;{depositAmount}</span>
+                <span className="font-medium text-foreground">{formatMoney(depositAmount, currency)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
                   Balance due {balanceDueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                 </span>
-                <span className="font-medium text-foreground">&euro;{balanceAmount}</span>
+                <span className="font-medium text-foreground">{formatMoney(balanceAmount, currency)}</span>
               </div>
               <p className="text-xs text-muted-foreground pt-1">
                 We&apos;ll automatically charge the balance with the same card. You&apos;ll get a reminder 3 days before.
@@ -664,7 +748,7 @@ export default function ReviewStep() {
               disabled
               className="w-full rounded-xl py-3.5 h-auto text-base font-semibold opacity-50"
             >
-              Pay €{grandTotal}
+              Pay {formatMoney(grandTotal, currency, { decimals: 2 })}
             </Button>
             <Button
               variant="outline"
@@ -675,8 +759,43 @@ export default function ReviewStep() {
             </Button>
           </div>
         ) : (
+          <>
+        <div className="space-y-1.5">
+          <div className="flex items-start gap-2 text-sm text-foreground">
+            <Checkbox
+              id="accept-terms"
+              checked={termsAccepted}
+              onCheckedChange={(v) => {
+                const next = v === true;
+                setLocalTermsAccepted(next);
+                setTermsAccepted(next);
+              }}
+              className="mt-0.5"
+            />
+            <label htmlFor="accept-terms" className="cursor-pointer">
+              {translate("widget.review.termsAcceptLabel", locale)}{" "}
+              <button
+                type="button"
+                onClick={(e) => {
+                  // Inline link inside the label — preventDefault stops the
+                  // label from toggling the checkbox when "Leggi" is tapped.
+                  e.preventDefault();
+                  setTermsOpen((o) => !o);
+                }}
+                className="font-semibold text-primary underline underline-offset-2"
+              >
+                {translate(termsOpen ? "widget.review.termsHide" : "widget.review.termsRead", locale)}
+              </button>
+            </label>
+          </div>
+          {termsOpen && (
+            <pre className="whitespace-pre-wrap rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground max-h-48 overflow-auto font-sans">
+              {termsText}
+            </pre>
+          )}
+        </div>
           <Button
-            disabled={isProcessing}
+            disabled={isProcessing || !termsAccepted || needsPhoneVerify}
             onClick={handlePay}
             className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
           >
@@ -687,9 +806,10 @@ export default function ReviewStep() {
                 : payOption === "bank_transfer"
                   ? "Reserve & get IBAN"
                   : hasBalance
-                    ? `Pay deposit \u20AC${depositAmount}`
-                    : `Pay \u20AC${grandTotal}`}
+                    ? `Pay deposit ${formatMoney(depositAmount, currency, { decimals: 2 })}`
+                    : `Pay ${formatMoney(grandTotal, currency, { decimals: 2 })}`}
           </Button>
+          </>
         )}
 
         {/* Stripe branding */}

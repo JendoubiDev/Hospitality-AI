@@ -27,7 +27,10 @@ import { PhotoCarousel } from "@/components/manager/PhotoCarousel";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { usePlan } from "@/lib/plans/context";
+import { useScope } from "@/lib/scope/context";
+import { formatMoney } from "@/lib/currency";
 import {
   Select,
   SelectContent,
@@ -48,13 +51,16 @@ type RoomData = {
   description: string | null;
   emoji: string | null;
   active: boolean;
+  property_id: string;
 };
 
 type PropertyOption = { id: string; name: string };
 
 export default function EditRoomPage() {
   const { t } = useI18n();
+  const { tu } = useUnitLexicon();
   const { has, propertyId: activePropertyId } = usePlan();
+  const { currencyFor } = useScope();
   const params = useParams();
   const router = useRouter();
   const [room, setRoom] = useState<RoomData | null>(null);
@@ -106,7 +112,7 @@ export default function EditRoomPage() {
         toast.error(json.error || "Failed");
         return;
       }
-      toast.success(t("rooms.duplicate.success"));
+      toast.success(tu("rooms.duplicate.success"));
       setDuplicateDialogOpen(false);
       setDuplicateTarget("");
     } finally {
@@ -123,7 +129,7 @@ export default function EditRoomPage() {
       setDeleting(false);
       return;
     }
-    toast.success(t("rooms.deleted"));
+    toast.success(tu("rooms.deleted"));
     router.push("/manager/rooms");
   };
 
@@ -153,7 +159,7 @@ export default function EditRoomPage() {
       <div className="p-2 lg:p-0 space-y-4">
         <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
           <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
-            {t("rooms.title")}
+            {tu("rooms.title")}
           </Link>
           <ChevronRight size={14} className="text-muted-foreground" />
           <span className="font-medium text-foreground">{t("common.notFound")}</span>
@@ -161,7 +167,7 @@ export default function EditRoomPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <BedDouble size={40} className="mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-semibold text-foreground text-sm">{t("rooms.notFound")}</h3>
+            <h3 className="font-semibold text-foreground text-sm">{tu("rooms.notFound")}</h3>
           </CardContent>
         </Card>
       </div>
@@ -173,7 +179,7 @@ export default function EditRoomPage() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1 text-sm" aria-label="Breadcrumb">
         <Link href="/manager/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
-          {t("rooms.title")}
+          {tu("rooms.title")}
         </Link>
         <ChevronRight size={14} className="text-muted-foreground" />
         <span className="font-medium text-foreground">{room.name}</span>
@@ -201,7 +207,7 @@ export default function EditRoomPage() {
                   <div className="text-xl font-bold text-foreground">{room.name}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold text-primary">€{room.price}</div>
+                  <div className="text-xl font-bold text-primary">{formatMoney(room.price, currencyFor(room.property_id))}</div>
                   <div className="text-xs text-muted-foreground">/{t("rooms.night")}</div>
                 </div>
               </div>
@@ -249,7 +255,7 @@ export default function EditRoomPage() {
           {/* Seasonal Pricing */}
           <Card>
             <CardContent className="space-y-4 pt-5">
-              <SeasonalPricing roomId={params.id as string} />
+              <SeasonalPricing roomId={params.id as string} currency={room ? currencyFor(room.property_id) : "EUR"} />
             </CardContent>
           </Card>
 
@@ -268,7 +274,7 @@ export default function EditRoomPage() {
               <CardContent className="flex items-center justify-between">
                 <div>
                   <div className="text-sm font-medium text-foreground">{t("rooms.duplicate.button")}</div>
-                  <div className="text-xs text-muted-foreground">{t("rooms.duplicate.dialogBody")}</div>
+                  <div className="text-xs text-muted-foreground">{tu("rooms.duplicate.dialogBody")}</div>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setDuplicateDialogOpen(true)}>
                   <Copy size={14} /> {t("rooms.duplicate.button")}
@@ -281,7 +287,7 @@ export default function EditRoomPage() {
           <Card className="border-destructive/20">
             <CardContent className="flex items-center justify-between">
               <div>
-                <div className="text-sm font-medium text-foreground">{t("editRoom.deleteRoom")}</div>
+                <div className="text-sm font-medium text-foreground">{tu("editRoom.deleteRoom")}</div>
                 <div className="text-xs text-muted-foreground">{t("editRoom.deleteDesc")}</div>
               </div>
               <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setDeleteDialogOpen(true)}>
@@ -297,13 +303,13 @@ export default function EditRoomPage() {
         <ResponsiveDialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
           <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle>{t("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>{t("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
+              <ResponsiveDialogTitle>{tu("rooms.duplicate.dialogTitle")}</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>{tu("rooms.duplicate.dialogBody")}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
             <div className="py-2">
               <Select value={duplicateTarget} onValueChange={setDuplicateTarget}>
                 <SelectTrigger>
-                  <SelectValue placeholder={t("rooms.duplicate.dialogTitle")} />
+                  <SelectValue placeholder={tu("rooms.duplicate.dialogTitle")} />
                 </SelectTrigger>
                 <SelectContent>
                   {otherProperties.map((p) => (
@@ -330,7 +336,7 @@ export default function EditRoomPage() {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>{t("rooms.deleteConfirmTitle").replace("{name}", room.name)}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              {t("rooms.deleteConfirmDesc")}
+              {tu("rooms.deleteConfirmDesc")}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <ResponsiveDialogFooter className="gap-2 sm:gap-0">
@@ -338,7 +344,7 @@ export default function EditRoomPage() {
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
-              {deleting ? "..." : t("editRoom.deleteConfirm")}
+              {deleting ? "..." : tu("editRoom.deleteConfirm")}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

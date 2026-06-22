@@ -97,7 +97,16 @@ export default function SetupShell({
   const handleSaveAndExit = () => {
     onSaveDraft();
     toast.success(t("setup.shell.progressSaved"));
-    router.push("/");
+    // Existing hosts reach /setup from the dashboard ("Aggiungi struttura",
+    // which appends ?return=manager) — send them back there. First-time
+    // onboarding has no param and lands on the marketing home as before.
+    // Read from the URL in the handler (not useSearchParams) to avoid a
+    // render-time CSR bailout on this otherwise-static shell.
+    const returnTo =
+      new URLSearchParams(window.location.search).get("return") === "manager"
+        ? "/manager/home"
+        : "/";
+    router.push(returnTo);
   };
 
   return (

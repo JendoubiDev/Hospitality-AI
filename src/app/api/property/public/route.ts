@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readPaymentPolicy } from "@/lib/payment-policy";
 import { readBankTransfer } from "@/lib/bank-transfer";
-import { hasFeature, type Plan } from "@/lib/plans/config";
+import { normalizeCurrency } from "@/lib/currency";
+import { readCityTaxConfig } from "@/lib/pricing/city-tax";
 
 export async function GET(request: NextRequest) {
   const propertyId = request.nextUrl.searchParams.get("propertyId");
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
     late_checkin_tiers: unknown;
     max_booking_window_days: number | null;
     checkin_type: string | null;
+    property_type: string | null;
+    currency?: string | null;
     connect_account?:
       | { charges_enabled: boolean | null; onboarding_status: string | null }
       | { charges_enabled: boolean | null; onboarding_status: string | null }[]
@@ -32,7 +35,7 @@ export async function GET(request: NextRequest) {
   const { data: dataRaw, error } = await supabase
     .from("properties")
     .select(
-      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type,
+      `name, address, settings, late_checkin_tiers, max_booking_window_days, checkin_type, property_type, currency, archived_at,
        connect_account:stripe_connect_accounts(charges_enabled, onboarding_status)`
     )
     .eq("id", propertyId)
@@ -41,6 +44,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     console.error("[api/property/public GET]", error);
     return NextResponse.json({ error: "Failed to load property" }, { status: 500 });
+  }
+
+  // Archived (e.g. the owner deleted their account) → the public booking page
+  // must not be live, so guests can't book an ownerless property.
+  if (dataRaw && (dataRaw as { archived_at?: string | null }).archived_at) {
+    return NextResponse.json({ error: "Property not found" }, { status: 404 });
   }
 
   if (!dataRaw) {
@@ -54,7 +63,6 @@ export async function GET(request: NextRequest) {
     : data.connect_account;
 
   const bank = readBankTransfer(settings);
-  const plan = ((settings.plan as Plan) || "free") as Plan;
   const allowPayAtProperty = settings.allow_pay_at_property === true;
   const bankTransferEnabled = bank.enabled;
   const stripeChargesEnabled = connectAccount?.charges_enabled === true;
@@ -78,9 +86,6 @@ export async function GET(request: NextRequest) {
     stripe_charges_enabled: stripeChargesEnabled,
     stripe_onboarding_status: stripeOnboardingStatus,
     has_any_payment_channel: stripeChargesEnabled || allowPayAtProperty || bankTransferEnabled,
-    // Trust features — gated by plan, surfaced to the widget so it can show/hide steps.
-    phone_verification_required: hasFeature(plan, "phone_verification"),
-    id_pre_booking_available: hasFeature(plan, "id_pre_booking"),
     // Late check-in tiers — NULL means the host hasn't enabled the feature.
     late_checkin_tiers: data.late_checkin_tiers ?? null,
     // Migration 075 — host's per-property cap (defaults to global 540).
@@ -110,6 +115,24 @@ export async function GET(request: NextRequest) {
     // this to a column, the API contract here (`default_language`) and
     // the widget client stay unchanged.
     default_language: typeof settings.language === "string" ? settings.language : null,
+    // Guest-facing stay terms inputs (for the widget's terms checkbox).
+    house_rules: typeof settings.houseRules === "string" ? settings.houseRules : null,
+    agreement_template: typeof settings.agreement_template === "string" ? settings.agreement_template : null,
+    // Unit-inventory lexicon: let the widget derive the right noun ("room" vs
+    // "apartment" vs "unit") from the property type without a second DB call.
+    property_type: typeof data.property_type === "string" ? data.property_type : null,
+    // Per-property billing currency ("EUR" | "CHF"). Normalized to ensure
+    // legacy null / unexpected values default to EUR.
+    currency: normalizeCurrency((data as { currency?: string }).currency),
+    // Tourist tax config (Kurtaxe / tassa di soggiorno) — null when not enabled.
+    // The widget uses this to compute and display the tax amount on the review step.
+    city_tax: readCityTaxConfig(data.settings),
+    // Informational only — prices are VAT-inclusive; the widget shows an
+    // "incl. VAT x%" line under the total when set (0/absent = exempt host).
+    vat_rate: (() => {
+      const v = Number((data.settings as Record<string, unknown> | null)?.vatRate);
+      return Number.isFinite(v) && v > 0 && v <= 30 ? v : null;
+    })(),
   },
   { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );

@@ -51,14 +51,18 @@ export async function GET(request: NextRequest) {
 
   let propertyName = "the property";
   let bankTransfer = readBankTransfer({});
+  let propertyCurrency = "EUR";
   if (room?.property_id) {
     const { data: prop } = await supabase
       .from("properties")
-      .select("name, settings")
+      .select("name, settings, currency")
       .eq("id", room.property_id)
       .single();
     if (prop?.name) propertyName = prop.name;
     bankTransfer = readBankTransfer((prop?.settings || {}) as Record<string, unknown>);
+    if ((prop as { currency?: string | null } | null)?.currency) {
+      propertyCurrency = (prop as { currency?: string | null }).currency!;
+    }
   }
 
   return NextResponse.json({
@@ -69,6 +73,7 @@ export async function GET(request: NextRequest) {
     property_name: propertyName,
     check_in: booking.check_in,
     amount_due: (booking.total || 0) - (booking.paid || 0),
+    currency: propertyCurrency,
     payment_due_at: booking.payment_due_at,
     receipt_uploaded: !!booking.payment_receipt_url,
     bank: {
