@@ -156,6 +156,9 @@ export interface BookingState {
 
   /* booking */
   bookingId: string | null;
+  /* HMAC guide token for the guest chat read path (C-1). Minted server-side
+     by submitBooking; signed over the canonical booking UUID. */
+  chatToken: string | null;
 
   /* actions */
   confirmBooking: (extrasData?: Array<{ id: string; name: string; price: number }>) => void;
@@ -346,6 +349,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   setPaymentMethod: (m) => set({ paymentMethod: m }),
 
   bookingId: null,
+  chatToken: null,
 
   confirmBooking: async (extrasData?: Array<{ id: string; name: string; price: number }>) => {
     const s = get();
@@ -416,7 +420,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // Never mint a fake client-side ref. If the server didn't return a
       // bookingRef, something went wrong — surface it as an error rather than
       // walking the guest to a phantom confirmation screen (see QA P0-6).
-      const firstResult = results[0] as { bookingRef?: string; error?: string } | undefined;
+      const firstResult = results[0] as { bookingRef?: string; chatToken?: string | null; error?: string } | undefined;
       if (!firstResult?.bookingRef) {
         throw new Error(firstResult?.error || "Booking could not be completed.");
       }
@@ -425,6 +429,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         bookingId: groupRef
           ? `${firstRef} (+${s.selectedRooms.length - 1} more)`
           : firstRef,
+        chatToken: firstResult.chatToken ?? null,
         pendingBooking: null,
       });
     } catch (err) {
@@ -461,6 +466,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       guestInfo: { ...initialGuestInfo },
       paymentMethod: null,
       bookingId: null,
+      chatToken: null,
       savedAt: null,
       expectedArrivalTime: null,
       lateCheckinFee: 0,
@@ -486,7 +492,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         body: JSON.stringify(s.pendingBooking),
       });
       const data = await res.json();
-      set({ bookingId: data.bookingRef, step: "confirmation", pendingBooking: null });
+      set({ bookingId: data.bookingRef, chatToken: data.chatToken ?? null, step: "confirmation", pendingBooking: null });
       if (typeof window !== "undefined") {
         localStorage.removeItem(STORAGE_KEY);
       }

@@ -63,15 +63,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid or expired gift code" }, { status: 400 });
     }
 
+    // The RPC has now committed the redemption row. If applying the plan fails
+    // below, the code would be "burned" (409 on retry) without the user ever
+    // getting the upgrade. Compensate by deleting the redemption we just made so
+    // the user can retry. (UNIQUE(code,user_id) means this only removes our row.)
+    const rollbackRedemption = async () => {
+      await admin
+        .from("gift_code_redemptions")
+        .delete()
+        .eq("code", code)
+        .eq("user_id", user.id);
+    };
+
     const { data: properties, error: lookupErr } = await admin
       .from("properties")
       .select("id, settings")
       .eq("owner_user_id", user.id)
       .returns<OwnedProperty[]>();
 
-    if (lookupErr) throw lookupErr;
+    if (lookupErr) {
+      await rollbackRedemption();
+      throw lookupErr;
+    }
 
     if (!properties?.length) {
+      await rollbackRedemption();
       return NextResponse.json({ error: "No owned properties found" }, { status: 404 });
     }
 
@@ -89,7 +105,10 @@ export async function POST(request: NextRequest) {
     );
 
     const updateErr = updates.find((result) => result.error)?.error;
-    if (updateErr) throw updateErr;
+    if (updateErr) {
+      await rollbackRedemption();
+      throw updateErr;
+    }
 
     return NextResponse.json({
       success: true,

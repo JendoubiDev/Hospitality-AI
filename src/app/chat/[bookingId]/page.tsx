@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,11 @@ function detectBrowserLocale(): Locale {
 export default function ChatPage() {
   const params = useParams();
   const bookingId = params.bookingId as string;
+  // C-1: the guest read path (/api/messages GET) now requires a signed guide
+  // token. It arrives via the ?token= query on the chat link (confirmation
+  // screen + confirmation email). Without it the API returns 401.
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
 
   const [locale, setLocale] = useState<Locale>("en");
   const [autoTranslate, setAutoTranslate] = useState(true);
@@ -92,7 +97,8 @@ export default function ChatPage() {
   const fetchMessages = useCallback(() => {
     setLoading(true);
     setFetchError(false);
-    fetch(`/api/messages?bookingId=${bookingId}&locale=${locale}`)
+    const tokenParam = token ? `&token=${encodeURIComponent(token)}` : "";
+    fetch(`/api/messages?bookingId=${bookingId}&locale=${locale}${tokenParam}`)
       .then((r) => {
         if (!r.ok) throw new Error("Fetch failed");
         return r.json();
@@ -106,7 +112,7 @@ export default function ChatPage() {
       })
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
-  }, [bookingId, locale]);
+  }, [bookingId, locale, token]);
 
   useEffect(() => {
     fetchMessages();

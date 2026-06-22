@@ -1,4 +1,4 @@
--- Migration 093: Tighten reviews INSERT RLS (M-5)
+-- Migration 104: Tighten reviews INSERT RLS (M-5)
 -- Previous: WITH CHECK (true) — anyone could insert arbitrary reviews
 -- Fix: require a real booking_id that has a valid check_out in the past.
 -- The route still uses the admin client (bypasses RLS), so existing behavior

@@ -21,6 +21,7 @@ import { computeLateCheckinFee } from "@/lib/types/late-checkin";
 import type { LateCheckinTier } from "@/lib/types/late-checkin";
 import { createBookingGuests } from "@/lib/booking-guests/db";
 import type { BookingGuestInput } from "@/lib/booking-guests/types";
+import { generateGuideToken } from "@/lib/guide-token";
 
 export async function submitBooking(data: {
   room_id: string;
@@ -452,7 +453,17 @@ export async function submitBooking(data: {
     bookingId,
   });
 
-  return { bookingRef: bookingRef, bookingId: bookingId };
+  // Mint a guide token so the guest can read their chat thread (the
+  // /api/messages GET now requires a valid HMAC token — C-1). Never let token
+  // generation (e.g. missing GUIDE_TOKEN_SECRET) break booking creation.
+  let chatToken: string | null = null;
+  try {
+    chatToken = generateGuideToken(bookingId);
+  } catch {
+    // Secret not configured — the chat link will simply omit the token.
+  }
+
+  return { bookingRef: bookingRef, bookingId: bookingId, chatToken };
 }
 
 // ---------------------------------------------------------------------------

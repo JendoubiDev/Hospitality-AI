@@ -2,15 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { todayInZone } from "./system-prompt";
-
-// PostgREST `.or()` parses its argument as `expr,expr,…` with parens for
-// grouping. Interpolating raw user input lets a value like `x,id.eq.…`
-// add extra predicates. RLS still scopes results, but the AI can be
-// nudged into running filters it didn't ask for. Strip the meta-chars
-// before they reach PostgREST.
-function escapePostgrestPattern(input: string): string {
-  return input.replace(/[,()*:%\\]/g, "");
-}
+import { escapePostgrestPattern } from "@/lib/utils/postgrest";
 
 /**
  * Build the AI assistant's tool belt, scoped to a specific property.

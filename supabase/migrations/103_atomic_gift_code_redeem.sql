@@ -1,4 +1,4 @@
--- Migration 092: Atomic gift code redemption RPC
+-- Migration 103: Atomic gift code redemption RPC
 -- Fixes H-3 (TOCTOU race on max_uses counter): the app-level SELECT count → INSERT
 -- pattern allows two concurrent requests to both pass the limit check simultaneously.
 -- This RPC locks the gift_codes row with FOR UPDATE before counting, so only one

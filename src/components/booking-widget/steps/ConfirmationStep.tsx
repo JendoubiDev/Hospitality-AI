@@ -44,7 +44,7 @@ function calcExtraPrice(extra: WidgetExtra, nights: number): number {
 export default function ConfirmationStep() {
   // guestInfo intentionally not destructured here — the confirmation screen
   // shows the booking-id and room summary, not the booker's personal fields.
-  const { bookingId, checkIn, checkOut, nights, selectedRoom, selectedExtras, reset, close } =
+  const { bookingId, chatToken, checkIn, checkOut, nights, selectedRoom, selectedExtras, reset, close } =
     useBookingStore();
   const { extras: EXTRAS, propertyName, checkinType, checkInTime, checkOutTime } = useWidgetData();
   const [copied, setCopied] = useState(false);
@@ -208,7 +208,7 @@ export default function ConfirmationStep() {
             className="w-full rounded-xl py-3.5 h-auto"
           >
             <a
-              href={`/chat/${bookingId}`}
+              href={`/chat/${bookingId}${chatToken ? `?token=${encodeURIComponent(chatToken)}` : ""}`}
               target="_blank"
               rel="noopener noreferrer"
             >

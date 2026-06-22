@@ -68,20 +68,27 @@ export async function POST(request: NextRequest) {
       .eq("guest_id", guestId);
     if (bgErr) throw bgErr;
 
-    const { data: docs } = await admin
+    // guest_documents stores the file URLs in front_photo/back_photo/selfie_photo
+    // (migrations 002 + 081) — NOT file_url/selfie_url. Selecting non-existent
+    // columns returns an error with data=null; surfacing it (instead of swallowing)
+    // ensures we never silently skip deleting the actual biometric files.
+    const { data: docs, error: docsFetchErr } = await admin
       .from("guest_documents")
-      .select("id, file_url, selfie_url")
+      .select("id, front_photo, back_photo, selfie_photo")
       .eq("guest_id", guestId);
+    if (docsFetchErr) throw docsFetchErr;
 
     for (const doc of docs ?? []) {
       const paths: string[] = [];
-      for (const url of [doc.file_url, doc.selfie_url]) {
+      for (const url of [doc.front_photo, doc.back_photo, doc.selfie_photo]) {
         if (!url) continue;
-        const match = /\/object\/(?:public|authenticated)\/documents\/(.+)$/.exec(url as string);
-        if (match?.[1]) paths.push(match[1]);
+        // Match the same URL shapes as the purge-expired-documents cron, incl. signed URLs.
+        const match = /\/storage\/v1\/object\/(?:public|sign|authenticated)\/[^/]+\/(.+)/.exec(url as string);
+        if (match?.[1]) paths.push(decodeURIComponent(match[1].split("?")[0]));
       }
       if (paths.length > 0) {
-        await admin.storage.from("documents").remove(paths);
+        const { error: removeErr } = await admin.storage.from("documents").remove(paths);
+        if (removeErr) throw removeErr;
       }
     }
 

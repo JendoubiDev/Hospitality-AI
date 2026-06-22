@@ -1,15 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
-
-function escapePostgrestPattern(s: string): string {
-  // Escape ILIKE wildcards (%, _) and PostgREST .or() delimiters (comma, parens)
-  // so user input can't break out of the value position and inject extra conditions.
-  // Commas and parens are stripped — PostgREST uses them to split conditions.
-  return s
-    .replace(/[%_\\]/g, "\\$&")      // ILIKE wildcard escaping
-    .replace(/[(),]/g, "");           // strip PostgREST or-syntax delimiters
-}
+import { escapePostgrestPattern } from "@/lib/utils/postgrest";
 
 export async function GET(request: NextRequest) {
   try {
