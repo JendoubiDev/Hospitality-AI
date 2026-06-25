@@ -95,6 +95,30 @@ export async function GET(request: NextRequest) {
     .lte("check_in", end.toISOString().slice(0, 10))
     .order("check_in", { ascending: true });
 
+  // Batch-fetch all booking_guests for the window in one query — avoids N+1.
+  const relevantBookingIds = (bookings ?? [])
+    .filter((b) => {
+      const d = daysBetween(now, new Date(`${b.check_in}T00:00:00Z`));
+      return d === 0 || d === 1 || d === 3;
+    })
+    .map((b) => b.id);
+
+  const { data: allGuestRows } = relevantBookingIds.length
+    ? await admin
+        .from("booking_guests")
+        .select(
+          "id, booking_id, full_name, email, is_minor, doc_upload_token, link_opened_at, document_id, submitted_by, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, booker_notified_at",
+        )
+        .in("booking_id", relevantBookingIds)
+    : { data: [] };
+
+  const guestsByBooking = new Map<string, (GuestRow & { booking_id: string })[]>();
+  for (const row of (allGuestRows ?? []) as unknown as (GuestRow & { booking_id: string })[]) {
+    const bucket = guestsByBooking.get(row.booking_id) ?? [];
+    bucket.push(row);
+    guestsByBooking.set(row.booking_id, bucket);
+  }
+
   let processed = 0;
   let sentToGuests = 0;
   let sentToBookers = 0;
@@ -106,14 +130,7 @@ export async function GET(request: NextRequest) {
     if (days < 0 || days > 3) continue;
     if (days !== 0 && days !== 1 && days !== 3) continue;
 
-    const { data: rows } = await admin
-      .from("booking_guests")
-      .select(
-        "id, full_name, email, is_minor, doc_upload_token, link_opened_at, document_id, submitted_by, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, booker_notified_at",
-      )
-      .eq("booking_id", raw.id);
-
-    const guestRows = (rows ?? []) as unknown as GuestRow[];
+    const guestRows = guestsByBooking.get(raw.id) ?? [];
 
     const room = pickOne(raw.rooms);
     const property = pickOne(room?.properties ?? null);

@@ -34,33 +34,32 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createApiClient();
 
-  // Derive property_id from the booking's room — never trust client-supplied property
-  const { data: bookingRoom } = await supabase
+  // Single query: derive property_id + booking context in one round-trip.
+  // Never trust client-supplied property — always derive server-side from booking.
+  const { data: booking } = await supabase
     .from("bookings")
-    .select("rooms(property_id)")
+    .select("booking_ref, check_in, check_out, extras, rooms(property_id, name, amenities, description), guests(name, language)")
     .eq("id", bookingId)
     .single();
-  const roomData = (bookingRoom as Record<string, unknown>)?.rooms as { property_id: string } | null;
+  const roomData = (booking as Record<string, unknown>)?.rooms as { property_id: string; name: string; amenities: string[]; description: string | null } | null;
   const propertyId = roomData?.property_id;
   if (!propertyId) {
     return NextResponse.json({ error: "Invalid booking" }, { status: 404 });
   }
 
+  // Plan gate + property fetch in parallel — neither depends on the other.
+  const [conciergeGate, { data: property }] = await Promise.all([
+    requireFeatureForProperty(propertyId, "ai_concierge"),
+    supabase.from("properties").select("name, address, description, settings").eq("id", propertyId).single(),
+  ]);
+
   // Plan gate: ai_concierge requires Business+
   // Returns a user-friendly reply rather than a raw 403 since this is guest-facing.
-  const conciergeGate = await requireFeatureForProperty(propertyId, "ai_concierge");
   if (conciergeGate) {
     return NextResponse.json({
       reply: "The AI concierge is not available for this property. Please contact your host directly.",
     });
   }
-
-  // Fetch property info scoped to derived property_id
-  const { data: property } = await supabase
-    .from("properties")
-    .select("name, address, description, settings")
-    .eq("id", propertyId)
-    .single();
 
   const settings = (property?.settings || {}) as Record<string, unknown>;
 
@@ -72,31 +71,22 @@ export async function POST(request: NextRequest) {
         .join("\n\n")
     : "";
 
-  // Fetch booking info if provided
+  // Build booking context from the already-fetched booking row
   let bookingContext = "";
-  if (bookingId) {
-    const { data: booking } = await supabase
-      .from("bookings")
-      .select("booking_ref, check_in, check_out, extras, rooms(name, amenities, description), guests(name, language)")
-      .eq("id", bookingId)
-      .single();
-
-    if (booking) {
-      const room = (booking as Record<string, unknown>).rooms as { name: string; amenities: string[]; description: string | null } | null;
-      const guest = (booking as Record<string, unknown>).guests as { name: string; language: string | null } | null;
-      const extras = Array.isArray(booking.extras) ? (booking.extras as Array<{ name: string }>).map((e) => e.name).join(", ") : "none";
-      bookingContext = `
+  if (booking) {
+    const guest = (booking as Record<string, unknown>).guests as { name: string; language: string | null } | null;
+    const extras = Array.isArray(booking.extras) ? (booking.extras as Array<{ name: string }>).map((e) => e.name).join(", ") : "none";
+    bookingContext = `
 GUEST BOOKING:
 Guest name: ${guest?.name || "Guest"}
 Preferred language: ${guest?.language || "not specified"}
 Booking ref: ${booking.booking_ref}
-Room: ${room?.name || "Room"}
-Room description: ${room?.description || "Comfortable room"}
-Room amenities: ${room?.amenities?.join(", ") || "standard amenities"}
+Room: ${roomData?.name || "Room"}
+Room description: ${roomData?.description || "Comfortable room"}
+Room amenities: ${roomData?.amenities?.join(", ") || "standard amenities"}
 Check-in: ${booking.check_in}
 Check-out: ${booking.check_out}
 Booked extras: ${extras}`;
-    }
   }
 
   // Build conversation history for context
