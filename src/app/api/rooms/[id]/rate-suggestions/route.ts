@@ -52,7 +52,9 @@ export async function GET(
     .select("check_in, check_out, total")
     .eq("room_id", roomId)
     .gte("check_in", cutoff)
-    .in("status", ["confirmed", "checked_in", "checked_out"]);
+    // Canonical statuses are hyphenated; underscores matched zero stays and
+    // undercounted occupancy for the AI pricing suggestions (B-1 sibling).
+    .in("status", ["confirmed", "checked-in", "checked-out"]);
 
   const intervals: BookingInterval[] = (bookings ?? []).map((b) => ({
     checkIn: b.check_in as string,
