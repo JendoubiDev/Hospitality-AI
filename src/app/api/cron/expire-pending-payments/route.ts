@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { getStripe } from "@/lib/stripe";
 
 /**
  * Daily cron — cancel pending bookings that are stuck waiting for something:
@@ -12,6 +13,9 @@ import { requireCronAuth } from "@/lib/cron-auth";
  */
 
 const EMAIL_VERIFICATION_WINDOW_HOURS = 6;
+// Stripe Checkout sessions expire after 24h; a pending booking still holding a
+// session id past that can never be paid through it again (C-8).
+const ABANDONED_CHECKOUT_TTL_HOURS = 24;
 
 export async function GET(request: NextRequest) {
   const cronAuthError = requireCronAuth(request);
@@ -65,8 +69,72 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // 3. Abandoned pay-now Checkout sessions (C-8). A guest who starts but never
+  // completes Stripe Checkout leaves a 'pending' booking holding inventory
+  // (the overlap constraint counts 'pending'). It's normally freed by the
+  // checkout.session.expired webhook, but if that event is lost the hold is
+  // indefinite with zero money down. Sweep pending bookings that hold a real
+  // Checkout session id, are older than the session TTL, and have no completed
+  // payment — cross-checking Stripe so we never cancel a booking that actually
+  // paid (a delayed webhook) or is still mid-checkout.
+  const checkoutCutoffIso = new Date(
+    Date.now() - ABANDONED_CHECKOUT_TTL_HOURS * 3600 * 1000
+  ).toISOString();
+
+  const { data: abandoned } = await supabase
+    .from("bookings")
+    .select("id, booking_ref, stripe_checkout_session_id, stripe_account_id")
+    .eq("status", "pending")
+    .not("stripe_checkout_session_id", "is", null)
+    .neq("stripe_checkout_session_id", "pending")
+    .lte("created_at", checkoutCutoffIso);
+
+  let cancelledAbandoned = 0;
+  let stripe: ReturnType<typeof getStripe> | null = null;
+  try {
+    stripe = getStripe();
+  } catch {
+    stripe = null; // Stripe not configured — skip the sweep, keep branches 1+2.
+  }
+  if (stripe && abandoned && abandoned.length > 0) {
+    for (const b of abandoned) {
+      // Never cancel a booking that already has a completed payment.
+      const { data: paid } = await supabase
+        .from("payments")
+        .select("id")
+        .eq("booking_id", b.id)
+        .eq("status", "completed")
+        .limit(1)
+        .maybeSingle();
+      if (paid) continue;
+
+      // Cross-check Stripe before cancelling.
+      try {
+        const session = await stripe.checkout.sessions.retrieve(
+          b.stripe_checkout_session_id as string,
+          b.stripe_account_id ? { stripeAccount: b.stripe_account_id } : undefined
+        );
+        // Paid (webhook just delayed) or still open → leave it.
+        if (session.payment_status === "paid" || session.status === "open") continue;
+      } catch {
+        // Retrieve failed (network / not found) — skip rather than risk a wrong cancel.
+        continue;
+      }
+
+      const { error: updateErr } = await supabase
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", b.id);
+      if (!updateErr) {
+        cancelledAbandoned++;
+        notifySlack(`Auto-cancelled: #${b.booking_ref} (Stripe Checkout abandoned)`, "booking");
+      }
+    }
+  }
+
   return NextResponse.json({
     cancelled_transfers: cancelledTransfers,
     cancelled_unverified: cancelledUnverified,
+    cancelled_abandoned: cancelledAbandoned,
   });
 }
