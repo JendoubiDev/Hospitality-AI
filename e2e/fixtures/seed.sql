@@ -187,3 +187,16 @@ from (values
 ) as v(id, property_id, source, rating, comment, reviewer_name, reviewer_photo, external_id, external_created_at, reply_text)
 where exists (select 1 from properties p where p.id = v.property_id)
 on conflict (id) do nothing;
+
+-- -----------------------------------------------------------------------
+-- Plan resolution: getPlanForProperty (#331 M-14) reads the `plan` COLUMN,
+-- not settings.plan. The property inserts above set settings.plan but leave
+-- the column at its `NOT NULL DEFAULT 'free'` (migration 013), so the
+-- regression-museum property resolved to FREE → 10 bookings/month cap. The
+-- suite creates many bookings per run, so once desktop exhausts the cap the
+-- mobile project's bookings get a 429 and never reach the confirmation screen
+-- (every [mobile] booking spec failed at readBookingRef). Sync the column from
+-- settings.plan so the seeded plan is what plan resolution actually reads.
+update properties
+set plan = settings->>'plan'
+where (settings->>'plan') in ('pro', 'business', 'enterprise');

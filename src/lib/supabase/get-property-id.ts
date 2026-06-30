@@ -40,7 +40,9 @@ export async function getProperty(): Promise<PropertyInfo> {
     name: data?.name || "Your Property",
     address: data?.address || "",
     settings,
-    // M-14: prefer dedicated plan column; fall back to settings.plan for legacy rows.
+    // `plan` column is authoritative (backfilled in migration 107; written by
+    // Stripe webhook + gift redemption). It is NOT NULL DEFAULT 'free', so the
+    // settings.plan term is a no-op — do not rely on it (see plans/server.ts).
     plan: ((data as { plan?: string | null } | null)?.plan) || (settings.plan as string) || "free",
   };
 }
