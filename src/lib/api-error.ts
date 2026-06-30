@@ -59,6 +59,11 @@ export function dbErrorResponse(
   switch (pg?.code) {
     case "23505":
       return NextResponse.json({ error: "Already exists" }, { status: 409 });
+    case "23P01":
+      // exclusion_violation — booking-overlap constraint OR the iCal-block trigger
+      // (C-2/C-3). The manual booking path previously surfaced this as a generic
+      // 500; return a clean 409 so the manager sees "dates unavailable".
+      return NextResponse.json({ error: "Those dates are no longer available." }, { status: 409 });
     case "23502":
     case "23514":
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
