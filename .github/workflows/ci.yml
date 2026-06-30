@@ -27,6 +27,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # Fast-fail before the expensive steps: catch duplicate migration numbers
+      # (the 092/093-collision class) at PR time. No deps needed.
+      - name: Check migrations
+        run: node scripts/check-migrations.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
