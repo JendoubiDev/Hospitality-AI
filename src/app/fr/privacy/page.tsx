@@ -187,14 +187,43 @@ export default function PrivacyPageFR() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">11. Modifications de la pr&eacute;sente politique</h2>
+            <h2 className="text-xl font-bold text-foreground">11. Donn&eacute;es Google Business Profile</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Si vous connectez votre fiche Google Business Profile &agrave; Bedly,
+              nous acc&eacute;dons aux avis des &eacute;tablissements que vous
+              s&eacute;lectionnez express&eacute;ment, au moyen des API Google
+              Business Profile et de la port&eacute;e (scope){" "}
+              <code className="text-foreground">business.manage</code>, &agrave;
+              seule fin de (a) afficher ces avis dans votre tableau de bord Bedly
+              et (b) publier les r&eacute;ponses que vous r&eacute;digez ou
+              approuvez. Nous ne modifions aucune autre donn&eacute;e du Business
+              Profile et n&apos;acc&eacute;dons pas aux &eacute;tablissements que
+              vous n&apos;avez pas connect&eacute;s. Les jetons d&apos;actualisation
+              (refresh tokens) sont chiffr&eacute;s au repos et utilis&eacute;s
+              uniquement pour la synchronisation des avis et les r&eacute;ponses
+              que vous initiez. Ces donn&eacute;es utilisateur Google ne sont
+              visibles que par vous, le propri&eacute;taire de l&apos;&eacute;tablissement
+              authentifi&eacute; ; elles ne sont jamais vendues ni partag&eacute;es
+              avec des tiers ; et l&apos;utilisation et le transfert par Bedly des
+              informations re&ccedil;ues des API de Google sont conformes &agrave;
+              la{" "}
+              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google API Services User Data Policy</a>,
+              y compris aux exigences Limited Use (utilisation limit&eacute;e). Vous
+              pouvez r&eacute;voquer l&apos;acc&egrave;s &agrave; tout moment depuis
+              Param&egrave;tres &rarr; Int&eacute;grations ou depuis les
+              autorisations de votre compte Google.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-foreground">12. Modifications de la pr&eacute;sente politique</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Nous pouvons mettre &agrave; jour cette politique p&eacute;riodiquement. Nous vous informerons de tout changement important par e-mail ou par un avis dans le Service.
             </p>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-bold text-foreground">12. Contact</h2>
+            <h2 className="text-xl font-bold text-foreground">13. Contact</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Pour toute question relative &agrave; la confidentialit&eacute; : <strong className="text-foreground">privacy@bedly.io</strong>
             </p>

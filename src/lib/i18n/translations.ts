@@ -760,6 +760,11 @@ const translations = {
   "reviews.generating":      { en: "Generating response...",     it: "Generazione risposta...",   de: "Antwort wird generiert...", fr: "G\u00e9n\u00e9ration de la r\u00e9ponse..." },
   "reviews.copied":          { en: "Copied",                     it: "Copiato",                   de: "Kopiert",                 fr: "Copi\u00e9" },
   "reviews.regenerate":      { en: "Regenerate",                 it: "Rigenera",                  de: "Neu generieren",          fr: "R\u00e9g\u00e9n\u00e9rer" },
+  "reviews.filter.all":      { en: "All sources",                it: "Tutte le fonti",            de: "Alle Quellen",            fr: "Toutes les sources" },
+  "reviews.filter.bedly":    { en: "Bedly",                      it: "Bedly",                     de: "Bedly",                   fr: "Bedly" },
+  "reviews.filter.google":   { en: "Google",                     it: "Google",                    de: "Google",                  fr: "Google" },
+  "reviews.replied":         { en: "Already replied",            it: "Gi\u00e0 risposto",         de: "Bereits beantwortet",     fr: "D\u00e9j\u00e0 r\u00e9pondu" },
+  "reviews.sourceGoogle":    { en: "Google",                     it: "Google",                    de: "Google",                  fr: "Google" },
 
   // Global search (Cmd+K)
   "globalSearch.recent": { en: "Recent", it: "Recenti", de: "Zuletzt", fr: "R\u00e9cent" },

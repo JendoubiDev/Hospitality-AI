@@ -162,3 +162,28 @@ on conflict (id) do nothing;
 -- it has no dependency on the host auth user and can be applied on a fresh
 -- DB before global-setup runs.
 -- -----------------------------------------------------------------------
+
+-- -----------------------------------------------------------------------
+-- #310 Phase 0: external (Google) reviews for the Recensioni surface.
+--
+-- Seeded on the Wave-3 host-OWNED property (E2E Manager Hotel,
+-- e0000000-...a3) so the authenticated demo host sees them in
+-- /manager/reviews — NOT the ownerless guest-path E2E Hotel.
+--
+-- That property is created by e2e/global-setup.ts (after the host auth user
+-- exists), which runs BEFORE specs but possibly AFTER this seed file on a
+-- fresh DB. To keep seed.sql self-contained + FK-safe in either order, these
+-- rows are inserted via INSERT ... SELECT guarded on the property existing:
+-- a no-op if a3 isn't present yet, populated once seed.sql is re-applied
+-- after global-setup. Idempotent via ON CONFLICT (id).
+-- -----------------------------------------------------------------------
+insert into reviews (id, property_id, source, rating, comment, reviewer_name, reviewer_photo, external_id, external_created_at, reply_text)
+select v.id, v.property_id, v.source, v.rating, v.comment, v.reviewer_name, v.reviewer_photo, v.external_id, v.external_created_at, v.reply_text
+from (values
+  ('e0000000-0000-4000-8000-00000000e001'::uuid, 'e0000000-0000-4000-8000-0000000000a3'::uuid, 'google', 5,
+   'Lovely stay, great host!', 'Anna B.', null::text, 'grev_001', now() - interval '5 days', null::text),
+  ('e0000000-0000-4000-8000-00000000e002'::uuid, 'e0000000-0000-4000-8000-0000000000a3'::uuid, 'google', 4,
+   'Clean and central.', 'Marco R.', null::text, 'grev_002', now() - interval '12 days', 'Thanks Marco, come back soon!')
+) as v(id, property_id, source, rating, comment, reviewer_name, reviewer_photo, external_id, external_created_at, reply_text)
+where exists (select 1 from properties p where p.id = v.property_id)
+on conflict (id) do nothing;
