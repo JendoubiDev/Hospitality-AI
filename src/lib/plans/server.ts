@@ -18,8 +18,13 @@ async function getPlanForProperty(propertyId: string): Promise<Plan> {
     .select("plan, settings")
     .eq("id", propertyId)
     .single();
-  // M-14: prefer the dedicated `plan` column (written by Stripe webhook + gift codes).
-  // Fall back to settings.plan for legacy rows that haven't been migrated.
+  // The `plan` column is the source of truth (written by Stripe webhook + gift
+  // redemption on every change; legacy rows backfilled from settings.plan in
+  // migration 107). NOTE: the column is `NOT NULL DEFAULT 'free'` (migration
+  // 013), so it is never NULL — the `?? settings.plan` term below NEVER fires
+  // and is kept only as a harmless explicit fallback. Do NOT rely on it to
+  // "rescue" a paid plan stored only in settings.plan: that was the #331 M-14
+  // regression (paid hosts silently read as free). Keep the column populated.
   return (
     (data?.plan as Plan | undefined) ??
     ((data?.settings as Record<string, unknown> | null)?.plan as Plan | undefined) ??
@@ -35,7 +40,8 @@ async function getPlanForProperty(propertyId: string): Promise<Plan> {
 export async function requireFeature(feature: Feature): Promise<NextResponse | null> {
   try {
     const property = await getProperty();
-    // M-14: prefer plan column; fall back to settings.plan for legacy rows.
+    // `plan` column is authoritative (see getPlanForProperty). The settings.plan
+    // term never fires (column is NOT NULL DEFAULT 'free') — kept as a no-op.
     const plan =
       (property.plan as Plan | undefined) ??
       ((property.settings as Record<string, unknown>)?.plan as Plan | undefined) ??
