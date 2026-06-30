@@ -91,6 +91,26 @@ export async function GET(request: NextRequest) {
       return { ok: false };
     }
 
+    // C-1 (audit): claim the row BEFORE charging. A conditional UPDATE that only
+    // succeeds while the row is still 'scheduled' makes the cron-vs-manual race
+    // and a second cron pass mutually exclusive — exactly one caller charges.
+    // Without this, a charge that succeeds but whose post-update is lost (DB blip
+    // or a 300s function kill mid-batch) leaves the row 'scheduled' → next run
+    // re-charges the guest. This is the load-bearing fix (Stripe idempotency keys
+    // expire in 24h but the cron is daily).
+    const attemptNo = (payment.attempt_count || 0) + 1;
+    const { data: claimed } = await supabase
+      .from("payments")
+      .update({ status: "processing", last_attempt_at: nowIso, attempt_count: attemptNo })
+      .eq("id", payment.id)
+      .eq("status", "scheduled")
+      .select("id")
+      .maybeSingle();
+    if (!claimed) {
+      // Someone else (manual button, or a prior pass) already claimed it.
+      return { ok: false };
+    }
+
     let chargeCurrency = "eur";
     try {
       // Resolve connected account and property currency for Direct Charges.
@@ -147,7 +167,13 @@ export async function GET(request: NextRequest) {
             payment_kind: "balance",
           },
         },
-        stripeAccountId ? { stripeAccount: stripeAccountId } : undefined
+        // C-1: deterministic idempotency key guards intra-24h retries (the row
+        // claim guards the cross-day case). Keyed by payment + attempt so a fresh
+        // retry is allowed but a same-attempt replay is deduped by Stripe.
+        {
+          idempotencyKey: `balance-${payment.id}-${attemptNo}`,
+          ...(stripeAccountId ? { stripeAccount: stripeAccountId } : {}),
+        }
       );
 
       if (intent.status === "succeeded") {
