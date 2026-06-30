@@ -3,9 +3,14 @@
 import { useEffect } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import { useBookingStore } from "@/components/booking-widget/store";
 import BookingWidget from "@/components/booking-widget/BookingWidget";
-import GuestChat from "@/components/chat/GuestChat";
+
+// D-1 (audit): the concierge chat drags supabase-js (realtime) into the booking
+// page's first-load bundle, but it isn't visible at first paint. Lazy-load it
+// (ssr:false) so the conversion-critical /book page ships ~40-60KB less JS.
+const GuestChat = dynamic(() => import("@/components/chat/GuestChat"), { ssr: false });
 import { Button } from "@/components/ui/button";
 import { LogoFull } from "@/components/Logo";
 import { CalendarCheck } from "lucide-react";
