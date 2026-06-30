@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { findOrCreateGuest } from "@/lib/data/guests";
-import { sendBookingConfirmation } from "@/lib/email/booking-confirmation";
+import { enqueueEmail } from "@/lib/email/outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPropertyByRoomId } from "@/lib/supabase/get-property-id";
 import { composeStayTerms } from "@/lib/agreements/compose-terms";
@@ -506,32 +506,42 @@ export async function submitBooking(data: {
   const checkInTime = typeof propSettings.checkInTime === "string" ? propSettings.checkInTime : "15:00";
   const checkOutTime = typeof propSettings.checkOutTime === "string" ? propSettings.checkOutTime : "11:00";
 
+  // E-2: record the confirmation email in the durable outbox instead of an
+  // awaited fire-and-forget send (which silently lost the email — including the
+  // verification magic-link — on a Resend outage). /api/bookings fires an
+  // immediate best-effort dispatch via after(); the dispatch cron retries
+  // failures with backoff. Enqueue is a fast INSERT and must never block a
+  // booking that already succeeded.
   try {
-    await sendBookingConfirmation({
-      guestName: data.guest.name,
-      guestEmail: data.guest.email,
-      bookingRef: bookingRef,
-      bookingId: bookingId,
-      roomName: roomDetails?.name || "Room",
-      roomEmoji: roomDetails?.emoji || "🏠",
-      checkIn: data.check_in,
-      checkOut: data.check_out,
-      nights,
-      total: chargedTotal,
-      extras: data.extras,
-      propertyName: property.name,
-      propertyAddress: property.address,
-      emailVerificationToken,
-      language: guestLanguage,
-      checkinType: property.checkin_type,
-      checkInTime,
-      checkOutTime,
-      currency: normalizeCurrency(property.currency),
-      cityTaxAmount: cityTaxAmount,
-      cityTaxCollect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
+    await enqueueEmail(supabaseAdmin, {
+      kind: "booking_confirmation",
+      bookingId,
+      payload: {
+        guestName: data.guest.name,
+        guestEmail: data.guest.email,
+        bookingRef: bookingRef,
+        bookingId: bookingId,
+        roomName: roomDetails?.name || "Room",
+        roomEmoji: roomDetails?.emoji || "🏠",
+        checkIn: data.check_in,
+        checkOut: data.check_out,
+        nights,
+        total: chargedTotal,
+        extras: data.extras,
+        propertyName: property.name,
+        propertyAddress: property.address,
+        emailVerificationToken,
+        language: guestLanguage,
+        checkinType: property.checkin_type,
+        checkInTime,
+        checkOutTime,
+        currency: normalizeCurrency(property.currency),
+        cityTaxAmount: cityTaxAmount,
+        cityTaxCollect: cityTaxAmount != null ? cityTaxConfig!.collect : null,
+      },
     });
-  } catch {
-    // Email failure should not block booking
+  } catch (err) {
+    console.error("[submitBooking] failed to enqueue confirmation email", bookingRef, err);
   }
 
   // Web Push to the host. Fire-and-forget; never blocks booking confirmation.
