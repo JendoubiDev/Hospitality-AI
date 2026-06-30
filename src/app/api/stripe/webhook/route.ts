@@ -120,20 +120,40 @@ export async function POST(request: NextRequest) {
       // Row already exists — check its status
       const { data: existingLog } = await supabase
         .from("stripe_webhook_logs")
-        .select("id, status")
+        .select("id, status, updated_at, created_at")
         .eq("stripe_event_id", event.id)
         .single();
 
       if (existingLog?.status === "success") {
         return NextResponse.json({ received: true, deduplicated: true });
       }
-      if (existingLog?.status === "processing") {
-        // Another instance is currently handling this event; let Stripe's
-        // delivery guarantee eventually confirm it via the success status.
+
+      // C-6 (audit): a 'processing' row is normally an in-flight duplicate, but
+      // if the original handler crashed/OOM'd/timed out between the insert and
+      // the final status update, the row is stuck 'processing' forever — every
+      // Stripe retry then dedups to 200 and Stripe stops retrying, permanently
+      // dropping the event (e.g. a paid booking left 'pending'). A row older
+      // than the function's max duration cannot still be running, so treat it as
+      // stale: reclaim + reprocess (and alert).
+      const STALE_PROCESSING_MS = 5 * 60 * 1000; // > Vercel function max duration
+      const stampedAt = existingLog?.updated_at ?? existingLog?.created_at;
+      const isStale = stampedAt
+        ? Date.now() - new Date(stampedAt as string).getTime() > STALE_PROCESSING_MS
+        : true;
+
+      if (existingLog?.status === "processing" && !isStale) {
+        // Genuinely in-flight in another instance — let it finish.
         return NextResponse.json({ received: true, deduplicated: true });
       }
+
       if (existingLog) {
-        // "error" status — retry: reclaim and reprocess
+        // "error", or a STALE "processing" (crashed handler) — reclaim + reprocess.
+        if (existingLog.status === "processing") {
+          Sentry.captureMessage(
+            `Reclaimed stale stripe_webhook_logs 'processing' row (${event.type})`,
+            { level: "warning", extra: { event_id: event.id, stamped_at: stampedAt } }
+          );
+        }
         await supabase
           .from("stripe_webhook_logs")
           .update({ status: "processing", updated_at: new Date().toISOString() })
