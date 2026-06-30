@@ -46,7 +46,10 @@ export async function GET(request: NextRequest) {
       .from("bookings")
       .select("id")
       .lt("check_out", cutoff)
-      .in("status", ["checked_out", "confirmed", "checked_in"]);
+      // B-1 (audit): canonical statuses are HYPHENATED ("checked-out"/"checked-in").
+      // The previous underscore literals matched ZERO completed stays, so the
+      // 6-month biometric/ID purge silently never ran (GDPR Art. 5(1)(e)/Art. 9).
+      .in("status", ["checked-out", "confirmed", "checked-in"]);
 
     if (bookingsErr) {
       Sentry.captureException(bookingsErr, { extra: { context: "purge-expired-documents:query" } });
