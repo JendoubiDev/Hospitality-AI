@@ -95,9 +95,12 @@ export async function POST(request: NextRequest) {
           reason: parsed.data.reason || "Manager initiated refund",
         },
       },
-      bookingCheck.stripe_account_id
-        ? { stripeAccount: bookingCheck.stripe_account_id }
-        : undefined
+      {
+        // C-4 (audit): deterministic key so a double-clicked / retried refund of
+        // the same amount is deduped by Stripe rather than over-refunding the host.
+        idempotencyKey: `refund-${payment.stripe_id}-${refundAmountCents ?? "full"}`,
+        ...(bookingCheck.stripe_account_id ? { stripeAccount: bookingCheck.stripe_account_id } : {}),
+      }
     );
 
     const refundedAmount = refund.amount / 100;

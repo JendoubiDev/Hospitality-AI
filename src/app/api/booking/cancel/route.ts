@@ -114,9 +114,12 @@ export async function POST(request: NextRequest) {
                 refund_percent: String(refundCalc.refund_percent),
               },
             },
-            booking.stripe_account_id
-              ? { stripeAccount: booking.stripe_account_id }
-              : undefined
+            {
+              // C-4 (audit): deterministic key dedupes a retried/double-submitted
+              // cancellation so the guest isn't refunded twice.
+              idempotencyKey: `cancel-refund-${payment.stripe_id}-${Math.round(refundCalc.refund_amount * 100)}`,
+              ...(booking.stripe_account_id ? { stripeAccount: booking.stripe_account_id } : {}),
+            }
           );
 
           await supabase
