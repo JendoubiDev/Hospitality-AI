@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,13 +22,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *   recentBookings: Booking[],   // last 5
  * }
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
 
-    const scopedIds = await getScopedPropertyIds(auth.user.id);
+    // E-5: honour an explicit ?property_id (scope-sensitive client fetch) over
+    // the cookie, mirroring tasks/bookings/rooms — avoids the cookie-propagation
+    // race (#299). Falls back to the cookie-derived scope when absent/foreign.
+    const ownedScoped = await getScopedPropertyIds(auth.user.id);
+    const explicitPropertyId = request.nextUrl.searchParams.get("property_id");
+    const scopedIds =
+      explicitPropertyId && ownedScoped.includes(explicitPropertyId)
+        ? [explicitPropertyId]
+        : ownedScoped;
     if (scopedIds.length === 0) {
       return NextResponse.json({
         todayCheckins: [],
@@ -50,11 +58,12 @@ export async function GET() {
       totalRoomsResult,
       pendingTasksResult,
       recentBookingsResult,
+      pendingBookingsResult,
     ] = await Promise.all([
       // Today's check-ins
       supabase
         .from("bookings")
-        .select("id, booking_ref, check_in, check_out, total, status, guests(name, email, phone), rooms!inner(name, emoji, property_id)")
+        .select("id, booking_ref, room_id, check_in, check_out, total, status, guests(name, email, phone), rooms!inner(name, emoji, property_id)")
         .in("rooms.property_id", scopedIds)
         .eq("check_in", today)
         .neq("status", "cancelled"),
@@ -62,7 +71,7 @@ export async function GET() {
       // Today's check-outs
       supabase
         .from("bookings")
-        .select("id, booking_ref, check_in, check_out, total, status, guests(name, email, phone), rooms!inner(name, emoji, property_id)")
+        .select("id, booking_ref, room_id, check_in, check_out, total, status, guests(name, email, phone), rooms!inner(name, emoji, property_id)")
         .in("rooms.property_id", scopedIds)
         .eq("check_out", today)
         .neq("status", "cancelled"),
@@ -97,6 +106,14 @@ export async function GET() {
         .in("rooms.property_id", scopedIds)
         .order("created_at", { ascending: false })
         .limit(5),
+
+      // Pending bookings count across scoped properties (D-5: the home alert
+      // must count ALL pending, not just those in the first 20-row page).
+      supabase
+        .from("bookings")
+        .select("id, rooms!inner(property_id)", { count: "exact", head: true })
+        .in("rooms.property_id", scopedIds)
+        .eq("status", "pending"),
     ]);
 
     // Today's revenue = sum of totals from today's check-ins
@@ -110,6 +127,16 @@ export async function GET() {
     const totalRooms = totalRoomsResult.count ?? 0;
     const occupancyPct = totalRooms > 0 ? Math.round((occupiedCount / totalRooms) * 100) : 0;
 
+    // Room-status sets for the home grid (D-5): computed server-side over ALL
+    // bookings, not the capped client page.
+    const occupiedRoomIds = (occupiedResult.data ?? [])
+      .map((b) => (b as { room_id?: string }).room_id)
+      .filter((id): id is string => Boolean(id));
+    const cleaningRoomIds = (checkoutsResult.data ?? [])
+      .filter((b) => (b as { status?: string }).status === "checked-out")
+      .map((b) => (b as { room_id?: string }).room_id)
+      .filter((id): id is string => Boolean(id));
+
     return NextResponse.json({
       todayCheckins: checkinsResult.data ?? [],
       todayCheckouts: checkoutsResult.data ?? [],
@@ -120,6 +147,9 @@ export async function GET() {
       },
       todayRevenue,
       pendingTasks: pendingTasksResult.count ?? 0,
+      pendingBookings: pendingBookingsResult.count ?? 0,
+      occupiedRoomIds,
+      cleaningRoomIds,
       recentBookings: recentBookingsResult.data ?? [],
     });
   } catch (err) {

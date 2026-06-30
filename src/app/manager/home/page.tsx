@@ -47,6 +47,19 @@ type Booking = {
   rooms?: { name: string; emoji?: string; photos?: string[]; property_id?: string };
 };
 
+// D-5: server-computed home KPIs over ALL bookings (not the capped client page).
+type DashboardData = {
+  todayCheckins: Booking[];
+  todayCheckouts: Booking[];
+  occupancy: { occupied: number; total: number; pct: number };
+  todayRevenue: number;
+  pendingTasks: number;
+  pendingBookings: number;
+  occupiedRoomIds: string[];
+  cleaningRoomIds: string[];
+  recentBookings: Booking[];
+};
+
 type Room = {
   id: string;
   name: string;
@@ -85,7 +98,7 @@ export default function HomePage() {
   const router = useRouter();
   const { scope, properties } = useScope();
   const isMulti = scope === "all" && properties.length > 1;
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [dash, setDash] = useState<DashboardData | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -103,14 +116,16 @@ export default function HomePage() {
     // Pass ?property_id= explicitly when scoped to avoid cookie race condition.
     const pp = scope !== "all" && scope ? `&property_id=${encodeURIComponent(scope)}` : "";
     Promise.all([
-      fetch(`/api/bookings-list?${pp}`).then((r) => { if (!r.ok) throw new Error(`bookings-list: ${r.status}`); return r.json(); }),
+      // D-5: KPIs/room-status/pending come from /api/dashboard (1 call, computed
+      // server-side over ALL bookings) instead of the 20-row-capped bookings-list.
+      fetch(`/api/dashboard?${pp}`).then((r) => { if (!r.ok) throw new Error(`dashboard: ${r.status}`); return r.json(); }),
       fetch(`/api/rooms?all=true${pp}`).then((r) => { if (!r.ok) throw new Error(`rooms: ${r.status}`); return r.json(); }),
       fetch(`/api/tasks?${pp}`).then((r) => { if (!r.ok) throw new Error(`tasks: ${r.status}`); return r.json(); }),
       fetch("/api/messages/unread").then((r) => { if (!r.ok) return { count: 0 }; return r.json(); }),
       fetch("/api/property").then((r) => { if (!r.ok) return null; return r.json(); }),
       fetch("/api/stripe/connect/accounts").then((r) => { if (!r.ok) return { accounts: [] }; return r.json(); }),
-    ]).then(([b, r, t, m, p, accountsRes]) => {
-      setBookings(Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []);
+    ]).then(([d, r, t, m, p, accountsRes]) => {
+      setDash(d && !d.error ? d : null);
       setRooms(Array.isArray(r) ? r : []);
       setTasks(Array.isArray(t) ? t : []);
       setUnreadMessages(m?.count || 0);
@@ -124,18 +139,21 @@ export default function HomePage() {
     }).finally(() => setLoading(false));
   }, [scope]);
 
-  // Derived data
-  const todayCheckIns = bookings.filter((b) => b.check_in === todayStr && (b.status === "confirmed" || b.status === "pending"));
-  const todayCheckOuts = bookings.filter((b) => b.check_out === todayStr && b.status === "checked-in");
-  const checkedIn = bookings.filter((b) => b.status === "checked-in");
-  const occupancy = rooms.length > 0 ? Math.round((checkedIn.length / rooms.length) * 100) : 0;
+  // Derived data — D-5: KPIs come from /api/dashboard (server-computed over ALL
+  // bookings), not the old 20-row-capped client list. We keep the home's
+  // semantic status filters on the (complete) today lists.
+  const todayCheckIns = (dash?.todayCheckins ?? []).filter((b) => b.status === "confirmed" || b.status === "pending");
+  const todayCheckOuts = (dash?.todayCheckouts ?? []).filter((b) => b.status === "checked-in");
+  const occupancy = dash?.occupancy?.pct ?? 0;
   const overdueTasks = tasks.filter((t) => t.status !== "done" && t.due_date && t.due_date < todayStr);
   const todayTasks = tasks.filter((t) => t.status !== "done" && t.due_date === todayStr);
-  const pendingBookings = bookings.filter((b) => b.status === "pending");
+  const pendingBookingsCount = dash?.pendingBookings ?? 0;
 
+  const occupiedRoomIds = new Set(dash?.occupiedRoomIds ?? []);
+  const cleaningRoomIds = new Set(dash?.cleaningRoomIds ?? []);
   function getRoomStatus(roomId: string) {
-    if (bookings.some((b) => b.room_id === roomId && b.status === "checked-in")) return "occupied";
-    if (bookings.some((b) => b.room_id === roomId && b.status === "checked-out" && b.check_out === todayStr)) return "cleaning";
+    if (occupiedRoomIds.has(roomId)) return "occupied";
+    if (cleaningRoomIds.has(roomId)) return "cleaning";
     return "available";
   }
 
@@ -290,14 +308,14 @@ export default function HomePage() {
           </div>
         </Alert>
       )}
-      {pendingBookings.length > 0 && (
+      {pendingBookingsCount > 0 && (
         <Alert variant="warning" className="items-start">
           <AlertCircle size={16} className="mt-0.5" />
           <div className="flex-1 space-y-2">
             <AlertTitle>
-              {pendingBookings.length === 1
+              {pendingBookingsCount === 1
                 ? t("home.pendingBookingsTitleOne")
-                : t("home.pendingBookingsTitle").replace("{count}", String(pendingBookings.length))}
+                : t("home.pendingBookingsTitle").replace("{count}", String(pendingBookingsCount))}
             </AlertTitle>
             <AlertDescription>{tu("home.pendingBookingsDesc")}</AlertDescription>
             <Button type="button" size="sm" variant="outline" onClick={() => router.push("/manager/bookings?status=pending")}>
