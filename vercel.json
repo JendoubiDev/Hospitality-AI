@@ -2,6 +2,10 @@
   "regions": ["fra1"],
   "crons": [
     {
+      "path": "/api/cron/dispatch-email-outbox",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/cleanup-demos",
       "schedule": "0 3 * * *"
     },

@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { submitBooking } from "@/lib/actions/booking";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { dispatchEmailOutbox } from "@/lib/email/outbox";
 import { guestBookingSchema } from "@/lib/validations";
 import { auditLog } from "@/lib/audit-log";
 import { notifySlack, notifySlackForHost } from "@/lib/slack";
@@ -114,6 +116,24 @@ export async function POST(request: NextRequest) {
       );
     } else {
       notifySlack(bookingMsg, "booking");
+    }
+
+    // E-2: fire the confirmation email immediately (best-effort) without blocking
+    // the response. The row is already durably enqueued in submitBooking; if this
+    // send fails, can't be scheduled, or the function is frozen, the dispatch cron
+    // retries it — so this must never affect the booking response.
+    if (result.bookingId) {
+      try {
+        after(async () => {
+          try {
+            await dispatchEmailOutbox(createAdminClient(), { bookingId: result.bookingId });
+          } catch (e) {
+            console.error("[api/bookings] immediate outbox dispatch failed", e);
+          }
+        });
+      } catch {
+        // after() unavailable (e.g. outside a request scope) — the cron backstops.
+      }
     }
 
     return NextResponse.json(result);
