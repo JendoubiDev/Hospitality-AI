@@ -27,6 +27,14 @@ function isStagingHost(host: string | null): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  // A-4 (audit): production deployments are also served on
+  // <project>-<hash>.vercel.app aliases, which isStagingHost() matches via the
+  // ".vercel.app" suffix — so this session-minting route was reachable on prod.
+  // Gate hard on the deployment env (mirrors the E2E-bypass gate) so it can only
+  // ever run on non-production deployments, regardless of host.
+  if (process.env.VERCEL_ENV === "production") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const host = request.headers.get("host");
   if (!isStagingHost(host)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -103,8 +103,10 @@ export async function POST(request: NextRequest) {
           await stripe.refunds.create(
             {
               payment_intent: payment.stripe_id,
-              // Stripe expects refund amount in cents; we store amounts in whole euros
-              amount: refundCalc.refund_amount * 100,
+              // Stripe expects an integer cent amount. C-9 (audit): fractional
+              // policy refunds (e.g. 50% of an odd total) produced non-integer
+              // cents → Stripe rejected the refund → auto-refund silently failed.
+              amount: Math.round(refundCalc.refund_amount * 100),
               reason: "requested_by_customer",
               metadata: {
                 booking_ref: ref,
