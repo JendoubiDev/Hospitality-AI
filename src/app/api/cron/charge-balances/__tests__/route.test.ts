@@ -41,7 +41,10 @@ const propertiesSelectMock = vi.fn().mockResolvedValue({
   },
   error: null,
 });
+const piCreateMock = vi.fn().mockResolvedValue({ id: "pi_test", status: "succeeded" });
 let duePayments: ReturnType<typeof makePayment>[] = [];
+// C-1: controls whether the atomic claim (scheduled→processing) matches a row.
+let claimSucceeds = true;
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -58,10 +61,21 @@ vi.mock("@/lib/supabase/admin", () => ({
         single: () => propertiesSelectMock(),
       }),
       update: (payload: Record<string, unknown>) => ({
-        eq: (_col: string, _val: unknown) =>
-          table === "payments"
-            ? paymentsUpdateMock(payload)
-            : bookingsUpdateMock(payload),
+        // `update().eq()` is awaitable for the terminal completed/failed updates,
+        // AND chainable for the C-1 claim: `update().eq().eq().select().maybeSingle()`.
+        eq: (_col: string, _val: unknown) => {
+          const p: Promise<{ error: null }> & { eq?: unknown } = Promise.resolve(
+            table === "payments" ? paymentsUpdateMock(payload) : bookingsUpdateMock(payload)
+          );
+          // Claim continuation: pretend the conditional UPDATE matched a row.
+          p.eq = (_c2: string, _v2: unknown) => ({
+            select: () => ({
+              maybeSingle: () =>
+                Promise.resolve({ data: claimSucceeds ? { id: "claimed" } : null, error: null }),
+            }),
+          });
+          return p;
+        },
       }),
     }),
   }),
@@ -69,9 +83,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 vi.mock("@/lib/stripe", () => ({
   getStripe: () => ({
-    paymentIntents: {
-      create: vi.fn().mockResolvedValue({ id: "pi_test", status: "succeeded" }),
-    },
+    paymentIntents: { create: piCreateMock },
   }),
 }));
 
@@ -90,6 +102,7 @@ describe("GET /api/cron/charge-balances", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     duePayments = [];
+    claimSucceeds = true;
   });
 
   it("returns 200 with zero counts when no payments are due", async () => {
@@ -109,6 +122,28 @@ describe("GET /api/cron/charge-balances", () => {
     expect(body.failed).toBe(0);
     expect(paymentsUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: "completed" })
+    );
+  });
+
+  it("C-1: does NOT charge when the row is already claimed (lost the claim race)", async () => {
+    claimSucceeds = false; // cron/manual already flipped it out of 'scheduled'
+    duePayments = [makePayment()];
+    const { GET } = await import("../route");
+    const res = await GET(makeRequest());
+    const body = await res.json();
+    expect(body.charged).toBe(0);
+    expect(body.failed).toBe(0);
+    // The load-bearing guard: no Stripe charge happens when the claim is lost.
+    expect(piCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("C-1: passes a deterministic idempotency key on the charge", async () => {
+    duePayments = [makePayment()];
+    const { GET } = await import("../route");
+    await GET(makeRequest());
+    expect(piCreateMock).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ idempotencyKey: "balance-pay-1-1" })
     );
   });
 

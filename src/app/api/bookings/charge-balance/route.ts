@@ -74,6 +74,22 @@ export async function POST(request: NextRequest) {
 
   const nowIso = new Date().toISOString();
 
+  // C-1 (audit): claim the row before charging so a double-click or a race with
+  // the daily charge-balances cron cannot charge the guest twice. The conditional
+  // UPDATE only succeeds while the row is still scheduled/failed; if the cron (or
+  // a prior click) already flipped it to 'processing'/'completed', we bail.
+  const attemptNo = (balanceRow.attempt_count || 0) + 1;
+  const { data: claimed } = await supabase
+    .from("payments")
+    .update({ status: "processing", last_attempt_at: nowIso, attempt_count: attemptNo })
+    .eq("id", balanceRow.id)
+    .in("status", ["scheduled", "failed"])
+    .select("id")
+    .maybeSingle();
+  if (!claimed) {
+    return NextResponse.json({ error: "This balance is already being charged. Please refresh." }, { status: 409 });
+  }
+
   // Resolve connected account and property currency for Direct Charges routing.
   // Currency must come from the property (not hardcoded) — CHF guests deposit
   // in CHF and the balance must fire in the same currency.
@@ -138,7 +154,13 @@ export async function POST(request: NextRequest) {
           triggered_by: "manager_manual",
         },
       },
-      stripeAccountId ? { stripeAccount: stripeAccountId } : undefined
+      // C-1: same deterministic key as the cron, so a manual click and the cron
+      // racing on the same attempt are deduped by Stripe (the row claim above is
+      // the primary guard; this is defense-in-depth).
+      {
+        idempotencyKey: `balance-${balanceRow.id}-${attemptNo}`,
+        ...(stripeAccountId ? { stripeAccount: stripeAccountId } : {}),
+      }
     );
 
     if (intent.status === "succeeded") {
