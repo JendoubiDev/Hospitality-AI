@@ -58,6 +58,7 @@ function TabItem({ href, label, Icon, active, badge }: {
   return (
     <Link
       href={href}
+      prefetch
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex-1 flex flex-col items-center gap-1 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-w-0",
@@ -210,6 +211,7 @@ export default function BottomTabBar() {
                     <Link
                       key={tab.href}
                       href={tab.href}
+                      prefetch
                       onClick={() => setMoreOpen(false)}
                       className={cn(
                         "flex flex-col items-center gap-2 py-4 rounded-xl transition-colors",
@@ -244,6 +246,7 @@ export default function BottomTabBar() {
         {/* FAB — floating above the bar */}
         <Link
           href="/manager/ai"
+          prefetch
           aria-label={t("nav.ai")}
           className={cn(
             "absolute left-1/2 -translate-x-1/2 -top-5",

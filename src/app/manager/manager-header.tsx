@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import NotificationBell from "@/components/manager/NotificationBell";
 import GlobalSearch from "@/components/manager/GlobalSearch";
 import { usePlan } from "@/lib/plans/context";
@@ -20,7 +21,7 @@ export function ManagerHeader() {
         {/* Mobile: single row — logo + search + bell */}
         <div className="lg:hidden flex items-center gap-3 py-2.5">
           {propertyLogo ? (
-            <img src={propertyLogo} alt="" className="h-8 w-8 rounded-lg object-cover shrink-0" />
+            <Image src={propertyLogo} alt="" width={32} height={32} className="rounded-lg object-cover shrink-0" />
           ) : (
             <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground shrink-0">
               {propertyInitials || "B"}

@@ -26,18 +26,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ message: "No checkouts to process", sent: 0 });
   }
 
+  // Batch-fetch already-reviewed bookings + property names in parallel —
+  // avoids N+1 queries (one per booking) in the loop below.
+  const bookingIds = bookings.map((b) => b.id);
+  const propertyIds = [
+    ...new Set(
+      bookings
+        .map((b) => (Array.isArray(b.rooms) ? b.rooms[0] : b.rooms)?.property_id)
+        .filter(Boolean) as string[]
+    ),
+  ];
+
+  const [{ data: existingReviews }, { data: properties }] = await Promise.all([
+    supabase.from("reviews").select("booking_id").in("booking_id", bookingIds),
+    supabase.from("properties").select("id, name").in("id", propertyIds),
+  ]);
+
+  const reviewedSet = new Set(existingReviews?.map((r) => r.booking_id) ?? []);
+  const propertyMap = Object.fromEntries(properties?.map((p) => [p.id, p.name]) ?? []);
+
   let sent = 0;
   let skipped = 0;
 
   for (const booking of bookings) {
-    // Check if review already exists
-    const { data: existingReview } = await supabase
-      .from("reviews")
-      .select("id")
-      .eq("booking_id", booking.id)
-      .single();
-
-    if (existingReview) {
+    if (reviewedSet.has(booking.id)) {
       skipped++;
       continue;
     }
@@ -50,16 +62,7 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    // Get property name
-    let propertyName = "Your Property";
-    if (room?.property_id) {
-      const { data: prop } = await supabase
-        .from("properties")
-        .select("name")
-        .eq("id", room.property_id)
-        .single();
-      if (prop?.name) propertyName = prop.name;
-    }
+    const propertyName = (room?.property_id && propertyMap[room.property_id]) || "Your Property";
 
     try {
       await sendReviewRequest({

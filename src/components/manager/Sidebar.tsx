@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { useSession } from "@/lib/hooks/useSession";
@@ -69,7 +70,7 @@ function NavItem({
         active ? "text-primary font-semibold" : "text-muted-foreground"
       )}
     >
-      <Link href={href} aria-current={active ? "page" : undefined}>
+      <Link href={href} prefetch aria-current={active ? "page" : undefined}>
         {active && (
           <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary" aria-hidden="true" />
         )}
@@ -231,7 +232,7 @@ export default function Sidebar() {
       {/* Logo area */}
       <div className="flex h-16 items-center gap-3 px-5">
         {propertyLogo ? (
-          <img src={propertyLogo} alt="" className="h-9 w-9 rounded-lg object-cover" />
+          <Image src={propertyLogo} alt="" width={36} height={36} className="rounded-lg object-cover" />
         ) : (
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
             {propertyInitials || "B"}
