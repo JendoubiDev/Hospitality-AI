@@ -39,6 +39,23 @@ export async function seedManagerBooking(
     guestId = guestRows[0].id;
   }
 
+  // Retry-safety: global-setup clears fixture bookings ONCE per run, but
+  // Playwright retries a failed test WITHOUT re-running global-setup. A first
+  // attempt that seeds a 'confirmed' row then fails (any flake) leaves that row
+  // behind; the retry re-seeds the same room+window and the BEFORE INSERT
+  // availability trigger (migration 012 → check_room_availability) raises
+  // "Room not available for the selected dates", turning a soft flake into a
+  // hard retry failure. Clear any booking overlapping this exact window first
+  // (same overlap predicate as check_room_availability). Idempotent; only ever
+  // touches the manager fixture room.
+  await dbQuery(
+    `delete from bookings
+       where room_id = $1
+         and check_in < CURRENT_DATE + ${days} + 1
+         and check_out > CURRENT_DATE + ${days}`,
+    [MGR_ROOM],
+  );
+
   const rows = await dbQuery<{ id: string; booking_ref: string }>(
     `insert into bookings (booking_ref, room_id, guest_id, check_in, check_out, status, total, paid, adults, children)
      values ('CS-' || upper(encode(extensions.gen_random_bytes(4),'hex')),
