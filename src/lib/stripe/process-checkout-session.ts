@@ -107,13 +107,29 @@ export async function processCheckoutSession(
     await withRetry(async () => {
       const update: Record<string, unknown> = { status: "confirmed" };
       if (paymentKind === "deposit") {
-        // Deposit only — paid increments by amountPaid; balance comes later
-        const { data: current } = await supabase
-          .from("bookings")
-          .select("paid")
-          .eq("booking_ref", bookingRef)
-          .single();
-        update.paid = (current?.paid || 0) + amountPaid;
+        // C-7 (audit): the deposit increment is NOT idempotent — on a webhook
+        // retry or the error-reclaim path (C-6) running twice, `paid` would be
+        // bumped again → paid = 2×deposit. Guard on whether this PaymentIntent
+        // is already recorded as a completed payment; if so, this session was
+        // already processed, so leave `paid` untouched. (The payment row is
+        // written in the block below with stripe_id = this PaymentIntent.)
+        const intentId = session.payment_intent as string | null;
+        const { data: alreadyRecorded } = intentId
+          ? await supabase
+              .from("payments")
+              .select("id")
+              .eq("stripe_id", intentId)
+              .eq("status", "completed")
+              .maybeSingle()
+          : { data: null };
+        if (!alreadyRecorded) {
+          const { data: current } = await supabase
+            .from("bookings")
+            .select("paid")
+            .eq("booking_ref", bookingRef)
+            .single();
+          update.paid = (current?.paid || 0) + amountPaid;
+        }
         if (session.customer) update.stripe_customer_id = session.customer as string;
         if (savedPaymentMethod) update.stripe_payment_method = savedPaymentMethod;
       } else {
