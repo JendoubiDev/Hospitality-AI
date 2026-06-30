@@ -450,6 +450,18 @@ stripe_webhook_logs, website_orders, waitlist, partners, audit_logs
 
 ---
 
+## Database migrations — conventions & process
+
+Migrations live in `supabase/migrations/` named **`NNN_snake_name.sql`** (3-digit, sequential, zero-padded).
+
+- **Numbering:** always use the **next free number** (`ls supabase/migrations | tail`). Never reuse a number. Gaps are OK (a number may be reserved for an open PR — e.g. 102 was held for #333 while #331 took 103/104). A feature branch cut from an older `main` is the classic trap: it grabs a number `main` has since taken → two files share `NNN`. **CI guards this** — `scripts/check-migrations.mjs` runs in the `build-and-test` job and fails on duplicate prefixes.
+- **Write them idempotent** (`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP … IF EXISTS`) so re-application is safe.
+- **Application is manual, staging-first.** Apply to staging (`agtahelcbqaqhwaqqius`), then production (`ffprvxvsjvaswwmzeizx`) at promote — via Supabase MCP `apply_migration` (records the migration so a later `db push` won't re-run it) or `supabase db push`. The deployed code expects the schema, so **apply migrations BEFORE promoting the code** (additive/backward-compatible changes only).
+- **Always parity-check prod before a promote** (`list_migrations` + probe the specific columns/functions/policies the new migrations add). See the Session 11 plan-column incident for why a parity check matters.
+- **The `plan` column is authoritative** (NOT NULL DEFAULT 'free'); never trust a `?? settings.plan` fallback — see Session 11.
+
+---
+
 ## Supabase auth config (code-managed)
 
 Email templates, OTP behaviour, rate limits, and security flags live in `supabase/auth-config*.json` and are applied via `scripts/sync-supabase-auth.sh`. This is the source of truth — **do not edit auth config in the Supabase dashboard**; changes there will drift and get overwritten on next sync.
