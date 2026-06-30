@@ -112,6 +112,7 @@ export async function GET(request: NextRequest) {
       try {
         const session = await stripe.checkout.sessions.retrieve(
           b.stripe_checkout_session_id as string,
+          undefined,
           b.stripe_account_id ? { stripeAccount: b.stripe_account_id } : undefined
         );
         // Paid (webhook just delayed) or still open → leave it.
