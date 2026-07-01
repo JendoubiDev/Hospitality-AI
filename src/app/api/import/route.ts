@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPropertyId } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { rateLimit } from "@/lib/rate-limit";
+
+// B-4: cap free-text CSV fields so an import can't write oversized values.
+const cap = (v: unknown, n: number): string => String(v ?? "").slice(0, n);
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
@@ -27,6 +30,7 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
   const propertyId = await getPropertyId();
+  const ownedIds = await getOwnedPropertyIds(auth.user.id);
 
   let imported = 0;
   let updated = 0;
@@ -36,12 +40,12 @@ export async function POST(request: NextRequest) {
   if (type === "guests") {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const name = row[mapping.name] || "";
+      const name = cap(row[mapping.name], 200);
       // #315: store/match guests by lowercased email (no case-split rows).
-      const email = (row[mapping.email] || "").trim().toLowerCase();
-      const phone = row[mapping.phone] || "";
-      const language = row[mapping.language] || "";
-      const notes = row[mapping.notes] || "";
+      const email = cap(row[mapping.email], 320).trim().toLowerCase();
+      const phone = cap(row[mapping.phone], 50);
+      const language = cap(row[mapping.language], 12);
+      const notes = cap(row[mapping.notes], 2000);
 
       if (!email || !email.includes("@")) {
         errors.push(`Row ${i + 1}: invalid or missing email`);
@@ -60,11 +64,28 @@ export async function POST(request: NextRequest) {
         .from("guests")
         .select("id")
         .eq("email", email)
-        .single();
+        .maybeSingle();
 
       if (existing) {
-        await supabase.from("guests").update({ name, phone, language, notes }).eq("id", existing.id);
-        updated++;
+        // B-4: guests.email is globally unique — one shared row per email across
+        // ALL tenants, with no owner column. Only overwrite an existing guest's
+        // PII if that guest is already linked to THIS owner (has a booking at an
+        // owned property); otherwise an import would clobber another tenant's
+        // contact. Not-linked emails are left untouched and reported.
+        const { data: ownedLink } = await supabase
+          .from("bookings")
+          .select("id, rooms!inner(property_id)")
+          .eq("guest_id", existing.id)
+          .in("rooms.property_id", ownedIds)
+          .limit(1)
+          .maybeSingle();
+        if (ownedLink) {
+          await supabase.from("guests").update({ name, phone, language, notes }).eq("id", existing.id);
+          updated++;
+        } else {
+          errors.push(`Row ${i + 1}: a guest with this email already exists under another account and was not modified`);
+          skipped++;
+        }
       } else {
         await supabase.from("guests").insert({ name, email, phone, language, notes, visits_count: 0 });
         imported++;
@@ -166,12 +187,12 @@ export async function POST(request: NextRequest) {
   if (type === "rooms") {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const name = row[mapping.name] || "";
-      const roomType = row[mapping.type] || "Double";
+      const name = cap(row[mapping.name], 200);
+      const roomType = cap(row[mapping.type], 50) || "Double";
       const price = parseFloat(row[mapping.price] || "0");
       const maxGuests = parseInt(row[mapping.max_guests] || "2", 10);
-      const amenities = (row[mapping.amenities] || "").split(",").map((a: string) => a.trim()).filter(Boolean);
-      const description = row[mapping.description] || "";
+      const amenities = cap(row[mapping.amenities], 1000).split(",").map((a: string) => a.trim()).filter(Boolean).slice(0, 50);
+      const description = cap(row[mapping.description], 2000);
 
       if (!name) {
         errors.push(`Row ${i + 1}: missing room name`);
