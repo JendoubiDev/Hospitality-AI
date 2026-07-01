@@ -84,6 +84,13 @@ if (typeof setInterval !== "undefined") {
 if (typeof process !== "undefined" && process.env.NODE_ENV === "production" && !process.env.UPSTASH_REDIS_REST_URL) {
   const msg = "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL not set — in-memory rate limits active. NOT safe for multi-instance Vercel deployments.";
   console.error(msg);
+  // B-5 (audit): don't just log — a missing/dropped env var silently degrades
+  // per-IP limits to per-instance in-memory (≈ ineffective across Vercel's
+  // fleet, including OTP throttling). Page ops via Sentry so it's caught.
+  Sentry.captureMessage(msg, {
+    level: "error",
+    tags: { component: "rate-limit", path: "module-init" },
+  });
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
