@@ -18,7 +18,10 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; guestId: string }> },
 ) {
-  const auth = await requireAuth();
+  // A-5 (audit): biometric selfie video/photo is owner-only, matching the
+  // passport sibling endpoint. A bare requireAuth() would let a collaborator
+  // reach this; requireOwner keeps biometric data restricted to the host.
+  const auth = await requireAuth({ requireOwner: true });
   if (auth.error) return auth.error;
   const { id: bookingId, guestId } = await params;
 

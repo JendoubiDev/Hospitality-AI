@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveNightlyRate, type RatePeriod } from "@/lib/pricing/booking-total";
+import { rateLimit } from "@/lib/rate-limit";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest) {
+  // B-3 (audit): this route is public (booking widget) and hits the admin client
+  // with a per-day price loop over ~92 days × rooms. Throttle per IP so it can't
+  // be used to amplify DB load, and validate propertyId as a UUID so a bad param
+  // is a clean 400 rather than a Postgres cast error.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
+  const rl = await rateLimit(`availability:${ip}`, 60, 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
+  }
+
   const propertyId = request.nextUrl.searchParams.get("propertyId");
-  if (!propertyId) {
-    return NextResponse.json({ error: "propertyId is required" }, { status: 400 });
+  if (!propertyId || !UUID_RE.test(propertyId)) {
+    return NextResponse.json({ error: "A valid propertyId is required" }, { status: 400 });
   }
   const month = request.nextUrl.searchParams.get("month"); // YYYY-MM format
 
