@@ -193,7 +193,7 @@ export default function GuestDocPage() {
       const res = await fetch(`/api/guest-doc/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ consent: true }),
+        body: JSON.stringify({ consent: true, locale }),
       });
       const json = await res.json() as { status?: string; error?: string };
       if (!res.ok) throw new Error(json.error ?? "Submission failed");

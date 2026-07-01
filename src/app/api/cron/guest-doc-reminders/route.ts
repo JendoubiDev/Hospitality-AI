@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     const { data: candidates } = await supabase
       .from("booking_guests")
       .select(
-        `id, full_name, email, doc_upload_token,
+        `id, full_name, email, doc_upload_token, language,
          bookings!inner(check_in, rooms(property_id, properties(name)), guests!bookings_guest_id_fkey(language))`,
       )
       .eq("is_minor", false)
@@ -84,9 +84,10 @@ export async function GET(request: NextRequest) {
           propertyName: property?.name ?? "Property",
           checkIn: booking.check_in as string,
           isBooker: false,
-          // booking_guests has no language column; fall back to the booker's
-          // guest language (same booking → same likely locale).
-          language: (Array.isArray(booking.guests) ? booking.guests[0] : booking.guests)?.language as string | null | undefined,
+          // Prefer the companion's own language (#387); fall back to the
+          // booker's guest language (same booking → same likely locale).
+          language: ((row as { language?: string | null }).language)
+            ?? ((Array.isArray(booking.guests) ? booking.guests[0] : booking.guests)?.language as string | null | undefined),
         });
         // Mark the tier sent so we never double-send. Soft-fail on
         // update — the email already went out, an extra nudge is the

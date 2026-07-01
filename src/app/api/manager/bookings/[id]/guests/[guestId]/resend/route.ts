@@ -49,7 +49,7 @@ export async function POST(
 
   const { data: guest } = await admin
     .from("booking_guests")
-    .select("id, full_name, email, is_minor")
+    .select("id, full_name, email, is_minor, language")
     .eq("id", guestId)
     .eq("booking_id", bookingId)
     .maybeSingle();
@@ -84,9 +84,10 @@ export async function POST(
       propertyName: property?.name ?? "Property",
       checkIn: booking.check_in as string,
       isBooker: false, // resend is always treated as "additional guest" copy
-      // booking_guests has no language column; use the booker's guest language
-      // (same booking → same likely locale) as the best available signal.
-      language: (Array.isArray(booking.guests) ? booking.guests[0] : booking.guests)?.language as string | null | undefined,
+      // Prefer the companion's own language (#387); fall back to the booker's
+      // guest language (same booking → same likely locale), then "en".
+      language: (guest.language as string | null)
+        ?? ((Array.isArray(booking.guests) ? booking.guests[0] : booking.guests)?.language as string | null | undefined),
     });
   } catch (err) {
     console.error("[guest resend] email send failed:", err);

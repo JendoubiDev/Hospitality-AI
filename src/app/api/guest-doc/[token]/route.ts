@@ -183,10 +183,17 @@ export async function POST(
     );
   }
 
-  const body = await request.json() as { consent?: boolean };
+  const body = await request.json() as { consent?: boolean; locale?: string };
   if (!body.consent) {
     return NextResponse.json({ error: "Consent required" }, { status: 400 });
   }
+  // Capture the companion's own UI language (from the mini-wizard) so their
+  // transactional emails render in it — otherwise they inherit the booker's
+  // (#387). Only accept the 4 supported locales; ignore anything else.
+  const companionLanguage =
+    body.locale === "it" || body.locale === "de" || body.locale === "fr" || body.locale === "en"
+      ? body.locale
+      : null;
   // Gate on the server-stored document_id written by /extract — never trust
   // a client-supplied documentId (token + arbitrary UUID → access code release).
   if (!guest.document_id) {
@@ -209,6 +216,7 @@ export async function POST(
       // completed by the companion themselves via the mini-wizard (vs
       // 'booker' / 'booker_minor' on the Compila io path).
       submitted_by: "self",
+      ...(companionLanguage ? { language: companionLanguage } : {}),
     })
     .eq("id", guest.id);
 
