@@ -31,4 +31,18 @@ describe("booking store — conditional step skipping", () => {
     useBookingStore.getState().back();
     expect(useBookingStore.getState().step).toBe("rooms");
   });
+
+  // Issue #383: arrival-time must be REACHABLE when the property has late
+  // check-in tiers (the flag is now synced from the provider before nav).
+  it("next() stops on arrival-time when the property has late check-in tiers", () => {
+    useBookingStore.setState({ step: "extras", hasExtras: true, hasLateCheckinTiers: true });
+    useBookingStore.getState().next();
+    expect(useBookingStore.getState().step).toBe("arrival-time");
+  });
+
+  it("next() skips arrival-time when the property has no tiers", () => {
+    useBookingStore.setState({ step: "extras", hasExtras: true, hasLateCheckinTiers: false });
+    useBookingStore.getState().next();
+    expect(useBookingStore.getState().step).toBe("guest-info");
+  });
 });
