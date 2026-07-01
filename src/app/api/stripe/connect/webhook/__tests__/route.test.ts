@@ -57,6 +57,8 @@ vi.mock("@/lib/supabase/admin", () => ({
         const builder: Record<string, unknown> = {
           select: () => builder,
           eq: () => builder,
+          order: () => builder,
+          limit: () => builder,
           maybeSingle: () => Promise.resolve({ data: propertyLookupResult, error: null }),
         };
         return builder;
