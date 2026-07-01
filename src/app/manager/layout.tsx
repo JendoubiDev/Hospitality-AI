@@ -9,6 +9,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { PlanProvider } from "@/lib/plans/context";
 import { UndoWrapper } from "./undo-wrapper";
 import { PageTransition } from "@/components/manager/PageTransition";
+import { PushResync } from "@/components/manager/PushResync";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
@@ -111,6 +112,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         <BottomTabBar />
         <Toaster />
         <WelcomeTour />
+        <PushResync />
       </div>
     </PropertyScopeProvider>
     </UndoWrapper>
