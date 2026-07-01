@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useBookingStore } from "../store";
 import { useWidgetData, type WidgetExtra } from "../WidgetDataProvider";
 import { t as translate, type Locale } from "@/lib/i18n/translations";
@@ -38,9 +39,22 @@ function unitLabel(unit: WidgetExtra["unit"]): string {
 
 export default function ExtrasStep() {
   const { selectedExtras, toggleExtra, nights, next } = useBookingStore();
+  const setHasExtras = useBookingStore((s) => s.setHasExtras);
   const { extras: EXTRAS, currency } = useWidgetData();
   const locale: Locale = useWidgetLocale();
   const tt = (key: Parameters<typeof translate>[0]) => translate(key, locale);
+
+  // Safety net: if this step is ever reached for a property with no active
+  // extras (e.g. before StepContent's sync runs), mark it and auto-advance so
+  // the guest never sees an empty "Extra" step. Mirrors ArrivalTimeStep.
+  const noExtras = EXTRAS.length === 0;
+  useEffect(() => {
+    if (noExtras) {
+      setHasExtras(false);
+      next();
+    }
+  }, [noExtras, setHasExtras, next]);
+  if (noExtras) return null;
 
   const extrasTotal = EXTRAS.filter((e) => selectedExtras.includes(e.id)).reduce(
     (sum, e) => sum + calcExtraPrice(e, nights),

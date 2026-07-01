@@ -110,6 +110,22 @@ describe("room actions multi-property ownership", () => {
     expect(updatePayload).toMatchObject({ name: "Suite", price: 120 });
   });
 
+  it("persists the photos array in the submitted order", async () => {
+    const form = roomForm();
+    const ordered = ["https://cdn/c.jpg", "https://cdn/a.jpg", "https://cdn/b.jpg"];
+    form.set("photos", JSON.stringify(ordered));
+
+    const res = await updateRoom(roomId, form);
+
+    expect(res).toEqual({ success: true });
+    expect(updatePayload?.photos).toEqual(ordered);
+  });
+
+  it("leaves photos untouched when the field is absent", async () => {
+    await updateRoom(roomId, roomForm());
+    expect(updatePayload).not.toHaveProperty("photos");
+  });
+
   it("does not delete a room outside the caller's owned properties", async () => {
     ownedIds = [propertyA];
     await expect(deleteRoom(roomId)).rejects.toThrow("Not authorized for this room");

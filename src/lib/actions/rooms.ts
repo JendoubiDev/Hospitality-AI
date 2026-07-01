@@ -6,6 +6,28 @@ import { getOwnedPropertyIds, getProperty } from "@/lib/supabase/get-property-id
 import { revalidatePath } from "next/cache";
 import { type Plan, PLAN_LIMITS, canAddRoom, PLAN_LABELS } from "@/lib/plans/config";
 
+/**
+ * Parse the `photos` hidden field (a JSON string array carrying the current
+ * order + membership from the form). Returns `undefined` when the field is
+ * absent so callers can leave the column untouched (never wipe photos when the
+ * form didn't include the field). Validates shape defensively: array of
+ * non-empty https URLs, capped, since the value is client-supplied.
+ */
+function parsePhotos(formData: FormData): string[] | undefined {
+  const raw = formData.get("photos");
+  if (typeof raw !== "string") return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed)) return undefined;
+  return parsed
+    .filter((p): p is string => typeof p === "string" && p.length > 0 && p.length <= 2000)
+    .slice(0, 30);
+}
+
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
   // Multi-property: the form may pass an explicit property_id (the host
@@ -73,10 +95,12 @@ export async function createRoom(formData: FormData) {
       ? { code: accessCode || undefined, instructions: accessInstructions || undefined }
       : null;
 
+  const photos = parsePhotos(formData);
   const { error } = await supabase.from("rooms").insert({
     property_id: propertyId,
     name: formData.get("name") as string,
     type: formData.get("type") as string,
+    ...(photos !== undefined ? { photos } : {}),
     price: Number(formData.get("price")),
     max_guests: Number(formData.get("max_guests")),
     size_sqm: Number(formData.get("size_sqm")) || null,
@@ -148,11 +172,13 @@ export async function updateRoom(id: string, formData: FormData) {
       ? { code: accessCode || undefined, instructions: accessInstructions || undefined }
       : null;
 
+  const photos = parsePhotos(formData);
   const { error } = await admin
     .from("rooms")
     .update({
       name: formData.get("name") as string,
       type: formData.get("type") as string,
+      ...(photos !== undefined ? { photos } : {}),
       price: Number(formData.get("price")),
       max_guests: Number(formData.get("max_guests")),
       size_sqm: Number(formData.get("size_sqm")) || null,

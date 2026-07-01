@@ -45,7 +45,7 @@ export default function ProgressBar() {
   const hasLateCheckinTiers = useBookingStore((s) => s.hasLateCheckinTiers);
   const adults = useBookingStore((s) => s.adults);
   const children = useBookingStore((s) => s.children);
-  const { rooms } = useWidgetData();
+  const { rooms, extras } = useWidgetData();
 
   const { propertyType } = useWidgetData();
   const locale: Locale = useWidgetLocale();
@@ -78,9 +78,12 @@ export default function ProgressBar() {
           allSteps[allSteps.length - 1],
         ]
       : allSteps;
-  const STEPS = rooms.length === 1
-    ? withGuestList.filter((s) => s.key !== "rooms")
+  const withoutExtras = extras.length === 0
+    ? withGuestList.filter((s) => s.key !== "extras")
     : withGuestList;
+  const STEPS = rooms.length === 1
+    ? withoutExtras.filter((s) => s.key !== "rooms")
+    : withoutExtras;
 
   const currentIdx = STEPS.findIndex((s) => s.key === step);
   const safeIdx = currentIdx < 0 ? 0 : currentIdx;

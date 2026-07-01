@@ -316,7 +316,7 @@ export default function ReviewStep() {
                       {room.name}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {room.type} &middot; {tt("widget.review.maxGuests").replace("{n}", String(room.maxGuests))}
+                      {room.type === "Entire place" ? tt("widget.review.entirePlace") : room.type} &middot; {tt("widget.review.maxGuests").replace("{n}", String(room.maxGuests))}
                     </div>
                   </div>
                 </div>
@@ -336,7 +336,7 @@ export default function ReviewStep() {
                     {formatDate(checkIn)} &rarr; {formatDate(checkOut)}
                   </span>
                   <span className="text-sm text-muted-foreground ml-2">
-                    &middot; {nights} night{nights !== 1 ? "s" : ""}
+                    &middot; {(nights === 1 ? tt("widget.review.nightCount") : tt("widget.review.nightsCount")).replace("{n}", String(nights))}
                   </span>
                 </div>
                 <span className="text-sm text-primary">{tt("widget.common.edit")}</span>
@@ -355,7 +355,7 @@ export default function ReviewStep() {
                   <span className="text-sm text-foreground">{guestInfo.name}</span>
                   <span className="text-sm text-muted-foreground ml-2">&middot; {guestInfo.email}</span>
                 </div>
-                <span className="text-sm text-primary shrink-0 ml-2">Edit</span>
+                <span className="text-sm text-primary shrink-0 ml-2">{tt("widget.common.edit")}</span>
               </div>
             </button>
           </CardContent>
@@ -712,10 +712,10 @@ export default function ReviewStep() {
                 <AlertTriangle size={20} className="text-destructive shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-foreground text-base">
-                    Room no longer available
+                    {tt("widget.review.roomUnavailable")}
                   </div>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Sorry, this room was booked by someone else.
+                    {tt("widget.review.roomUnavailableDesc")}
                   </p>
                 </div>
               </div>
@@ -727,7 +727,7 @@ export default function ReviewStep() {
                   goTo("rooms");
                 }}
               >
-                Choose another room
+                {tt("widget.review.chooseAnother")}
               </Button>
             </CardContent>
           </Card>
@@ -748,14 +748,14 @@ export default function ReviewStep() {
               disabled
               className="w-full rounded-xl py-3.5 h-auto text-base font-semibold opacity-50"
             >
-              Pay {formatMoney(grandTotal, currency, { decimals: 2 })}
+              {tt("widget.review.payButton").replace("{amount}", formatMoney(grandTotal, currency, { decimals: 2 }))}
             </Button>
             <Button
               variant="outline"
               className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
               asChild
             >
-              <a href="/signup">Sign up to accept bookings</a>
+              <a href="/signup">{tt("widget.review.signupToAccept")}</a>
             </Button>
           </div>
         ) : (
@@ -800,14 +800,14 @@ export default function ReviewStep() {
             className="w-full rounded-xl py-3.5 h-auto text-base font-semibold"
           >
             {isProcessing
-              ? "Processing..."
+              ? tt("widget.review.processing")
               : payOption === "at_property"
-                ? "Reserve & pay on arrival"
+                ? tt("widget.review.reservePayArrival")
                 : payOption === "bank_transfer"
-                  ? "Reserve & get IBAN"
+                  ? tt("widget.review.reserveGetIban")
                   : hasBalance
-                    ? `Pay deposit ${formatMoney(depositAmount, currency, { decimals: 2 })}`
-                    : `Pay ${formatMoney(grandTotal, currency, { decimals: 2 })}`}
+                    ? tt("widget.review.payDeposit").replace("{amount}", formatMoney(depositAmount, currency, { decimals: 2 }))
+                    : tt("widget.review.payButton").replace("{amount}", formatMoney(grandTotal, currency, { decimals: 2 }))}
           </Button>
           </>
         )}
@@ -815,7 +815,7 @@ export default function ReviewStep() {
         {/* Stripe branding */}
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
           <Lock size={11} />
-          <span>Secure checkout powered by</span>
+          <span>{tt("widget.review.secureCheckout")}</span>
           <svg viewBox="0 0 60 25" className="h-[14px] inline-block" aria-label="Stripe">
             <path
               fill="currentColor"
@@ -828,15 +828,15 @@ export default function ReviewStep() {
         <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <Ban size={12} />
-            No hidden fees
+            {tt("widget.review.noHiddenFees")}
           </span>
           <span className="flex items-center gap-1">
             <Zap size={12} />
-            Instant confirmation
+            {tt("widget.review.instantConfirmation")}
           </span>
           <span className="flex items-center gap-1">
             <ShieldCheck size={12} />
-            Secure payment
+            {tt("widget.review.securePayment")}
           </span>
         </div>
       </div>
