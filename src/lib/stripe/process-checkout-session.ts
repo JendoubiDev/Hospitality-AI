@@ -254,7 +254,7 @@ export async function processCheckoutSession(
       try {
         const { data: fullBooking } = await supabase
           .from("bookings")
-          .select("id, booking_ref, check_in, check_out, total, paid, extras, guests(name, email), rooms(name, property_id)")
+          .select("id, booking_ref, check_in, check_out, total, paid, extras, guests(name, email, language), rooms(name, property_id)")
           .eq("booking_ref", bookingRef)
           .single();
 
@@ -304,6 +304,7 @@ export async function processCheckoutSession(
             propertyAddress,
             vatRate,
             currency: normalizeCurrency(propertyCurrency),
+            language: (guest as { language?: string | null } | null)?.language,
           });
         }
       } catch (emailErr) {
