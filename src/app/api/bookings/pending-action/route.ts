@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
   const { data: booking, error } = await supabase
     .from("bookings")
-    .select("id, booking_ref, check_in, check_out, total, paid, extras, pending_payment_method, guests(name, email), rooms(name, property_id)")
+    .select("id, booking_ref, check_in, check_out, total, paid, extras, pending_payment_method, guests(name, email, language), rooms(name, property_id)")
     .eq("id", booking_id)
     .single();
 
@@ -99,6 +99,7 @@ export async function POST(request: NextRequest) {
             propertyAddress,
             vatRate,
             currency: normalizeCurrency(propertyCurrency),
+            language: (guest as { language?: string | null } | null)?.language,
           });
         } catch (receiptErr) {
           console.error("[pending-action] bank transfer receipt failed:", receiptErr);
