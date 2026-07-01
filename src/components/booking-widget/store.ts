@@ -144,6 +144,12 @@ export interface BookingState {
   additionalGuests: AdditionalGuest[];
   setAdditionalGuests: (g: AdditionalGuest[]) => void;
 
+  /* extras availability — false when the property has no active extras, so
+     next()/back() skip the (otherwise empty) extras step. Synced from the
+     provider in StepContent; ExtrasStep also auto-advances as a safety net. */
+  hasExtras: boolean;
+  setHasExtras: (v: boolean) => void;
+
   /* late check-in */
   hasLateCheckinTiers: boolean;
   setHasLateCheckinTiers: (v: boolean) => void;
@@ -262,6 +268,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     while (idx < STEPS.length - 1) {
       idx++;
       const nextStep = STEPS[idx];
+      // Skip the extras step when the property has no active extras
+      if (nextStep === "extras" && !state.hasExtras) continue;
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (nextStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
       set({ step: nextStep, direction: "forward", lastActivity: Date.now() });
@@ -274,6 +282,8 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     while (idx > 0) {
       idx--;
       const prevStep = STEPS[idx];
+      // Skip the extras step when the property has no active extras
+      if (prevStep === "extras" && !state.hasExtras) continue;
       // Skip arrival-time when the property hasn't configured late check-in tiers
       if (prevStep === "arrival-time" && !state.hasLateCheckinTiers) continue;
       set({ step: prevStep, direction: "back", lastActivity: Date.now() });
@@ -349,6 +359,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 
   additionalGuests: [],
   setAdditionalGuests: (g) => set({ additionalGuests: g }),
+
+  // Default true: assume extras until the provider says otherwise, so the step
+  // is never wrongly skipped before data loads. StepContent corrects it on load
+  // and ExtrasStep auto-advances if it is ever entered with no extras.
+  hasExtras: true,
+  setHasExtras: (v) => set({ hasExtras: v }),
 
   hasLateCheckinTiers: false,
   setHasLateCheckinTiers: (v) => set({ hasLateCheckinTiers: v }),

@@ -291,6 +291,10 @@ export default function RoomForm({ room, onSuccess }: { room?: RoomData; onSucce
           <div>
             <Label className="mb-2 block">{t("rooms.formPhotos")}</Label>
             <PhotoUpload photos={photos} onPhotosChange={setPhotos} roomId={room?.id} />
+            {/* Carries the current photo array (order + membership) into the
+                form submit. /api/upload only ever appends on upload, so without
+                this the reorder and removals done here are never persisted. */}
+            <input type="hidden" name="photos" value={JSON.stringify(photos)} />
           </div>
 
           <div className="flex flex-col gap-1.5">

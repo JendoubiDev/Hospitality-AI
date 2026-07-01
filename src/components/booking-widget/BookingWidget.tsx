@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useBookingStore } from "./store";
 import { WidgetDataProvider, useWidgetData } from "./WidgetDataProvider";
 import ProgressBar from "./components/ProgressBar";
@@ -89,7 +90,16 @@ function BookingLinkUnavailable() {
 function StepContent() {
   const step = useBookingStore((s) => s.step);
   const direction = useBookingStore((s) => s.direction);
-  const { loading, hasAnyPaymentChannel, propertyLoadFailed, demoMode, propertyName } = useWidgetData();
+  const setHasExtras = useBookingStore((s) => s.setHasExtras);
+  const { loading, hasAnyPaymentChannel, propertyLoadFailed, demoMode, propertyName, extras } = useWidgetData();
+
+  // Sync extras availability into the store as soon as data loads (before the
+  // guest navigates past rooms), so next()/back() skip the empty extras step
+  // and the progress bar shows the correct total. Fixes the empty "Extra" step
+  // reported when a property has no active extras.
+  useEffect(() => {
+    if (!loading) setHasExtras(extras.length > 0);
+  }, [loading, extras.length, setHasExtras]);
 
   const animation =
     direction === "forward"
