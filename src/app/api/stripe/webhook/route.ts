@@ -5,6 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
 import { processCheckoutSession } from "@/lib/stripe/process-checkout-session";
+import { recordRefund, sumRecordedRefunds } from "@/lib/stripe/record-refund";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
 // ─── Retry helper ───
@@ -285,13 +286,21 @@ export async function POST(request: NextRequest) {
       case "charge.refunded": {
         // A refund was issued (possibly outside our own /api/stripe/refund route, e.g. via Stripe Dashboard).
         // Sync the booking's paid amount to match what Stripe actually holds.
-        const charge = event.data.object as { payment_intent?: string; amount_refunded?: number; amount?: number };
+        const charge = event.data.object as {
+          id?: string;
+          payment_intent?: string;
+          amount_refunded?: number;
+          amount?: number;
+          refunds?: { data?: Array<{ id?: string }> };
+        };
         if (charge.payment_intent) {
           const { data: payment } = await supabase
             .from("payments")
             .select("id, booking_id, amount")
             .eq("stripe_id", charge.payment_intent as string)
-            .eq("status", "completed")
+            // C-5: include partially_refunded so a SECOND partial refund still
+            // finds the original row (the block below flips it after the first).
+            .in("status", ["completed", "partially_refunded"])
             .maybeSingle();
 
           if (payment?.booking_id) {
@@ -315,6 +324,21 @@ export async function POST(request: NextRequest) {
                 .from("bookings")
                 .update({ paid: netPaid })
                 .eq("id", payment.booking_id);
+            }
+
+            // C-5: record the newly-refunded delta (cumulative amount_refunded
+            // minus what we've already logged) as a negative kind='refund' row.
+            const alreadyRecorded = await sumRecordedRefunds(supabase, payment.booking_id);
+            const delta = amountRefunded - alreadyRecorded;
+            if (delta > 0.005) {
+              const refundId =
+                charge.refunds?.data?.[0]?.id ??
+                `charge_${charge.id}_${Math.round(amountRefunded * 100)}`;
+              await recordRefund(supabase, {
+                bookingId: payment.booking_id,
+                refundId,
+                amount: delta,
+              });
             }
           }
         }
