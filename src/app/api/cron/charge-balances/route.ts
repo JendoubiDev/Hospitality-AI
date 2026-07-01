@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const nowIso = new Date().toISOString();
   const { data: due, error: dueErr } = await supabase
     .from("payments")
-    .select("id, booking_id, amount, attempt_count, bookings!inner(booking_ref, stripe_customer_id, stripe_payment_method, paid, check_in, guests(name, email), rooms(property_id))")
+    .select("id, booking_id, amount, attempt_count, bookings!inner(booking_ref, stripe_customer_id, stripe_payment_method, paid, check_in, guests(name, email, language), rooms(property_id))")
     .eq("kind", "balance")
     .eq("status", "scheduled")
     .lte("due_at", nowIso);
@@ -51,7 +51,9 @@ export async function GET(request: NextRequest) {
 
   // Helper to look up property name + guest details for emails
   async function emailContext(booking: { check_in: string; guests: unknown; rooms: unknown }) {
-    const guest = Array.isArray(booking.guests) ? (booking.guests as Array<{ name?: string; email?: string }>)[0] : (booking.guests as { name?: string; email?: string } | null);
+    const guest = Array.isArray(booking.guests)
+      ? (booking.guests as Array<{ name?: string; email?: string; language?: string | null }>)[0]
+      : (booking.guests as { name?: string; email?: string; language?: string | null } | null);
     const room = Array.isArray(booking.rooms) ? (booking.rooms as Array<{ property_id?: string }>)[0] : (booking.rooms as { property_id?: string } | null);
     let propertyName = "the property";
     if (room?.property_id) {
@@ -63,6 +65,7 @@ export async function GET(request: NextRequest) {
       guestEmail: guest?.email || "",
       propertyName,
       checkIn: booking.check_in,
+      language: guest?.language,
     };
   }
 

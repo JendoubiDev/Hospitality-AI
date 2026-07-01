@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   // or checked-in booking cannot be downgraded by any caller.
   const { data: booking } = await supabase
     .from("bookings")
-    .select("id, booking_ref, total, check_in, status, guests(name, email, phone_verified), rooms(property_id)")
+    .select("id, booking_ref, total, check_in, status, guests(name, email, phone_verified, language), rooms(property_id)")
     .eq("booking_ref", ref)
     .eq("status", "pending")
     .single();
@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
           dueAt,
           bank: bankConfig,
           currency: normalizeCurrency(propertyCurrency),
+          language: guest.language ?? null,
         });
       } catch (err) {
         console.error("[pending-method] bank transfer email failed:", err);

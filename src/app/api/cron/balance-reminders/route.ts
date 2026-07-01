@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const { data: due, error } = await supabase
     .from("payments")
     .select(
-      "id, amount, due_at, bookings!inner(booking_ref, check_in, guests(name, email), rooms(property_id))"
+      "id, amount, due_at, bookings!inner(booking_ref, check_in, guests(name, email, language), rooms(property_id))"
     )
     .eq("kind", "balance")
     .eq("status", "scheduled")
@@ -70,6 +70,7 @@ export async function GET(request: NextRequest) {
         checkIn: booking.check_in,
         dueDate: payment.due_at!,
         currency: normalizeCurrency(propertyCurrency),
+        language: (guest as { name?: string; email?: string; language?: string | null }).language,
       });
       return true;
     } catch (err) {

@@ -40,7 +40,7 @@ type BookingRow = {
     property_id: string;
     properties: { name: string } | { name: string }[] | null;
   } | { property_id: string; properties: { name: string } | { name: string }[] | null }[] | null;
-  guests: { email: string | null; name: string | null } | { email: string | null; name: string | null }[] | null;
+  guests: { email: string | null; name: string | null; language: string | null } | { email: string | null; name: string | null; language: string | null }[] | null;
 };
 
 type GuestRow = {
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   const { data: bookings } = await admin
     .from("bookings")
     .select(
-      "id, check_in, guest_id, rooms!inner(property_id, properties!inner(name)), guests!bookings_guest_id_fkey(email, name)",
+      "id, check_in, guest_id, rooms!inner(property_id, properties!inner(name)), guests!bookings_guest_id_fkey(email, name, language)",
     )
     .gte("check_in", start.toISOString().slice(0, 10))
     .lte("check_in", end.toISOString().slice(0, 10))
@@ -170,6 +170,12 @@ export async function GET(request: NextRequest) {
 
       if (row[tierColumn]) continue;
 
+      // Companion language: booking_guests has no language column, so use the
+      // booker's language from the bookings.guests join (same booking → same
+      // likely locale).
+      const bookerContactForLang = pickOne(raw.guests);
+      const companionLanguage = bookerContactForLang?.language ?? null;
+
       try {
         await sendCompanionReminder({
           to: email,
@@ -178,6 +184,7 @@ export async function GET(request: NextRequest) {
           checkInDate: raw.check_in,
           guestName,
           daysToCheckIn: days,
+          language: companionLanguage,
         });
         await admin
           .from("booking_guests")
@@ -198,7 +205,8 @@ export async function GET(request: NextRequest) {
     if (days === 1 && bookingHasIncompleteAdult) {
       const bookerContact = pickOne(raw.guests);
       const bookerEmail = bookerContact?.email ?? null;
-      const bookerName = bookerContact?.name ?? "ospite";
+      const bookerName = bookerContact?.name ?? "guest";
+      const bookerLanguage = bookerContact?.language ?? null;
 
       const bookerRow =
         guestRows.find((r) => !r.is_minor && bookerEmail && r.email === bookerEmail) ??
@@ -226,6 +234,7 @@ export async function GET(request: NextRequest) {
             checkInDate: raw.check_in,
             missingCount: missing,
             dashboardUrl: `${baseUrl}/stay/${raw.id}/guests`,
+            language: bookerLanguage,
           });
           await admin
             .from("booking_guests")

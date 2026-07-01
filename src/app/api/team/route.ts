@@ -119,12 +119,19 @@ export async function POST(request: NextRequest) {
     // login link matches the host the manager invited from (staging.bedly.io
     // vs bedly.io vs preview deploys vs localhost) — env-var-free.
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    // Pass the inviting host's UI language so the collaborator receives the
+    // invite in the same language the host uses. The language preference is
+    // stored in user_metadata.locale when the host changes language in
+    // Settings → Account (via supabase.auth.updateUser({ data: { locale } })).
+    // Falls back to "en" inside sendTeamInviteEmail when absent.
+    const hostLocale = (auth.user.user_metadata?.locale as string | undefined) ?? undefined;
     await sendTeamInviteEmail({
       name,
       email,
       role: role || "collaborator",
       propertyName: (await getProperty()).name,
       loginUrl: `${baseUrl}/login`,
+      language: hostLocale,
     });
 
     auditLog({

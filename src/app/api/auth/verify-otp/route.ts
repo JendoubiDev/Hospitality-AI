@@ -80,7 +80,11 @@ export async function POST(request: NextRequest) {
 
   if (isNewUser && user.email) {
     try {
-      await sendWelcomeEmail({ email: user.email, fullName });
+      await sendWelcomeEmail({
+        email: user.email,
+        fullName,
+        language: user.user_metadata?.locale as string | undefined,
+      });
       await admin.auth.admin.updateUserById(user.id, {
         app_metadata: {
           ...(user.app_metadata || {}),

@@ -123,7 +123,7 @@ export async function PATCH(
     const { data: booking, error: bookingErr } = await admin
       .from("bookings")
       .select(
-        "id, booking_ref, check_in, checkin_status, adults, children, precheckin_completed_at, guests(name, email), rooms(property_id)",
+        "id, booking_ref, check_in, checkin_status, adults, children, precheckin_completed_at, guests(name, email, language), rooms(property_id)",
       )
       .eq("id", bookingId)
       .single();
@@ -414,7 +414,9 @@ export async function PATCH(
         const bookerEmail =
           (guest as { email?: string | null } | null)?.email ?? null;
         const bookerName =
-          (guest as { name?: string | null } | null)?.name ?? "ospite";
+          (guest as { name?: string | null } | null)?.name ?? "Guest";
+        const bookerLanguage =
+          (guest as { language?: string | null } | null)?.language ?? null;
         if (bookerEmail && propertyId) {
           const { data: propertyRow } = await admin
             .from("properties")
@@ -448,6 +450,7 @@ export async function PATCH(
               portalUrl,
               manageGuestsUrl: manageUrl,
               missingGuestCount: missingDocsForEmail ?? 0,
+              language: bookerLanguage,
             });
           } catch (mailErr) {
             console.error("[stay/manifest PATCH] booker confirmation email failed", mailErr);
