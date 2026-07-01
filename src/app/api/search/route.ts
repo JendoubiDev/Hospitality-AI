@@ -17,27 +17,22 @@ export async function GET(request: NextRequest) {
 
     const safe = escapePostgrestPattern(q);
 
-    // Step 1: collect guest_ids that belong to my properties via RLS-scoped bookings.
-    // This lets us search the otherwise-shared `guests` table without leaking tenants.
-    const { data: myBookingGuests } = await supabase
-      .from("bookings")
-      .select("guest_id")
-      .not("guest_id", "is", null);
-    const myGuestIds = Array.from(
-      new Set((myBookingGuests || []).map((b) => b.guest_id).filter(Boolean))
-    ) as string[];
-
-    // Step 2: search guests (scoped) and rooms (RLS handles the property filter).
-    const [guestsRes, roomsRes] = await Promise.all([
-      myGuestIds.length > 0
-        ? supabase
-            .from("guests")
-            .select("id, name, email, phone, visits_count")
-            .in("id", myGuestIds)
-            .or(`name.ilike.%${safe}%,email.ilike.%${safe}%`)
-            .order("last_stay", { ascending: false, nullsFirst: false })
-            .limit(5)
-        : Promise.resolve({ data: [] as Array<{ id: string; name: string; email: string; phone: string; visits_count: number }> }),
+    // D-4b: search guests server-side via a bounded, property-scoped join instead
+    // of listing EVERY guest_id from bookings and filtering the shared guests
+    // table in JS (a full booking scan + giant `.in()` at a few thousand
+    // bookings/host). `rooms!inner` + the property filter scope to this property;
+    // `guests!inner` + the embedded ilike make the DB do the match and bound the
+    // rows. A guest with many bookings yields several rows, so over-fetch a little
+    // and dedup down to the top 5. Tenant-safe: the join only reaches guests
+    // linked to bookings at this property.
+    const [guestMatchRes, roomsRes] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select("guest_id, guests!inner(id, name, email, phone, visits_count), rooms!inner(property_id)")
+        .eq("rooms.property_id", propertyId)
+        .or(`name.ilike.%${safe}%,email.ilike.%${safe}%`, { referencedTable: "guests" })
+        .order("created_at", { ascending: false })
+        .limit(40),
       supabase
         .from("rooms")
         .select("id, name, type, price, property_id")
@@ -46,7 +41,16 @@ export async function GET(request: NextRequest) {
         .limit(5),
     ]);
 
-    const guests = guestsRes.data || [];
+    type SearchGuest = { id: string; name: string; email: string; phone: string; visits_count: number };
+    const seenGuest = new Set<string>();
+    const guests: SearchGuest[] = [];
+    for (const row of (guestMatchRes.data ?? []) as Array<{ guests: SearchGuest | SearchGuest[] | null }>) {
+      const g = Array.isArray(row.guests) ? row.guests[0] : row.guests;
+      if (!g || seenGuest.has(g.id)) continue;
+      seenGuest.add(g.id);
+      guests.push({ id: g.id, name: g.name, email: g.email, phone: g.phone, visits_count: g.visits_count });
+      if (guests.length >= 5) break;
+    }
     const guestIds = guests.map((g) => g.id);
 
     let bookings: Array<{ id: string; booking_ref: string; guest_name: string; room_name: string; check_in: string; status: string; total: number }> = [];
