@@ -25,7 +25,7 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   check_in:                  { push: true,  email: false },
   check_out:                 { push: true,  email: false },
   guest_precheckin_complete: { push: true,  email: false },
-  new_message:               { push: true,  email: false },
+  new_message:               { push: true,  email: true },
   new_review:                { push: true,  email: true },
   task_due:                  { push: true,  email: false },
   task_assigned:             { push: true,  email: false },

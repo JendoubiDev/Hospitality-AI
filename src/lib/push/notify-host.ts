@@ -6,6 +6,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser } from "./server";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
+import { shouldNotify, DEFAULT_PREFERENCES, type NotificationPreferences } from "@/lib/notifications/preferences";
+import { sendHostBookingEmail, sendHostMessageEmail } from "@/lib/email/host-notification";
 
 /**
  * Resolve the property owner's user_id. Two storage shapes coexist:
@@ -24,6 +26,33 @@ async function resolveOwnerUserId(propertyId: string): Promise<string | null> {
   if (data.owner_user_id) return data.owner_user_id as string;
   const legacy = (data.settings as Record<string, unknown> | null)?.owner_user_id;
   return typeof legacy === "string" ? legacy : null;
+}
+
+/** Owner contact for EMAIL notifications: email + locale + prefs + names. */
+async function resolveOwnerContact(propertyId: string): Promise<
+  { email: string; locale: string | null; hostName: string | null; prefs: NotificationPreferences; propertyName: string } | null
+> {
+  const admin = createAdminClient();
+  const { data: prop } = await admin
+    .from("properties")
+    .select("owner_user_id, name, settings")
+    .eq("id", propertyId)
+    .single();
+  if (!prop) return null;
+  const settings = (prop.settings as Record<string, unknown> | null) ?? {};
+  const userId = (prop.owner_user_id as string | null) ?? (typeof settings.owner_user_id === "string" ? settings.owner_user_id : null);
+  if (!userId) return null;
+  const { data: u } = await admin.auth.admin.getUserById(userId);
+  const email = u?.user?.email;
+  if (!email) return null;
+  const meta = (u?.user?.user_metadata ?? {}) as Record<string, unknown>;
+  return {
+    email,
+    locale: (meta.locale as string | undefined) ?? (settings.language as string | undefined) ?? null,
+    hostName: (meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? null,
+    prefs: (meta.notification_preferences as NotificationPreferences | undefined) ?? DEFAULT_PREFERENCES,
+    propertyName: (prop.name as string | null) ?? "your property",
+  };
 }
 
 function safeName(name: string | null | undefined): string {
@@ -49,6 +78,46 @@ export function notifyHostNewBooking(
       body: `${safeName(args.guestName)} — ${args.roomName || "Room"} · #${args.bookingRef}`,
       url: `/manager/bookings/${args.bookingId}`,
       tag: `booking-${args.bookingId}`,
+    });
+  })());
+
+  // Host EMAIL (reliable channel). Deduped so the host gets exactly ONE booking
+  // email even though this fires from both creation and the payment webhook.
+  fireAndForget((async () => {
+    const admin = createAdminClient();
+    // Gate: only email actionable bookings — paid (online confirmed) or a
+    // pay-later booking (pay-at-property / bank transfer). Skips unpaid
+    // online-pending so an abandoned checkout never emails a false "new booking";
+    // the webhook re-fires this after payment.
+    const { data: bk } = await admin
+      .from("bookings")
+      .select("paid, pending_payment_method")
+      .eq("id", args.bookingId)
+      .single();
+    const actionable = Number(bk?.paid ?? 0) > 0 || bk?.pending_payment_method != null;
+    if (!actionable) return;
+
+    const owner = await resolveOwnerContact(propertyId);
+    if (!owner || !shouldNotify(owner.prefs, "new_booking", "email")) return;
+
+    // Stamp exactly once — the conditional update succeeds for only one caller.
+    const { data: stamped } = await admin
+      .from("bookings")
+      .update({ host_notified_at: new Date().toISOString() })
+      .eq("id", args.bookingId)
+      .is("host_notified_at", null)
+      .select("id");
+    if (!stamped || stamped.length === 0) return;
+
+    await sendHostBookingEmail({
+      to: owner.email,
+      language: owner.locale,
+      hostName: owner.hostName,
+      propertyName: owner.propertyName,
+      guestName: args.guestName,
+      roomName: args.roomName,
+      bookingRef: args.bookingRef,
+      bookingId: args.bookingId,
     });
   })());
 }
@@ -87,6 +156,21 @@ export function notifyHostNewMessage(
       // visible notification instead of stacking — the host taps once and sees
       // the latest in-app.
       tag: `msg-${args.bookingId || "general"}`,
+    });
+  })());
+
+  // Host EMAIL for guest messages (respects the per-category email preference).
+  fireAndForget((async () => {
+    const owner = await resolveOwnerContact(propertyId);
+    if (!owner || !shouldNotify(owner.prefs, "new_message", "email")) return;
+    await sendHostMessageEmail({
+      to: owner.email,
+      language: owner.locale,
+      hostName: owner.hostName,
+      propertyName: owner.propertyName,
+      guestName: args.guestName,
+      preview: args.preview,
+      bookingId: args.bookingId,
     });
   })());
 }
