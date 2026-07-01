@@ -56,6 +56,8 @@ type GuestRow = {
   reminder_t1_sent_at: string | null;
   reminder_d0_sent_at: string | null;
   booker_notified_at: string | null;
+  /** Companion's own language (#387); null → fall back to booker's. */
+  language: string | null;
 };
 
 function daysBetween(a: Date, b: Date): number {
@@ -107,7 +109,7 @@ export async function GET(request: NextRequest) {
     ? await admin
         .from("booking_guests")
         .select(
-          "id, booking_id, full_name, email, is_minor, doc_upload_token, link_opened_at, document_id, submitted_by, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, booker_notified_at",
+          "id, booking_id, full_name, email, is_minor, doc_upload_token, link_opened_at, document_id, submitted_by, reminder_t3_sent_at, reminder_t1_sent_at, reminder_d0_sent_at, booker_notified_at, language",
         )
         .in("booking_id", relevantBookingIds)
     : { data: [] };
@@ -170,11 +172,11 @@ export async function GET(request: NextRequest) {
 
       if (row[tierColumn]) continue;
 
-      // Companion language: booking_guests has no language column, so use the
+      // Companion language: prefer the companion's own (#387); fall back to the
       // booker's language from the bookings.guests join (same booking → same
       // likely locale).
       const bookerContactForLang = pickOne(raw.guests);
-      const companionLanguage = bookerContactForLang?.language ?? null;
+      const companionLanguage = row.language ?? bookerContactForLang?.language ?? null;
 
       try {
         await sendCompanionReminder({
