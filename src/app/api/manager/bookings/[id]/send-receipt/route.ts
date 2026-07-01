@@ -36,7 +36,7 @@ export async function POST(
       id, booking_ref, status, total, paid, extras,
       check_in, check_out,
       stripe_payment_intent_id, pending_payment_method,
-      guests!inner(name, email),
+      guests!inner(name, email, language),
       rooms!inner(name, property_id, properties!inner(name, address, settings, currency))
     `)
     .eq("id", bookingId)
@@ -101,6 +101,7 @@ export async function POST(
         propertyAddress: property?.address ?? "",
         vatRate: Number(property?.settings?.vat_rate) || 0,
         currency: normalizeCurrency(property?.currency),
+        language: (guest as { language?: string | null }).language,
       });
       await admin.from("audit_logs").insert({
         action: "send_receipt",

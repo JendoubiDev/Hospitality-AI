@@ -87,11 +87,22 @@ export async function selectRoom(page: Page, roomName: string) {
 }
 
 /**
- * ExtrasStep: the E2E Hotel seeds no extras, so the CTA reads
- * "Skip — No extras". With extras selected it reads "Continue".
+ * ExtrasStep: the E2E Hotel seeds no extras. Since #382 the widget AUTO-SKIPS
+ * the extras step for properties with no active extras — the step never renders
+ * and the flow advances straight past it (arrival-time also auto-skips with no
+ * late-checkin tiers → lands on Guest Info, whose CTA is "Review Booking"). So
+ * click the extras CTA only if the step actually shows; otherwise no-op. Keyed
+ * on the extras-specific "Skip — No extras" label so it can never match another
+ * step's generic "Continue" during the auto-skip transition.
  */
 export async function skipExtras(page: Page) {
-  await page.getByRole("button", { name: /skip — no extras|continue/i }).first().click();
+  const cta = page.getByRole("button", { name: /skip — no extras/i }).first();
+  try {
+    await cta.waitFor({ state: "visible", timeout: 2500 });
+    await cta.click();
+  } catch {
+    // Extras step was auto-skipped — already on the next step.
+  }
 }
 
 /**

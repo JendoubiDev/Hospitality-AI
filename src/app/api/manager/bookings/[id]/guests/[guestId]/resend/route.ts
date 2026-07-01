@@ -29,7 +29,7 @@ export async function POST(
   // Ownership check (same pattern as the GET above).
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, check_in, rooms(property_id, properties(name))")
+    .select("id, check_in, rooms(property_id, properties(name)), guests!bookings_guest_id_fkey(language)")
     .eq("id", bookingId)
     .maybeSingle();
   if (!booking) {
@@ -84,6 +84,9 @@ export async function POST(
       propertyName: property?.name ?? "Property",
       checkIn: booking.check_in as string,
       isBooker: false, // resend is always treated as "additional guest" copy
+      // booking_guests has no language column; use the booker's guest language
+      // (same booking → same likely locale) as the best available signal.
+      language: (Array.isArray(booking.guests) ? booking.guests[0] : booking.guests)?.language as string | null | undefined,
     });
   } catch (err) {
     console.error("[guest resend] email send failed:", err);

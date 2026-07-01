@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   const { data: bookings } = await supabase
     .from("bookings")
-    .select("id, booking_ref, check_in, check_out, guest_id, guests(name, email), rooms(name, property_id)")
+    .select("id, booking_ref, check_in, check_out, guest_id, guests(name, email, language), rooms(name, property_id)")
     .eq("status", "checked-out")
     .eq("check_out", yesterdayStr);
 
@@ -73,6 +73,7 @@ export async function GET(request: NextRequest) {
         roomName: room?.name || "Room",
         checkIn: booking.check_in,
         checkOut: booking.check_out,
+        language: guest.language,
       });
       sent++;
     } catch (err) {

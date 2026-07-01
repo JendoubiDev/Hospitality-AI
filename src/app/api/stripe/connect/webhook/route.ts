@@ -201,12 +201,29 @@ export async function POST(request: NextRequest) {
                 );
                 const owner = ownerRes?.user;
                 if (owner?.email) {
+                  // Derive the host's preferred language. The Stripe Connect
+                  // webhook fires outside any HTTP request context, so we read
+                  // the host's own UI locale (user_metadata.locale, set at
+                  // signup / Settings → Account) and fall back to their first
+                  // property's settings.language. Note: there is NO
+                  // `default_language` column on properties — the host language
+                  // lives in `settings.language` (see /api/property/public).
+                  const { data: firstProp } = await supabase
+                    .from("properties")
+                    .select("settings")
+                    .eq("owner_user_id", claimed.owner_user_id!)
+                    .order("created_at", { ascending: true })
+                    .limit(1)
+                    .maybeSingle();
+                  const propLang = (firstProp?.settings as { language?: string } | null)?.language;
+
                   await sendHostPaymentModelEmail({
                     email: owner.email,
                     hostName:
                       (owner.user_metadata?.full_name as string | undefined) ||
                       (owner.user_metadata?.name as string | undefined),
                     propertyName: claimed.label || undefined,
+                    language: (owner.user_metadata?.locale as string | undefined) ?? propLang ?? undefined,
                   });
                 }
               } catch (emailErr) {

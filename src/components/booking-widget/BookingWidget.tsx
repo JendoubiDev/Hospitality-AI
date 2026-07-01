@@ -91,7 +91,8 @@ function StepContent() {
   const step = useBookingStore((s) => s.step);
   const direction = useBookingStore((s) => s.direction);
   const setHasExtras = useBookingStore((s) => s.setHasExtras);
-  const { loading, hasAnyPaymentChannel, propertyLoadFailed, demoMode, propertyName, extras } = useWidgetData();
+  const setHasLateCheckinTiers = useBookingStore((s) => s.setHasLateCheckinTiers);
+  const { loading, hasAnyPaymentChannel, propertyLoadFailed, demoMode, propertyName, extras, lateCheckinTiers } = useWidgetData();
 
   // Sync extras availability into the store as soon as data loads (before the
   // guest navigates past rooms), so next()/back() skip the empty extras step
@@ -100,6 +101,16 @@ function StepContent() {
   useEffect(() => {
     if (!loading) setHasExtras(extras.length > 0);
   }, [loading, extras.length, setHasExtras]);
+
+  // Same for late check-in tiers: sync from the provider on load so the
+  // arrival-time step is REACHABLE for properties that configured tiers.
+  // Previously hasLateCheckinTiers defaulted false and was only set from
+  // inside ArrivalTimeStep — which never mounted because next() skipped it
+  // while the flag was still false (issue #383). ArrivalTimeStep keeps its
+  // own auto-advance as a safety net for the no-tiers case.
+  useEffect(() => {
+    if (!loading) setHasLateCheckinTiers((lateCheckinTiers?.length ?? 0) > 0);
+  }, [loading, lateCheckinTiers, setHasLateCheckinTiers]);
 
   const animation =
     direction === "forward"
