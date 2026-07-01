@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
+import { recordRefund } from "@/lib/stripe/record-refund";
 import { notifySlack } from "@/lib/slack";
 import { readPolicy, calculateRefund } from "@/lib/cancellation-policy";
 import { rateLimit, isE2ERateLimitBypass } from "@/lib/rate-limit";
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
           .single();
 
         if (payment?.stripe_id) {
-          await stripe.refunds.create(
+          const refund = await stripe.refunds.create(
             {
               payment_intent: payment.stripe_id,
               // Stripe expects an integer cent amount. C-9 (audit): fractional
@@ -129,6 +130,14 @@ export async function POST(request: NextRequest) {
                 refundCalc.refund_percent === 100 ? "refunded" : "partially_refunded",
             })
             .eq("stripe_id", payment.stripe_id);
+
+          // C-5: record the refund as a negative kind='refund' row so
+          // SUM(payments.amount) = net paid and the refund feed sees it.
+          await recordRefund(supabase, {
+            bookingId: booking.id,
+            refundId: refund.id,
+            amount: refundCalc.refund_amount,
+          });
 
           refundedAmount = refundCalc.refund_amount;
         }

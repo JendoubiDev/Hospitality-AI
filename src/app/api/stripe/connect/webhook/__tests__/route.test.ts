@@ -76,6 +76,11 @@ vi.mock("@/lib/supabase/admin", () => ({
           eq: () => builder,
           in: () => builder,
           maybeSingle: () => Promise.resolve({ data: paymentLookupResult, error: null }),
+          // sumRecordedRefunds (C-5) awaits the select chain → resolve to no rows.
+          then: (onFulfilled: (r: unknown) => unknown) =>
+            Promise.resolve({ data: [], error: null }).then(onFulfilled),
+          // recordRefund (C-5) inserts the negative kind='refund' row.
+          insert: () => Promise.resolve({ error: null }),
           update: (data: Record<string, unknown>) => {
             lastPaymentUpdate = data;
             return { eq: () => Promise.resolve({ error: null }) };

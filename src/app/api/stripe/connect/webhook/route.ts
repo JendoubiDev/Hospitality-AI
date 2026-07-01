@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordRefund, sumRecordedRefunds } from "@/lib/stripe/record-refund";
 import { accountUpdatedPayloadSchema } from "@/lib/validations";
 import { deriveOnboardingStatus } from "@/lib/stripe/connect";
 import { sendHostPaymentModelEmail } from "@/lib/email/host-payment-model";
@@ -17,9 +18,11 @@ import { processCheckoutSession } from "@/lib/stripe/process-checkout-session";
 // collision risk between the two endpoints.
 
 type RefundableCharge = {
+  id?: string | null;
   payment_intent?: string | { id?: string } | null;
   amount_refunded?: number | null;
   amount?: number | null;
+  refunds?: { data?: Array<{ id?: string }> } | null;
 };
 
 async function syncRefundedCharge(
@@ -61,6 +64,15 @@ async function syncRefundedCharge(
       .from("bookings")
       .update({ paid: netPaid })
       .eq("id", payment.booking_id);
+  }
+
+  // C-5: record the newly-refunded delta as a negative kind='refund' row.
+  const alreadyRecorded = await sumRecordedRefunds(supabase, payment.booking_id);
+  const delta = amountRefunded - alreadyRecorded;
+  if (delta > 0.005) {
+    const refundId =
+      charge.refunds?.data?.[0]?.id ?? `charge_${charge.id}_${Math.round(amountRefunded * 100)}`;
+    await recordRefund(supabase, { bookingId: payment.booking_id, refundId, amount: delta });
   }
 }
 

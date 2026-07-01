@@ -69,7 +69,11 @@ function makeTableBuilder(table: string): Record<string, unknown> {
     const b: Record<string, unknown> = {};
     b.select = () => b;
     b.eq = () => b;
+    b.in = () => b;
     b.maybeSingle = () => Promise.resolve({ data: paymentsLookupResult });
+    // sumRecordedRefunds awaits the select chain directly → resolve to no rows.
+    b.then = (onFulfilled: (r: unknown) => unknown) =>
+      Promise.resolve({ data: [], error: null }).then(onFulfilled);
     b.update = (data: Record<string, unknown>) => {
       lastPaymentUpdate = data;
       const eqChain: Record<string, unknown> = {};

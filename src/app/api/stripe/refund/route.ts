@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifySlack } from "@/lib/slack";
+import { recordRefund, sumRecordedRefunds } from "@/lib/stripe/record-refund";
 import { z } from "zod";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
 
@@ -63,15 +64,13 @@ export async function POST(request: NextRequest) {
 
     // Validate partial refund amount against remaining refundable balance.
     if (parsed.data.amount !== undefined) {
-      const { data: priorRefunds } = await supabase
-        .from("payments")
-        .select("amount")
-        .eq("booking_id", parsed.data.bookingId)
-        .eq("status", "refunded");
-      const alreadyRefunded = (priorRefunds ?? []).reduce(
-        (s, r) => s + ((r.amount as number) ?? 0),
-        0,
-      );
+      // C-5: sum recorded kind='refund' rows. The old query filtered
+      // status='refunded' — which MISSED partial refunds (they set
+      // 'partially_refunded' and recorded no refund-amount row) and summed the
+      // original captured amount, so the guard was doubly wrong and a booking
+      // could be partially over-refunded. (Stripe also caps cumulative refunds
+      // per PaymentIntent; this is the friendly pre-check.)
+      const alreadyRefunded = await sumRecordedRefunds(supabase, parsed.data.bookingId);
       if (parsed.data.amount > (payment.amount ?? 0) - alreadyRefunded) {
         return NextResponse.json(
           { error: "Refund exceeds remaining balance" },
@@ -106,11 +105,19 @@ export async function POST(request: NextRequest) {
     const refundedAmount = refund.amount / 100;
     const isFullRefund = refundedAmount >= (payment.amount ?? 0);
 
-    // Update payment status
+    // Update payment status (UI hint on the original row).
     await supabase
       .from("payments")
       .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
       .eq("id", payment.id);
+
+    // C-5: record the refund as a negative kind='refund' row (idempotent by
+    // refund id) so SUM(payments.amount) = net paid and the refund feed sees it.
+    await recordRefund(supabase, {
+      bookingId: parsed.data.bookingId,
+      refundId: refund.id,
+      amount: refundedAmount,
+    });
 
     // Cancel any scheduled balance payment so charge-balances cron doesn't
     // retry a now-refunded booking the following morning.
