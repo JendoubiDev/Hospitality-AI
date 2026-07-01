@@ -164,6 +164,12 @@ function isPublicApi(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  // E-7 (audit): a correlation id per request. Reuse an upstream x-request-id
+  // if a proxy set one, else mint one. Forwarded to the handler (readable via
+  // getRequestId()) and echoed on the response so support can tie a failing
+  // call to its logs. Set on every /api response path below.
+  const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
+
   // Pilot-mode gate: anything that isn't an app surface or legal page
   // bounces to /coming-soon. Runs before everything else so we never
   // bother authenticating against marketing routes.
@@ -177,9 +183,12 @@ export async function proxy(request: NextRequest) {
 
   // Public API paths: skip auth entirely. CSP headers still applied below.
   if (isPublicApi(request.nextUrl.pathname)) {
-    const response = NextResponse.next();
+    const publicHeaders = new Headers(request.headers);
+    publicHeaders.set("x-request-id", requestId);
+    const response = NextResponse.next({ request: { headers: publicHeaders } });
     const csp = buildCsp();
     response.headers.set("Content-Security-Policy", csp);
+    response.headers.set("x-request-id", requestId);
     return response;
   }
 
@@ -250,6 +259,7 @@ export async function proxy(request: NextRequest) {
   // current URL to server components, so middleware injects it. Audit
   // M1-003 (WCAG 3.1.1).
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  requestHeaders.set("x-request-id", requestId); // E-7: forward to the handler
   if (!isApiPath) {
     const nonceBytes = new Uint8Array(16);
     crypto.getRandomValues(nonceBytes);
@@ -258,6 +268,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("x-request-id", requestId); // E-7: echo for log correlation
 
   // M-9: booking widget must be embeddable in hosts' own websites via <iframe>.
   // Allow cross-origin framing only for /book/* — all other routes stay locked.
