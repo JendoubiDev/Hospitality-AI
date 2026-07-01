@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { requireFeature } from "@/lib/plans/server";
+import { rateLimit } from "@/lib/rate-limit";
 import { getProperty } from "@/lib/supabase/get-property-id";
 import {
   buildSystemPrompt,
@@ -21,6 +22,13 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { supabase } = auth;
+
+    // B-5 (audit): this AI endpoint had no rate limit — cap per-user calls so a
+    // Pro account can't drive unbounded Anthropic spend.
+    const rl = await rateLimit(`listing-gen:${auth.user.id}`, 20, 60 * 60 * 1000);
+    if (!rl.success) {
+      return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+    }
 
     // Plan gate: ai_listing requires Pro+
     const gate = await requireFeature("ai_listing");
