@@ -111,3 +111,28 @@ export async function isCurrentlySubscribed(): Promise<boolean> {
   const sub = await reg.pushManager.getSubscription();
   return !!sub;
 }
+
+/**
+ * Self-heal: if permission is already granted and the browser holds an active
+ * subscription, silently re-POST it so the DB row exists even if it was lost
+ * (e.g. deleted by a transient 410/404 in the server-side stale cleanup, or a
+ * DB reset). Never prompts, never creates a new subscription — a pure no-op
+ * when there's nothing to re-persist. Called on every manager page load.
+ */
+export async function resyncPushSubscription(): Promise<void> {
+  try {
+    if (!isPushSupported() || Notification.permission !== "granted") return;
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    if (!reg) return;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    const json = sub.toJSON();
+    await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent }),
+    });
+  } catch {
+    // Best-effort self-heal — never surface to the user.
+  }
+}
