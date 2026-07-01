@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,6 +10,15 @@ import {
   isLocale,
   type Locale,
 } from "@/lib/translation";
+
+// D-3: the inbox loads the most-recent slice of messages, not the full history
+// (older threads with no recent activity fall off the list — an inbox, not an
+// archive). Generous enough to cover any small-host inbox in full.
+const RECENT_MESSAGE_LIMIT = 500;
+
+// Give the after() translation backfill room to run (waitUntil counts toward
+// the function's budget). The response itself no longer blocks on translation.
+export const maxDuration = 60;
 
 function relativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -60,11 +69,17 @@ export async function GET(request: NextRequest) {
     const targetIds = filterId && ownedIds.includes(filterId) ? [filterId] : ownedIds;
     const admin = createAdminClient();
 
+    // D-3: explicit columns (not `*`) and a bounded most-recent window instead
+    // of every message ever. Fetch newest-first with a cap, then flip back to
+    // ascending so the grouping/last-message logic below is unchanged.
     const { data: messages, error } = await admin
       .from("messages")
-      .select("*, guests(name), bookings(booking_ref), properties(id, name)")
+      .select(
+        "id, content, sender, read, channel, guest_id, booking_id, property_id, created_at, detected_lang, translations, guests(name), bookings(booking_ref), properties(id, name)"
+      )
       .in("property_id", targetIds)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: false })
+      .limit(RECENT_MESSAGE_LIMIT);
 
     if (error) {
       return dbErrorResponse(error, "conversations");
@@ -74,10 +89,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json([]);
     }
 
-    // Lazy auto-translate: detect language and translate to viewerLocale on
-    // first read, then cache in messages.translations jsonb.
-    const typedMessages = messages as MessageRow[];
-    await ensureTranslationsForLocale(admin, typedMessages, viewerLocale);
+    const typedMessages = (messages as unknown as MessageRow[]).reverse(); // back to ascending
+
+    // D-3: translation is OFF the read path. The response is built from whatever
+    // translations are already cached (buildMessage falls back to the original
+    // text); any missing ones are translated + cached asynchronously via after()
+    // so they're ready on the next load. This removes up to 2×N blocking Sonnet
+    // calls from the inbox response.
+    try {
+      after(async () => {
+        try {
+          await ensureTranslationsForLocale(admin, typedMessages, viewerLocale);
+        } catch (e) {
+          console.error("[api/conversations] async translation backfill failed", e);
+        }
+      });
+    } catch {
+      // after() unavailable (e.g. outside a request scope) — skip the backfill;
+      // the response is already built from cached translations.
+    }
 
     // Group by guest thread. The messages table uses sender/created_at; older
     // conversation code used direction/sent_at, which made guest messages

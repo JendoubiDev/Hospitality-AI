@@ -58,7 +58,8 @@ function makeBuilder(table: string) {
     limit: () => Promise.resolve({ data: table === "bookings" ? bookingLookupResult : [{ id: "booking_1" }], error: null }),
     order: (column: string) => {
       orderColumn = column;
-      return Promise.resolve(messagesResult);
+      // D-3: the messages query is now .order(...).limit(...); resolve at .limit().
+      return { limit: () => Promise.resolve(messagesResult) };
     },
     insert: (payload: Record<string, unknown>) => {
       insertedPayload = payload;
