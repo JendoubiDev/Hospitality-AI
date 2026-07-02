@@ -112,7 +112,7 @@ export default function GuestInfoStep() {
               autoFocus
               value={guestInfo.name}
               onChange={(e) => setGuestInfo({ name: e.target.value })}
-              placeholder="e.g. Maria Rossi"
+              placeholder={tt("widget.guest.namePlaceholder")}
               className="h-11 rounded-xl"
             />
           </div>
@@ -128,7 +128,7 @@ export default function GuestInfoStep() {
               value={guestInfo.email}
               onChange={(e) => setGuestInfo({ email: e.target.value })}
               onBlur={handleEmailBlur}
-              placeholder="your@email.com"
+              placeholder={tt("widget.guest.emailPlaceholder")}
               className="h-11 rounded-xl"
             />
           </div>
@@ -143,6 +143,7 @@ export default function GuestInfoStep() {
               value={guestInfo.birthDate ?? ""}
               onValueChange={(v) => setGuestInfo({ birthDate: v })}
               maxDate={new Date()}
+              placeholder={tt("widget.guest.pickDate")}
             />
           </div>
 
@@ -158,7 +159,7 @@ export default function GuestInfoStep() {
               onValueChange={(v) => setGuestInfo({ nationality: v })}
             >
               <SelectTrigger id="guest-nationality" className="h-11 rounded-xl">
-                <SelectValue placeholder="Select…" />
+                <SelectValue placeholder={tt("widget.guest.nationalityPlaceholder")} />
               </SelectTrigger>
               <SelectContent position="popper" sideOffset={4}>
                 {PHONE_COUNTRIES.map((c) => (
@@ -237,7 +238,7 @@ export default function GuestInfoStep() {
               className="mt-0.5 h-4 w-4 rounded border-border accent-primary shrink-0"
             />
             <span className="text-xs text-muted-foreground leading-relaxed">
-              I&apos;d like to receive special offers and news from {propertyName || "this property"}. You can unsubscribe anytime.
+              {tt("widget.guest.marketingConsent").replace("{property}", propertyName || tt("widget.guest.thisProperty"))}
             </span>
           </label>
         </div>
@@ -253,7 +254,7 @@ export default function GuestInfoStep() {
           }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          Review Booking
+          {tt("widget.guest.reviewBooking")}
         </Button>
       </div>
     </div>

@@ -197,15 +197,15 @@ function RoomCard({
             <span className="text-lg font-bold text-foreground">
               {formatMoney(partyTotalPerNight, currency)}
             </span>
-            <span className="text-sm text-muted-foreground">/night</span>
+            <span className="text-sm text-muted-foreground">{tt("widget.date.perNightSuffix")}</span>
             {hasSurcharge && (
               <span className="text-xs text-muted-foreground ml-1">
-                (base {formatMoney(room.pricePerNight, currency)})
+                ({tt("widget.rooms.base")} {formatMoney(room.pricePerNight, currency)})
               </span>
             )}
           </div>
           <div className="text-sm font-semibold text-foreground">
-            Total {formatMoney(partyTotal, currency)}
+            {tt("widget.review.total")} {formatMoney(partyTotal, currency)}
           </div>
         </div>
       </CardContent>
@@ -394,7 +394,7 @@ export default function RoomStep() {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-4 pb-4">
         <h2 className="text-xl font-bold text-foreground mb-1">
-          Choose your room{multiMode ? "s" : ""}
+          {multiMode ? tt("widget.rooms.chooseHeadingPlural") : tt("widget.rooms.chooseHeading")}
         </h2>
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
@@ -402,7 +402,7 @@ export default function RoomStep() {
           <span>&rarr;</span>
           <span>{formatDate(checkOut)}</span>
           <span>&middot;</span>
-          <span>{nights} night{nights !== 1 ? "s" : ""}</span>
+          <span>{(nights === 1 ? tt("widget.review.nightCount") : tt("widget.review.nightsCount")).replace("{n}", String(nights))}</span>
         </div>
 
         {loading && (
@@ -477,7 +477,7 @@ export default function RoomStep() {
                     <CardContent className="flex items-center justify-between p-3">
                       <div>
                         <div className="text-sm font-medium text-foreground">{formatDate(alt.checkIn)} &rarr; {formatDate(alt.checkOut)}</div>
-                        <div className="text-xs text-muted-foreground">{nights} night{nights !== 1 ? "s" : ""}</div>
+                        <div className="text-xs text-muted-foreground">{(nights === 1 ? tt("widget.review.nightCount") : tt("widget.review.nightsCount")).replace("{n}", String(nights))}</div>
                       </div>
                       <Badge variant="success">{alt.roomCount} room{alt.roomCount !== 1 ? "s" : ""}</Badge>
                     </CardContent>
@@ -573,10 +573,10 @@ export default function RoomStep() {
             className="w-full rounded-xl py-3.5 h-auto"
           >
             {selectedRooms.length === 0
-              ? "Select a room"
+              ? tt("widget.rooms.selectRoom")
               : selectedRooms.length === 1
-              ? `Continue \u00B7 \u20AC${totalPrice}`
-              : `Continue with ${selectedRooms.length} rooms \u00B7 \u20AC${totalPrice}`}
+              ? `${tt("widget.common.continue")} \u00B7 \u20AC${totalPrice}`
+              : `${tt("widget.rooms.continueMulti").replace("{n}", String(selectedRooms.length))} \u00B7 \u20AC${totalPrice}`}
           </Button>
         </div>
       )}

@@ -15,9 +15,11 @@ import { calculateRoomTotal } from "@/lib/pricing/booking-total";
 import { formatMoney } from "@/lib/currency";
 import { useWidgetLocale } from "../use-widget-locale";
 
-function formatDate(d: Date | null): string {
-  if (!d) return "Select date";
-  return d.toLocaleDateString("en-GB", {
+const DATE_BCP47: Record<Locale, string> = { en: "en-GB", it: "it-IT", de: "de-DE", fr: "fr-FR" };
+
+function formatDate(d: Date | null, locale: Locale): string {
+  if (!d) return translate("widget.date.selectDate", locale);
+  return d.toLocaleDateString(DATE_BCP47[locale] ?? "en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -128,7 +130,7 @@ export default function DateStep() {
                 {tt("widget.date.checkIn")}
               </div>
               <div className={cn("text-sm font-semibold", checkIn ? "text-foreground" : "text-muted-foreground")}>
-                {formatDate(checkIn)}
+                {formatDate(checkIn, locale)}
               </div>
             </CardContent>
           </Card>
@@ -138,7 +140,7 @@ export default function DateStep() {
                 {tt("widget.date.checkOut")}
               </div>
               <div className={cn("text-sm font-semibold", checkOut ? "text-foreground" : "text-muted-foreground")}>
-                {formatDate(checkOut)}
+                {formatDate(checkOut, locale)}
               </div>
             </CardContent>
           </Card>
