@@ -130,7 +130,7 @@ export default function ExtrasStep() {
           onClick={() => { const sel = EXTRAS.filter((e) => selectedExtras.includes(e.id)); if (sel.length > 0) analytics.bookingExtrasAdded(sel.map((e) => e.name), extrasTotal); next(); }}
           className="w-full rounded-xl py-3.5 h-auto"
         >
-          {selectedExtras.length > 0 ? "Continue" : "Skip \u2014 No extras"}
+          {selectedExtras.length > 0 ? tt("widget.common.continue") : tt("widget.extras.skipNoExtras")}
         </Button>
       </div>
     </div>
