@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ExternalLink,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,10 @@ export default function PayoutsPage() {
   // one button is busy.
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [resumingId, setResumingId] = useState<string | null>(null);
+
+  // Disconnect (soft-delete) confirmation state.
+  const [disconnectTarget, setDisconnectTarget] = useState<ConnectAccount | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -192,6 +197,29 @@ export default function PayoutsPage() {
       toast.error(t("payouts.toastError"));
     } finally {
       setResumingId(null);
+    }
+  }
+
+  async function handleDisconnect() {
+    if (!disconnectTarget) return;
+    setDisconnecting(true);
+    try {
+      const res = await fetch(`/api/stripe/connect/accounts/${disconnectTarget.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      toast.success(t("payouts.toastDisconnected"));
+      setDisconnectTarget(null);
+      await refresh();
+    } catch {
+      toast.error(t("payouts.toastError"));
+    } finally {
+      setDisconnecting(false);
     }
   }
 
@@ -391,6 +419,15 @@ export default function PayoutsPage() {
                           ? t("payouts.refreshing")
                           : t("payouts.refreshStatus")}
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDisconnectTarget(account)}
+                        aria-label={t("payouts.disconnect")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {t("payouts.disconnect")}
+                      </Button>
                     </div>
                   </div>
                 </li>
@@ -472,6 +509,12 @@ export default function PayoutsPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            {accounts.length > 0 && (
+              <Alert variant="warning">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{t("payouts.addAnotherWarning")}</AlertDescription>
+              </Alert>
+            )}
             <div className="space-y-2">
               <Label htmlFor="payouts-new-label">
                 {t("payouts.labelField")}
@@ -512,6 +555,35 @@ export default function PayoutsPage() {
             </Button>
             <Button onClick={handleCreateAccount} disabled={creating}>
               {creating ? t("payouts.creating") : t("payouts.create")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Disconnect confirmation dialog */}
+      <Dialog
+        open={!!disconnectTarget}
+        onOpenChange={(open) => { if (!open) setDisconnectTarget(null); }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("payouts.disconnectTitle")}</DialogTitle>
+            <DialogDescription>{t("payouts.disconnectBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDisconnectTarget(null)}
+              disabled={disconnecting}
+            >
+              {t("payouts.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+            >
+              {disconnecting ? t("payouts.disconnecting") : t("payouts.disconnectConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
