@@ -306,11 +306,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ checkOut: d, nights, selectedRoom: null, selectedRooms: [] });
   },
 
-  // #85 Phase 1 — counts only, no age bands. Defaults: 2 adults, 0 kids.
-  adults: 2,
+  // #85 Phase 1 — counts only, no age bands. Adults start at 0 so the guest
+  // must actively state how many they are (accurate count for pricing + police
+  // registration) — the dates step blocks "Continue" until adults >= 1.
+  adults: 0,
   children: 0,
   childrenUnderAgeCount: 0,
-  setAdults: (n) => set({ adults: Math.max(1, Math.min(20, Math.floor(n))) }),
+  setAdults: (n) => set({ adults: Math.max(0, Math.min(20, Math.floor(n))) }),
   setChildren: (n) => {
     const safe = Math.max(0, Math.min(20, Math.floor(n)));
     // Keep childrenUnderAgeCount within [0, children] so a UI race can't
@@ -498,7 +500,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       checkIn: null,
       checkOut: null,
       nights: 0,
-      adults: 2,
+      adults: 0,
       children: 0,
       childrenUnderAgeCount: 0,
       selectedRoom: null,

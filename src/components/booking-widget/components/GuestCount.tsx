@@ -129,7 +129,7 @@ export default function GuestCount({
           hint={labels.adultsHint}
           value={adults}
           onChange={onAdults}
-          min={1}
+          min={0}
           max={adultsMax}
           decreaseLabel={labels.decreaseAdults}
           increaseLabel={labels.increaseAdults}
