@@ -104,6 +104,7 @@ const PUBLIC_API_PATHS = new Set([
   "/api/property/cancellation-policy",
   "/api/extras",
   "/api/health",
+  "/api/readiness",
   "/api/concierge",
   "/api/booking",
   "/api/translate",
