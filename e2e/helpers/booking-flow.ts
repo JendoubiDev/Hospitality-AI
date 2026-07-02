@@ -50,8 +50,8 @@ function dayButtonLabel(day: number): RegExp {
 
 /**
  * DateStep: navigate to next month, pick check-in/check-out day numbers, set
- * the adults count (store default is 2 → click minus/plus to reach target),
- * then Continue. Children left at 0.
+ * the adults count (widget starts at 0 → click plus to reach target), then
+ * Continue. Children left at 0.
  */
 export async function completeDatesStep(
   page: Page,
@@ -63,11 +63,9 @@ export async function completeDatesStep(
   await page.getByRole("button", { name: dayButtonLabel(checkInDay) }).click();
   await page.getByRole("button", { name: dayButtonLabel(checkOutDay) }).click();
 
-  // Party size — store default is 2 adults.
-  for (let i = 2; i > adults; i--) {
-    await page.getByRole("button", { name: "Decrease adults" }).click();
-  }
-  for (let i = 2; i < adults; i++) {
+  // Party size — the widget now starts adults at 0 and disables Continue until
+  // ≥1 (ce7cfb2a), so click Increase up to the target from 0.
+  for (let i = 0; i < adults; i++) {
     await page.getByRole("button", { name: "Increase adults" }).click();
   }
 
