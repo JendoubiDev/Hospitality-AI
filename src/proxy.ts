@@ -155,6 +155,9 @@ function isPublicApi(pathname: string): boolean {
   }
   return (
     pathname.startsWith("/api/cron/") ||
+    // E-1: QStash queue workers authenticate via the Upstash signature
+    // (verifyQStash), not a session — skip proxy auth/CSRF like other webhooks.
+    pathname.startsWith("/api/queue/") ||
     pathname.startsWith("/api/webhook/") ||
     pathname.startsWith("/api/stripe/webhook") ||
     pathname.startsWith("/api/stripe/connect/webhook") ||
