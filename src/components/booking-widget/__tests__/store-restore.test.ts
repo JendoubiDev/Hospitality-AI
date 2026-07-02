@@ -34,6 +34,9 @@ function seedStorage(overrides: Record<string, unknown> = {}) {
       step: "review",
       checkIn: "2026-06-18T00:00:00.000Z",
       checkOut: "2026-06-19T00:00:00.000Z",
+      adults: 2,
+      children: 0,
+      childrenUnderAgeCount: 0,
       selectedRoomId: "room-1",
       selectedExtraIds: ["extra-1"],
       guestInfo: { name: "Mario Test", email: "mario@example.com", phone: "+39 333 1234567" },
@@ -85,5 +88,25 @@ describe("store restore — room is never reconstructable", () => {
     const restored = useBookingStore.getState().restore();
     expect(restored).toBe(false);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  // ce7cfb2a made adults default 0 (require ≥1). The party size MUST survive a
+  // mid-flow reload, or restore lands on 'rooms' with adults=0 and the guest
+  // can never complete the booking (dates step, where adults is picked, is
+  // behind them).
+  it("restores the persisted party size", () => {
+    seedStorage({ step: "review", adults: 3, children: 1, childrenUnderAgeCount: 1 });
+    useBookingStore.getState().restore();
+    const s = useBookingStore.getState();
+    expect(s.adults).toBe(3);
+    expect(s.children).toBe(1);
+    expect(s.childrenUnderAgeCount).toBe(1);
+    expect(s.step).toBe("rooms");
+  });
+
+  it("falls back to 'dates' when the party size is missing/0 so the guest re-picks", () => {
+    seedStorage({ step: "review", adults: 0 });
+    useBookingStore.getState().restore();
+    expect(useBookingStore.getState().step).toBe("dates");
   });
 });
