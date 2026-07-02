@@ -67,7 +67,9 @@ export default function DateStep() {
   );
 
   const { lowestPrice, unavailableDates, dayPrices, rooms, maxBookingWindowDays, currency } = useWidgetData();
-  const canContinue = checkIn && checkOut && nights > 0;
+  // Require at least one adult — adults start at 0 so the guest must actively
+  // pick the party size (accurate count for pricing + police registration).
+  const canContinue = checkIn && checkOut && nights > 0 && adults >= 1;
 
   // Party-aware "lowest per-night" — for each room compute the per-night
   // total at the current adults/children/childrenUnderAgeCount, then take
