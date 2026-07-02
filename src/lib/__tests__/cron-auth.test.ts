@@ -29,19 +29,30 @@ describe("requireCronAuth", () => {
     expect(result).toBeNull();
   });
 
-  it("requires x-vercel-cron in production", () => {
+  // A valid Bearer secret is sufficient in production — this is Vercel's
+  // documented + only cron-auth mechanism. The old code ALSO demanded
+  // `x-vercel-cron === "1"`, a header Vercel never sends (it sends
+  // `x-vercel-cron-schedule`), which 401'd every prod cron since #148.
+  it("allows production calls with a valid Bearer secret (no phantom header needed)", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CRON_SECRET", "secret");
     const result = requireCronAuth(req({ authorization: "Bearer secret" }));
-    expect(result?.status).toBe(401);
+    expect(result).toBeNull();
   });
 
-  it("allows production calls with both secret and Vercel cron header", () => {
+  it("still passes when Vercel's real cron schedule header is present", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CRON_SECRET", "secret");
     const result = requireCronAuth(
-      req({ authorization: "Bearer secret", "x-vercel-cron": "1" })
+      req({ authorization: "Bearer secret", "x-vercel-cron-schedule": "*/30 * * * *" })
     );
     expect(result).toBeNull();
+  });
+
+  it("rejects production calls with a wrong Bearer secret", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CRON_SECRET", "secret");
+    const result = requireCronAuth(req({ authorization: "Bearer wrong" }));
+    expect(result?.status).toBe(401);
   });
 });
