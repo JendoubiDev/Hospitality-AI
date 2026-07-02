@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser } from "./server";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
 import { shouldNotify, DEFAULT_PREFERENCES, type NotificationPreferences } from "@/lib/notifications/preferences";
-import { sendHostBookingEmail, sendHostMessageEmail } from "@/lib/email/host-notification";
+import { sendHostBookingEmail, sendHostMessageEmail, sendHostCancellationEmail, sendHostReviewEmail } from "@/lib/email/host-notification";
 
 /**
  * Resolve the property owner's user_id. Two storage shapes coexist:
@@ -137,6 +137,21 @@ export function notifyHostBookingCancelled(
       tag: `cancel-${args.bookingId}`,
     });
   })());
+
+  // Host EMAIL — distinct one-off event, no dedup needed.
+  fireAndForget((async () => {
+    const owner = await resolveOwnerContact(propertyId);
+    if (!owner || !shouldNotify(owner.prefs, "cancellation", "email")) return;
+    await sendHostCancellationEmail({
+      to: owner.email,
+      language: owner.locale,
+      hostName: owner.hostName,
+      propertyName: owner.propertyName,
+      guestName: args.guestName,
+      bookingRef: args.bookingRef,
+      bookingId: args.bookingId,
+    });
+  })());
 }
 
 export function notifyHostNewMessage(
@@ -163,6 +178,20 @@ export function notifyHostNewMessage(
   fireAndForget((async () => {
     const owner = await resolveOwnerContact(propertyId);
     if (!owner || !shouldNotify(owner.prefs, "new_message", "email")) return;
+    // Debounce (#396): at most one message email per booking per 15 min, so an
+    // active back-and-forth doesn't flood the host inbox. The conditional stamp
+    // is atomic — only the first message in the window passes.
+    if (args.bookingId) {
+      const admin = createAdminClient();
+      const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      const { data: pass } = await admin
+        .from("bookings")
+        .update({ host_msg_emailed_at: new Date().toISOString() })
+        .eq("id", args.bookingId)
+        .or(`host_msg_emailed_at.is.null,host_msg_emailed_at.lt.${cutoff}`)
+        .select("id");
+      if (!pass || pass.length === 0) return; // within the debounce window
+    }
     await sendHostMessageEmail({
       to: owner.email,
       language: owner.locale,
@@ -192,6 +221,20 @@ export function notifyHostNewReview(
       body: preview,
       url: "/manager/reviews",
       tag: "review-new",
+    });
+  })());
+
+  // Host EMAIL — distinct one-off event, no dedup needed.
+  fireAndForget((async () => {
+    const owner = await resolveOwnerContact(propertyId);
+    if (!owner || !shouldNotify(owner.prefs, "new_review", "email")) return;
+    await sendHostReviewEmail({
+      to: owner.email,
+      language: owner.locale,
+      hostName: owner.hostName,
+      propertyName: owner.propertyName,
+      guestName: args.guestName,
+      rating: args.rating,
     });
   })());
 }
@@ -304,4 +347,10 @@ export function notifyHostPaymentReceived(
       tag: `pay-${args.bookingId}`,
     });
   })());
+
+  // No host EMAIL here on purpose (#397): for a standard online booking this
+  // fires from the same webhook as notifyHostNewBooking (which DOES email once,
+  // deduped via host_notified_at), so a payment_received email would be a
+  // near-duplicate. The `payment_received` email preference remains for a
+  // future balance/deposit-payment email, which is a genuinely distinct event.
 }

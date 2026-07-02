@@ -5,7 +5,7 @@ vi.mock("../resend", () => ({
   resend: { emails: { send: (args: unknown) => sendMock(args) } },
 }));
 
-const { sendHostBookingEmail, sendHostMessageEmail } = await import("../host-notification");
+const { sendHostBookingEmail, sendHostMessageEmail, sendHostCancellationEmail, sendHostReviewEmail } = await import("../host-notification");
 
 function last(): { html: string; subject: string; to: string } {
   return sendMock.mock.calls.at(-1)?.[0] as { html: string; subject: string; to: string };
@@ -58,5 +58,27 @@ describe("host notification emails", () => {
       roomName: "R", bookingRef: "X", bookingId: "b2",
     });
     expect(last().html).toContain("You have a new booking");
+  });
+
+  it("renders the cancellation email in Italian", async () => {
+    await sendHostCancellationEmail({
+      to: "host@example.com", language: "it", hostName: "Nadia",
+      propertyName: "Orange Blossom", guestName: "Mario", bookingRef: "CS-1", bookingId: "b1",
+    });
+    const { html, subject } = last();
+    expect(html).toContain("Una prenotazione è stata annullata");
+    expect(html).toContain("/manager/bookings/b1");
+    expect(subject).toContain("Prenotazione annullata");
+  });
+
+  it("renders the review email in Italian with the rating", async () => {
+    await sendHostReviewEmail({
+      to: "host@example.com", language: "it", hostName: "Nadia",
+      propertyName: "Orange Blossom", guestName: "Mario", rating: 5,
+    });
+    const { html, subject } = last();
+    expect(html).toContain("Hai ricevuto una nuova recensione");
+    expect(html).toContain("5 stelle");
+    expect(subject).toContain("5★");
   });
 });
