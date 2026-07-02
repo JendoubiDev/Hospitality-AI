@@ -79,6 +79,7 @@ export default function PayoutsPage() {
   // one button is busy.
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [resumingId, setResumingId] = useState<string | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   // Disconnect (soft-delete) confirmation state.
   const [disconnectTarget, setDisconnectTarget] = useState<ConnectAccount | null>(null);
@@ -220,6 +221,26 @@ export default function PayoutsPage() {
       toast.error(t("payouts.toastError"));
     } finally {
       setDisconnecting(false);
+    }
+  }
+
+  async function handleOpenStripe(accountId: string) {
+    setOpeningId(accountId);
+    try {
+      const res = await fetch(`/api/stripe/connect/accounts/${accountId}/login-link`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        toast.error(json.error ?? t("payouts.toastError"));
+        return;
+      }
+      window.open(json.url, "_blank", "noopener,noreferrer");
+    } catch {
+      toast.error(t("payouts.toastError"));
+    } finally {
+      setOpeningId(null);
     }
   }
 
@@ -393,6 +414,17 @@ export default function PayoutsPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {account.charges_enabled && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenStripe(account.id)}
+                          disabled={openingId === account.id}
+                        >
+                          {t("payouts.openStripe")}
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      )}
                       {!account.charges_enabled && (
                         <Button
                           variant="outline"
