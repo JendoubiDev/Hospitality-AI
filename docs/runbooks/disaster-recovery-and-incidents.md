@@ -46,8 +46,9 @@ Migrations are additive/backward-compatible, applied **staging-first, then prod 
 ```
 GET /api/cron/... 401   ← every cron
 ```
-**Root cause:** `requireCronAuth` 401s. Vercel injects `Authorization: Bearer $CRON_SECRET` on cron invocations **only if `CRON_SECRET` is properly applied to the Production scope**. A `CRON_SECRET` in a **"Needs Attention"** state (e.g. plaintext / Sensitive OFF / not re-applied) is NOT injected → 401.
-**Fix:** Vercel → Settings → Environment Variables → `CRON_SECRET` (Production): re-save cleanly (mark **Sensitive**, rotate the value if it's been exposed), confirm scope = **Production**, **Save**, then **Redeploy Production**. Verify logs flip `401 → 200` on the new deployment.
+**Actual root cause (confirmed in prod 2026-07-02):** `requireCronAuth` required, in production, `request.headers.get("x-vercel-cron") === "1"` — **a header Vercel never sends.** Vercel's only cron-auth mechanism is `Authorization: Bearer $CRON_SECRET`; the scheduling header it *does* send is `x-vercel-cron-schedule` (the cron expression). So the phantom check was always `null → 401`, regardless of CRON_SECRET, from #148 (2026-05-05). A diagnostic proved it: `authMatches:true` (Bearer was fine) + `xVercelCron:null`. **CRON_SECRET was never the problem — don't chase it first.**
+**Fix:** remove any check on `x-vercel-cron`; keep only the documented `Authorization: Bearer $CRON_SECRET` check (`src/lib/cron-auth.ts`). Verify logs flip `401 → 200` and `x-vercel-cron-schedule` shows a real schedule.
+**First diagnostic step:** confirm WHICH check fails before touching env — a temporary log of `{secretSet, hasAuthHeader, authMatches, xVercelCron, xVercelCronSchedule}` (never the secret) settles it in one cron cycle. (Chasing CRON_SECRET first cost a wasted round on this incident.)
 **Blast radius reference:** check the backlog before/after — scheduled `payments (kind='balance')` due, `bookings` pending access-release, stale `pending` bookings.
 
 ### 3.2 Stuck booking — paid but still `pending`
