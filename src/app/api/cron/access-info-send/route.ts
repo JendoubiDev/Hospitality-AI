@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
         name,
         properties!inner(id, name, access_info, checkin_type)
       ),
+      guests!bookings_guest_id_fkey(name, email, language),
       booking_guests(
         id, first_name, last_name, sex, birth_date, nationality,
         birth_place_country, residence_country,
@@ -71,8 +72,11 @@ export async function GET(request: NextRequest) {
   let failed = 0;
 
   for (const booking of due ?? []) {
-    // Unwrap Supabase join arrays
-    const guestRaw = booking.booking_guests as unknown;
+    // Unwrap Supabase join arrays. The manifest reminder must reach the BOOKER,
+    // whose contact lives on bookings.guest_id → guests. (Previously this read
+    // booking_guests[0] — the manifest rows, which have no name/email/language —
+    // so `guest.email` was always undefined and the reminder never sent.)
+    const guestRaw = booking.guests as unknown;
     const guest = (Array.isArray(guestRaw) ? guestRaw[0] : guestRaw) as {
       name: string;
       email: string;
