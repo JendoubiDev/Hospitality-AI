@@ -556,6 +556,13 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       step: s.step,
       checkIn: s.checkIn?.toISOString() ?? null,
       checkOut: s.checkOut?.toISOString() ?? null,
+      // Party size MUST be persisted: adults now defaults to 0 (ce7cfb2a), so a
+      // mid-flow reload that didn't save it would restore to 0 and — since
+      // restore lands on the rooms step, past the dates/party picker — leave the
+      // guest unable to complete the booking.
+      adults: s.adults,
+      children: s.children,
+      childrenUnderAgeCount: s.childrenUnderAgeCount,
       selectedRoomId: s.selectedRoom?.id ?? null,
       selectedExtraIds: s.selectedExtras,
       guestInfo: s.guestInfo,
@@ -585,12 +592,21 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       // landing on review without a room renders a 0.00 total and a pay
       // button that silently no-ops on the handlePay guard. Dates, extras
       // and guest info are kept, so re-picking the room is one tap.
-      const restoredStep: Step = !checkIn || data.step === "dates" ? "dates" : "rooms";
+      // Party size restored from storage (may be absent in pre-fix saved state).
+      const restoredAdults = typeof data.adults === "number" ? data.adults : 0;
+      // Never restore PAST the dates step when the party size is missing/0 — the
+      // dates step is where adults is picked and it gates Continue on adults>=1,
+      // so landing on rooms with adults=0 would leave the guest unable to finish.
+      const restoredStep: Step =
+        !checkIn || data.step === "dates" || restoredAdults < 1 ? "dates" : "rooms";
       set({
         step: restoredStep,
         checkIn,
         checkOut,
         nights: calcNights(checkIn, checkOut),
+        adults: restoredAdults,
+        children: typeof data.children === "number" ? data.children : 0,
+        childrenUnderAgeCount: typeof data.childrenUnderAgeCount === "number" ? data.childrenUnderAgeCount : 0,
         selectedRoom: null,          // reconstructed from data by WidgetDataProvider
         selectedRooms: [],           // same — IDs only were persisted
         selectedExtras: data.selectedExtraIds ?? data.selectedExtras ?? [],
