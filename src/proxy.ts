@@ -100,6 +100,10 @@ function isComingSoonAllowed(pathname: string): boolean {
 // (5 widget calls × ~100ms = ~500ms unnecessary LCP on first load).
 const PUBLIC_API_PATHS = new Set([
   "/api/availability",
+  // D-8: the widget room catalog. The ?all=true manager branch self-auths via
+  // requireAuth() inside the route, so skipping the proxy getUser() here is safe
+  // (it only removed the redundant session round-trip on the public branch).
+  "/api/rooms",
   "/api/property/public",
   "/api/property/cancellation-policy",
   "/api/extras",

@@ -47,12 +47,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Missing propertyId" }, { status: 400 });
     }
 
-    const rooms =
-      checkIn && checkOut
-        ? await getAvailableRooms(checkIn, checkOut, propertyId)
-        : await getRooms(propertyId);
+    // D-8 (audit): the no-dates catalog (getRooms) is public and changes rarely
+    // → CDN-cache it like the sibling widget routes (extras/property-public).
+    // The availability branch (getAvailableRooms) must NOT be cached — it shifts
+    // with every booking — so it stays uncached (/api/availability owns that,
+    // with its own short cache).
+    if (checkIn && checkOut) {
+      const rooms = await getAvailableRooms(checkIn, checkOut, propertyId);
+      return NextResponse.json(rooms);
+    }
 
-    return NextResponse.json(rooms);
+    const rooms = await getRooms(propertyId);
+    return NextResponse.json(rooms, {
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    });
   } catch (err) {
     console.error("[api/rooms GET]", err);
     return NextResponse.json({ error: "Failed to load rooms" }, { status: 500 });
