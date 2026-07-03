@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendReviewRequest } from "@/lib/email/review-request";
 import { requireCronAuth } from "@/lib/cron-auth";
+import { runInBatches } from "@/lib/utils/batch";
 
 export const maxDuration = 60;
 
@@ -45,27 +46,18 @@ export async function GET(request: NextRequest) {
   const reviewedSet = new Set(existingReviews?.map((r) => r.booking_id) ?? []);
   const propertyMap = Object.fromEntries(properties?.map((p) => [p.id, p.name]) ?? []);
 
-  let sent = 0;
-  let skipped = 0;
-
+  // D-13 (audit): build the eligible send jobs, then fan out in bounded batches
+  // (was a one-by-one await loop that approached the 60s ceiling at ~150/day).
+  const jobs: Array<{ bookingRef: string; args: Parameters<typeof sendReviewRequest>[0] }> = [];
   for (const booking of bookings) {
-    if (reviewedSet.has(booking.id)) {
-      skipped++;
-      continue;
-    }
-
+    if (reviewedSet.has(booking.id)) continue;
     const guest = Array.isArray(booking.guests) ? booking.guests[0] : booking.guests;
     const room = Array.isArray(booking.rooms) ? booking.rooms[0] : booking.rooms;
-
-    if (!guest?.email) {
-      skipped++;
-      continue;
-    }
-
+    if (!guest?.email) continue;
     const propertyName = (room?.property_id && propertyMap[room.property_id]) || "Your Property";
-
-    try {
-      await sendReviewRequest({
+    jobs.push({
+      bookingRef: booking.booking_ref,
+      args: {
         guestName: guest.name || "Guest",
         guestEmail: guest.email,
         bookingId: booking.id,
@@ -74,12 +66,17 @@ export async function GET(request: NextRequest) {
         checkIn: booking.check_in,
         checkOut: booking.check_out,
         language: guest.language,
-      });
-      sent++;
-    } catch (err) {
-      console.error(`[review-requests] Failed for ${booking.booking_ref}:`, err);
-    }
+      },
+    });
   }
+
+  const skipped = bookings.length - jobs.length;
+  const results = await runInBatches(jobs, (job) => sendReviewRequest(job.args), 10);
+  let sent = 0;
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") sent++;
+    else console.error(`[review-requests] Failed for ${jobs[i].bookingRef}:`, r.reason);
+  });
 
   return NextResponse.json({
     message: `Sent ${sent} review requests, skipped ${skipped}`,
