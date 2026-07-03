@@ -54,12 +54,28 @@ export async function GET(request: NextRequest) {
       else return NextResponse.json({ error: "Invalid archived param" }, { status: 400 });
     }
 
+    // D-10 (audit): the calendar needs bookings by DATE WINDOW, not by recency.
+    // With ?from=&to= (both YYYY-MM-DD) return every booking that OVERLAPS the
+    // window (check_in <= to AND check_out >= from), ordered by check_in and
+    // capped — not the 100 most-recently-created (which silently dropped older-
+    // created bookings whose stay is in view). Without them, the paginated
+    // recency behaviour is unchanged.
+    const from = searchParams.get("from");
+    const to = searchParams.get("to");
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    if ((from && !DATE_RE.test(from)) || (to && !DATE_RE.test(to))) {
+      return NextResponse.json({ error: "Invalid from/to date" }, { status: 400 });
+    }
+    const windowed = Boolean(from && to);
+    const WINDOW_CAP = 2000;
+
     let countQuery = admin
       .from("bookings")
       .select("id, rooms!inner(property_id)", { count: "exact", head: true })
       .in("rooms.property_id", targetIds);
     if (archivedFilter === "exclude") countQuery = countQuery.is("archived_at", null);
     else if (archivedFilter === "only") countQuery = countQuery.not("archived_at", "is", null);
+    if (windowed) countQuery = countQuery.lte("check_in", to!).gte("check_out", from!);
 
     const { count, error: countError } = await countQuery;
     if (countError) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -70,10 +86,11 @@ export async function GET(request: NextRequest) {
       .in("rooms.property_id", targetIds);
     if (archivedFilter === "exclude") dataQuery = dataQuery.is("archived_at", null);
     else if (archivedFilter === "only") dataQuery = dataQuery.not("archived_at", "is", null);
+    if (windowed) dataQuery = dataQuery.lte("check_in", to!).gte("check_out", from!);
 
-    const { data, error } = await dataQuery
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+    const { data, error } = await (windowed
+      ? dataQuery.order("check_in", { ascending: true }).limit(WINDOW_CAP)
+      : dataQuery.order("created_at", { ascending: false }).range(offset, offset + limit - 1));
 
     if (error) return dbErrorResponse(error, "bookings-list");
 

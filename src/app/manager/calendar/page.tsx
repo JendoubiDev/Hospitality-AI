@@ -283,10 +283,16 @@ export default function CalendarPage() {
   }
 
   useEffect(() => {
+    // D-10: fetch bookings by a generous DATE WINDOW (~2 months back → ~18
+    // months ahead) rather than the 100 most-recently-created — the latter
+    // silently dropped bookings whose stay is in view but were created before
+    // 100 newer ones. Covers all realistic calendar navigation in one fetch.
+    const now = new Date();
+    const windowFrom = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString().slice(0, 10);
+    const windowTo = new Date(now.getFullYear(), now.getMonth() + 18, 0).toISOString().slice(0, 10);
     Promise.all([
       fetch("/api/rooms?all=true").then((r) => r.json()),
-      // API caps server-side; ask for the max so the calendar grid sees every active booking.
-      fetch("/api/bookings-list?limit=100").then((r) => r.json()),
+      fetch(`/api/bookings-list?from=${windowFrom}&to=${windowTo}`).then((r) => r.json()),
       fetch("/api/ical/blocks").then((r) => r.json()),
     ]).then(([r, b, bl]) => {
       setRooms(Array.isArray(r) ? r : []);
