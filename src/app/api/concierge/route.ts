@@ -156,8 +156,13 @@ NEVER DO:
 - Never refuse to answer a local recommendation question. You know about restaurants, museums, parks, beaches, and transport in most European locations.
 - Never make up information about the property.`;
 
+  // D-6: stream the reply so the guest sees the first tokens in ~hundreds of ms
+  // instead of waiting 2-6s for the whole answer. The response is a plain-text
+  // stream (text/plain); ConciergeChat reads the body incrementally. On a
+  // pre-stream failure we return the same friendly fallback as plain text, so
+  // the client's read path is identical for success and error.
   try {
-    const result = await aiProviderManager.generateText({
+    const result = aiProviderManager.streamText({
       feature: "concierge",
       propertyId,
       context: { bookingId, historyMessages: conversationHistory?.length ?? 0 },
@@ -167,8 +172,11 @@ NEVER DO:
       maxOutputTokens: 800,
     });
 
-    return NextResponse.json({ reply: result.text?.trim() || "I'm sorry, I couldn't process your request. Please contact your host." });
+    return result.toTextStreamResponse();
   } catch {
-    return NextResponse.json({ reply: "I'm sorry, the concierge is temporarily unavailable. Please contact your host directly." });
+    return new Response(
+      "I'm sorry, the concierge is temporarily unavailable. Please contact your host directly.",
+      { headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
   }
 }
