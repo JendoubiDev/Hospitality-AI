@@ -211,8 +211,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Could not resolve property" }, { status: 403 });
     }
 
-    const detected_lang = await detectLanguage(content);
-
+    // D-7 (audit): persist immediately with detected_lang=null and detect the
+    // language async — don't make the manager's "Send" wait on the AI round-trip.
     const { data, error } = await admin
       .from("messages")
       .insert({
@@ -223,12 +223,30 @@ export async function POST(request: NextRequest) {
         sender: "manager",
         content,
         read: true,
-        detected_lang,
+        detected_lang: null,
       })
       .select()
       .single();
 
     if (error) return dbErrorResponse(error, "conversations");
+
+    if (data?.id) {
+      try {
+        after(async () => {
+          try {
+            const lang = await detectLanguage(content);
+            if (lang) {
+              await admin.from("messages").update({ detected_lang: lang }).eq("id", data.id);
+            }
+          } catch (e) {
+            console.error("[api/conversations] async lang-detect failed", e);
+          }
+        });
+      } catch {
+        // after() unavailable — detected_lang stays null; read path still works.
+      }
+    }
+
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/conversations POST]", err);

@@ -165,4 +165,26 @@ describe("/api/messages anonymous guest access", () => {
       channel: "web",
     });
   });
+
+  it("D-7: persists with detected_lang=null (language detection is async, off the send path)", async () => {
+    authResult = { error: null, user: { id: "manager_1" }, supabase: makeClient("api") };
+
+    const res = await POST(req("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookingId,
+        propertyId: "public-chat-widget",
+        guestId: "browser-hint",
+        sender: "manager",
+        content: "Ciao host",
+        channel: "web",
+      }),
+    }));
+
+    expect(res.status).toBe(200);
+    // The synchronous insert no longer waits on detectLanguage — it's null here
+    // and backfilled via after(); the read path tolerates null.
+    expect(insertedPayload).toMatchObject({ detected_lang: null });
+  });
 });
