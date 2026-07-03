@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createApiClient } from "@/lib/supabase/api-client";
@@ -222,15 +222,14 @@ export async function POST(request: NextRequest) {
     }
 
     const trimmedContent = parsed.data.content.trim();
-    const detected_lang = await detectLanguage(trimmedContent, {
-      propertyId: verifiedPropertyId,
-      featurePrefix: "messages",
-    });
 
     const insertBookingId = sender === "guest"
       ? verifiedBookingId
       : (parsed.data.bookingId && UUID_REGEX.test(parsed.data.bookingId) ? parsed.data.bookingId : null);
 
+    // D-7 (audit): don't block the send on the AI language-detection round-trip.
+    // Persist immediately with detected_lang=null, then detect + backfill async —
+    // the read path already tolerates null (translations are backfilled lazily).
     const { data, error } = await writer
       .from("messages")
       .insert({
@@ -240,12 +239,32 @@ export async function POST(request: NextRequest) {
         sender,
         content: trimmedContent,
         channel: parsed.data.channel || "web",
-        detected_lang,
+        detected_lang: null,
       })
       .select()
       .single();
 
     if (error) return dbErrorResponse(error, "messages");
+
+    if (data?.id) {
+      try {
+        after(async () => {
+          try {
+            const lang = await detectLanguage(trimmedContent, {
+              propertyId: verifiedPropertyId,
+              featurePrefix: "messages",
+            });
+            if (lang) {
+              await createAdminClient().from("messages").update({ detected_lang: lang }).eq("id", data.id);
+            }
+          } catch (e) {
+            console.error("[api/messages] async lang-detect failed", e);
+          }
+        });
+      } catch {
+        // after() unavailable — detected_lang stays null; the read path still works.
+      }
+    }
 
     // Push to host on guest-side messages only. Manager-sent messages are the
     // host themselves, no point pinging their own device.
