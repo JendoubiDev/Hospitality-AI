@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInternalEmail } from "@/lib/security/internal-access";
+import { rateLimit } from "@/lib/rate-limit";
+import { auditLog } from "@/lib/audit-log";
 
 /**
  * POST /api/admin/issue-magic-link
@@ -35,6 +37,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
+  // B-9 (audit): throttle this impersonation escape hatch — an internal account
+  // could otherwise mint unlimited login links. 10 per hour per operator.
+  const rl = await rateLimit(`issue-magic-link:${auth.user.id}`, 10, 60 * 60 * 1000);
+  if (!rl.success) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
+
   const admin = createAdminClient();
 
   const { data, error } = await admin.auth.admin.generateLink({
@@ -50,6 +59,16 @@ export async function POST(request: NextRequest) {
   if (!link) {
     return NextResponse.json({ error: "Link generation returned no URL" }, { status: 500 });
   }
+
+  // B-9 (audit): record who issued an impersonation link for whom (the link
+  // value is never logged — only the target address, for accountability).
+  auditLog({
+    action: "admin.issue_magic_link",
+    userId: auth.user.id,
+    resourceType: "auth_user",
+    metadata: { targetEmail: email },
+    ip: request.headers.get("x-forwarded-for")?.split(",")[0] ?? undefined,
+  });
 
   return NextResponse.json({ link });
 }
