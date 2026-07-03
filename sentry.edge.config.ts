@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { tagRequestId } from "@/lib/observability/sentry-request-id";
 
 // H-07: Scrub PII (email, phone) from all events before sending to Sentry
 function scrubPii(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
@@ -18,5 +19,6 @@ Sentry.init({
   tracesSampleRate: 0.1,
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.NODE_ENV,
   enabled: process.env.NODE_ENV === "production",
-  beforeSend: scrubPii,
+  // E-7: tag every event with the request-id, then scrub PII (H-07).
+  beforeSend: (event) => scrubPii(tagRequestId(event)),
 });
