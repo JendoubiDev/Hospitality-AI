@@ -55,9 +55,33 @@ export default function ConciergeChat({ bookingId, propertyName, token }: { book
           })),
         }),
       });
-      const data = await res.json();
-      const botMsg: Message = { id: `a-${crypto.randomUUID()}`, role: "assistant", text: data.reply };
-      setMessages((prev) => [...prev, botMsg]);
+      // D-6: the reply streams as plain text — append tokens as they arrive so
+      // the guest sees the answer build up instead of a multi-second blank wait.
+      const botId = `a-${crypto.randomUUID()}`;
+      setMessages((prev) => [...prev, { id: botId, role: "assistant", text: "" }]);
+
+      if (!res.body) {
+        const data = await res.text();
+        setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, text: data } : m)));
+      } else {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          if (chunk) setMessages((prev) => prev.map((m) => (m.id === botId ? { ...m, text: m.text + chunk } : m)));
+        }
+        // Empty-reply fallback: if nothing streamed, show the friendly message.
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId && !m.text.trim()
+              ? { ...m, text: "I'm sorry, I couldn't process your request. Please contact your host." }
+              : m,
+          ),
+        );
+      }
     } catch {
       setMessages((prev) => [...prev, {
         id: `a-${crypto.randomUUID()}`,

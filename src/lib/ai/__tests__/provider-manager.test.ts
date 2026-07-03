@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const generateTextMock = vi.fn();
+const streamTextMock = vi.fn();
 const usageLogMock = vi.fn();
 
 vi.mock("ai", () => ({
   generateText: (args: unknown) => generateTextMock(args),
+  streamText: (args: unknown) => streamTextMock(args),
 }));
 
 vi.mock("@ai-sdk/anthropic", () => ({
@@ -20,6 +22,7 @@ const { AIProviderManager } = await import("../provider-manager");
 
 beforeEach(() => {
   generateTextMock.mockReset();
+  streamTextMock.mockReset();
   usageLogMock.mockReset();
   delete process.env.AI_PROVIDER_PRIORITY;
   process.env.AI_RETRY_ATTEMPTS = "0";
@@ -87,5 +90,30 @@ describe("AIProviderManager", () => {
       errorMessage: expect.stringContaining("GatewayProvider is not wired up"),
     });
     expect(generateTextMock).not.toHaveBeenCalled();
+  });
+
+  describe("streamText (D-6)", () => {
+    it("streams via the primary Claude model and returns the SDK result", () => {
+      const fakeResult = { toTextStreamResponse: () => "RESP" };
+      streamTextMock.mockReturnValueOnce(fakeResult);
+
+      const manager = new AIProviderManager();
+      const result = manager.streamText({ feature: "concierge", system: "sys", messages: [{ role: "user", content: "hi" }] });
+
+      expect(result).toBe(fakeResult);
+      expect(streamTextMock).toHaveBeenCalledTimes(1);
+      expect(streamTextMock.mock.calls[0]?.[0]).toMatchObject({ model: { provider: "anthropic" }, maxRetries: 0 });
+    });
+
+    it("logs usage (success) when the stream's onFinish fires", () => {
+      streamTextMock.mockReturnValueOnce({ toTextStreamResponse: () => "RESP" });
+      const manager = new AIProviderManager();
+      manager.streamText({ feature: "concierge", system: "sys", messages: [{ role: "user", content: "hi" }] });
+
+      const { onFinish } = streamTextMock.mock.calls[0]?.[0] as { onFinish: (e: unknown) => void };
+      onFinish({ text: "done", usage: { inputTokens: 4, outputTokens: 2, totalTokens: 6 } });
+
+      expect(usageLogMock.mock.calls[0]?.[0]).toMatchObject({ feature: "concierge", status: "success", provider: "claude" });
+    });
   });
 });

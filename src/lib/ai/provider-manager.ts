@@ -1,5 +1,5 @@
 import { anthropic } from "@ai-sdk/anthropic";
-import { generateText, type CallSettings, type LanguageModel, type Prompt } from "ai";
+import { generateText, streamText, type CallSettings, type LanguageModel, type Prompt } from "ai";
 import { AIUsageLogger, estimateTokens, type AIUsageStatus } from "./usage-logger";
 
 type AITextRequest = Prompt &
@@ -207,6 +207,73 @@ export class AIProviderManager {
     }
 
     throw new Error(lastError ? "AI providers are temporarily unavailable" : "No AI providers are configured");
+  }
+
+  /**
+   * D-6 (audit): streaming variant for latency-sensitive, user-facing generation
+   * (the guest concierge). Returns the AI SDK StreamTextResult immediately —
+   * callers stream it via `.toTextStreamResponse()`. Usage is logged in
+   * onFinish (known only once the stream completes). No fallback loop: only
+   * Claude is wired up, and a mid-stream provider switch isn't meaningful once
+   * bytes have been sent. Errors surface via the stream / onError (logged);
+   * the route wraps this in try/catch for the pre-stream failure path.
+   */
+  streamText(request: AITextRequest) {
+    const { providerId, modelName, model } = getPrimaryAIModel();
+    const startedAt = new Date();
+    const attemptStarted = Date.now();
+    const inputTokens = estimateTokens(request.system) + estimateTokens(promptForEstimation(request));
+
+    return streamText({
+      model: request.modelOverride ?? model,
+      system: request.system,
+      ...(("prompt" in request && request.prompt !== undefined)
+        ? { prompt: request.prompt }
+        : { messages: request.messages }),
+      temperature: request.temperature,
+      maxOutputTokens: request.maxOutputTokens,
+      topP: request.topP,
+      stopSequences: request.stopSequences,
+      maxRetries: 0,
+      ...(request.enableCaching && request.system
+        ? { experimental_providerMetadata: { anthropic: { cacheControl: { type: "ephemeral" } } } }
+        : {}),
+      onFinish: (event) => {
+        const usage = event.totalUsage ?? event.usage;
+        const outputTokens = usage?.outputTokens ?? estimateTokens(event.text);
+        void AIUsageLogger.log({
+          provider: providerId,
+          feature: request.feature,
+          model: modelName,
+          propertyId: request.propertyId,
+          userId: request.userId,
+          context: { ...request.context, streamed: true },
+          inputTokens: usage?.inputTokens ?? inputTokens,
+          outputTokens,
+          totalTokens: usage?.totalTokens ?? inputTokens + outputTokens,
+          status: "success",
+          latencyMs: Date.now() - attemptStarted,
+          requestStartedAt: startedAt,
+        });
+      },
+      onError: (event: { error: unknown }) => {
+        void AIUsageLogger.log({
+          provider: providerId,
+          feature: request.feature,
+          model: modelName,
+          propertyId: request.propertyId,
+          userId: request.userId,
+          context: { ...request.context, streamed: true },
+          inputTokens,
+          outputTokens: 0,
+          totalTokens: inputTokens,
+          status: "failed",
+          errorMessage: errorMessage(event.error),
+          latencyMs: Date.now() - attemptStarted,
+          requestStartedAt: startedAt,
+        });
+      },
+    });
   }
 }
 
