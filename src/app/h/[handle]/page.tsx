@@ -1,5 +1,11 @@
-export const dynamic = "force-dynamic";
+// D-9 (audit): the public host hub was force-dynamic (fully re-rendered every
+// anonymous hit) and ran loadHubData in BOTH generateMetadata and the page (~6
+// admin queries per hit). It's a public, session-free, rarely-changing page →
+// serve it via ISR (revalidate every 5 min) and dedup the per-request loader
+// with React cache() (metadata + page share one result → 3 queries).
+export const revalidate = 300;
 
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HostHub } from "./HostHub";
@@ -30,10 +36,10 @@ type PropertyCardData = {
   currency?: BookingCurrency;
 };
 
-async function loadHubData(handle: string): Promise<{
+const loadHubData = cache(async (handle: string): Promise<{
   handle: string;
   properties: PropertyCardData[];
-} | null> {
+} | null> => {
   const admin = createAdminClient();
 
   const { data: profile } = await admin
@@ -121,7 +127,7 @@ async function loadHubData(handle: string): Promise<{
   }
 
   return { handle: profile.handle, properties: cards };
-}
+});
 
 export async function generateMetadata({
   params,
