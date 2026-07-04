@@ -167,8 +167,11 @@ export async function POST(
       .upload(selfiePath, selfieBuf, { contentType: selfie.type, upsert: true });
   }
 
-  // Run AI extraction. Always returns a result (soft-fail on error).
-  const extraction = await extractDocumentFields(frontBase64, backBase64);
+  // D-11 (audit): kick off doc extraction concurrently with face-match +
+  // liveness — they're independent (extraction reads the document; face/liveness
+  // read the selfie), so awaiting extraction first wasted a full model
+  // round-trip. Started here, awaited after the face/liveness batch below.
+  const extractionPromise = extractDocumentFields(frontBase64, backBase64);
 
   // De visu face match + liveness run in parallel when a selfie is present.
   // Both soft-fail to "review" so the host queue catches any provider outage.
@@ -200,6 +203,10 @@ export async function POST(
       // Sentry not available — console.warn already captured.
     }
   }
+
+  // Await extraction now (it ran alongside face-match + liveness above).
+  // Always returns a result (soft-fail on error).
+  const extraction = await extractionPromise;
 
   // guest_documents has 4 NOT NULL columns the wizard doesn't natively
   // own (doc_type/doc_number/nationality/token). Fill them from the AI
