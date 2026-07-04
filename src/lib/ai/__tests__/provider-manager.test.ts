@@ -116,4 +116,21 @@ describe("AIProviderManager", () => {
       expect(usageLogMock.mock.calls[0]?.[0]).toMatchObject({ feature: "concierge", status: "success", provider: "claude" });
     });
   });
+
+  describe("prompt caching (D-11)", () => {
+    it("wraps a string system as a cache-controlled SystemModelMessage when enableCaching", () => {
+      streamTextMock.mockReturnValueOnce({ toTextStreamResponse: () => "RESP" });
+      new AIProviderManager().streamText({ feature: "concierge", system: "STABLE", enableCaching: true, messages: [{ role: "user", content: "hi" }] });
+      const arg = streamTextMock.mock.calls[0]?.[0] as { system: unknown };
+      expect(arg.system).toEqual([
+        { role: "system", content: "STABLE", providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } },
+      ]);
+    });
+
+    it("passes system as a plain string when caching is off", async () => {
+      generateTextMock.mockResolvedValueOnce({ text: "ok", usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } });
+      await new AIProviderManager().generateText({ feature: "translate", system: "SYS", prompt: "hola" });
+      expect((generateTextMock.mock.calls[0]?.[0] as { system: unknown }).system).toBe("SYS");
+    });
+  });
 });
