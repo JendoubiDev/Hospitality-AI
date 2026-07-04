@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { getPropertyId, getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { sniffImageType } from "@/lib/security/magic-bytes";
 
 // M-3: SVG removed from allowlist — SVGs can carry <script> tags and become
 // stored XSS once served from a public bucket with Content-Type: image/svg+xml.
@@ -37,6 +38,16 @@ export async function POST(request: NextRequest) {
     // C-01: Enforce maximum file size
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json({ error: "File must be under 5 MB" }, { status: 413 });
+    }
+
+    // B-7: don't trust the client-declared Content-Type — sniff the real bytes.
+    // Reject anything that isn't an actual allowed image (e.g. an HTML/SVG/script
+    // payload mislabeled as image/png that would become stored XSS in the public
+    // bucket). Use the sniffed type as the source of truth for storage too.
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const sniffed = sniffImageType(bytes);
+    if (!sniffed || !ALLOWED_MIME_TYPES.has(sniffed)) {
+      return NextResponse.json({ error: "File content does not match an allowed image type" }, { status: 415 });
     }
 
     const admin = createAdminClient();
@@ -80,14 +91,14 @@ export async function POST(request: NextRequest) {
       propertyId = (room.property_id as string | null) ?? null;
     }
 
-    const ext = extFromMime(file.type);
+    const ext = extFromMime(sniffed);
     const fileName = isBranding
       ? `branding/${propertyId ?? auth.user.id}-${Date.now()}.${ext}`
       : `${roomId || "temp"}-${Date.now()}.${ext}`;
 
     const { error: uploadError } = await admin.storage
       .from("room-photos")
-      .upload(fileName, file, { contentType: file.type, upsert: true });
+      .upload(fileName, file, { contentType: sniffed, upsert: true });
 
     if (uploadError) return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 
