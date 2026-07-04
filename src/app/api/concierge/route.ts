@@ -89,15 +89,16 @@ Check-out: ${booking.check_out}
 Booked extras: ${extras}`;
   }
 
-  // Build conversation history for context
-  let historyContext = "";
-  if (Array.isArray(conversationHistory) && conversationHistory.length > 0) {
-    historyContext = "\n\nPREVIOUS CONVERSATION:\n" +
-      conversationHistory
-        .slice(-10) // Last 10 messages max
-        .map((m: { role: string; text: string }) => `${m.role === "guest" ? "Guest" : "Concierge"}: ${m.text}`)
-        .join("\n");
-  }
+  // D-11 (audit): booking context + conversation history are now passed as
+  // MESSAGES, not folded into the system string — so the system prompt stays
+  // stable per-property and its (large) prefix caches across every guest of
+  // that property, instead of changing every turn (which gave ~0% cache hits).
+  const priorTurns = (Array.isArray(conversationHistory) ? conversationHistory : [])
+    .slice(-10) // Last 10 messages max
+    .map((m: { role: string; text: string }) => ({
+      role: m.role === "guest" ? ("user" as const) : ("assistant" as const),
+      content: m.text,
+    }));
 
   // C-04: Wi-Fi password is excluded from the AI system prompt.
   // Prompt injection can trivially extract any secrets placed here, and the
@@ -128,8 +129,6 @@ LOCAL AREA & RECOMMENDATIONS:
 ${settings.localTips || "Ask the host for local recommendations."}
 
 ${faqItems ? `FREQUENTLY ASKED QUESTIONS (use these for accurate answers):\n${faqItems}` : ""}
-${bookingContext}
-${historyContext}
 
 HOW TO ANSWER:
 
@@ -168,7 +167,18 @@ NEVER DO:
       context: { bookingId, historyMessages: conversationHistory?.length ?? 0 },
       system: systemPrompt,
       enableCaching: true,
-      messages: [{ role: "user", content: message }],
+      // Booking context (if any) as a leading primer, then the real prior turns,
+      // then the guest's current message — all AFTER the cached system prefix.
+      messages: [
+        ...(bookingContext
+          ? [
+              { role: "user" as const, content: `Here is my booking context:${bookingContext}` },
+              { role: "assistant" as const, content: "Thanks — I have your booking details and I'm ready to help." },
+            ]
+          : []),
+        ...priorTurns,
+        { role: "user" as const, content: message },
+      ],
       maxOutputTokens: 800,
     });
 

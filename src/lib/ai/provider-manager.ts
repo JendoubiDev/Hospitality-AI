@@ -110,6 +110,27 @@ function promptForEstimation(request: AITextRequest) {
   return "prompt" in request ? request.prompt : request.messages;
 }
 
+// D-11 (audit): cache the system prompt the v6 way. To cache it, `system` must
+// be a SystemModelMessage carrying the anthropic cacheControl provider option —
+// the previous top-level `experimental_providerMetadata` is a pre-v6 field that
+// AI SDK v6 silently ignores, so caching never actually happened (~0% hit).
+// Anthropic ignores caching for prefixes below its min-token threshold, so this
+// is safe even for short systems. Callers still opt in via enableCaching.
+function buildSystem(request: AITextRequest): Prompt["system"] {
+  const system = request.system;
+  if (!system) return undefined;
+  // Only the string form is wrapped for caching; a caller that already passes a
+  // structured SystemModelMessage is left untouched.
+  if (!request.enableCaching || typeof system !== "string") return system;
+  return [
+    {
+      role: "system",
+      content: system,
+      providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+    },
+  ];
+}
+
 export class AIProviderManager {
   async generateText(request: AITextRequest): Promise<AITextResult> {
     const providers = providerPriority().map(getProvider).filter((provider): provider is AIProvider => Boolean(provider));
@@ -130,7 +151,10 @@ export class AIProviderManager {
         try {
           const result = await generateText({
             model: provider.getModel(),
-            system: request.system,
+            // Anthropic prompt caching (~10% of input cost on cache-reads) is
+            // applied via buildSystem() when the caller opts in — see the note
+            // there on why the old experimental_providerMetadata field was inert.
+            system: buildSystem(request),
             ...(("prompt" in request && request.prompt !== undefined)
               ? { prompt: request.prompt }
               : { messages: request.messages }),
@@ -140,16 +164,6 @@ export class AIProviderManager {
             stopSequences: request.stopSequences,
             timeout: { totalMs: timeoutMs() },
             maxRetries: 0,
-            // Anthropic prompt caching: ~10% of normal input cost on cache-reads.
-            // Applied to the system prompt when the caller opts in. Provider
-            // passes the metadata through to Anthropic's cache_control field.
-            ...(request.enableCaching && request.system
-              ? {
-                  experimental_providerMetadata: {
-                    anthropic: { cacheControl: { type: "ephemeral" } },
-                  },
-                }
-              : {}),
           });
           const fallbackUsed = providerIndex > 0;
           const usage = result.totalUsage ?? result.usage;
@@ -226,7 +240,7 @@ export class AIProviderManager {
 
     return streamText({
       model: request.modelOverride ?? model,
-      system: request.system,
+      system: buildSystem(request),
       ...(("prompt" in request && request.prompt !== undefined)
         ? { prompt: request.prompt }
         : { messages: request.messages }),
@@ -235,9 +249,6 @@ export class AIProviderManager {
       topP: request.topP,
       stopSequences: request.stopSequences,
       maxRetries: 0,
-      ...(request.enableCaching && request.system
-        ? { experimental_providerMetadata: { anthropic: { cacheControl: { type: "ephemeral" } } } }
-        : {}),
       onFinish: (event) => {
         const usage = event.totalUsage ?? event.usage;
         const outputTokens = usage?.outputTokens ?? estimateTokens(event.text);
