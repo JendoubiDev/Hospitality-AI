@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -230,8 +231,19 @@ export default function GuestGuidePage() {
            2026-05-08 review. */}
       <div className="relative">
         {guide.propertyPhoto ? (
-          <div className="h-48 sm:h-64 overflow-hidden">
-            <img src={guide.propertyPhoto} alt={guide.propertyName} className="w-full h-full object-cover" />
+          <div className="relative h-48 sm:h-64 overflow-hidden">
+            {/* D-12: next/image for the above-the-fold guest-guide hero → responsive
+                srcset + format optimization + priority preload (LCP). `fill` needs a
+                positioned parent, so the container is now `relative` — same bounds as
+                before, so the gradient scrim's coverage is unchanged. */}
+            <Image
+              src={guide.propertyPhoto}
+              alt={guide.propertyName}
+              fill
+              sizes="100vw"
+              priority
+              className="object-cover"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </div>
         ) : (
