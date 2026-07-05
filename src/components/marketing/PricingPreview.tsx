@@ -178,7 +178,7 @@ export function PricingPreview({ locale = "en" }: { locale?: Locale }) {
 
         <div className="grid gap-5 md:grid-cols-3">
           <Card>
-            <CardContent className="p-6 flex flex-col h-full">
+            <CardContent className="px-6 pb-6 pt-8 flex flex-col h-full">
               <div className="text-lg font-bold">{c.plans.free.name}</div>
               <div className="text-3xl font-extrabold mt-2">{c.plans.free.price}</div>
               <div className="text-sm text-muted-foreground mt-1">{c.plans.free.sub}</div>
@@ -188,8 +188,8 @@ export function PricingPreview({ locale = "en" }: { locale?: Locale }) {
           </Card>
 
           <Card className="border-primary shadow-md relative">
-            <CardContent className="p-6 flex flex-col h-full">
-              <Badge className="absolute -top-2 left-6">{c.plans.pro.badge}</Badge>
+            <CardContent className="px-6 pb-6 pt-8 flex flex-col h-full">
+              <Badge className="absolute -top-3 left-6">{c.plans.pro.badge}</Badge>
               <div className="text-lg font-bold">{c.plans.pro.name}</div>
               <div className="text-3xl font-extrabold mt-2 text-primary">{c.plans.pro.price}<span className="text-base font-medium text-muted-foreground">/mo</span></div>
               <div className="text-xs text-muted-foreground mt-1">{c.plans.pro.priceNote}</div>
@@ -200,7 +200,7 @@ export function PricingPreview({ locale = "en" }: { locale?: Locale }) {
           </Card>
 
           <Card>
-            <CardContent className="p-6 flex flex-col h-full">
+            <CardContent className="px-6 pb-6 pt-8 flex flex-col h-full">
               <div className="text-lg font-bold">{c.plans.enterprise.name}</div>
               <div className="text-3xl font-extrabold mt-2">{c.plans.enterprise.price}</div>
               <div className="text-sm text-muted-foreground mt-1">{c.plans.enterprise.sub}</div>
