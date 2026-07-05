@@ -79,6 +79,9 @@ export function PriceEstimator({ labels, id }: { labels: EstimatorLabels; id?: s
   const price = computePrice({ properties, units });
   const amount = annual ? price.annual : price.monthly;
   const suffix = annual ? labels.perYear : labels.perMonth;
+  // Breakdown line-items follow the selected period so they always reconcile
+  // to the headline total (annual = ×10, matching computePrice's annual math).
+  const periodMult = annual ? REVENUE_MODEL.annualMonthsCharged : 1;
 
   return (
     <section id={id} className="max-w-2xl mx-auto">
@@ -134,11 +137,11 @@ export function PriceEstimator({ labels, id }: { labels: EstimatorLabels; id?: s
                 </div>
 
                 <div className="mt-5 space-y-1.5 text-sm border-t border-border pt-4">
-                  <Row label={labels.baseLabel} value={`€${price.breakdown.base}`} />
+                  <Row label={labels.baseLabel} value={`€${price.breakdown.base * periodMult}`} />
                   {price.breakdown.additionalProperties > 0 && (
-                    <Row label={labels.extraPropertiesLabel} value={`€${price.breakdown.additionalProperties}`} />
+                    <Row label={labels.extraPropertiesLabel} value={`€${price.breakdown.additionalProperties * periodMult}`} />
                   )}
-                  <Row label={labels.unitsLabel} value={`€${price.breakdown.unitsTotal}`} />
+                  <Row label={labels.unitsLabel} value={`€${price.breakdown.unitsTotal * periodMult}`} />
                 </div>
               </>
             )}

@@ -39,10 +39,13 @@ describe("<PriceEstimator>", () => {
     expect(container.textContent).toContain("€43");
   });
 
-  it("bills annual as 10× the monthly (~17% off)", () => {
+  it("bills annual as 10× the monthly, breakdown reconciles to the total", () => {
     const { container } = render(<PriceEstimator labels={labels} />);
     fireEvent.click(screen.getByText("Annual"));
+    // 1 property, 1 unit annual: base 190 + units 80 = €270 total.
     expect(container.textContent).toContain("€270"); // 27 × 10
+    expect(container.textContent).toContain("€190"); // base × 10
+    expect(container.textContent).toContain("€80"); // units × 10
   });
 
   it("shows the Enterprise CTA above the self-service ceiling", () => {
