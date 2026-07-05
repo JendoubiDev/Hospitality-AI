@@ -1,7 +1,11 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useMemo, type ReactNode } from "react";
-import { type Plan, type Feature, hasFeature, canAddRoom, PLAN_LIMITS } from "./config";
+import { type Plan, type Feature, type BillingModel, PLAN_LIMITS, effectivePlanConfig } from "./config";
+
+export function computeClientConfig(plan: Plan, billingModel: BillingModel) {
+  return effectivePlanConfig(plan, billingModel);
+}
 
 interface PlanContextType {
   plan: Plan;
@@ -31,6 +35,7 @@ const PlanContext = createContext<PlanContextType>({
 
 export function PlanProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan>("free");
+  const [billingModel, setBillingModel] = useState<BillingModel>("legacy");
   const [loading, setLoading] = useState(true);
   const [propertyId, setPropertyId] = useState("");
   const [propertyName, setPropertyName] = useState("");
@@ -46,6 +51,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         // migrated yet, or where the gift-code path wrote both.
         const planFromDb = data?.plan ?? data?.settings?.plan;
         if (planFromDb) setPlan(planFromDb as Plan);
+        const billingModelFromDb = data?.billing_model ?? data?.settings?.billing_model;
+        if (billingModelFromDb) setBillingModel(billingModelFromDb as BillingModel);
         if (data?.id) setPropertyId(data.id);
         if (data?.name) setPropertyName(data.name);
         if (data?.settings?.tagline) setPropertyTagline(data.settings.tagline);
@@ -72,16 +79,16 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     () => ({
       plan,
       loading,
-      has: (feature: Feature) => hasFeature(plan, feature),
-      canAdd: (currentRoomCount: number) => canAddRoom(plan, currentRoomCount),
-      limits: PLAN_LIMITS[plan],
+      has: (feature: Feature) => computeClientConfig(plan, billingModel).features.includes(feature),
+      canAdd: (currentRoomCount: number) => currentRoomCount < computeClientConfig(plan, billingModel).limits.maxRooms,
+      limits: computeClientConfig(plan, billingModel).limits,
       propertyId,
       propertyName,
       propertyInitials,
       propertyTagline,
       propertyLogo,
     }),
-    [plan, loading, propertyId, propertyName, propertyInitials, propertyTagline, propertyLogo]
+    [plan, billingModel, loading, propertyId, propertyName, propertyInitials, propertyTagline, propertyLogo]
   );
 
   return (
