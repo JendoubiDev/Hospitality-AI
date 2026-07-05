@@ -42,7 +42,7 @@ describe("syncSubscriptionQuantity", () => {
     const r = await syncSubscriptionQuantity("owner1", stripe, {
       countProperties: async () => 1,
       countUnits: async () => 5,
-      loadPerUnitSub: async () => ({ subscriptionId: "sub_1" }),
+      loadPerUnitSub: async () => ({ subscriptionId: "sub_1", interval: "month", currency: "eur" }),
     });
 
     expect(r.synced).toBe(true);

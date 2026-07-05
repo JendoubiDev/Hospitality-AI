@@ -7,10 +7,19 @@ import { findOrCreatePerUnitPrices, type PerUnitPriceKind } from "./plans";
 export interface SyncDeps {
   countProperties: () => Promise<number>;
   countUnits: () => Promise<number>;
-  /** Returns the owner's active per_unit subscription, or null (→ no-op). */
-  loadPerUnitSub: () => Promise<{ subscriptionId: string } | null>;
-  interval?: "month" | "year";
-  currency?: "eur" | "chf";
+  /**
+   * Returns the owner's active per_unit subscription, or null (→ no-op).
+   * `interval` and `currency` MUST be derived from the EXISTING subscription's
+   * price (never hardcoded/defaulted): defaulting them would swap an annual or
+   * CHF subscriber onto the monthly-EUR catalog price on the next sync —
+   * silently converting their billing and defeating price_locked_until
+   * grandfathering.
+   */
+  loadPerUnitSub: () => Promise<{
+    subscriptionId: string;
+    interval: "month" | "year";
+    currency: "eur" | "chf";
+  } | null>;
 }
 
 export async function syncSubscriptionQuantity(
@@ -29,9 +38,10 @@ export async function syncSubscriptionQuantity(
     return { synced: false };
   }
 
-  const interval = deps.interval ?? "month";
-  const currency = deps.currency ?? "eur";
-  const prices = await findOrCreatePerUnitPrices(stripe, { interval, currency });
+  const prices = await findOrCreatePerUnitPrices(stripe, {
+    interval: sub.interval,
+    currency: sub.currency,
+  });
   const priceIdByKind: Record<PerUnitPriceKind, string> = {
     base_first_property: prices.base_first_property.id,
     additional_property: prices.additional_property.id,
