@@ -74,3 +74,63 @@ export async function findOrCreatePrice(
     recurring: { interval },
   });
 }
+
+// ─────────────────────────────────────────────────────────────
+// Phase 3: per-unit ("Bedly Pro (per-unit)") prices. Three recurring
+// Prices under one Product; quantities carry the size. Amounts in cents;
+// annual = monthly × 10 (REVENUE_MODEL.annualMonthsCharged). Same numbers
+// in CHF. Idempotent on product metadata + per-price metadata.
+export type PerUnitPriceKind = "base_first_property" | "additional_property" | "per_unit";
+export type PerUnitCurrency = "eur" | "chf";
+
+export const PER_UNIT_CATALOG: Record<PerUnitPriceKind, { month: number; year: number }> = {
+  base_first_property: { month: 1900, year: 19000 },
+  additional_property: { month: 1000, year: 10000 },
+  per_unit: { month: 800, year: 8000 },
+};
+
+const PER_UNIT_PRODUCT_KEY = "pro_per_unit";
+
+async function findOrCreatePerUnitProduct(stripe: Stripe): Promise<Stripe.Product> {
+  const products = await stripe.products.list({ limit: 100 });
+  const existing = products.data.find((p) => p.metadata.bedly_product === PER_UNIT_PRODUCT_KEY);
+  if (existing) return existing;
+  return stripe.products.create({
+    name: "Bedly Pro (per-unit)",
+    description: "Base + per-property + per-unit pricing. Everything included, 0% booking fees.",
+    metadata: { bedly_product: PER_UNIT_PRODUCT_KEY },
+  });
+}
+
+export async function findOrCreatePerUnitPrices(
+  stripe: Stripe,
+  { interval, currency }: { interval: StripeInterval; currency: PerUnitCurrency },
+): Promise<Record<PerUnitPriceKind, Stripe.Price>> {
+  const product = await findOrCreatePerUnitProduct(stripe);
+  const existing = await stripe.prices.list({ product: product.id, active: true, limit: 100 });
+
+  const resolve = async (kind: PerUnitPriceKind): Promise<Stripe.Price> => {
+    const amount = PER_UNIT_CATALOG[kind][interval === "year" ? "year" : "month"];
+    const found = existing.data.find(
+      (p) =>
+        p.metadata.bedly_price_kind === kind &&
+        p.unit_amount === amount &&
+        p.currency === currency &&
+        p.recurring?.interval === interval,
+    );
+    if (found) return found;
+    return stripe.prices.create({
+      product: product.id,
+      unit_amount: amount,
+      currency,
+      recurring: { interval },
+      metadata: { bedly_price_kind: kind },
+    });
+  };
+
+  return {
+    base_first_property: await resolve("base_first_property"),
+    additional_property: await resolve("additional_property"),
+    per_unit: await resolve("per_unit"),
+  };
+}

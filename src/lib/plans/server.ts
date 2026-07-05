@@ -4,18 +4,20 @@ import { getProperty } from "@/lib/supabase/get-property-id";
 import {
   type Feature,
   type Plan,
-  hasFeature,
-  PLAN_LIMITS,
+  type BillingModel,
+  effectivePlanConfig,
   requiredPlan,
   PLAN_LABELS,
 } from "./config";
 
-/** Fetches the plan for a specific property_id (no auth session required). */
-async function getPlanForProperty(propertyId: string): Promise<Plan> {
+/** Fetches plan + billing_model for a property_id (no auth session required). */
+async function getPlanForProperty(
+  propertyId: string,
+): Promise<{ plan: Plan; billingModel: BillingModel }> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("plan, settings")
+    .select("plan, billing_model, settings")
     .eq("id", propertyId)
     .single();
   // The `plan` column is the source of truth (written by Stripe webhook + gift
@@ -25,11 +27,12 @@ async function getPlanForProperty(propertyId: string): Promise<Plan> {
   // and is kept only as a harmless explicit fallback. Do NOT rely on it to
   // "rescue" a paid plan stored only in settings.plan: that was the #331 M-14
   // regression (paid hosts silently read as free). Keep the column populated.
-  return (
+  const plan =
     (data?.plan as Plan | undefined) ??
     ((data?.settings as Record<string, unknown> | null)?.plan as Plan | undefined) ??
-    "free"
-  );
+    "free";
+  const billingModel = ((data?.billing_model as BillingModel | undefined) ?? "legacy");
+  return { plan, billingModel };
 }
 
 /**
@@ -46,7 +49,8 @@ export async function requireFeature(feature: Feature): Promise<NextResponse | n
       (property.plan as Plan | undefined) ??
       ((property.settings as Record<string, unknown>)?.plan as Plan | undefined) ??
       "free";
-    if (hasFeature(plan, feature)) return null;
+    const billingModel = ((property as { billing_model?: BillingModel }).billing_model) ?? "legacy";
+    if (effectivePlanConfig(plan, billingModel).features.includes(feature)) return null;
     const needed = requiredPlan(feature);
     return NextResponse.json(
       {
@@ -71,8 +75,8 @@ export async function requireFeatureForProperty(
   propertyId: string,
   feature: Feature
 ): Promise<NextResponse | null> {
-  const plan = await getPlanForProperty(propertyId);
-  if (hasFeature(plan, feature)) return null;
+  const { plan, billingModel } = await getPlanForProperty(propertyId);
+  if (effectivePlanConfig(plan, billingModel).features.includes(feature)) return null;
   const needed = requiredPlan(feature);
   return NextResponse.json(
     {
@@ -91,8 +95,8 @@ export async function requireLimitForProperty(
   propertyId: string,
   type: "rooms" | "extras" | "bookings_month"
 ): Promise<NextResponse | null> {
-  const plan = await getPlanForProperty(propertyId);
-  const limits = PLAN_LIMITS[plan];
+  const { plan, billingModel } = await getPlanForProperty(propertyId);
+  const limits = effectivePlanConfig(plan, billingModel).limits;
   const admin = createAdminClient();
 
   if (type === "rooms") {

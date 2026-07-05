@@ -24,7 +24,7 @@ export async function getProperty(): Promise<PropertyInfo> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("properties")
-    .select("id, name, address, settings, plan, owner_user_id")
+    .select("id, name, address, settings, plan, billing_model, owner_user_id")
     .eq("id", id)
     .single();
 
