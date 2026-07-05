@@ -35,12 +35,16 @@ export class ApiError extends Error {
   }
 }
 
+// E-10: the ONE canonical error shape — flat `{ error: <message> }` (+ optional
+// `code`), matching the ~146 routes that already return `{ error: "..." }`.
+// (Previously this returned a nested `{ error: { code, message } }` and was used
+// 0×; flattened so a single shape is safe to standardize on.)
 export function apiError(
   code: string,
   message: string,
   status = 400
 ): Response {
-  return Response.json({ error: { code, message } }, { status });
+  return Response.json({ error: message, code }, { status });
 }
 
 // Maps Postgres error codes to safe client messages.

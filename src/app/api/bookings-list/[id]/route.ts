@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds } from "@/lib/supabase/get-property-id";
+import { withApiHandler } from "@/lib/api-handler";
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
+export const GET = withApiHandler<{ params: Promise<{ id: string }> }>(
+  async (_request: NextRequest, { params }) => {
     const auth = await requireAuth();
     if (auth.error) return auth.error;
     const { user } = auth;
@@ -39,8 +40,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     }
 
     return NextResponse.json(data);
-  } catch (err) {
-    console.error("[api/bookings-list/[id] GET]", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  },
+  "api/bookings-list/[id]",
+);
