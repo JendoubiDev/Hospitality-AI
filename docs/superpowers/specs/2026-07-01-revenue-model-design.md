@@ -35,7 +35,7 @@ Guiding principle: **price on the value metric that scales (size), not on a feat
 | B&B, 3 rooms | 19 + 3×8 | €49 | **€43** ↓ |
 | Boutique, 8 rooms | 19 + 8×8 | €49 | **€83** |
 | Residence, 15 units | 19 + 15×8 | €49 | **€139** |
-| 2 properties (6 + 4 rooms) | 19 + 10 + 10×8 | €49 | **€111** |
+| 2 properties (6 + 4 rooms) | 19 + 10 + 10×8 | €49 | **€109** |
 | 3 properties, 30 units total | 19 + 20 + 30×8 | €149 | **€279** |
 
 Net effect: the small host pays **less** (acquisition ↑), the large host finally pays proportionally (value capture ↑), average ACV rises (CAC payback ↑). The single most important fix: a 3-property / 30-unit host stops paying the same €149 as a 3-room one.
