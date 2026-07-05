@@ -183,6 +183,7 @@ export async function POST(request: NextRequest) {
         // available as a closure.
         const plan = session.metadata?.plan;
         const userId = session.metadata?.user_id;
+        const billingModel = session.metadata?.billing_model ?? "legacy";
         if (plan && userId && session.subscription) {
           const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
           const customerId = subscription.customer as string;
@@ -192,14 +193,15 @@ export async function POST(request: NextRequest) {
               userId,
               {
                 plan,
+                billing_model: billingModel,
                 stripe_customer_id: customerId,
                 stripe_subscription_id: subscription.id,
               },
-              { plan, stripe_customer_id: customerId }
+              { plan, billing_model: billingModel, stripe_customer_id: customerId }
             );
           });
 
-          notifySlack(`New subscription: ${plan} plan by user ${userId}`, "payment");
+          notifySlack(`New subscription: ${plan} plan (${billingModel}) by user ${userId}`, "payment");
         }
         break;
       }
@@ -233,6 +235,7 @@ export async function POST(request: NextRequest) {
           .maybeSingle();
         const userId = (ownerRow?.owner_user_id as string | null) ?? subscription.metadata?.user_id;
         const plan = subscription.metadata?.plan;
+        const billingModel = subscription.metadata?.billing_model ?? "legacy";
         const effectivePlan = subscription.status === "active" ? plan : "free";
         // cancel_at_period_end=true means the user cancelled but keeps access until period end
         const cancelAtPeriodEnd = subscription.cancel_at_period_end ?? false;
@@ -246,10 +249,11 @@ export async function POST(request: NextRequest) {
               userId,
               {
                 plan: effectivePlan,
+                billing_model: billingModel,
                 stripe_cancel_at_period_end: cancelAtPeriodEnd,
                 stripe_cancel_at: cancelAt,
               },
-              { plan: effectivePlan }
+              { plan: effectivePlan, billing_model: billingModel }
             );
           });
         }
