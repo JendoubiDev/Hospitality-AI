@@ -140,3 +140,31 @@ export function requiredPlan(feature: Feature): Plan {
   if (PLAN_FEATURES.business.includes(feature)) return "business";
   return "enterprise";
 }
+
+export type BillingModel = "legacy" | "per_unit";
+
+export interface PlanConfig {
+  features: Feature[];
+  limits: { maxRooms: number; maxProperties: number; maxBookingsPerMonth: number; maxExtras: number };
+}
+
+// per_unit Pro limits: the self-service ceiling (Enterprise above these).
+export const PER_UNIT_PRO_LIMITS = {
+  maxRooms: 30,
+  maxProperties: 5,
+  maxBookingsPerMonth: Infinity,
+  maxExtras: Infinity,
+} as const;
+
+/**
+ * Effective feature/limit config for a property, given its billing model.
+ * `per_unit` Pro = everything (the business feature set — no paywall) + the
+ * 5-property / 30-unit ceiling. Every other (plan, billingModel) pair returns
+ * today's static config unchanged — this is what keeps the engine dormant.
+ */
+export function effectivePlanConfig(plan: Plan, billingModel: BillingModel): PlanConfig {
+  if (plan === "pro" && billingModel === "per_unit") {
+    return { features: PLAN_FEATURES.business, limits: { ...PER_UNIT_PRO_LIMITS } };
+  }
+  return { features: PLAN_FEATURES[plan], limits: PLAN_LIMITS[plan] };
+}
