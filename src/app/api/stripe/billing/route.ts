@@ -13,11 +13,11 @@ export async function GET() {
       return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
     }
 
-    // Get Stripe customer ID from property settings
+    // Get Stripe customer ID + billing_model from property settings
     const supabase = createAdminClient();
     const { data: properties } = await supabase
       .from("properties")
-      .select("settings")
+      .select("settings, billing_model")
       .contains("settings", { owner_user_id: auth.user.id })
       .limit(1);
 
@@ -27,6 +27,9 @@ export async function GET() {
       plan?: string;
     } | null;
 
+    const newBillingEnabled = process.env.NEW_BILLING_ENABLED === "true";
+    const billingModel = (properties?.[0]?.billing_model as string | undefined) ?? "legacy";
+
     const stripeCustomerId = settings?.stripe_customer_id;
 
     if (!stripeCustomerId) {
@@ -34,6 +37,8 @@ export async function GET() {
         subscription: null,
         paymentMethod: null,
         invoices: [],
+        newBillingEnabled,
+        billingModel,
       });
     }
 
@@ -105,7 +110,7 @@ export async function GET() {
       // Invoices might not be available
     }
 
-    return NextResponse.json({ subscription, paymentMethod, invoices });
+    return NextResponse.json({ subscription, paymentMethod, invoices, newBillingEnabled, billingModel });
   } catch (err) {
     console.error("[api/stripe/billing]", err);
     return NextResponse.json({ error: "Failed to load billing data" }, { status: 500 });

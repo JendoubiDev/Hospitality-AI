@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPropertyIds, getProperty } from "@/lib/supabase/get-property-id";
 import { revalidatePath } from "next/cache";
 import { type Plan, PLAN_LIMITS, canAddRoom, PLAN_LABELS } from "@/lib/plans/config";
+import { syncAfterMutation } from "@/lib/billing/sync-after-mutation";
 
 /**
  * Parse the `photos` hidden field (a JSON string array carrying the current
@@ -124,11 +125,14 @@ export async function createRoom(formData: FormData) {
 
   if (error) return { error: error.message };
 
+  const { data: { user: createdByUser } } = await supabase.auth.getUser();
+  if (createdByUser) await syncAfterMutation(createdByUser.id);
+
   revalidatePath("/manager");
   return { success: true };
 }
 
-async function assertRoomBelongsToOwnedProperty(id: string): Promise<{ propertyId: string }> {
+async function assertRoomBelongsToOwnedProperty(id: string): Promise<{ propertyId: string; userId: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
@@ -146,7 +150,7 @@ async function assertRoomBelongsToOwnedProperty(id: string): Promise<{ propertyI
   if (!data?.property_id) {
     throw new Error("Not authorized for this room");
   }
-  return { propertyId: data.property_id };
+  return { propertyId: data.property_id, userId: user.id };
 }
 
 export async function updateRoom(id: string, formData: FormData) {
@@ -209,17 +213,23 @@ export async function updateRoom(id: string, formData: FormData) {
 }
 
 export async function toggleRoomActive(id: string, active: boolean) {
-  const { propertyId } = await assertRoomBelongsToOwnedProperty(id);
+  const { propertyId, userId } = await assertRoomBelongsToOwnedProperty(id);
   const supabase = createAdminClient();
   await supabase.from("rooms").update({ active }).eq("id", id).eq("property_id", propertyId);
+
+  await syncAfterMutation(userId);
+
   revalidatePath("/manager");
 }
 
 export async function deleteRoom(id: string) {
-  const { propertyId } = await assertRoomBelongsToOwnedProperty(id);
+  const { propertyId, userId } = await assertRoomBelongsToOwnedProperty(id);
   const supabase = createAdminClient();
   const { error } = await supabase.from("rooms").delete().eq("id", id).eq("property_id", propertyId);
   if (error) return { error: error.message };
+
+  await syncAfterMutation(userId);
+
   revalidatePath("/manager");
   return { success: true };
 }

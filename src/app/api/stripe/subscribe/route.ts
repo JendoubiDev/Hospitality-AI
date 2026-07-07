@@ -11,6 +11,7 @@ import {
 } from "@/lib/stripe/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildPerUnitLineItems } from "@/lib/stripe/per-unit-checkout";
+import { loadOwnerBillingBasis } from "@/lib/stripe/primary-country";
 
 const subscribeBodySchema = z.object({
   plan: z.enum(["pro", "business"] as [StripePlanKey, ...StripePlanKey[]]),
@@ -48,27 +49,13 @@ export async function POST(request: NextRequest) {
     // byte-for-byte unchanged when NEW_BILLING_ENABLED is unset. ──
     if (process.env.NEW_BILLING_ENABLED === "true") {
       const admin = createAdminClient();
-      const { data: props } = await admin
-        .from("properties")
-        .select("id")
-        .eq("owner_user_id", auth.user.id)
-        .is("archived_at", null);
-      const propertyIds = (props ?? []).map((p: { id: string }) => p.id);
-      const propertyCount = Math.max(1, propertyIds.length);
-      let unitCount = 0;
-      if (propertyIds.length > 0) {
-        const { count } = await admin
-          .from("rooms")
-          .select("id", { count: "exact", head: true })
-          .in("property_id", propertyIds);
-        unitCount = count ?? 0;
-      }
+      const basis = await loadOwnerBillingBasis(admin, auth.user.id);
 
       const built = await buildPerUnitLineItems(stripe, {
-        properties: propertyCount,
-        units: unitCount,
+        properties: basis.properties,
+        units: basis.units,
         interval,
-        currency: "eur", // CHF geo-selection is a launch-time item (see spec §Out of scope)
+        currency: basis.currency,
       });
       if (built.requiresEnterprise) {
         return NextResponse.json(

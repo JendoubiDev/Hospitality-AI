@@ -7,6 +7,7 @@ import { notifySlack } from "@/lib/slack";
 import { processCheckoutSession } from "@/lib/stripe/process-checkout-session";
 import { recordRefund, sumRecordedRefunds } from "@/lib/stripe/record-refund";
 import { formatMoney, normalizeCurrency } from "@/lib/currency";
+import { writeOwnerSubscriptionState } from "@/lib/stripe/owner-subscription-state";
 
 // ─── Retry helper ───
 async function withRetry<T>(
@@ -51,54 +52,12 @@ export async function POST(request: NextRequest) {
 
   const supabase = createAdminClient();
 
-  async function ownerProperties(userId: string) {
-    const { data: byOwner, error: ownerErr } = await supabase
-      .from("properties")
-      .select("id, settings")
-      .eq("owner_user_id", userId);
-    if (ownerErr) throw ownerErr;
-
-    const { data: bySettings, error: settingsErr } = await supabase
-      .from("properties")
-      .select("id, settings")
-      .contains("settings", { owner_user_id: userId });
-    if (settingsErr) throw settingsErr;
-
-    const merged = new Map<string, { id: string; settings: Record<string, unknown> | null }>();
-    for (const property of [...(byOwner ?? []), ...(bySettings ?? [])]) {
-      merged.set(property.id, {
-        id: property.id,
-        settings: (property.settings as Record<string, unknown> | null) ?? null,
-      });
-    }
-    return [...merged.values()];
-  }
-
   async function updateOwnerSubscriptionState(
     userId: string,
     settingsPatch: Record<string, unknown>,
     columnPatch: Record<string, unknown> = {}
   ) {
-    const properties = await ownerProperties(userId);
-    if (properties.length === 0) {
-      console.warn(`[Stripe Webhook] No property found for subscription owner ${userId}`);
-      return;
-    }
-
-    for (const property of properties) {
-      const currentSettings = property.settings || {};
-      const { error: updateErr } = await supabase
-        .from("properties")
-        .update({
-          ...columnPatch,
-          settings: {
-            ...currentSettings,
-            ...settingsPatch,
-          },
-        })
-        .eq("id", property.id);
-      if (updateErr) throw updateErr;
-    }
+    await writeOwnerSubscriptionState(supabase, userId, { settingsPatch, columnPatch });
   }
 
   // ─── Atomic idempotency: INSERT first; handle 23505 conflict ───

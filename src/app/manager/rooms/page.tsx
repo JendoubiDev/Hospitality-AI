@@ -54,6 +54,7 @@ import { useUnitLexicon } from "@/lib/i18n/use-unit-lexicon";
 import { useScope } from "@/lib/scope/context";
 import { PropertyBadge } from "@/components/ui/property-badge";
 import { formatMoney } from "@/lib/currency";
+import { AddRoomGuard } from "./AddRoomGuard";
 
 type Room = {
   id: string;
@@ -82,7 +83,7 @@ const ITEMS_PER_PAGE = 9;
 export default function RoomsPage() {
   const { t } = useI18n();
   const { tu, term } = useUnitLexicon();
-  const { canAdd, has } = usePlan();
+  const { canAdd, has, billingModel } = usePlan();
   const isMulti = has("multi_property");
   const { scope, currencyFor } = useScope();
   const router = useRouter();
@@ -220,9 +221,13 @@ export default function RoomsPage() {
             ],
           }}
           action={
-            <Button size="sm" onClick={() => setDialogOpen(true)} disabled={!canAdd(rooms.length)}>
-              <Plus size={16} /> {tu("rooms.addRoom")}
-            </Button>
+            <AddRoomGuard billingModel={billingModel} onProceed={() => setDialogOpen(true)}>
+              {(go) => (
+                <Button size="sm" onClick={go} disabled={!canAdd(rooms.length)}>
+                  <Plus size={16} /> {tu("rooms.addRoom")}
+                </Button>
+              )}
+            </AddRoomGuard>
           }
         />
       )}

@@ -17,7 +17,8 @@ type AuditAction =
   | "export.csv"
   | "guest.erase"
   | "account.delete"
-  | "admin.issue_magic_link";
+  | "admin.issue_magic_link"
+  | "billing.migrate";
 
 interface AuditEntry {
   action: AuditAction;
