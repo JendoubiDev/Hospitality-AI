@@ -160,15 +160,17 @@ const COPY: Record<Locale, Copy> = {
   },
 };
 
-export function PricingPreview({ locale = "en" }: { locale?: Locale }) {
+export function PricingPreview({ locale = "en", variant = "preview" }: { locale?: Locale; variant?: "preview" | "public" }) {
   const c = COPY[locale] ?? COPY.en;
   const ESTIMATOR_ID = "estimator";
 
   return (
     <main className="min-h-screen bg-muted/20">
-      <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-sm font-medium text-foreground">
-        {c.banner}
-      </div>
+      {variant !== "public" && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-sm font-medium text-foreground">
+          {c.banner}
+        </div>
+      )}
 
       <div className="max-w-5xl mx-auto px-4 py-12 lg:py-16 space-y-16">
         <div className="text-center max-w-2xl mx-auto">
