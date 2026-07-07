@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
 import { SwitchToPerUnit } from "@/components/manager/SwitchToPerUnit";
+import { ProIntentBanner } from "@/components/manager/ProIntentBanner";
 
 type PlanKey = "free" | "pro" | "business";
 type BillingInterval = "monthly" | "annual";
@@ -253,8 +254,13 @@ export default function BillingPage() {
         />
       </div>
 
-      {/* ══════ SWITCH TO PER-UNIT PRICING ══════ */}
+      {/* ══════ "STARTED WITH PRO" INTENT NUDGE (new free signups) ══════ */}
       {data && (
+        <ProIntentBanner newBillingEnabled={data.newBillingEnabled ?? false} isFree={isFree} />
+      )}
+
+      {/* ══════ SWITCH TO PER-UNIT PRICING (existing paying legacy hosts) ══════ */}
+      {data && sub && (
         <SwitchToPerUnit
           newBillingEnabled={data.newBillingEnabled ?? false}
           billingModel={data.billingModel ?? "legacy"}
