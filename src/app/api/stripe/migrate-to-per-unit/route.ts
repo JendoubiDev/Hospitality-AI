@@ -41,8 +41,12 @@ export async function POST() {
     const basis = await loadOwnerBillingBasis(admin, auth.user.id);
     const sub = await stripe.subscriptions.retrieve(subId);
     const interval = (sub.items.data[0]?.price?.recurring?.interval === "year" ? "year" : "month") as "month" | "year";
+    // In-place migration keeps the SAME subscription — Stripe cannot mix
+    // currencies within one subscription. Use the existing sub's currency (a
+    // legacy sub is EUR-only), NOT the geo-derived one, or the update throws.
+    const currency = (sub.items.data[0]?.price?.currency === "chf" ? "chf" : "eur") as "eur" | "chf";
     const built = await buildPerUnitLineItems(stripe, {
-      properties: basis.properties, units: basis.units, interval, currency: basis.currency,
+      properties: basis.properties, units: basis.units, interval, currency,
     });
     if (built.requiresEnterprise) {
       return NextResponse.json({ error: "Your size requires Enterprise.", requiresEnterprise: true }, { status: 409 });
@@ -57,8 +61,8 @@ export async function POST() {
       settingsPatch: { plan: "pro", billing_model: "per_unit", stripe_subscription_id: subId },
       columnPatch: { plan: "pro", billing_model: "per_unit" },
     });
-    auditLog({ action: "billing.migrate", userId: auth.user.id, resourceType: "subscription", resourceId: subId, metadata: { monthly: built.monthly, currency: basis.currency } });
-    return NextResponse.json({ ok: true, monthly: built.monthly, currency: basis.currency });
+    auditLog({ action: "billing.migrate", userId: auth.user.id, resourceType: "subscription", resourceId: subId, metadata: { monthly: built.monthly, currency } });
+    return NextResponse.json({ ok: true, monthly: built.monthly, currency });
   } catch (err) {
     console.error("[migrate-to-per-unit]", err);
     Sentry.captureException(err, { extra: { context: "migrate-to-per-unit", userId: auth.user.id } });
