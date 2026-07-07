@@ -71,7 +71,18 @@ function Row({ label, value }: { label: string; value: string }) {
  * Interactive price estimator for the base + per-unit revenue model. Pure
  * display + local state; the arithmetic lives in `computePrice` (tested).
  */
-export function PriceEstimator({ labels, id }: { labels: EstimatorLabels; id?: string }) {
+export function PriceEstimator({
+  labels,
+  id,
+  ctaLabel,
+  ctaHref,
+}: {
+  labels: EstimatorLabels;
+  id?: string;
+  /** When set, renders a primary conversion CTA below the price (public pricing page). */
+  ctaLabel?: string;
+  ctaHref?: string;
+}) {
   const [properties, setProperties] = useState(1);
   const [units, setUnits] = useState(1);
   const [annual, setAnnual] = useState(false);
@@ -143,6 +154,12 @@ export function PriceEstimator({ labels, id }: { labels: EstimatorLabels; id?: s
                   )}
                   <Row label={labels.unitsLabel} value={`€${price.breakdown.unitsTotal * periodMult}`} />
                 </div>
+
+                {ctaLabel && ctaHref && (
+                  <Button asChild className="mt-6 w-full">
+                    <a href={ctaHref}>{ctaLabel}</a>
+                  </Button>
+                )}
               </>
             )}
           </div>

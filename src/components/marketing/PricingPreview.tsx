@@ -5,11 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PriceEstimator, type EstimatorLabels } from "./PriceEstimator";
+import { MarketingNav } from "./MarketingNav";
+import { MarketingFooter } from "./MarketingFooter";
 
 type Locale = "en" | "it" | "de" | "fr";
 
 interface Copy {
   banner: string;
+  getStarted: string;
   heroTitle: string;
   heroSub: string;
   plans: {
@@ -28,6 +31,7 @@ interface Copy {
 const COPY: Record<Locale, Copy> = {
   en: {
     banner: "Preview — new pricing model, not active yet.",
+    getStarted: "Start with Pro",
     heroTitle: "Pay for your size, never for your bookings",
     heroSub: "One simple plan. Everything included. No commission on bookings, ever.",
     plans: {
@@ -61,6 +65,7 @@ const COPY: Record<Locale, Copy> = {
   },
   it: {
     banner: "Anteprima — nuovo modello di prezzo, non ancora attivo.",
+    getStarted: "Inizia con Pro",
     heroTitle: "Paghi per la tua dimensione, mai sulle prenotazioni",
     heroSub: "Un solo piano semplice. Tutto incluso. Zero commissioni sulle prenotazioni.",
     plans: {
@@ -94,6 +99,7 @@ const COPY: Record<Locale, Copy> = {
   },
   de: {
     banner: "Vorschau — neues Preismodell, noch nicht aktiv.",
+    getStarted: "Mit Pro starten",
     heroTitle: "Zahlen Sie für Ihre Größe, nie für Ihre Buchungen",
     heroSub: "Ein einfacher Tarif. Alles inklusive. Keine Buchungsprovision.",
     plans: {
@@ -127,6 +133,7 @@ const COPY: Record<Locale, Copy> = {
   },
   fr: {
     banner: "Aperçu — nouveau modèle de prix, pas encore actif.",
+    getStarted: "Démarrer avec Pro",
     heroTitle: "Payez pour votre taille, jamais sur vos réservations",
     heroSub: "Un seul forfait simple. Tout inclus. Aucune commission sur les réservations.",
     plans: {
@@ -166,6 +173,7 @@ export function PricingPreview({ locale = "en", variant = "preview" }: { locale?
 
   return (
     <main className="min-h-screen bg-muted/20">
+      {variant === "public" && <MarketingNav locale={locale} />}
       {variant !== "public" && (
         <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-center text-sm font-medium text-foreground">
           {c.banner}
@@ -197,7 +205,8 @@ export function PricingPreview({ locale = "en", variant = "preview" }: { locale?
               <div className="text-xs text-muted-foreground mt-1">{c.plans.pro.priceNote}</div>
               <div className="text-sm text-muted-foreground mt-1">{c.plans.pro.sub}</div>
               <p className="text-sm text-foreground mt-4 flex-1 font-medium">{c.plans.pro.desc}</p>
-              <Button asChild className="mt-4 w-full"><a href={`#${ESTIMATOR_ID}`}>{c.plans.pro.cta}</a></Button>
+              <Button asChild className="mt-4 w-full"><a href="/signup?plan=pro">{c.getStarted}</a></Button>
+              <a href={`#${ESTIMATOR_ID}`} className="mt-2 text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">{c.plans.pro.cta}</a>
             </CardContent>
           </Card>
 
@@ -212,7 +221,7 @@ export function PricingPreview({ locale = "en", variant = "preview" }: { locale?
           </Card>
         </div>
 
-        <PriceEstimator labels={c.estimator} id={ESTIMATOR_ID} />
+        <PriceEstimator labels={c.estimator} id={ESTIMATOR_ID} ctaLabel={c.getStarted} ctaHref="/signup?plan=pro" />
 
         <div className="max-w-3xl mx-auto">
           <h2 className="text-2xl font-bold text-center mb-6">{c.compareTitle}</h2>
@@ -254,6 +263,7 @@ export function PricingPreview({ locale = "en", variant = "preview" }: { locale?
           </div>
         </div>
       </div>
+      {variant === "public" && <MarketingFooter locale={locale} />}
     </main>
   );
 }
