@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadOwnerBillingBasis } from "../primary-country";
 
 function adminMock(props: { id: string; country: string | null; created_at: string }[], roomCount: number) {
   return {
-    from: (table: string) => ({
+    from: () => ({
       select: () => ({
         // properties query: select().eq().is().order()
         eq: () => ({

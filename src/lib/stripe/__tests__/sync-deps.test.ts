@@ -4,8 +4,8 @@ import { buildSyncDeps } from "../sync-deps";
 
 function admin(props: any[], subId: string | null, roomCount = 3) {
   return {
-    from: (t: string) => ({
-      select: (_c?: string, _o?: any) => ({
+    from: () => ({
+      select: () => ({
         eq: () => ({
           is: () => ({ then: (r: any) => r({ data: props }) }),   // properties list (awaited)
           in: () => Promise.resolve({ count: roomCount }),         // rooms count
