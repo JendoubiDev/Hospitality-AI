@@ -30,6 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { SettingsHeader } from "@/components/manager/SettingsHeader";
+import { SwitchToPerUnit } from "@/components/manager/SwitchToPerUnit";
 
 type PlanKey = "free" | "pro" | "business";
 type BillingInterval = "monthly" | "annual";
@@ -104,6 +105,8 @@ type BillingData = {
     status: string;
     pdfUrl: string | null;
   }>;
+  newBillingEnabled?: boolean;
+  billingModel?: "legacy" | "per_unit";
 };
 
 function formatCurrency(amount: number, currency: string) {
@@ -134,6 +137,8 @@ export default function BillingPage() {
           subscription: json.subscription ?? null,
           paymentMethod: json.paymentMethod ?? null,
           invoices: Array.isArray(json.invoices) ? json.invoices : [],
+          newBillingEnabled: json.newBillingEnabled ?? false,
+          billingModel: json.billingModel ?? "legacy",
         });
       })
       .catch(() => {})
@@ -247,6 +252,15 @@ export default function BillingPage() {
           savingsLabel={t("billing.saveAmount").replace("{percent}", String(ANNUAL_SAVINGS_PCT))}
         />
       </div>
+
+      {/* ══════ SWITCH TO PER-UNIT PRICING ══════ */}
+      {data && (
+        <SwitchToPerUnit
+          newBillingEnabled={data.newBillingEnabled ?? false}
+          billingModel={data.billingModel ?? "legacy"}
+          currentLabel={PLAN_LABELS[displayPlan]}
+        />
+      )}
 
       {/* ══════ PLAN PICKER ══════ */}
       <div className="grid gap-4 md:grid-cols-3">
