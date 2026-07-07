@@ -9,6 +9,7 @@ export function computeClientConfig(plan: Plan, billingModel: BillingModel) {
 
 interface PlanContextType {
   plan: Plan;
+  billingModel: BillingModel;
   loading: boolean;
   has: (feature: Feature) => boolean;
   canAdd: (currentRoomCount: number) => boolean;
@@ -22,6 +23,7 @@ interface PlanContextType {
 
 const PlanContext = createContext<PlanContextType>({
   plan: "free",
+  billingModel: "legacy",
   loading: true,
   has: () => false,
   canAdd: () => false,
@@ -78,6 +80,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PlanContextType>(
     () => ({
       plan,
+      billingModel,
       loading,
       has: (feature: Feature) => computeClientConfig(plan, billingModel).features.includes(feature),
       canAdd: (currentRoomCount: number) => currentRoomCount < computeClientConfig(plan, billingModel).limits.maxRooms,
