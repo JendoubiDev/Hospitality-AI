@@ -11,6 +11,7 @@ import { ensureHostHandle } from "@/lib/host-handle/generate";
 import { PLAN_LIMITS, type Plan } from "@/lib/plans/config";
 import { deriveAccountCountry } from "@/lib/stripe/connect";
 import { formatMoney, type BookingCurrency } from "@/lib/currency";
+import { syncAfterMutation } from "@/lib/billing/sync-after-mutation";
 
 function toPositiveNumber(v: unknown, field: string, opts: { min?: number } = {}): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -225,6 +226,8 @@ export async function POST(request: NextRequest) {
       const status = msg.startsWith("Invalid ") ? 400 : 500;
       return NextResponse.json({ error: msg }, { status });
     }
+
+    await syncAfterMutation(user.id);
 
     // 4. "Property is live" confirmation email. The user already has credentials
     // from /api/auth/signup, so no password is included here — just the summary
