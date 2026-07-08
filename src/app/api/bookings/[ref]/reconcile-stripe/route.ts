@@ -192,10 +192,33 @@ export async function POST(
     }
   }
 
+  // C·N-2: whether THIS session's payment has already been recorded. If
+  // reconcile runs before the webhook (webhook lost, or racing it), there is
+  // no prior deposit on the row yet — `booking.paid` is still 0, so
+  // subtracting refunds from it would leave `paid` permanently at 0 even
+  // though the deposit just succeeded. Only treat `booking.paid` as a valid
+  // base once this PI is already reflected in the payments ledger; otherwise
+  // credit the session amount for the first time.
+  const completedKind = paymentKind === "deposit" ? "deposit" : "full";
+  let existingPiRow: { id: string; status: string } | null = null;
+  if (paymentIntentId) {
+    const { data } = await supabase
+      .from("payments")
+      .select("id, status")
+      .eq("booking_id", booking.id)
+      .eq("stripe_id", paymentIntentId)
+      .eq("kind", completedKind)
+      .limit(1)
+      .maybeSingle();
+    existingPiRow = data;
+  }
+
   const totalRefunded = refunds.reduce((sum, r) => sum + r.amount, 0);
   const expectedPaid =
     paymentKind === "deposit"
-      ? Math.max(0, (booking.paid || 0) - totalRefunded) // deposit: subtract from prior paid
+      ? existingPiRow
+        ? Math.max(0, (booking.paid || 0) - totalRefunded) // already recorded: just reflect refunds
+        : Math.max(0, sessionAmountTotal - totalRefunded) // first confirmation: credit the deposit
       : Math.max(0, sessionAmountTotal - totalRefunded);
 
   // ─── BOOKING UPDATE ────────────────────────────────────────────────────
@@ -242,17 +265,8 @@ export async function POST(
   // forced back to pending out-of-band (e.g. SQL test), and reconcile is
   // run again. Without this check the second run inserts a duplicate full
   // row because the scheduled lookup returns nothing the second time.
-  const completedKind = paymentKind === "deposit" ? "deposit" : "full";
+  // (existingPiRow was already looked up above, for the C·N-2 expectedPaid fix.)
   if (paymentIntentId) {
-    const { data: existingPiRow } = await supabase
-      .from("payments")
-      .select("id, status")
-      .eq("booking_id", booking.id)
-      .eq("stripe_id", paymentIntentId)
-      .eq("kind", completedKind)
-      .limit(1)
-      .maybeSingle();
-
     if (existingPiRow) {
       // Row already represents this PI — make sure it's marked completed.
       if (existingPiRow.status !== "completed") {
