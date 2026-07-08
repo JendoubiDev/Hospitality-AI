@@ -6,7 +6,10 @@ vi.mock("@/lib/supabase/auth-guard", () => ({
   requireAuth: () => Promise.resolve({ user: { id: "owner-1" }, error: null }),
 }));
 vi.mock("@/lib/supabase/get-property-id", () => ({
-  getScopedPropertyIds: () => Promise.resolve(["prop-1", "prop-2"]),
+  resolveScopedPropertyIds: (_userId: string, explicitId: string | null) => {
+    const scopedIds = ["prop-1", "prop-2"];
+    return Promise.resolve(explicitId && scopedIds.includes(explicitId) ? [explicitId] : scopedIds);
+  },
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ rpc: (fn: string, args: unknown) => rpcMock(fn, args) }),

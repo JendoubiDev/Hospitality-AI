@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getPropertyId, getOwnedPropertyIds, getScopedPropertyIds } from "@/lib/supabase/get-property-id";
+import { getPropertyId, getOwnedPropertyIds, resolveScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createTaskSchema, updateTaskSchema } from "@/lib/validations";
 import { requireFeature } from "@/lib/plans/server";
@@ -13,15 +13,11 @@ export async function GET(request: NextRequest) {
     if (auth.error) return auth.error;
 
     // Scope-aware: respect the active-property cookie so single-property
-    // scope filters correctly; getScopedPropertyIds returns all owned IDs
-    // when no scope cookie is set (or scope = "all").
-    const scopedIds = await getScopedPropertyIds(auth.user.id);
-    if (scopedIds.length === 0) return NextResponse.json([]);
-    const explicitPropertyId = request.nextUrl.searchParams.get("property_id");
-    const targetIds =
-      explicitPropertyId && scopedIds.includes(explicitPropertyId)
-        ? [explicitPropertyId]
-        : scopedIds;
+    // scope filters correctly; falls back to all owned IDs when no scope
+    // cookie is set (or scope = "all"). E-5: single enforced wrapper
+    // validates an explicit ?property_id against the caller's scope.
+    const targetIds = await resolveScopedPropertyIds(auth.user.id, request.nextUrl.searchParams.get("property_id"));
+    if (targetIds.length === 0) return NextResponse.json([]);
     const admin = createAdminClient();
 
     const { data, error } = await admin

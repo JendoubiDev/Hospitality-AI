@@ -233,6 +233,31 @@ export async function getScopedPropertyIds(
   return ownedIds.includes(scope) ? [scope] : ownedIds;
 }
 
+// E-5 (Round 2 audit): scope-sensitive client fetches (PR #299) pass an
+// explicit `?property_id=` to bypass a stale cookie during the switch race.
+// guests, dashboard, tasks GET, and bookings-list had all hand-copied the
+// same `explicitId && scopedIds.includes(explicitId) ? [explicitId] :
+// scopedIds` check — correctness depended on every future route author
+// repeating it; a route that trusted the raw param would silently
+// reintroduce a cross-tenant read. This is the single enforced entry point
+// for that pattern — callers can no longer skip the ownership check because
+// it's baked in.
+//
+// (rooms.ts and conversations.ts have a superficially similar but distinct
+// shape — an explicit id that fails ownership returns an EMPTY result
+// rather than falling back to the default scope — and each is a lone
+// occurrence, so there's no duplication to collapse there.)
+export async function resolveScopedPropertyIds(
+  userId: string,
+  explicitPropertyId: string | null | undefined
+): Promise<string[]> {
+  const scopedIds = await getScopedPropertyIds(userId);
+  if (explicitPropertyId && scopedIds.includes(explicitPropertyId)) {
+    return [explicitPropertyId];
+  }
+  return scopedIds;
+}
+
 // P-H1/P-M2: cache() dedupes per request. getPropertyId is called from many
 // API handlers and indirectly via getProperty/tryGetPropertyId — without this
 // each call re-runs auth.getUser() + 2-3 DB queries.

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
+import { resolveScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 
@@ -25,15 +25,12 @@ export async function GET(request: NextRequest) {
     // every owned property by default, narrow via ?property_id= when set.
     // Admin client because rooms/bookings RLS is single-property scoped via
     // get_my_property_ids() and would otherwise drop the second property.
-    const scopedIds = await getScopedPropertyIds(auth.user.id);
-    if (scopedIds.length === 0) {
+    // E-5: single enforced wrapper validates ?property_id against the
+    // caller's scope — see src/lib/supabase/get-property-id.ts.
+    const targetIds = await resolveScopedPropertyIds(auth.user.id, searchParams.get("property_id"));
+    if (targetIds.length === 0) {
       return NextResponse.json({ data: [], total: 0, page, limit });
     }
-    const explicitPropertyId = searchParams.get("property_id");
-    const targetIds =
-      explicitPropertyId && scopedIds.includes(explicitPropertyId)
-        ? [explicitPropertyId]
-        : scopedIds;
     const admin = createAdminClient();
 
     // D-4: resolve the page of guests + their property-name badges + the total
