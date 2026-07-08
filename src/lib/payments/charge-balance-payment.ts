@@ -17,9 +17,25 @@ import { normalizeCurrency, formatMoney } from "@/lib/currency";
  */
 export const MAX_ATTEMPTS = 3;
 
+// C·N-1 (Round 2 review): the C-1 claim flips scheduled → processing BEFORE
+// the Stripe charge. If the worker dies after paymentIntents.create succeeds
+// but before the terminal completed+paid update, the row is orphaned: money
+// captured, booking.paid never credited, and nothing reclaims it (enqueuer
+// and worker used to select status='scheduled' only). Rows stuck in
+// 'processing' longer than this are considered abandoned and re-eligible —
+// comfortably above the worker's maxDuration (60s).
+export const STALE_PROCESSING_MS = 5 * 60 * 1000;
+
+/** PostgREST .or() filter selecting chargeable rows: freshly scheduled, or
+ * stale-processing rows from a crashed prior attempt (C·N-1 reclaim). */
+export function chargeableStatusFilter(now = Date.now()): string {
+  const cutoffIso = new Date(now - STALE_PROCESSING_MS).toISOString();
+  return `status.eq.scheduled,and(status.eq.processing,last_attempt_at.lt.${cutoffIso})`;
+}
+
 // The select used to load a balance payment with everything the charge needs.
 export const BALANCE_PAYMENT_SELECT =
-  "id, booking_id, amount, attempt_count, bookings!inner(booking_ref, stripe_customer_id, stripe_payment_method, paid, check_in, guests(name, email, language), rooms(property_id))";
+  "id, booking_id, amount, attempt_count, status, last_attempt_at, bookings!inner(booking_ref, stripe_customer_id, stripe_payment_method, paid, check_in, guests(name, email, language), rooms(property_id))";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type BalancePaymentRow = any;
@@ -67,22 +83,35 @@ export async function chargeBalancePayment(
     return { ok: false, error: `${booking?.booking_ref}: no saved payment method` };
   }
 
-  if ((payment.attempt_count || 0) >= MAX_ATTEMPTS) {
+  // C·N-1: a row arriving here is either freshly 'scheduled', or a stale
+  // 'processing' row from a crashed prior attempt. The latter is a RECLAIM of
+  // the same attempt, not a new one — attemptNo stays the same so the Stripe
+  // idempotency key below is REUSED: if the charge actually succeeded before
+  // the crash, Stripe returns the cached PaymentIntent and we complete the
+  // ledger; if it never went out, it charges for the first time.
+  const isReclaim = payment.status === "processing";
+
+  if (!isReclaim && (payment.attempt_count || 0) >= MAX_ATTEMPTS) {
     // Already exhausted retries — skip without bumping either counter.
     return { ok: false };
   }
 
+  const attemptNo = isReclaim ? Math.max(1, payment.attempt_count || 0) : (payment.attempt_count || 0) + 1;
+
   // C-1 (audit): claim the row BEFORE charging. A conditional UPDATE that only
-  // succeeds while the row is still 'scheduled' makes the cron-vs-manual race
-  // and a second pass mutually exclusive — exactly one caller charges.
-  const attemptNo = (payment.attempt_count || 0) + 1;
-  const { data: claimed } = await supabase
+  // succeeds while the row is still in the observed state makes the
+  // cron-vs-manual race and a second pass mutually exclusive — exactly one
+  // caller charges. For a reclaim the guard is the observed stale
+  // last_attempt_at: the first reclaimer stamps a fresh timestamp, so a
+  // concurrent second reclaimer's UPDATE matches nothing.
+  let claim = supabase
     .from("payments")
     .update({ status: "processing", last_attempt_at: nowIso, attempt_count: attemptNo })
-    .eq("id", payment.id)
-    .eq("status", "scheduled")
-    .select("id")
-    .maybeSingle();
+    .eq("id", payment.id);
+  claim = isReclaim
+    ? claim.eq("status", "processing").eq("last_attempt_at", payment.last_attempt_at)
+    : claim.eq("status", "scheduled");
+  const { data: claimed } = await claim.select("id").maybeSingle();
   if (!claimed) {
     // Someone else (manual button, or a prior pass) already claimed it.
     return { ok: false };
@@ -148,7 +177,7 @@ export async function chargeBalancePayment(
           status: "completed",
           stripe_id: intent.id,
           last_attempt_at: nowIso,
-          attempt_count: (payment.attempt_count || 0) + 1,
+          attempt_count: attemptNo,
         })
         .eq("id", payment.id);
 
@@ -177,7 +206,7 @@ export async function chargeBalancePayment(
           status: "failed",
           failure_reason: `stripe_status_${intent.status}`,
           last_attempt_at: nowIso,
-          attempt_count: (payment.attempt_count || 0) + 1,
+          attempt_count: attemptNo,
         })
         .eq("id", payment.id);
       return { ok: false, error: `${booking.booking_ref}: requires customer action (${intent.status})` };
@@ -190,7 +219,7 @@ export async function chargeBalancePayment(
         status: "failed",
         failure_reason: stripeErr.code || "unknown_error",
         last_attempt_at: nowIso,
-        attempt_count: (payment.attempt_count || 0) + 1,
+        attempt_count: attemptNo,
       })
       .eq("id", payment.id);
     notifySlack(`Balance charge FAILED for ${booking.booking_ref}: ${stripeErr.code || "error"}`, "payment");

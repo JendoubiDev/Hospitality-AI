@@ -3,7 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { verifyQStash } from "@/lib/queue/qstash";
-import { chargeBalancePayment, BALANCE_PAYMENT_SELECT } from "@/lib/payments/charge-balance-payment";
+import { chargeBalancePayment, chargeableStatusFilter, BALANCE_PAYMENT_SELECT } from "@/lib/payments/charge-balance-payment";
 
 export const maxDuration = 60;
 
@@ -39,18 +39,21 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  // Re-fetch as still-scheduled: if it was charged/cancelled between enqueue and
-  // delivery, there's nothing to do (ack so QStash doesn't retry).
+  // Re-fetch as still-chargeable — freshly scheduled, or a stale 'processing'
+  // row from a crashed worker (C·N-1 reclaim; chargeBalancePayment reuses the
+  // attempt's idempotency key so this can never double-charge). If it was
+  // charged/cancelled between enqueue and delivery, there's nothing to do
+  // (ack so QStash doesn't retry).
   const { data: payment } = await supabase
     .from("payments")
     .select(BALANCE_PAYMENT_SELECT)
     .eq("id", paymentId)
     .eq("kind", "balance")
-    .eq("status", "scheduled")
+    .or(chargeableStatusFilter())
     .maybeSingle();
 
   if (!payment) {
-    return NextResponse.json({ ok: true, skipped: "not scheduled" });
+    return NextResponse.json({ ok: true, skipped: "not chargeable" });
   }
 
   try {

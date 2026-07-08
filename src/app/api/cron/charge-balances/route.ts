@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireCronAuth } from "@/lib/cron-auth";
 import { enqueue } from "@/lib/queue/qstash";
+import { chargeableStatusFilter } from "@/lib/payments/charge-balance-payment";
 
 /**
  * Daily cron — charge scheduled balance payments whose due_at has passed.
@@ -24,12 +25,16 @@ export async function GET(request: NextRequest) {
 
   const supabase = createAdminClient();
 
+  // C·N-1: also pick up rows stuck in 'processing' past a plausible worker
+  // lifetime — a crashed worker orphans its claim, and only this query can
+  // put the row back in front of chargeBalancePayment (which reclaims it
+  // with the same attempt number + Stripe idempotency key).
   const nowIso = new Date().toISOString();
   const { data: due, error: dueErr } = await supabase
     .from("payments")
-    .select("id")
+    .select("id, status, last_attempt_at")
     .eq("kind", "balance")
-    .eq("status", "scheduled")
+    .or(chargeableStatusFilter())
     .lte("due_at", nowIso);
 
   if (dueErr) {
@@ -42,10 +47,17 @@ export async function GET(request: NextRequest) {
   let enqueued = 0;
   for (const p of payments) {
     try {
+      // A reclaim gets its own dedup id keyed on the stale attempt timestamp:
+      // reusing the day bucket would let QStash swallow the reclaim message as
+      // a duplicate of the original enqueue that produced the stuck row.
+      const dedupId =
+        p.status === "processing"
+          ? `balance-reclaim-${p.id}-${p.last_attempt_at}`
+          : `balance-${p.id}-${dayBucket}`;
       await enqueue(
         "/api/queue/charge-balance",
         { paymentId: p.id },
-        { deduplicationId: `balance-${p.id}-${dayBucket}` },
+        { deduplicationId: dedupId },
       );
       enqueued++;
     } catch (e) {
