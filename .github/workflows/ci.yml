@@ -20,7 +20,7 @@ jobs:
 
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
-          version: 10
+          version: 11
 
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
         with:
@@ -31,6 +31,13 @@ jobs:
       # (the 092/093-collision class) at PR time. No deps needed.
       - name: Check migrations
         run: node scripts/check-migrations.mjs
+
+      # Round 2 architectural review §11: a phantom cron auth check silently
+      # 401'd all 13 crons for ~2 months with lint/tsc/build all green the
+      # whole time. Static guard that every cron route actually wires
+      # requireCronAuth() in (imports it, calls it, enforces the result).
+      - name: Check cron auth wiring
+        run: node scripts/check-cron-auth.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

@@ -12,6 +12,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Rapid successive pushes to main (e.g. merge + promote) were cancelling
+    # in-flight E2E runs — leaving CI green on unit tests but red/cancelled E2E.
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: false
 
     # Static boot env shared by `pnpm build` and `pnpm start` (run via Playwright's
     # webServer). GitHub Actions has NO YAML anchors, so we hoist everything that's
@@ -44,7 +49,7 @@ jobs:
 
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
-          version: 10
+          version: 11
 
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
         with:
