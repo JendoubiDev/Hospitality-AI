@@ -132,6 +132,29 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
+      // B·N-3: guests.email is globally unique with no owner column (same
+      // constraint as B-4). Linking this booking to an existing guest row
+      // would surface that guest's name/phone/notes in this host's CRM via
+      // the new booking's join — safe for a brand-new guest (no bookings
+      // anywhere yet) or one already tied to this host's own properties, but
+      // not for a guest we can prove belongs to a DIFFERENT tenant. Check
+      // for a foreign booking rather than requiring a pre-existing owned one,
+      // so the normal "import guests.csv, then bookings.csv" workflow still
+      // works for guests this host just created.
+      const { data: foreignLink } = await supabase
+        .from("bookings")
+        .select("id, rooms!inner(property_id)")
+        .eq("guest_id", guest.id)
+        .not("rooms.property_id", "in", `(${ownedIds.join(",")})`)
+        .limit(1)
+        .maybeSingle();
+
+      if (foreignLink) {
+        errors.push(`Row ${i + 1}: guest ${guestEmail} belongs to another account and cannot be imported here`);
+        skipped++;
+        continue;
+      }
+
       // Find room
       const roomId = roomMap.get(roomName.toLowerCase());
       if (!roomId) {
