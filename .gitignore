@@ -59,3 +59,9 @@ playwright-report/
 test-results/
 e2e/.auth/
 .claude/scheduled_tasks.lock
+
+# graphify knowledge-graph output (local tooling)
+graphify-out/
+
+# Confidential external review reports — keep out of the repo
+docs/Bedly-Architectural-Review-*.md
