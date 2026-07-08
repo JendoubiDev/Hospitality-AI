@@ -7,6 +7,7 @@ const usageLogMock = vi.fn();
 vi.mock("ai", () => ({
   generateText: (args: unknown) => generateTextMock(args),
   streamText: (args: unknown) => streamTextMock(args),
+  gateway: (model: string) => ({ provider: "gateway", model }),
 }));
 
 vi.mock("@ai-sdk/anthropic", () => ({
@@ -32,7 +33,7 @@ beforeEach(() => {
 });
 
 describe("AIProviderManager", () => {
-  it("succeeds on the first attempt with the default (Claude-only) configuration", async () => {
+  it("succeeds on the first attempt with the default configuration (Claude first, never reaches the fallback)", async () => {
     generateTextMock.mockResolvedValueOnce({
       text: "hello from claude",
       usage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
@@ -75,21 +76,51 @@ describe("AIProviderManager", () => {
     });
   });
 
-  it("throws clearly when the gateway fallback is explicitly configured but not wired up", async () => {
+  it("E-6: uses the gateway fallback model when explicitly configured", async () => {
     process.env.AI_PROVIDER_PRIORITY = "fallback";
     process.env.AI_FALLBACK_MODEL = "openai/gpt-5.4-mini";
+    generateTextMock.mockResolvedValueOnce({
+      text: "hello from gateway",
+      usage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+      totalUsage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+    });
+
+    const manager = new AIProviderManager();
+    const result = await manager.generateText({ feature: "test-feature", prompt: "hello" });
+
+    expect(result.text).toBe("hello from gateway");
+    expect(result.providerId).toBe("fallback");
+    expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({
+      model: { provider: "gateway", model: "openai/gpt-5.4-mini" },
+    });
+  });
+
+  it("E-6: default priority falls back to the gateway when Claude fails", async () => {
+    generateTextMock
+      .mockRejectedValueOnce(new Error("Anthropic 503 overloaded"))
+      .mockResolvedValueOnce({
+        text: "hello from gateway",
+        usage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+        totalUsage: { inputTokens: 5, outputTokens: 3, totalTokens: 8 },
+      });
+
+    const manager = new AIProviderManager();
+    const result = await manager.generateText({ feature: "test-feature", prompt: "hello" });
+
+    expect(result.text).toBe("hello from gateway");
+    expect(result.providerId).toBe("fallback");
+    expect(result.fallbackUsed).toBe(true);
+    expect(generateTextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws a clear error when both Claude and the gateway fail", async () => {
+    generateTextMock.mockRejectedValue(new Error("both down"));
 
     const manager = new AIProviderManager();
     await expect(
       manager.generateText({ feature: "test-feature", prompt: "hello" })
     ).rejects.toThrow("AI providers are temporarily unavailable");
-
-    // The underlying cause should be a descriptive GatewayProvider error, not a silent failure
-    expect(usageLogMock.mock.calls[0]?.[0]).toMatchObject({
-      status: "failed",
-      errorMessage: expect.stringContaining("GatewayProvider is not wired up"),
-    });
-    expect(generateTextMock).not.toHaveBeenCalled();
+    expect(generateTextMock).toHaveBeenCalledTimes(2);
   });
 
   describe("streamText (D-6)", () => {
