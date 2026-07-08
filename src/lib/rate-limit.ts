@@ -93,6 +93,34 @@ if (typeof process !== "undefined" && process.env.NODE_ENV === "production" && !
   });
 }
 
+async function upstashLimitFailClosed(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): Promise<{ success: boolean; remaining: number }> {
+  const r = getRedis()!;
+  const limiter = new Ratelimit({
+    redis: r,
+    limiter: Ratelimit.slidingWindow(maxRequests, `${Math.round(windowMs / 1000)} s`),
+    prefix: "bedly_rl",
+  });
+  try {
+    const result = await limiter.limit(key);
+    return { success: result.success, remaining: result.remaining };
+  } catch (err) {
+    // B-5 (audit): unlike the general-purpose limiter, an auth-sensitive path
+    // (OTP verification) must fail CLOSED on a Redis outage — falling back to
+    // per-instance in-memory counting is equivalent to no brute-force
+    // protection at all across Vercel's fleet.
+    Sentry.captureException(err, {
+      tags: { component: "rate-limit", path: "upstashLimitFailClosed" },
+      extra: { key },
+    });
+    console.error("[rate-limit] Upstash error — failing CLOSED (auth-sensitive path):", err);
+    return { success: false, remaining: 0 };
+  }
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export async function rateLimit(
@@ -101,6 +129,23 @@ export async function rateLimit(
   windowMs: number,
 ): Promise<{ success: boolean; remaining: number }> {
   if (getRedis()) return upstashLimit(key, maxRequests, windowMs);
+  return inMemoryLimit(key, maxRequests, windowMs);
+}
+
+/**
+ * Same contract as `rateLimit`, but denies the request instead of falling
+ * back to in-memory counting when Upstash is configured yet unreachable.
+ * Reserve for auth-sensitive paths (OTP verification) where a Redis outage
+ * degrading to "effectively unlimited across the fleet" is worse than
+ * briefly rejecting real users. Still uses the in-memory limiter when Redis
+ * isn't configured at all (local dev / test), so that ergonomics don't change.
+ */
+export async function rateLimitFailClosed(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): Promise<{ success: boolean; remaining: number }> {
+  if (getRedis()) return upstashLimitFailClosed(key, maxRequests, windowMs);
   return inMemoryLimit(key, maxRequests, windowMs);
 }
 
