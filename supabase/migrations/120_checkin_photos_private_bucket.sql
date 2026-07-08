@@ -1,4 +1,4 @@
--- 117_checkin_photos_private_bucket.sql
+-- 120_checkin_photos_private_bucket.sql
 --
 -- B·N-1 / B-8 (Round 2 architectural review): check-in-instruction photos
 -- were written to the PUBLIC `room-photos` bucket via getPublicUrl — anyone

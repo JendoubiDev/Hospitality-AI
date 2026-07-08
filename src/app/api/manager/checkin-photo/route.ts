@@ -21,7 +21,7 @@ const EXT: Record<string, string> = {
 };
 
 // 10 years — effectively permanent for a check-in-instruction photo, but the
-// bucket is private (migration 117) so the URL only works with this signature.
+// bucket is private (migration 120) so the URL only works with this signature.
 const SIGNED_URL_EXPIRY_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 // B·N-1: magic-byte sniff so a spoofed Content-Type (client-controlled) can't
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
   const ext = EXT[file.type] ?? "jpg";
   const path = `checkin/${propertyId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-  // B-8: private bucket (migration 117) — no public getPublicUrl. A guest-
+  // B-8: private bucket (migration 120) — no public getPublicUrl. A guest-
   // facing signed URL is minted once at upload time and stored as-is by the
   // caller, same shape as before, so nothing downstream needs to change.
   const { error: upErr } = await admin.storage
