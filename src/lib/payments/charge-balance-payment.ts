@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
+import * as Sentry from "@sentry/nextjs";
 import { notifySlack } from "@/lib/slack";
 import { sendBalanceCharged, sendBalanceFailed } from "@/lib/email/balance";
 import { normalizeCurrency, formatMoney } from "@/lib/currency";
@@ -115,6 +116,22 @@ export async function chargeBalancePayment(
   if (!claimed) {
     // Someone else (manual button, or a prior pass) already claimed it.
     return { ok: false };
+  }
+
+  if (isReclaim) {
+    // #461 review pt. 6: a reclaim means a prior worker died mid-charge —
+    // rare by design, and a worker that KEEPS dying after
+    // paymentIntents.create would otherwise loop invisibly (same attempt,
+    // idempotent, no counter moves). Surface every reclaim so a repeat pages
+    // someone instead of spinning silently.
+    Sentry.captureMessage("charge-balance: reclaiming stale processing payment", {
+      level: "warning",
+      extra: { paymentId: payment.id, bookingRef: booking.booking_ref, attemptNo, staleSince: payment.last_attempt_at },
+    });
+    notifySlack(
+      `⚠️ Balance charge RECLAIM for ${booking.booking_ref} (attempt ${attemptNo}, stale since ${payment.last_attempt_at}) — a prior worker died mid-charge; repeated reclaims for the same booking need investigation`,
+      "payment",
+    );
   }
 
   let chargeCurrency = "eur";

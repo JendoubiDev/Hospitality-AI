@@ -100,4 +100,13 @@ describe("GET /api/cron/charge-balances (enqueuer)", () => {
     expect(body.due).toBe(2);
     expect(body.enqueued).toBe(1);
   });
+
+  it("E·N-1: 500s when ALL enqueues fail with work pending (unset QSTASH_TOKEN must not be a silent 200)", async () => {
+    duePayments = [{ id: "p1" }, { id: "p2" }];
+    enqueueMock
+      .mockRejectedValueOnce(new Error("QSTASH_TOKEN is not set"))
+      .mockRejectedValueOnce(new Error("QSTASH_TOKEN is not set"));
+    const res = await GET(req());
+    expect(res.status).toBe(500);
+  });
 });
