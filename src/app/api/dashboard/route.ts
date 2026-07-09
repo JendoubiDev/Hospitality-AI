@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
+import { resolveScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -29,14 +29,10 @@ export async function GET(request: NextRequest) {
     const { supabase } = auth;
 
     // E-5: honour an explicit ?property_id (scope-sensitive client fetch) over
-    // the cookie, mirroring tasks/bookings/rooms — avoids the cookie-propagation
-    // race (#299). Falls back to the cookie-derived scope when absent/foreign.
-    const ownedScoped = await getScopedPropertyIds(auth.user.id);
-    const explicitPropertyId = request.nextUrl.searchParams.get("property_id");
-    const scopedIds =
-      explicitPropertyId && ownedScoped.includes(explicitPropertyId)
-        ? [explicitPropertyId]
-        : ownedScoped;
+    // the cookie, mirroring tasks/bookings — avoids the cookie-propagation
+    // race (#299). Single enforced wrapper validates ownership — see
+    // src/lib/supabase/get-property-id.ts.
+    const scopedIds = await resolveScopedPropertyIds(auth.user.id, request.nextUrl.searchParams.get("property_id"));
     if (scopedIds.length === 0) {
       return NextResponse.json({
         todayCheckins: [],

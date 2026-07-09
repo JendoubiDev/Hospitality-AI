@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { clearFailureRecord, isLockedOut, rateLimit, recordFailureAndMaybeLock } from "@/lib/rate-limit";
+import { clearFailureRecord, isLockedOut, rateLimitFailClosed, recordFailureAndMaybeLock } from "@/lib/rate-limit";
 import { verifyOtpSchema } from "@/lib/validations";
 import { sendWelcomeEmail } from "@/lib/email/welcome";
 import type { VerifyOtpResponse } from "@/lib/supabase/types";
@@ -16,9 +16,13 @@ export async function POST(request: NextRequest) {
   }
   const { email, code, fullName } = parsed.data;
 
+  // B-5 (audit): fail CLOSED on a Redis outage — this is the primary
+  // brute-force throttle on OTP verification (auth-sensitive), so degrading
+  // to per-instance in-memory counting would be equivalent to no limit at
+  // all across Vercel's fleet.
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const ipRl = await rateLimit(`verify-otp:ip:${ip}`, 30, HOUR);
-  const emailRl = await rateLimit(`verify-otp:email:${email}`, 5, HOUR);
+  const ipRl = await rateLimitFailClosed(`verify-otp:ip:${ip}`, 30, HOUR);
+  const emailRl = await rateLimitFailClosed(`verify-otp:email:${email}`, 5, HOUR);
   if (!ipRl.success || !emailRl.success) {
     return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
   }

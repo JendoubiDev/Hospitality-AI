@@ -10,11 +10,13 @@ vi.mock("@/lib/stripe", () => ({ getStripe: () => ({ paymentIntents: {} }) }));
 vi.mock("@/lib/payments/charge-balance-payment", () => ({
   BALANCE_PAYMENT_SELECT: "id",
   chargeBalancePayment: (...a: unknown[]) => chargeMock(...a),
+  chargeableStatusFilter: () => "status.eq.scheduled,and(status.eq.processing,last_attempt_at.lt.cutoff)",
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => ({
-      select: () => ({ eq: () => ({ eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: paymentRow }) }) }) }) }),
+      // C·N-1: .eq(id).eq(kind).or(scheduled | stale processing).maybeSingle()
+      select: () => ({ eq: () => ({ eq: () => ({ or: () => ({ maybeSingle: () => Promise.resolve({ data: paymentRow }) }) }) }) }),
     }),
   }),
 }));

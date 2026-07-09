@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/supabase/auth-guard";
-import { getScopedPropertyIds } from "@/lib/supabase/get-property-id";
+import { resolveScopedPropertyIds } from "@/lib/supabase/get-property-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbErrorResponse } from "@/lib/api-error";
 
@@ -25,18 +25,14 @@ export async function GET(request: NextRequest) {
     // dropdown. Same pattern as /api/rooms?all=true — admin client because
     // the rooms RLS policy is single-property scoped through
     // get_my_property_ids() and would drop the second property's rows.
-    const scopedIds = await getScopedPropertyIds(auth.user.id);
-    if (scopedIds.length === 0) {
-      return NextResponse.json({ data: [], total: 0, page, limit });
-    }
     // ?property_id= allows the client to declare intent explicitly, bypassing
     // the cookie race condition that occurs when scope switches and the client
     // re-fetches before the cookie propagates to the next server request.
-    const explicitPropertyId = searchParams.get("property_id");
-    const targetIds =
-      explicitPropertyId && scopedIds.includes(explicitPropertyId)
-        ? [explicitPropertyId]
-        : scopedIds;
+    // E-5: single enforced wrapper validates ownership before trusting it.
+    const targetIds = await resolveScopedPropertyIds(auth.user.id, searchParams.get("property_id"));
+    if (targetIds.length === 0) {
+      return NextResponse.json({ data: [], total: 0, page, limit });
+    }
     const admin = createAdminClient();
 
     // ?archived=true     → only archived (soft-deleted) rows

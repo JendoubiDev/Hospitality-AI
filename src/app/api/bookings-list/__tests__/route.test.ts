@@ -16,7 +16,7 @@ function makeQuery() {
 }
 
 vi.mock("@/lib/supabase/auth-guard", () => ({ requireAuth: () => Promise.resolve({ error: null, user: { id: "u1" } }) }));
-vi.mock("@/lib/supabase/get-property-id", () => ({ getScopedPropertyIds: () => Promise.resolve(["p1"]) }));
+vi.mock("@/lib/supabase/get-property-id", () => ({ resolveScopedPropertyIds: () => Promise.resolve(["p1"]) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () => makeQuery() }) }));
 
 const { GET } = await import("../route");

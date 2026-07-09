@@ -1,5 +1,5 @@
 import { anthropic } from "@ai-sdk/anthropic";
-import { generateText, streamText, type CallSettings, type LanguageModel, type Prompt } from "ai";
+import { gateway, generateText, streamText, type CallSettings, type LanguageModel, type Prompt } from "ai";
 import { AIUsageLogger, estimateTokens, type AIUsageStatus } from "./usage-logger";
 
 type AITextRequest = Prompt &
@@ -51,19 +51,22 @@ class GatewayProvider implements AIProvider {
   readonly modelName = process.env.AI_FALLBACK_MODEL || DEFAULT_GATEWAY_FALLBACK_MODEL;
 
   getModel(): LanguageModel {
-    // Gateway/OpenAI fallback requires an SDK import (e.g. @ai-sdk/openai).
-    // Returning a bare string here would pass TypeScript but crash at runtime.
-    // Throw clearly so the error surfaces in logs instead of a cryptic TypeError.
-    throw new Error(
-      `GatewayProvider is not wired up. Set AI_PROVIDER_PRIORITY=claude to disable the fallback, or add an SDK import and implement getModel() for model "${this.modelName}".`
-    );
+    // E-6 (audit): Vercel AI Gateway model, resolved lazily (auth/network
+    // errors surface when the model is actually invoked, which the caller's
+    // existing try/catch + retry loop already handles). Needs either
+    // AI_GATEWAY_API_KEY set, or Vercel's automatic OIDC auth when deployed
+    // on Vercel — if neither is present this throws at call time and the
+    // provider loop below simply has nothing to fall back to, same as today.
+    return gateway(this.modelName);
   }
 }
 
 function providerPriority(): string[] {
   const configured = process.env.AI_PROVIDER_PRIORITY?.split(",").map((provider) => provider.trim()).filter(Boolean);
-  // Default to Claude only — the gateway fallback has no SDK wired up yet.
-  return configured?.length ? configured : ["claude"];
+  // E-6 (audit): default now includes the gateway fallback so an Anthropic
+  // outage degrades to a second provider instead of hard-failing every AI
+  // feature. Set AI_PROVIDER_PRIORITY=claude to disable it explicitly.
+  return configured?.length ? configured : ["claude", "fallback"];
 }
 
 function getProvider(id: string): AIProvider | null {

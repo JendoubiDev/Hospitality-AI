@@ -151,6 +151,25 @@ export async function processCheckoutSession(
       if (error) throw error;
       if (!booking) return;
 
+      // C·N-3 (Round 2 review): if a concurrent reconcile already completed
+      // this PaymentIntent, the scheduled lookup below finds nothing and the
+      // fresh insert would hit the stripe_id unique index (23505) → throw →
+      // webhook 500 → Stripe redelivers the event into the same conflict
+      // forever. Mirror reconcile's pre-check: this PI already recorded for
+      // this booking means there is nothing left to write.
+      const intentId = session.payment_intent as string | null;
+      if (intentId) {
+        const { data: piRecorded } = await supabase
+          .from("payments")
+          .select("id")
+          .eq("booking_id", booking.id)
+          .eq("stripe_id", intentId)
+          .eq("kind", paymentKind === "deposit" ? "deposit" : "full")
+          .limit(1)
+          .maybeSingle();
+        if (piRecorded) return;
+      }
+
       // Look for an existing scheduled payment row of the right kind that we
       // pre-created in submitBooking. If found, update it to 'completed';
       // otherwise insert a fresh row (fallback for legacy / full payments).

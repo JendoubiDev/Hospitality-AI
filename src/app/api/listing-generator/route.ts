@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateText } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
+import { aiProviderManager } from "@/lib/ai/provider-manager";
 import { requireAuth } from "@/lib/supabase/auth-guard";
 import { requireFeature } from "@/lib/plans/server";
 import { rateLimit } from "@/lib/rate-limit";
@@ -83,8 +82,13 @@ export async function POST(request: NextRequest) {
     const systemPrompt = buildSystemPrompt(platform);
     const userPrompt = buildUserPrompt(propertyData);
 
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
+    // B-5 (audit): this route called generateText()/anthropic() directly,
+    // bypassing the shared provider manager — no retry, no timeout, no usage
+    // logging, and no fallback wiring alongside every other AI feature.
+    const { text } = await aiProviderManager.generateText({
+      feature: "listing-generator",
+      userId: auth.user.id,
+      propertyId: property.id,
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.7,
