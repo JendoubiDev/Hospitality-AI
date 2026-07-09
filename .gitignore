@@ -65,3 +65,7 @@ graphify-out/
 
 # Confidential external review reports — keep out of the repo
 docs/Bedly-Architectural-Review-*.md
+
+# Local sweep reports (contain unfixed-finding details)
+DEBUG-REPORT-*.md
+SECURITY-AUDIT-*.md

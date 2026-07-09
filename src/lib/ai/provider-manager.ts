@@ -20,6 +20,15 @@ type AITextRequest = Prompt &
      * (e.g. Haiku for translation) is sufficient and COGS reduction matters.
      */
     modelOverride?: LanguageModel;
+    /**
+     * Set false to pin the request to the PRIMARY provider only — no gateway
+     * fallback. Required for identity features (extract-doc, face-match,
+     * verify-document): their prompts carry guest ID documents and selfies,
+     * and a silent failover would route that data to a provider (OpenAI via
+     * Vercel AI Gateway) that is not in our GDPR sub-processor list. Text
+     * features (concierge, replies, translate) keep the default fallback.
+     */
+    allowFallback?: boolean;
   };
 
 type AITextResult = Awaited<ReturnType<typeof generateText>> & {
@@ -143,9 +152,13 @@ export class AIProviderManager {
 
     // When a model override is given, wrap it as a single-provider list so
     // the retry/logging loop below works without branching.
+    // allowFallback:false pins to the primary provider (see the field doc —
+    // identity features must never fail over to a non-contracted processor).
     const effectiveProviders = request.modelOverride
       ? [{ id: "override", modelName: "override", getModel: () => request.modelOverride! } satisfies AIProvider]
-      : providers;
+      : request.allowFallback === false
+        ? providers.slice(0, 1)
+        : providers;
 
     for (const [providerIndex, provider] of effectiveProviders.entries()) {
       const attempts = retryCount() + 1;

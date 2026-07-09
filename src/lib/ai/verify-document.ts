@@ -58,6 +58,7 @@ export async function verifyDocument(
   try {
     const result = await aiProviderManager.generateText({
       feature: "document-verification",
+      allowFallback: false, // guest ID images must never fail over to a non-contracted provider
       context: { imageCount: images.length },
       messages: [
         {

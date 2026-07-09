@@ -34,6 +34,7 @@ export async function compareWithClaude(
   try {
     const result = await aiProviderManager.generateText({
       feature: "face-match",
+      allowFallback: false, // guest selfie + ID images must never fail over to a non-contracted provider
       context: {},
       messages: [
         {

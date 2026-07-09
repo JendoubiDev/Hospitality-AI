@@ -113,6 +113,20 @@ describe("AIProviderManager", () => {
     expect(generateTextMock).toHaveBeenCalledTimes(2);
   });
 
+  it("allowFallback:false pins to the primary provider — identity data never reaches the gateway", async () => {
+    generateTextMock.mockRejectedValue(new Error("Anthropic 503 overloaded"));
+
+    const manager = new AIProviderManager();
+    await expect(
+      manager.generateText({ feature: "face-match", prompt: "img", allowFallback: false }),
+    ).rejects.toThrow();
+
+    // Every attempt went to Claude; the gateway was never tried.
+    for (const call of generateTextMock.mock.calls) {
+      expect(call[0]).toMatchObject({ model: { provider: "anthropic" } });
+    }
+  });
+
   it("throws a clear error when both Claude and the gateway fail", async () => {
     generateTextMock.mockRejectedValue(new Error("both down"));
 
