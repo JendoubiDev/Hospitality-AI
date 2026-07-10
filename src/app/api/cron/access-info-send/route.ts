@@ -59,5 +59,14 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // E·N-1: total enqueue failure with work pending (unset QSTASH_TOKEN,
+  // QStash outage) must be a non-2xx cron result, not a silent 200.
+  if (enqueued === 0 && bookings.length > 0) {
+    Sentry.captureMessage("access-info-send: ALL enqueues failed — queue misconfigured or down", {
+      level: "error",
+      extra: { due: bookings.length },
+    });
+    return NextResponse.json({ error: "All enqueues failed", due: bookings.length }, { status: 500 });
+  }
   return NextResponse.json({ due: bookings.length, enqueued });
 }

@@ -29,22 +29,25 @@ import { dirname, join } from "node:path";
 
 const cronDir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "app", "api", "cron");
 
-const routeFiles = readdirSync(cronDir)
-  .filter((name) => statSync(join(cronDir, name)).isDirectory())
-  .map((name) => join(cronDir, name, "route.ts"))
-  .filter((path) => {
-    try {
-      statSync(path);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+// Recursive: a cron route nested deeper than cron/<name>/route.ts (e.g. a
+// future cron/<group>/<name>/route.ts) must not silently escape the guard.
+function collectRouteFiles(dir) {
+  const found = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) found.push(...collectRouteFiles(path));
+    else if (name === "route.ts") found.push(path);
+  }
+  return found;
+}
+const routeFiles = collectRouteFiles(cronDir);
 
 const IMPORT_RE = /requireCronAuth/;
 const CALL_RE = /(\w+)\s*=\s*requireCronAuth\(/;
+// Brace-tolerant: matches `if (x) return x`, `if (x) { return x; }`, and
+// newline-separated forms — a future braced guard must not fail CI.
 const EARLY_RETURN_RE = (varName) =>
-  new RegExp(`if\\s*\\(\\s*${varName}\\s*\\)\\s*return\\s+${varName}`);
+  new RegExp(`if\\s*\\(\\s*${varName}\\s*\\)\\s*\\{?\\s*return\\s+${varName}\\b`);
 
 const errors = [];
 

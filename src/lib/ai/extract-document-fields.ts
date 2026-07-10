@@ -64,6 +64,7 @@ export async function extractDocumentFields(
   try {
     const result = await aiProviderManager.generateText({
       feature: "document-extraction",
+      allowFallback: false, // guest ID images must never fail over to a non-contracted provider
       context: { imageCount: images.length },
       maxOutputTokens: 512,
       messages: [

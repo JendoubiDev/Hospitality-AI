@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getPropertyId } from "@/lib/supabase/get-property-id";
@@ -63,7 +64,19 @@ export async function GET(request: NextRequest) {
         enqueued++;
       } catch (e) {
         console.error("[ical/import] enqueue failed for feed", feed.id, e);
+        Sentry.captureException(e, { extra: { context: "ical/import:enqueue", feedId: feed.id } });
       }
+    }
+    // E·N-1 (Round 2 review): an unset QSTASH_TOKEN makes every enqueue throw
+    // — previously this returned 200 with enqueued:0 and iCal import was
+    // silently dead. Total failure with work pending is now a non-2xx cron
+    // result, which Vercel cron monitoring + Sentry surface.
+    if (enqueued === 0 && feeds.length > 0) {
+      Sentry.captureMessage("ical/import: ALL enqueues failed — queue misconfigured or down", {
+        level: "error",
+        extra: { feeds: feeds.length },
+      });
+      return NextResponse.json({ error: "All enqueues failed", feeds: feeds.length }, { status: 500 });
     }
     return NextResponse.json({ message: `Enqueued ${enqueued} feeds`, enqueued });
   }

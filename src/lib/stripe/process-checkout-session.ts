@@ -201,6 +201,12 @@ export async function processCheckoutSession(
           status: "completed",
           kind: paymentKind === "deposit" ? "deposit" : "full",
         });
+        // #463: the C·N-3 pre-check above narrows the reconcile↔webhook race
+        // but two truly-simultaneous runs can still both pass it and collide
+        // here. A unique-violation means the OTHER writer recorded this PI —
+        // the desired end state exists, so ack instead of 500ing the webhook
+        // into Stripe's redelivery loop.
+        if (insertErr?.code === "23505") return;
         if (insertErr) throw insertErr;
       }
     });

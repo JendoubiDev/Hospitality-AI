@@ -25,7 +25,10 @@ import { auditLog } from "@/lib/audit-log";
  * Returns: { link: string }
  */
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth();
+  // MFA required: this mints login links for ANY host account — strictly more
+  // powerful than subscribe/migrate/account-delete, which all enforce AAL2. A
+  // stolen operator session cookie alone must not be enough to impersonate.
+  const auth = await requireAuth({ requireMfa: true });
   if (auth.error) return auth.error;
   if (!isInternalEmail(auth.user.email)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
