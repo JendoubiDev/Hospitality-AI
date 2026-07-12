@@ -45,10 +45,16 @@ function makeRequest(body: Record<string, unknown>) {
   });
 }
 
+// Dates must stay in the future or the route 400s on past-check-in validation
+// before reaching the code under test (hardcoded dates broke the suite the
+// day after they lapsed).
+const futureDate = (daysFromNow: number) =>
+  new Date(Date.now() + daysFromNow * 86_400_000).toISOString().slice(0, 10);
+
 const BASE_BODY = {
   room_id: "550e8400-e29b-41d4-a716-446655440000",
-  check_in: "2026-07-10",
-  check_out: "2026-07-12",
+  check_in: futureDate(30),
+  check_out: futureDate(32),
   guest: { name: "Mario Test", email: "mario@example.com", phone: "+39 333 1234567" },
   extras: [],
   total: 200,
