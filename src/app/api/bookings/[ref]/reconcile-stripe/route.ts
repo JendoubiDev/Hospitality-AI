@@ -286,8 +286,13 @@ export async function POST(
         .limit(1)
         .maybeSingle();
 
+      // #463: a truly-simultaneous webhook can pass the same "no row for
+      // this PI yet" lookup and commit first — then our write hits the
+      // stripe_id unique index (23505). That means the desired row already
+      // exists, so it's benign; any other write failure was previously
+      // swallowed silently and should at least be logged.
       if (scheduled) {
-        await supabase
+        const { error: promoteErr } = await supabase
           .from("payments")
           .update({
             status: "completed",
@@ -295,8 +300,11 @@ export async function POST(
             amount: sessionAmountTotal,
           })
           .eq("id", scheduled.id);
+        if (promoteErr && (promoteErr as { code?: string }).code !== "23505") {
+          console.error("[reconcile-stripe] scheduled-row promote failed:", promoteErr);
+        }
       } else {
-        await supabase.from("payments").insert({
+        const { error: insertErr } = await supabase.from("payments").insert({
           booking_id: booking.id,
           amount: sessionAmountTotal,
           method: session.payment_method_types?.[0] || "card",
@@ -304,6 +312,9 @@ export async function POST(
           status: "completed",
           kind: completedKind,
         });
+        if (insertErr && (insertErr as { code?: string }).code !== "23505") {
+          console.error("[reconcile-stripe] payment insert failed:", insertErr);
+        }
       }
     }
   }

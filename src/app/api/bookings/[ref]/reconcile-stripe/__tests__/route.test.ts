@@ -202,6 +202,62 @@ describe("POST /api/bookings/[ref]/reconcile-stripe", () => {
     );
   });
 
+  it("#463: treats a 23505 on the fresh payment insert as benign (webhook won the race)", async () => {
+    sessionFixture = {
+      payment_status: "paid",
+      amount_total: 5000,
+      payment_intent: "pi_1",
+      metadata: { payment_kind: "deposit" },
+      payment_method_types: ["card"],
+    };
+    bookingFixture = {
+      ...bookingFixture,
+      status: "pending",
+      paid: 0,
+      stripe_payment_intent_id: null,
+    };
+    depositPiAlreadyRecorded = false;
+    paymentsInsertMock.mockResolvedValueOnce({ error: { code: "23505", message: "duplicate key" } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await POST(req(), { params: Promise.resolve({ ref: "CS-ABC123" }) });
+    expect(res.status).toBe(200);
+    expect(paymentsInsertMock).toHaveBeenCalled();
+    // Unique violation = the concurrent webhook already recorded this PI — not an error.
+    expect(errorSpy).not.toHaveBeenCalledWith(
+      "[reconcile-stripe] payment insert failed:",
+      expect.anything()
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("#463: logs (but does not fail) a non-23505 payment insert error", async () => {
+    sessionFixture = {
+      payment_status: "paid",
+      amount_total: 5000,
+      payment_intent: "pi_1",
+      metadata: { payment_kind: "deposit" },
+      payment_method_types: ["card"],
+    };
+    bookingFixture = {
+      ...bookingFixture,
+      status: "pending",
+      paid: 0,
+      stripe_payment_intent_id: null,
+    };
+    depositPiAlreadyRecorded = false;
+    paymentsInsertMock.mockResolvedValueOnce({ error: { code: "42501", message: "permission denied" } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await POST(req(), { params: Promise.resolve({ ref: "CS-ABC123" }) });
+    expect(res.status).toBe(200);
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[reconcile-stripe] payment insert failed:",
+      expect.objectContaining({ code: "42501" })
+    );
+    errorSpy.mockRestore();
+  });
+
   it("C·N-2: does not re-credit a deposit already recorded for this PI (refund-only math still applies)", async () => {
     sessionFixture = {
       payment_status: "paid",
