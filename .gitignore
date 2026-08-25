@@ -19,6 +19,10 @@
 
 # production
 /build
+/docs-site/build/
+/docs-site/.docusaurus/
+/docs-site/node_modules/
+/docs-site/buildlog.txt
 
 # misc
 .DS_Store

@@ -1,0 +1,107 @@
+openapi: 3.0.3
+info:
+  title: Bedly API (derived schemas - first-pass)
+  version: 1.0.0
+servers:
+  - url: https://api.bedly.example.com
+components:
+  schemas:
+    CreatePropertyInput:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Property name
+        address:
+          type: string
+          description: Property address
+        description:
+          type: string
+          description: Property description (professional, inviting)
+      required: [name, address, description]
+
+    CreateRoomInput:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          description: The property ID returned from createProperty
+        name:
+          type: string
+          description: Room name
+        type:
+          type: string
+          enum: [Double, Twin, Single, Family, Suite]
+        price:
+          type: number
+          description: Price per night in EUR
+        maxGuests:
+          type: number
+          description: Maximum number of guests
+        sizeSqm:
+          type: number
+          nullable: true
+          description: Room size in square meters
+        amenities:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+          description: Room description (professional, inviting)
+      required: [propertyId, name, type, price, maxGuests, amenities]
+
+    CreateExtraInput:
+      type: object
+      properties:
+        propertyId:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        unit:
+          type: string
+          enum: ["person/night", night, "one-way", flat]
+        icon:
+          type: string
+          description: An emoji icon for the extra
+      required: [propertyId, name, price, unit, icon]
+
+    SetupCompleteInput:
+      type: object
+      properties:
+        propertyId:
+          type: string
+        propertyName:
+          type: string
+        email:
+          type: string
+          format: email
+        roomCount:
+          type: integer
+        extrasCount:
+          type: integer
+        roomsSummary:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+              price:
+                type: number
+        extrasSummary:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              price:
+                type: number
+      required: [propertyId, propertyName, email, roomCount, extrasCount, roomsSummary]
+
+paths: {}

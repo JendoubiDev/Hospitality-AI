@@ -5,10 +5,12 @@ module.exports = {
     'setup',
     'deployment',
     'api',
-    'openapi',
+    'openapi-expanded',
+    'openapi-derived',
     'database',
     'developer-guide',
     'security',
-    'operations-runbook'
+    'operations-runbook',
+    'WORKFLOW'
   ],
 };
