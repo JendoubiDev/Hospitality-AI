@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Bedly API (expanded first-pass)
+  version: 1.0.0
+servers:
+  - url: https://api.bedly.example.com
+paths:
+  /api/property/public:
+    get:
+      summary: Public property DTO for widget
+      parameters:
+        - in: query
+          name: propertyId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Property public DTO
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Missing propertyId
+        '404':
+          description: Property not found
+  /api/bookings:
+    post:
+      summary: Create a booking (widget)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                propertyId:
+                  type: string
+                roomId:
+                  type: string
+                checkIn:
+                  type: string
+                  format: date
+                checkOut:
+                  type: string
+                  format: date
+                guest:
+                  type: object
+      responses:
+        '201':
+          description: Booking created
+        '400':
+          description: Validation error
+  /api/bookings/available:
+    get:
+      summary: Check availability for a date range
+      parameters:
+        - in: query
+          name: propertyId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: checkIn
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: checkOut
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Availability result
+  /api/bookings-list/{id}:
+    get:
+      summary: Manager-only booking detail (bookings-list)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Booking details
+        '404':
+          description: Booking not found or access denied
+  /api/stay/{bookingId}/save-docs:
+    post:
+      summary: Upload guest documents and selfie video for a booking
+      parameters:
+        - in: path
+          name: bookingId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                front:
+                  type: string
+                  format: binary
+                back:
+                  type: string
+                  format: binary
+                selfie_video:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Paths to uploaded files
+        '401':
+          description: Invalid token
+        '429':
+          description: Rate limited
+  /api/sentry/webhook:
+    post:
+      summary: Receive Sentry webhook and route to Slack
+      requestBody:
+        required: true
+      responses:
+        '200':
+          description: Ok
+        '401':
+          description: Invalid signature
+  /api/webhook/stripe:
+    post:
+      summary: Stripe webhook receiver (idempotent)
+      requestBody:
+        required: true
+      responses:
+        '200':
+          description: Ok
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+'

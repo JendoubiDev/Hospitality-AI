@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bedly — Architecture Map</title>
+<style>
+  :root {
+    --bg: #fafaf7;
+    --bg-soft: #f4f3ef;
+    --panel: #ffffff;
+    --line: #e7e5e0;
+    --line-strong: #d6d3cb;
+    --ink: #1c1c1a;
+    --ink-2: #4b4b48;
+    --ink-3: #82827e;
+    --brand: #ff385c;
+    --brand-2: #d1234a;
+    --ok: #16a34a;
+    --warn: #f59e0b;
+    --bad: #dc2626;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.04), 0 0 0 1px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-pill: 999px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15140f;
+      --bg-soft: #1d1c17;
+      --panel: #1f1e19;
+      --line: #2c2a23;
+      --line-strong: #3a3830;
+      --ink: #f3f1ea;
+      --ink-2: #c5c2b8;
+      --ink-3: #8a877d;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.04);
+      --shadow-lg: 0 16px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { min-height: 100vh; }
+  a { color: inherit; }
+  code, kbd {
+    font-family: ui-monospace, "SF Mono", "Fira Code", Menlo, monospace;
+    font-size: 12px;
+    background: var(--bg-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+  }
+  kbd { background: var(--panel); box-shadow: 0 1px 0 var(--line-strong); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1400px; margin: 0 auto;
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 16px; letter-spacing: -0.01em;
+  }
+  .brand-dot {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    border-radius: 7px;
+    box-shadow: 0 2px 8px rgba(255,56,92,.35);
+    display: grid; place-items: center;
+    color: white; font-size: 12px;
+  }
+  .brand small { font-weight: 500; color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+  .search { flex: 1; max-width: 520px; position: relative; }
+  .search input {
+    width: 100%;
+    padding: 9px 14px 9px 38px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: var(--radius-pill);
+    color: var(--ink); font-size: 13px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search input:focus {
+    border-color: var(--ink-3);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-3) 18%, transparent);
+  }
+  .search::before {
+    content: ""; position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px;
+    background: no-repeat center/contain url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23888" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-3.5-3.5"/></svg>');
+    opacity: .6;
+  }
+  .search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; padding: 1px 6px; opacity: .6; }
+  .topbar-right { display: flex; gap: 6px; align-items: center; }
+  .ghost-btn {
+    background: transparent; border: 1px solid var(--line);
+    padding: 7px 12px; border-radius: var(--radius-pill);
+    font-size: 12px; color: var(--ink-2); cursor: pointer;
+    transition: all .15s;
+  }
+  .ghost-btn:hover { background: var(--bg-soft); color: var(--ink); }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 28px 24px 120px; }
+
+  .hero { margin-bottom: 32px; }
+  .hero h1 {
+    font-size: 34px; line-height: 1.1; letter-spacing: -0.02em;
+    margin: 0 0 8px; font-weight: 700;
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--brand), #ff7558);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--ink-2); margin: 0 0 18px; max-width: 720px; font-size: 15px; }
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .stat-num { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin-top: 2px; }
+  .stat-sub { color: var(--ink-3); font-size: 11px; margin-top: 2px; }
+
+  .section { margin-top: 40px; }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .section-head h2 { font-size: 18px; margin: 0; letter-spacing: -0.01em; font-weight: 600; }
+  .section-head .hint { color: var(--ink-3); font-size: 12px; }
+
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .stack-row {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    transition: border-color .15s;
+    cursor: pointer;
+  }
+  .stack-row:hover { border-color: var(--line-strong); }
+  .stack-row .lr-label { display: flex; align-items: center; gap: 10px; }
+  .stack-row .lr-swatch { width: 10px; height: 10px; border-radius: 3px; }
+  .stack-row .lr-name { font-weight: 600; font-size: 13px; }
+  .stack-row .lr-desc { color: var(--ink-2); font-size: 12.5px; }
+  .stack-row .lr-count {
+    background: var(--bg-soft); padding: 4px 10px;
+    border-radius: var(--radius-pill); font-size: 11px; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 720px) {
+    .stack-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+
+  .filterbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 16px; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 6px 12px; border-radius: var(--radius-pill);
+    font-size: 12px; color: var(--ink-2); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    user-select: none; transition: all .15s;
+  }
+  .chip:hover { border-color: var(--line-strong); color: var(--ink); }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .chip .ct { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chip.active .ct { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+  .cat-group { margin-bottom: 28px; }
+  .cat-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-group-head .swatch { width: 12px; height: 12px; border-radius: 4px; }
+  .cat-group-head h3 { font-size: 14px; margin: 0; font-weight: 600; }
+  .cat-group-head .count { color: var(--ink-3); font-size: 12px; }
+  .cat-group-head .desc { color: var(--ink-3); font-size: 12px; margin-left: auto; }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all .12s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+  .card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--bar, var(--ink-3));
+  }
+  .card-name {
+    font-weight: 600; font-size: 13px; margin-bottom: 3px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-desc {
+    color: var(--ink-2); font-size: 12px;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .tag {
+    background: var(--bg-soft);
+    color: var(--ink-3);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+    border: 1px solid var(--line);
+  }
+  .tag.auth-public { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+  .tag.auth-token { color: #b45309; border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+  .tag.auth-user { color: #1d4ed8; border-color: color-mix(in srgb, #3b82f6 35%, transparent); }
+  .tag.auth-manager { color: var(--brand-2); border-color: color-mix(in srgb, var(--brand) 35%, transparent); }
+  .tag.auth-cron { color: #c2410c; border-color: color-mix(in srgb, #fb923c 35%, transparent); }
+  .tag.auth-webhook { color: #0e7490; border-color: color-mix(in srgb, #06b6d4 35%, transparent); }
+
+  .flow-tracer {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px; margin-top: 6px;
+  }
+  .flow-pick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .flow-pick button {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    padding: 7px 14px; border-radius: var(--radius-pill);
+    font-size: 12px; color: var(--ink-2); cursor: pointer;
+    transition: all .15s;
+  }
+  .flow-pick button:hover { border-color: var(--line-strong); color: var(--ink); }
+  .flow-pick button.active { background: var(--brand); color: white; border-color: var(--brand); }
+  .flow-desc { color: var(--ink-2); font-size: 13px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+  .flow-steps { display: flex; flex-direction: column; gap: 8px; }
+  .flow-step {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 12px; align-items: flex-start;
+    cursor: pointer; padding: 8px 10px; border-radius: 8px;
+    transition: background .12s;
+  }
+  .flow-step:hover { background: var(--bg-soft); }
+  .flow-step-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .flow-step-body strong { font-size: 13px; font-weight: 600; }
+  .flow-step-body .who { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin-left: 6px; }
+  .flow-step-body .action { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+
+  .panel-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.4); backdrop-filter: blur(4px);
+    z-index: 100; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .panel-overlay.open { opacity: 1; pointer-events: auto; }
+  .panel {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: min(520px, 100vw);
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    z-index: 101;
+    transform: translateX(100%);
+    transition: transform .25s cubic-bezier(.2,.8,.2,1);
+    display: flex; flex-direction: column;
+  }
+  .panel.open { transform: translateX(0); }
+  .panel-head {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .panel-head .ph-cat {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3);
+    margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .panel-head .ph-cat .ph-cat-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .panel-head h3 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  .panel-close {
+    background: transparent; border: none; cursor: pointer;
+    font-size: 22px; color: var(--ink-3); padding: 0; width: 30px; height: 30px;
+    border-radius: 6px;
+  }
+  .panel-close:hover { background: var(--bg-soft); color: var(--ink); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 18px 22px 80px; }
+  .panel-body h4 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--ink-3); margin: 18px 0 8px; font-weight: 600;
+  }
+  .panel-body h4:first-child { margin-top: 0; }
+  .panel-body p { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; }
+  .panel-body .files { display: flex; flex-direction: column; gap: 4px; }
+  .panel-body .files code {
+    display: block; padding: 6px 10px; font-size: 11.5px;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px;
+    color: var(--ink-2);
+  }
+  .panel-body .kv {
+    display: grid; grid-template-columns: 140px 1fr;
+    gap: 6px 12px; font-size: 13px;
+  }
+  .panel-body .kv dt { color: var(--ink-3); }
+  .panel-body .kv dd { margin: 0; color: var(--ink); }
+  .related { display: flex; flex-wrap: wrap; gap: 6px; }
+  .related-pill {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    padding: 5px 10px; border-radius: var(--radius-pill);
+    font-size: 11.5px; color: var(--ink-2);
+    cursor: pointer; transition: all .12s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .related-pill:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .related-pill .pill-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .density-toggle {
+    display: inline-flex; background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: var(--radius-pill); padding: 2px; gap: 0;
+  }
+  .density-toggle button {
+    background: transparent; border: none; padding: 5px 12px;
+    border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-3);
+    cursor: pointer;
+  }
+  .density-toggle button.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--ink-3);
+    border: 1px dashed var(--line); border-radius: var(--radius);
+  }
+  footer {
+    margin-top: 60px; padding: 24px 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-3); font-size: 12px;
+    text-align: center;
+  }
+  footer a { color: var(--ink-2); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  .panel-body::-webkit-scrollbar { width: 8px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-dot">B</div>
+      Bedly Architecture
+      <small>v1 · 2026-05-19</small>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search components, routes, services, tables…" />
+      <kbd>/</kbd>
+    </div>
+    <div class="topbar-right">
+      <div class="density-toggle">
+        <button data-density="compact">Compact</button>
+        <button class="active" data-density="comfortable">Comfort</button>
+      </div>
+      <button class="ghost-btn" id="export-json">Download JSON</button>
+    </div>
+  </div>
+</div>
+
+<main class="container">
+
+  <section class="hero">
+    <h1>The <span class="accent">Bedly</span> system, mapped.</h1>
+    <p>An onboarding map for new architects. Every layer — from guest browser to Stripe webhook to Postgres row — is clickable. The whole map is rendered from a single JSON document embedded below; export it any time.</p>
+    <div class="hero-stats" id="hero-stats"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Layered overview</h2>
+      <span class="hint">High-level shape of the system, top → bottom</span>
+    </div>
+    <div class="stack" id="stack"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Trace a flow</h2>
+      <span class="hint">Pick a journey — each step links to the component</span>
+    </div>
+    <div class="flow-tracer">
+      <div class="flow-pick" id="flow-pick"></div>
+      <div class="flow-desc" id="flow-desc"></div>
+      <div class="flow-steps" id="flow-steps"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Component explorer</h2>
+      <span class="hint" id="comp-count"></span>
+    </div>
+    <div class="filterbar" id="filterbar"></div>
+    <div id="explorer"></div>
+  </section>
+
+  <footer>
+    Source of truth is the JSON in this file. Tap <kbd>/</kbd> to search, <kbd>Esc</kbd> to close the detail panel.
+    <br/>Edit the JSON, refresh the page, and the map redraws. <a href="../CLAUDE.md">Project context</a>
+  </footer>
+</main>
+
+<div class="panel-overlay" id="overlay"></div>
+<aside class="panel" id="panel">
+  <div class="panel-head">
+    <div>
+      <div class="ph-cat" id="ph-cat"></div>
+      <h3 id="ph-name"></h3>
+    </div>
+    <button class="panel-close" id="ph-close" aria-label="Close">×</button>
+  </div>
+  <div class="panel-body" id="ph-body"></div>
+</aside>
+
+<script type="application/json" id="data">
+{
+  "meta": {
+    "name": "Bedly",
+    "tagline": "Direct-booking PMS for small hospitality (B&Bs, boutique hotels, 1–10 rooms).",
+    "phase": "Pilot — 3 hosts in production (Nadia, Andrea, Oscar). Public launch 1 Jun 2026.",
+    "stack": ["Next.js 16 (App Router)", "React 19", "TypeScript", "Tailwind CSS v4", "Supabase (Postgres + Auth + Realtime + Storage)", "Stripe + Stripe Connect", "Vercel (Fluid Compute)", "Sentry", "PostHog", "Upstash Redis"],
+    "stats": [
+      { "num": 33, "label": "DB tables", "sub": "All RLS-enabled" },
+      { "num": 130, "label": "API routes", "sub": "12 functional domains" },
+      { "num": 90, "label": "Frontend pages", "sub": "EN/IT/DE/FR" },
+      { "num": 16, "label": "External services", "sub": "Payments, AI, comms" },
+      { "num": 10, "label": "Cron jobs", "sub": "Vercel scheduled" },
+      { "num": 5, "label": "Inbound webhooks", "sub": "Stripe, Sentry, Supabase" }
+    ]
+  },
+  "layers": [
+    { "id": "actor",      "name": "Actors",            "category": "actor",      "desc": "Who interacts with the system" },
+    { "id": "frontend",   "name": "Frontend",          "category": "frontend",   "desc": "Next.js pages / UI surfaces" },
+    { "id": "middleware", "name": "Edge & middleware", "category": "middleware", "desc": "Runs before every request" },
+    { "id": "api",        "name": "API routes",        "category": "api",        "desc": "HTTP handlers under /api" },
+    { "id": "service",    "name": "Domain services",   "category": "service",    "desc": "Reusable lib code (server-side)" },
+    { "id": "external",   "name": "External services", "category": "external",   "desc": "Third-party SaaS" },
+    { "id": "database",   "name": "Database",          "category": "database",   "desc": "Supabase Postgres tables, RLS, RPCs" },
+    { "id": "storage",    "name": "Storage",           "category": "storage",    "desc": "Supabase storage buckets" },
+    { "id": "cron",       "name": "Cron jobs",         "category": "cron",       "desc": "Vercel scheduled tasks" },
+    { "id": "webhook",    "name": "Inbound webhooks",  "category": "webhook",    "desc": "Third parties calling us" }
+  ],
+  "categories": {
+    "actor":      { "name": "Actors",       "color": "#6366f1", "desc": "Humans and systems that send traffic in" },
+    "frontend":   { "name": "Frontend",     "color": "#8b5cf6", "desc": "Next.js App Router pages" },
+    "middleware": { "name": "Middleware",   "color": "#f59e0b", "desc": "Edge-layer rules running before handlers" },
+    "api":        { "name": "API",          "color": "#10b981", "desc": "HTTP route handlers" },
+    "service":    { "name": "Services",     "color": "#14b8a6", "desc": "Reusable server-side modules under src/lib" },
+    "external":   { "name": "External",     "color": "#3b82f6", "desc": "Third-party SaaS and APIs" },
+    "database":   { "name": "Database",     "color": "#f43f5e", "desc": "Supabase Postgres" },
+    "storage":    { "name": "Storage",      "color": "#a855f7", "desc": "Supabase storage buckets" },
+    "cron":       { "name": "Cron",         "color": "#fb923c", "desc": "Vercel scheduled jobs" },
+    "webhook":    { "name": "Webhooks",     "color": "#06b6d4", "desc": "Third-party callbacks landing in our API" }
+  },
+
+  "nodes": [
+    { "id": "actor-guest", "cat": "actor", "name": "Guest", "desc": "Books a room, completes pre-check-in, uses concierge. Never has a Supabase account — auth is via signed booking-scoped tokens.", "auth": "Guest token (HMAC-SHA256)", "connectsTo": ["page-book", "page-booking", "page-guide", "page-stay", "page-checkin", "page-chat", "page-review", "page-guestdoc", "page-verify"] },
+    { "id": "actor-host", "cat": "actor", "name": "Host / Manager", "desc": "Property owner. Owns 1–N properties, full access to dashboard, billing, settings, Stripe Connect.", "auth": "Supabase Auth (email OTP, optional TOTP MFA)", "connectsTo": ["page-manager-home", "page-manager-bookings", "page-manager-calendar", "page-manager-settings", "lib-stripe-connect"] },
+    { "id": "actor-collab", "cat": "actor", "name": "Collaborator", "desc": "Team member invited by a host. Scoped to a single property via team_members. Restricted views (Tasks + Settings).", "auth": "Supabase Auth, role=collaborator", "connectsTo": ["page-manager-tasks", "page-manager-settings", "db-team-members"] },
+    { "id": "actor-partner", "cat": "actor", "name": "Partner / Affiliate", "desc": "Referral partner with ref_code. Tracked via /api/partners and the partners + referrals tables.", "auth": "None (signs up via form)", "connectsTo": ["api-partners-register", "db-partners"] },
+    { "id": "actor-ops", "cat": "actor", "name": "Bedly ops (founder)", "desc": "Internal user. Uses /api/admin/issue-magic-link and Slack pilot channels for support.", "auth": "Service role / direct DB access", "connectsTo": ["api-admin-magic", "lib-slack", "ext-sentry"] },
+
+    { "id": "page-marketing-home", "cat": "frontend", "name": "/ — Landing", "desc": "Marketing home (English). Behind /coming-soon gate until 1 Jun 2026.", "files": ["src/app/page.tsx", "src/app/(marketing)/"], "auth": "Public", "connectsTo": ["middleware"] },
+    { "id": "page-marketing-pricing", "cat": "frontend", "name": "/pricing", "desc": "Plan tiers (Free / Pro / Business). Geo-priced CHF for CH, EUR for EU.", "files": ["src/app/pricing/"], "auth": "Public", "connectsTo": ["lib-geo-pricing"] },
+    { "id": "page-marketing-features", "cat": "frontend", "name": "/features/*", "desc": "9 feature detail pages: channel-sync, smart-dashboard, guest-crm, ai-assistant, ai-concierge, booking-widget, team, reviews, migration.", "files": ["src/app/features/"], "auth": "Public" },
+    { "id": "page-marketing-locale", "cat": "frontend", "name": "/de · /fr · /it", "desc": "Full duplicate marketing tree per locale. URL-prefix i18n strategy.", "files": ["src/app/de/", "src/app/fr/", "src/app/it/"], "auth": "Public" },
+    { "id": "page-marketing-coming-soon", "cat": "frontend", "name": "/coming-soon", "desc": "Pilot-mode gate. Waitlist email capture. Middleware redirects all non-allowlisted public traffic here while COMING_SOON env is true.", "files": ["src/app/coming-soon/"], "auth": "Public", "connectsTo": ["api-waitlist", "middleware"] },
+    { "id": "page-marketing-help", "cat": "frontend", "name": "/help · /how-it-works · /partners · /get-listed · /services · /blog", "desc": "Supporting marketing pages incl. blog (gray-matter MD) and paid concierge service ordering.", "files": ["src/app/help/", "src/app/blog/", "src/app/services/"], "auth": "Public", "connectsTo": ["api-services-order"] },
+    { "id": "page-legal", "cat": "frontend", "name": "/(legal)/privacy · /terms · /cookies", "desc": "GDPR + nFADP-compliant legal pages. Always accessible (bypass coming-soon gate).", "files": ["src/app/(legal)/"], "auth": "Public" },
+
+    { "id": "page-login", "cat": "frontend", "name": "/login · /login/name · /login/verify", "desc": "Passwordless email-OTP login. /login/verify handles TOTP/MFA AAL2 challenge.", "files": ["src/app/login/"], "auth": "Public", "connectsTo": ["api-auth-send-otp", "api-auth-verify-otp", "api-auth-mfa", "ext-supabase-auth"] },
+    { "id": "page-signup", "cat": "frontend", "name": "/signup", "desc": "Deprecated — middleware redirects to /login (unified flow).", "auth": "Public" },
+    { "id": "page-forgot", "cat": "frontend", "name": "/forgot-password · /reset-password", "desc": "Password reset request and confirmation.", "files": ["src/app/forgot-password/", "src/app/reset-password/"], "auth": "Public", "connectsTo": ["ext-supabase-auth", "ext-resend"] },
+    { "id": "page-verify-email", "cat": "frontend", "name": "/verify-email · /verify/[token]", "desc": "Email confirmation links from booking emails and account verification.", "files": ["src/app/verify-email/", "src/app/verify/"], "auth": "Public (token)" },
+    { "id": "page-demo-login", "cat": "frontend", "name": "/demo-login", "desc": "Sales-demo bypass. Mints a session via /api/auth/demo-login. Staging-only. E2E Wave 3: auth.setup.ts calls demo-login to mint a storageState for the owned-host fixture; IP rate-limiter bypassed by isE2ERateLimitBypass() (double-locked off Vercel production).", "files": ["src/app/demo-login/"], "auth": "Public (staging)", "connectsTo": ["api-auth-demo-login", "db-demo-codes"] },
+    { "id": "page-setup", "cat": "frontend", "name": "/setup · /setup/intro · /setup/success · /onboarding", "desc": "Forced post-signup if user owns no property. Wizards through property → first room → Stripe Connect.", "files": ["src/app/setup/", "src/app/onboarding/"], "auth": "Authenticated, no property", "connectsTo": ["api-setup", "api-stripe-connect-create", "middleware"] },
+
+    { "id": "page-manager-home", "cat": "frontend", "name": "/manager · /manager/home", "desc": "Daily briefing: arrivals, departures, KPI cards, onboarding checklist, today's tasks.", "files": ["src/app/manager/home/"], "auth": "Authenticated + property", "connectsTo": ["api-dashboard"] },
+    { "id": "page-manager-bookings", "cat": "frontend", "name": "/manager/bookings · /[id] · /new", "desc": "Booking list with filters/pagination, manual booking creation, detail page with quick actions (Confirm / Check In / Check Out), CSV export.", "files": ["src/app/manager/bookings/"], "auth": "Authenticated + property", "connectsTo": ["api-bookings-list", "api-bookings-manual", "api-bookings-status"] },
+    { "id": "page-manager-rooms", "cat": "frontend", "name": "/manager/rooms · /[id] · /new", "desc": "Room CRUD with photos, amenities, seasonal pricing, duplicate/toggle.", "files": ["src/app/manager/rooms/"], "auth": "Authenticated + property", "connectsTo": ["api-rooms"] },
+    { "id": "page-manager-calendar", "cat": "frontend", "name": "/manager/calendar", "desc": "Unified week + month views. Click booked → detail; click empty → new booking. Includes iCal blocks from OTA imports.", "files": ["src/app/manager/calendar/"], "auth": "Authenticated + property", "connectsTo": ["api-availability", "db-ical-blocks"] },
+    { "id": "page-manager-guests", "cat": "frontend", "name": "/manager/guests", "desc": "Guest CRM. Search, pagination, CSV export. Tracks visits_count and last_stay.", "files": ["src/app/manager/guests/"], "auth": "Authenticated + property", "connectsTo": ["api-guests", "db-guests"] },
+    { "id": "page-manager-extras", "cat": "frontend", "name": "/manager/extras", "desc": "Add-ons (breakfast, cleaning, parking). CRUD with dialog, active toggle.", "files": ["src/app/manager/extras/"], "auth": "Authenticated + property", "connectsTo": ["api-extras"] },
+    { "id": "page-manager-inbox", "cat": "frontend", "name": "/manager/inbox", "desc": "Real-time chat via Supabase Realtime. AI reply suggestions per message. 6 pre-configured templates.", "files": ["src/app/manager/inbox/"], "auth": "Authenticated + property", "connectsTo": ["api-messages", "api-ai-reply", "db-messages", "ext-anthropic"] },
+    { "id": "page-manager-stats", "cat": "frontend", "name": "/manager/stats", "desc": "Revenue, occupancy, channel mix, top rooms, ADR, avg stay, cancellation rate. From real DB aggregates.", "files": ["src/app/manager/stats/"], "auth": "Authenticated + property", "connectsTo": ["api-stats"] },
+    { "id": "page-manager-tasks", "cat": "frontend", "name": "/manager/tasks", "desc": "Overdue / today / upcoming sections, priority dots, checkbox completion. The only manager page collaborators can see.", "files": ["src/app/manager/tasks/"], "auth": "Authenticated", "connectsTo": ["api-tasks"] },
+    { "id": "page-manager-reviews", "cat": "frontend", "name": "/manager/reviews", "desc": "Review feed and response composer. Source filter (All/Bedly/Google) — reviews carry a direct property_id + external-source columns (reviewer_name/photo, reply_text, external_id) so non-booking Google reviews render alongside Bedly ones (#310 GBP Phase 0).", "files": ["src/app/manager/reviews/"], "auth": "Authenticated + property", "connectsTo": ["api-reviews-list", "api-review-info"] },
+    { "id": "page-manager-ai", "cat": "frontend", "name": "/manager/ai", "desc": "AI concierge configuration, response templates, usage cost dashboard.", "files": ["src/app/manager/ai/"], "auth": "Authenticated + property", "connectsTo": ["api-ai-usage", "db-ai-usage"] },
+    { "id": "page-manager-settings", "cat": "frontend", "name": "/manager/settings/*", "desc": "10 sub-pages: account, notifications, billing, payouts, team, properties, property, visibility, import, security.", "files": ["src/app/manager/settings/"], "auth": "Authenticated", "connectsTo": ["api-team", "api-stripe-portal", "api-properties"] },
+    { "id": "page-manager-security", "cat": "frontend", "name": "/manager/security", "desc": "TOTP/MFA enrollment, session management.", "files": ["src/app/manager/security/"], "auth": "Authenticated", "connectsTo": ["api-auth-mfa", "ext-supabase-auth"] },
+
+    { "id": "page-book", "cat": "frontend", "name": "/book/[propertyId]", "desc": "The public booking widget. Property-scoped — works embedded or standalone. Mobile-first 390px design.", "files": ["src/app/book/"], "auth": "Public", "connectsTo": ["api-property-public", "api-availability", "api-bookings", "api-stripe-checkout"] },
+    { "id": "page-booking", "cat": "frontend", "name": "/booking/success · /cancelled · /cancel · /bank-transfer/[ref]", "desc": "Post-checkout landing pages from Stripe + cancellation flow + bank-transfer instructions for IT/CH.", "files": ["src/app/booking/"], "auth": "Public", "connectsTo": ["api-booking-cancel", "api-bookings-bank-transfer-info"] },
+    { "id": "page-guide", "cat": "frontend", "name": "/guide/[bookingId]", "desc": "Digital house guide: Wi-Fi, rules, local tips, host contact, AI concierge chat. Sent in confirmation email.", "files": ["src/app/guide/"], "auth": "Guest token", "connectsTo": ["api-guide", "api-concierge", "lib-guide-token"] },
+    { "id": "page-stay", "cat": "frontend", "name": "/stay/[bookingId] + /check-in", "desc": "Active-stay portal. Mobile check-in, door codes, host messaging, room service requests. Force-dynamic. E2E covered by Wave 2 (checkin.spec.ts + checkin-states.spec.ts): happy path, host-review soft-fail, bad token, companion upload, edit-after-pre-checkin, compliance lock.", "files": ["src/app/stay/"], "auth": "Guest token", "connectsTo": ["api-stay", "api-stay-manifest", "api-stay-extract-doc"] },
+    { "id": "page-checkin", "cat": "frontend", "name": "/checkin route segment (API-driven)", "desc": "Arrival management surface used by /stay and /manager. Backed by /api/checkin/[bookingId] + /api/checkin/arrivals.", "auth": "Mixed", "connectsTo": ["api-checkin", "api-checkin-arrivals"] },
+    { "id": "page-chat", "cat": "frontend", "name": "/chat/[bookingId]", "desc": "Guest-side live chat with host. Backed by Supabase Realtime messages table.", "files": ["src/app/chat/"], "auth": "Guest token", "connectsTo": ["api-messages", "db-messages"] },
+    { "id": "page-review", "cat": "frontend", "name": "/review/[bookingId]", "desc": "Post-stay review form. Linked from review request emails.", "files": ["src/app/review/"], "auth": "Guest token", "connectsTo": ["api-review-info"] },
+    { "id": "page-guestdoc", "cat": "frontend", "name": "/guest-doc/[token]", "desc": "Document upload portal for ID/passport during pre-check-in. Triggers AI face/doc verification.", "files": ["src/app/guest-doc/"], "auth": "Guest token (per-guest)", "connectsTo": ["api-guest-doc", "api-stay-extract-doc", "lib-ai-face-match"] },
+    { "id": "page-host-profile", "cat": "frontend", "name": "/h/[handle]", "desc": "Public host profile / portfolio page. DNS-safe handle (4–32 chars). Lists properties + reviews + book button.", "files": ["src/app/h/"], "auth": "Public", "connectsTo": ["api-host-handle", "db-host-profiles"] },
+    { "id": "page-verify", "cat": "frontend", "name": "/verify (token-context surface)", "desc": "Email/phone verification landing during pre-check-in. Backed by /api/verify/* routes.", "auth": "Public (token)", "connectsTo": ["api-verify-phone-send", "api-verify-phone-check", "api-verify-token"] },
+    { "id": "page-demo-prop", "cat": "frontend", "name": "/demo-property · /mockup", "desc": "Sales walkthrough and design mockup surfaces. Staging / dev only.", "files": ["src/app/demo-property/", "src/app/mockup/"], "auth": "Public (staging)" },
+
+    { "id": "middleware", "cat": "middleware", "name": "Edge middleware", "desc": "Single src/middleware.ts. Runs on every non-static request. Enforces coming-soon gate, CSRF origin checks, CSP headers, auth on /manager, MFA AAL2, property-requirement redirect, geo cookie, x-pathname header for i18n lang.", "files": ["src/middleware.ts"], "auth": "—", "details": { "Coming-soon allowlist": "/manager, /login, /guide, /stay, /booking, /book, /chat, /verify, /verify-email, /review, /guest-doc, /api, /privacy, /terms, /cookies, PWA assets", "CSRF": "POST/PATCH/DELETE/PUT must have Origin or Referer matching ALLOWED_ORIGINS. Webhooks exempt.", "CSP": "Enforced unsafe-inline + script-src 'self' js.stripe.com posthog.com vercel.live; report-only nonce + strict-dynamic. Violations → /api/csp-report → Sentry.", "Auth gate": "/manager/* → 302 /login if no session. MFA-enrolled users blocked until AAL2.", "Onboarding gate": "Authenticated user with zero owned properties + zero team memberships → 302 /setup.", "Public API fast-path": "Skips supabase.getUser() on widget endpoints to keep LCP < 1.5s." }, "connectsTo": ["lib-supabase-server", "api-csp-report"] },
+
+    { "id": "api-auth-send-otp", "cat": "api", "name": "POST /api/auth/send-otp", "desc": "Initiate email OTP. Rate-limited 3 req / 60s per email via Upstash.", "files": ["src/app/api/auth/send-otp/"], "auth": "Public", "connectsTo": ["ext-supabase-auth", "ext-resend", "lib-rate-limit"] },
+    { "id": "api-auth-verify-otp", "cat": "api", "name": "POST /api/auth/verify-otp", "desc": "Exchange OTP for session. 6 attempts / 15 min; 30-min lockout after threshold.", "files": ["src/app/api/auth/verify-otp/"], "auth": "Public", "connectsTo": ["ext-supabase-auth", "lib-rate-limit"] },
+    { "id": "api-auth-check-email", "cat": "api", "name": "POST /api/auth/check-email", "desc": "RPC-backed lookup. Returns {accountExists} to branch new vs returning user.", "files": ["src/app/api/auth/check-email/"], "auth": "Public", "connectsTo": ["lib-supabase-admin"] },
+    { "id": "api-auth-demo-login", "cat": "api", "name": "POST /api/auth/demo-login", "desc": "Mints a session for sales demos using pre-minted demo_access_codes.", "files": ["src/app/api/auth/demo-login/"], "auth": "Public (staging)", "connectsTo": ["db-demo-codes", "lib-supabase-admin"] },
+    { "id": "api-auth-callback", "cat": "api", "name": "GET /api/auth/callback", "desc": "Supabase OAuth/email confirmation callback handler.", "files": ["src/app/api/auth/callback/"], "auth": "Public", "connectsTo": ["ext-supabase-auth"] },
+    { "id": "api-auth-google", "cat": "api", "name": "GET /api/auth/google/start", "desc": "Initiates Google OAuth flow via Supabase.", "files": ["src/app/api/auth/google/start/"], "auth": "Public", "connectsTo": ["ext-supabase-auth"] },
+    { "id": "api-auth-mfa", "cat": "api", "name": "GET/POST /api/auth/mfa", "desc": "TOTP MFA enrollment / verification.", "files": ["src/app/api/auth/mfa/"], "auth": "Authenticated", "connectsTo": ["ext-supabase-auth"] },
+    { "id": "api-auth-role", "cat": "api", "name": "GET /api/auth/role", "desc": "Returns current user role (manager / collaborator / guest).", "files": ["src/app/api/auth/role/"], "auth": "Authenticated", "connectsTo": ["db-team-members", "db-properties"] },
+    { "id": "api-auth-update-email", "cat": "api", "name": "POST /api/auth/update-email", "desc": "Email change with re-verification.", "files": ["src/app/api/auth/update-email/"], "auth": "Authenticated", "connectsTo": ["ext-supabase-auth"] },
+    { "id": "api-auth-email-hook", "cat": "api", "name": "POST /api/auth/email-hook", "desc": "Supabase Auth email-event webhook. Routes confirmation links through Resend with branded templates.", "files": ["src/app/api/auth/email-hook/"], "auth": "Webhook (Supabase)", "connectsTo": ["ext-supabase-auth", "ext-resend"] },
+
+    { "id": "api-bookings", "cat": "api", "name": "POST /api/bookings", "desc": "Guest entry point. Creates booking, opens conversation, notifies Slack host channel.", "files": ["src/app/api/bookings/"], "auth": "Public", "connectsTo": ["db-bookings", "db-guests", "lib-slack", "lib-notifications", "ext-supabase-pg"] },
+    { "id": "api-bookings-list", "cat": "api", "name": "GET /api/bookings-list · /[id]", "desc": "Manager view of bookings + detail page.", "files": ["src/app/api/bookings-list/"], "auth": "Authenticated", "connectsTo": ["db-bookings"] },
+    { "id": "api-bookings-status", "cat": "api", "name": "GET/PATCH /api/bookings/status", "desc": "Status transitions: pending → confirmed → checked-in → checked-out → cancelled.", "files": ["src/app/api/bookings/status/"], "auth": "Authenticated", "connectsTo": ["db-bookings", "lib-audit"] },
+    { "id": "api-bookings-manual", "cat": "api", "name": "POST /api/bookings/manual", "desc": "Manual booking creation by manager (phone-in, walk-in).", "files": ["src/app/api/bookings/manual/"], "auth": "Authenticated", "connectsTo": ["db-bookings"] },
+    { "id": "api-bookings-payments", "cat": "api", "name": "GET /api/bookings/payments", "desc": "Per-booking payment ledger.", "files": ["src/app/api/bookings/payments/"], "auth": "Authenticated", "connectsTo": ["db-payments"] },
+    { "id": "api-bookings-pending", "cat": "api", "name": "/api/bookings/pending-{info,action,method}", "desc": "Bank-transfer / on-arrival flows: surface pending balance, accept/reject host action, capture new payment method.", "files": ["src/app/api/bookings/pending-action/", "src/app/api/bookings/pending-info/", "src/app/api/bookings/pending-method/"], "auth": "Mixed", "connectsTo": ["db-bookings", "ext-stripe", "lib-slack"] },
+    { "id": "api-bookings-charge-balance", "cat": "api", "name": "POST /api/bookings/charge-balance", "desc": "Manager-triggered charge of remaining balance via stored Stripe payment method.", "files": ["src/app/api/bookings/charge-balance/"], "auth": "Authenticated", "connectsTo": ["ext-stripe", "lib-slack", "db-payments"] },
+    { "id": "api-bookings-bank-transfer-info", "cat": "api", "name": "GET /api/bookings/bank-transfer-info", "desc": "Returns IBAN / wire instructions per property.", "auth": "Public", "connectsTo": ["db-properties"] },
+    { "id": "api-bookings-receipt", "cat": "api", "name": "POST /api/bookings/receipt", "desc": "Generates and emails PDF receipt.", "auth": "Public (token)", "connectsTo": ["lib-pdf", "ext-resend"] },
+    { "id": "api-bookings-reconcile", "cat": "api", "name": "POST /api/bookings/[ref]/reconcile-stripe", "desc": "Reconciles a Stripe charge back to a booking when webhook arrived without metadata.", "auth": "Public", "connectsTo": ["ext-stripe", "db-bookings"] },
+    { "id": "api-booking-cancel", "cat": "api", "name": "POST /api/booking/cancel · GET /cancel-info", "desc": "Cancellation flow with policy-aware refund computation.", "files": ["src/app/api/booking/"], "auth": "Public", "connectsTo": ["lib-cancellation-policy", "ext-stripe", "lib-slack"] },
+    { "id": "api-availability", "cat": "api", "name": "GET /api/availability", "desc": "Public availability lookup for date range. Powers booking widget. Considers ical_blocks + room_rate_periods.", "files": ["src/app/api/availability/"], "auth": "Public", "connectsTo": ["db-bookings", "db-ical-blocks", "db-room-rate-periods"] },
+    { "id": "api-manager-bookings", "cat": "api", "name": "/api/manager/bookings/[id]/{guests,alloggiati-export,mark-manual,resend}", "desc": "Manager surfaces for booking manifest, manual ID approval, resend verification email, IT compliance export.", "files": ["src/app/api/manager/bookings/"], "auth": "Manager", "connectsTo": ["db-booking-guests", "lib-compliance-alloggiati", "ext-resend"] },
+    { "id": "api-manager-bookings-compliance", "cat": "api", "name": "GET /api/manager/bookings/[id]/compliance", "desc": "Returns per-authority compliance submission status (Alloggiati Web / ROS 1000): submission_ref, protocol_number, success, last attempt. Powers CompliancePanel in booking detail.", "files": ["src/app/api/manager/bookings/[id]/compliance/"], "auth": "Manager", "connectsTo": ["db-compliance-submissions", "lib-compliance-alloggiati"] },
+    { "id": "api-manager-bookings-release-access", "cat": "api", "name": "POST /api/manager/bookings/[id]/release-access", "desc": "Manual host override to release access code when automated compliance submission failed. Ownership-checked, requires reason. Writes audit_logs + manual_override compliance_submissions row. Only stamps access_info_sent_at on successful release.", "files": ["src/app/api/manager/bookings/[id]/release-access/"], "auth": "Manager", "connectsTo": ["lib-checkin", "db-compliance-submissions", "db-audit-logs", "lib-compliance-alloggiati"] },
+    { "id": "api-manager-bookings-compliance-test", "cat": "api", "name": "POST /api/manager/bookings/[id]/compliance-test", "desc": "Dry-run: calls Alloggiati Web Test SOAP operation (validates data without registering). Returns the dry-run result. (ROS 1000 has no automated channel — use the assisted export.)", "files": ["src/app/api/manager/bookings/[id]/compliance-test/"], "auth": "Manager", "connectsTo": ["lib-compliance-alloggiati"] },
+    { "id": "api-manager-property-access-codes", "cat": "api", "name": "POST /api/manager/property-access-codes", "desc": "Single writer for access codes. Shared mode writes property.access_info (clears per-room overrides); per-unit mode writes room.access_info overrides (clears property.access_info). Ownership-checked. Release logic: room.access_info ?? property.access_info.", "files": ["src/app/api/manager/property-access-codes/"], "auth": "Manager", "connectsTo": ["db-rooms", "db-properties"] },
+    { "id": "api-manager-checkin-photo", "cat": "api", "name": "POST /api/manager/checkin-photo", "desc": "Upload up to 3 check-in instruction photos per access scope. Ownership-checked against property. SVG/GIF blocked; HEIC accepted; 5 MB cap. Returns Supabase Storage public URL for storage in access_info.photos[].", "files": ["src/app/api/manager/checkin-photo/"], "auth": "Manager", "connectsTo": ["storage-room-photos", "db-properties"] },
+
+    { "id": "api-stripe-checkout", "cat": "api", "name": "POST /api/stripe/checkout", "desc": "Creates Stripe Checkout Session for booking. Direct Charges on host's Connected Account. Returns hosted-checkout URL.", "files": ["src/app/api/stripe/checkout/"], "auth": "Public", "connectsTo": ["ext-stripe", "ext-stripe-connect", "db-bookings"] },
+    { "id": "api-stripe-webhook", "cat": "api", "name": "POST /api/stripe/webhook", "desc": "Signature-verified Stripe events. Idempotent via stripe_webhook_logs.event_id. Handles payment_intent.succeeded, charge.refunded, invoice.paid, subscription lifecycle.", "files": ["src/app/api/stripe/webhook/"], "auth": "Webhook (signature)", "connectsTo": ["ext-stripe", "db-stripe-webhook-logs", "db-bookings", "db-payments", "lib-slack", "ext-resend"] },
+    { "id": "api-stripe-connect-webhook", "cat": "api", "name": "POST /api/stripe/connect/webhook", "desc": "Connect account events: account.updated (charges_enabled, payouts_enabled, requirements). Drives the host's onboarding banner state.", "files": ["src/app/api/stripe/connect/webhook/"], "auth": "Webhook (signature)", "connectsTo": ["ext-stripe-connect", "db-properties"] },
+    { "id": "api-stripe-connect-create", "cat": "api", "name": "POST /api/stripe/connect/create-account", "desc": "Creates Stripe Express account for a host's property.", "files": ["src/app/api/stripe/connect/create-account/"], "auth": "Authenticated", "connectsTo": ["ext-stripe-connect", "db-properties"] },
+    { "id": "api-stripe-connect-onboarding-link", "cat": "api", "name": "POST /api/stripe/connect/onboarding-link", "desc": "Mints onboarding URL for host to complete Stripe verification.", "auth": "Authenticated", "connectsTo": ["ext-stripe-connect"] },
+    { "id": "api-stripe-connect-refresh", "cat": "api", "name": "POST /api/stripe/connect/refresh-status", "desc": "Pulls live verification status from Stripe.", "auth": "Authenticated", "connectsTo": ["ext-stripe-connect", "db-properties"] },
+    { "id": "api-stripe-subscribe", "cat": "api", "name": "POST /api/stripe/subscribe", "desc": "Creates plan subscription (Pro / Business) for the host org.", "auth": "Authenticated", "connectsTo": ["ext-stripe"] },
+    { "id": "api-stripe-portal", "cat": "api", "name": "POST /api/stripe/portal · GET /api/stripe/billing", "desc": "Customer billing portal + billing summary.", "auth": "Authenticated", "connectsTo": ["ext-stripe"] },
+    { "id": "api-stripe-refund", "cat": "api", "name": "POST /api/stripe/refund", "desc": "Manager-initiated refund (partial or full).", "auth": "Authenticated", "connectsTo": ["ext-stripe", "lib-slack", "db-payments"] },
+    { "id": "api-billing-gift", "cat": "api", "name": "POST /api/billing/gift", "desc": "Apply gift_code (e.g., PILOT2026) for free plan upgrade. Idempotent via gift_code_redemptions.", "files": ["src/app/api/billing/gift/"], "auth": "Authenticated", "connectsTo": ["db-gift-codes"] },
+
+    { "id": "api-guide", "cat": "api", "name": "GET /api/guide/[bookingId]", "desc": "Returns digital house guide (Wi-Fi, rules, tips, host contact) — token-validated.", "files": ["src/app/api/guide/"], "auth": "Guest token", "connectsTo": ["lib-guide-token", "db-bookings", "db-properties"] },
+    { "id": "api-stay", "cat": "api", "name": "GET /api/stay/[bookingId]", "desc": "Active-stay portal data: property info, host contact, current check-in status.", "files": ["src/app/api/stay/"], "auth": "Guest token", "connectsTo": ["lib-guide-token", "db-bookings"] },
+    { "id": "api-stay-extract-doc", "cat": "api", "name": "POST /api/stay/[bookingId]/extract-doc", "desc": "Uploaded ID/passport → Claude (structured field extraction) + Didit (face-compare + liveness). Returns parsed manifest fields.", "files": ["src/app/api/stay/[bookingId]/extract-doc/"], "auth": "Guest token", "connectsTo": ["ext-didit", "ext-anthropic", "lib-ai-extract", "lib-ai-face-match"] },
+    { "id": "api-stay-manifest", "cat": "api", "name": "PATCH /api/stay/[bookingId]/manifest", "desc": "Saves per-guest manifest (Italian TULPS Art. 109 / SIBA compliance). Gates final=true on all companions having uploaded documents. Since #297: accepts faceMatchScore/Verdict + livenessScore/Verdict from the wizard state and recomputes face_verified server-side — the client boolean is never trusted.", "files": ["src/app/api/stay/[bookingId]/manifest/"], "auth": "Guest token", "connectsTo": ["db-booking-guests", "ext-anthropic", "lib-ai-face-match"] },
+    { "id": "api-stay-save-docs", "cat": "api", "name": "POST /api/stay/[bookingId]/save-docs", "desc": "Multipart upload of doc front/back + selfie video to Supabase Storage (booking-docs/{bookingId}/) after the wizard's consent step. Per-field size caps (5 MB image / 30 MB video) + MIME allowlist mirror of the bucket policy. ?guestId= pins each companion's docs to their row in multi-guest StepShare flows.", "files": ["src/app/api/stay/[bookingId]/save-docs/"], "auth": "Stay portal HMAC token", "connectsTo": ["storage-documents", "db-booking-guests", "lib-rate-limit"] },
+    { "id": "api-rate-suggestions", "cat": "api", "name": "GET /api/rooms/[id]/rate-suggestions", "desc": "Business-plan only (ai_dynamic_pricing gate). Fetches 12 months of bookings, builds occupancy summary, calls Claude for 3-5 seasonal rate periods. 10 calls/h/user. 503 on AI outage.", "files": ["src/app/api/rooms/[id]/rate-suggestions/"], "auth": "Authenticated (Business plan)", "connectsTo": ["db-bookings", "db-rooms", "lib-ai-rate-suggestions", "lib-ai-provider-manager", "lib-plans-server"] },
+    { "id": "api-checkin", "cat": "api", "name": "PATCH /api/checkin/[bookingId]", "desc": "Mark arrival / no-show / state transitions on checkin_status.", "files": ["src/app/api/checkin/"], "auth": "Authenticated or token", "connectsTo": ["db-bookings"] },
+    { "id": "api-checkin-arrivals", "cat": "api", "name": "GET /api/checkin/arrivals", "desc": "Today's arrivals roll-up for /manager/home and access-info cron.", "files": ["src/app/api/checkin/arrivals/"], "auth": "Authenticated", "connectsTo": ["db-bookings"] },
+    { "id": "api-guest-doc", "cat": "api", "name": "GET/POST /api/guest-doc/[token]", "desc": "Per-guest doc upload portal. doc_upload_token bound to booking_guests row.", "files": ["src/app/api/guest-doc/"], "auth": "Per-guest token", "connectsTo": ["db-booking-guests", "db-guest-documents", "storage-documents"] },
+    { "id": "api-agreements", "cat": "api", "name": "GET /api/agreements", "desc": "GET-only — returns the booking's stay-terms acceptance status (rental_agreements row). Acceptance is recorded inline at booking via submitBooking; no PDF.", "files": ["src/app/api/agreements/"], "auth": "Mixed", "connectsTo": ["db-rental-agreements"] },
+    { "id": "api-verify-token", "cat": "api", "name": "GET /api/verify · /[token]/context", "desc": "Email-verification token + render context.", "files": ["src/app/api/verify/"], "auth": "Public (token)", "connectsTo": ["lib-email-verification"] },
+    { "id": "api-verify-phone-send", "cat": "api", "name": "POST /api/verify/phone/send", "desc": "Send SMS OTP via Twilio Verify.", "files": ["src/app/api/verify/phone/send/"], "auth": "Public", "connectsTo": ["ext-twilio", "lib-rate-limit"] },
+    { "id": "api-verify-phone-check", "cat": "api", "name": "POST /api/verify/phone/check", "desc": "Confirm SMS OTP code.", "files": ["src/app/api/verify/phone/check/"], "auth": "Public", "connectsTo": ["ext-twilio"] },
+    { "id": "api-concierge", "cat": "api", "name": "POST /api/concierge", "desc": "AI concierge chat in guide / stay. Property-aware, multilingual, plan-gated to Pro+.", "files": ["src/app/api/concierge/"], "auth": "Guest token", "connectsTo": ["ext-anthropic", "lib-ai-provider", "lib-plans", "db-ai-usage"] },
+    { "id": "api-review-info", "cat": "api", "name": "GET /api/review-info · POST /api/review-response · GET/POST /api/reviews", "desc": "Review request → submission → host response. Cron-triggered emails.", "files": ["src/app/api/review-info/", "src/app/api/review-response/", "src/app/api/reviews/"], "auth": "Mixed", "connectsTo": ["db-reviews", "ext-resend", "lib-slack"] },
+    { "id": "api-guests-verification", "cat": "api", "name": "GET /api/guests/check-verification · /verify-email", "desc": "Email verification status helpers used during pre-check-in.", "files": ["src/app/api/guests/"], "auth": "Public", "connectsTo": ["db-guests"] },
+
+    { "id": "api-properties", "cat": "api", "name": "/api/properties + /[id] + /switch · /api/property", "desc": "CRUD properties + active-property context switch. Updates trigger audit log.", "files": ["src/app/api/properties/", "src/app/api/property/"], "auth": "Authenticated", "connectsTo": ["db-properties", "lib-audit"] },
+    { "id": "api-property-public", "cat": "api", "name": "GET /api/property/public · /cancellation-policy", "desc": "Public listing fetch for booking widget. Cached, very fast — bypasses Supabase getUser().", "auth": "Public", "connectsTo": ["db-properties"] },
+    { "id": "api-rooms", "cat": "api", "name": "/api/rooms + /[id] · /toggle · /[id]/duplicate", "desc": "Room CRUD + active toggle + clone.", "files": ["src/app/api/rooms/"], "auth": "Authenticated", "connectsTo": ["db-rooms", "storage-room-photos"] },
+    { "id": "api-extras", "cat": "api", "name": "/api/extras · /manage", "desc": "List + CRUD extras.", "files": ["src/app/api/extras/"], "auth": "Mixed", "connectsTo": ["db-extras"] },
+    { "id": "api-team", "cat": "api", "name": "/api/team", "desc": "GET/POST/PATCH/DELETE team members. Invite emails via Resend with credentials.", "files": ["src/app/api/team/"], "auth": "Authenticated", "connectsTo": ["db-team-members", "ext-resend"] },
+    { "id": "api-dashboard", "cat": "api", "name": "GET /api/dashboard", "desc": "Aggregated home-page payload: KPIs, today's arrivals/departures, tasks.", "files": ["src/app/api/dashboard/"], "auth": "Authenticated", "connectsTo": ["db-bookings", "db-tasks"] },
+    { "id": "api-stats", "cat": "api", "name": "GET /api/stats", "desc": "Detailed analytics: revenue, occupancy, ADR, channel mix, cancellation rate.", "files": ["src/app/api/stats/"], "auth": "Authenticated", "connectsTo": ["db-bookings", "db-payments"] },
+    { "id": "api-city-tax-report", "cat": "api", "name": "GET /api/manager/city-tax-report", "desc": "Monthly person-nights + collected tourist-tax report for the communal declaration. ?month=YYYY-MM&format=csv|json. Aggregates booking city_tax snapshots across the active property scope; bucketed per currency (EUR/CHF never summed). Excludes cancelled + archived.", "files": ["src/app/api/manager/city-tax-report/"], "auth": "Manager", "connectsTo": ["db-bookings", "db-properties", "lib-city-tax", "lib-currency"] },
+    { "id": "api-tasks", "cat": "api", "name": "/api/tasks (GET/POST/PATCH/DELETE)", "desc": "Task CRUD.", "files": ["src/app/api/tasks/"], "auth": "Authenticated", "connectsTo": ["db-tasks"] },
+    { "id": "api-host-handle", "cat": "api", "name": "/api/host/me · /handle · /handle-available · /[handle] · /guide-preview", "desc": "Host profile management + public lookup + guide preview.", "files": ["src/app/api/host/"], "auth": "Mixed", "connectsTo": ["db-host-profiles"] },
+    { "id": "api-admin-magic", "cat": "api", "name": "POST /api/admin/issue-magic-link", "desc": "Ops-only: issue magic-link for stuck hosts. Service-role only.", "files": ["src/app/api/admin/"], "auth": "Ops only", "connectsTo": ["lib-supabase-admin"] },
+    { "id": "api-account-delete", "cat": "api", "name": "POST /api/account/delete", "desc": "Self-service account deletion (GDPR). OTP re-auth → deleteAccount helper: adaptive hard-delete (Branch A, no fiscal data) or archive+anonymize (Branch B, has payments/compliance/booking_guests/rental_agreements). Cancels Stripe subscription best-effort, deletes collaborator auth users, then owner last. Audit row written first. Signs host out to /account-deleted.", "files": ["src/app/api/account/delete/"], "auth": "Authenticated", "connectsTo": ["lib-supabase-admin", "lib-stripe", "db-properties", "db-audit-logs"] },
+
+    { "id": "api-messages", "cat": "api", "name": "/api/messages + /unread · /api/conversations", "desc": "Real-time messaging. Insert message → Supabase Realtime broadcasts. Per-message detected_lang + translations.", "files": ["src/app/api/messages/", "src/app/api/conversations/"], "auth": "Mixed", "connectsTo": ["db-messages", "ext-supabase-realtime", "lib-translation"] },
+    { "id": "api-notifications", "cat": "api", "name": "GET /api/notifications · /api/notification-preferences", "desc": "In-app notification feed + per-user preferences (in_app / push / email / sms / whatsapp).", "files": ["src/app/api/notifications/", "src/app/api/notification-preferences/"], "auth": "Authenticated", "connectsTo": ["lib-notifications", "db-notification-delivery-logs"] },
+    { "id": "api-push", "cat": "api", "name": "/api/push/subscribe · /test", "desc": "Web Push (VAPID) subscription management + test send.", "files": ["src/app/api/push/"], "auth": "Authenticated", "connectsTo": ["lib-push", "db-push-subscriptions"] },
+    { "id": "api-ai-reply", "cat": "api", "name": "POST /api/ai-reply", "desc": "Generates host reply suggestion from conversation context (Claude). Plan-gated.", "files": ["src/app/api/ai-reply/"], "auth": "Authenticated", "connectsTo": ["ext-anthropic", "lib-ai-provider", "lib-plans"] },
+    { "id": "api-ai-generate", "cat": "api", "name": "POST /api/ai-generate", "desc": "Generic AI content generation (descriptions, copy).", "files": ["src/app/api/ai-generate/"], "auth": "Mixed", "connectsTo": ["ext-anthropic", "lib-ai-provider"] },
+    { "id": "api-listing-generator", "cat": "api", "name": "POST /api/listing-generator", "desc": "Generates room/property listing copy + translations from a brief.", "files": ["src/app/api/listing-generator/"], "auth": "Authenticated", "connectsTo": ["ext-anthropic", "lib-listing"] },
+    { "id": "api-ai-usage", "cat": "api", "name": "GET /api/ai-usage", "desc": "Per-host AI cost/usage dashboard data.", "files": ["src/app/api/ai-usage/"], "auth": "Authenticated", "connectsTo": ["db-ai-usage"] },
+    { "id": "api-assistant", "cat": "api", "name": "POST /api/assistant", "desc": "Conversational AI for manager (Pro+ feature).", "files": ["src/app/api/assistant/"], "auth": "Authenticated", "connectsTo": ["ext-anthropic", "lib-plans"] },
+    { "id": "api-translate", "cat": "api", "name": "POST /api/translate", "desc": "Message translation (per-locale storage in messages.translations JSONB).", "files": ["src/app/api/translate/"], "auth": "Authenticated", "connectsTo": ["ext-anthropic", "lib-translation"] },
+
+    { "id": "api-ical-export", "cat": "api", "name": "GET /api/ical/export", "desc": "Generates iCal feed for OTAs (Booking.com / Airbnb / Vrbo) via export_token in ical_feeds.", "files": ["src/app/api/ical/export/"], "auth": "Public (token)", "connectsTo": ["db-ical-feeds", "db-bookings"] },
+    { "id": "api-ical-import", "cat": "api", "name": "GET /api/ical/import", "desc": "Pulls external OTA calendars, writes ical_blocks. Runs every 30 min via cron.", "files": ["src/app/api/ical/import/"], "auth": "Cron", "connectsTo": ["db-ical-feeds", "db-ical-blocks", "lib-cron-auth"] },
+    { "id": "api-ical-feeds", "cat": "api", "name": "/api/ical/feeds · /blocks · /test-feed", "desc": "Manager-facing iCal feed config and validation.", "files": ["src/app/api/ical/"], "auth": "Authenticated", "connectsTo": ["db-ical-feeds", "db-ical-blocks"] },
+
+    { "id": "api-alloggiati-export", "cat": "api", "name": "GET /api/alloggiati-export", "desc": "Italian municipal export TXT (Alloggiati Web format).", "files": ["src/app/api/alloggiati-export/"], "auth": "Authenticated", "connectsTo": ["lib-compliance-alloggiati", "db-booking-guests"] },
+    { "id": "api-settings-alloggiati", "cat": "api", "name": "/api/settings/alloggiati · /test", "desc": "Per-property Alloggiati Web credentials (wsUser/wsPassword) + connection test.", "files": ["src/app/api/settings/alloggiati/"], "auth": "Authenticated", "connectsTo": ["ext-alloggiati", "db-properties"] },
+    { "id": "api-manager-bookings-ros1000-export", "cat": "api", "name": "GET /api/manager/bookings/[id]/ros1000-export", "desc": "Assisted export: returns a per-booking ROS 1000 tracciato .txt (reuses generateAlloggiatiTxt) as a download. Ownership-checked; 422 when no complete guest records. The host uploads it to their region's portal after SPID login (ROS auto-submit is impossible — SPID is human-only).", "files": ["src/app/api/manager/bookings/[id]/ros1000-export/"], "auth": "Manager", "connectsTo": ["lib-compliance-alloggiati", "db-booking-guests"] },
+    { "id": "api-manager-bookings-meldeschein-export", "cat": "api", "name": "GET /api/manager/bookings/[id]/meldeschein-export", "desc": "Swiss guest-registration form (Meldeschein) as a pre-filled PDF download. Assisted export only — no cantonal API exists. IDOR-safe: ownership-checked; reads settings.canton from property settings; 422 when no complete guest records. Host downloads and submits per their commune/canton rules.", "files": ["src/app/api/manager/bookings/[id]/meldeschein-export/"], "auth": "Manager", "connectsTo": ["lib-compliance-alloggiati", "lib-pdf-meldeschein", "db-bookings"] },
+
+    { "id": "api-waitlist", "cat": "api", "name": "POST /api/waitlist", "desc": "Pre-launch waitlist signup. Notifies Slack.", "files": ["src/app/api/waitlist/"], "auth": "Public", "connectsTo": ["db-waitlist", "lib-slack"] },
+    { "id": "api-partners-register", "cat": "api", "name": "POST /api/partners/register", "desc": "Affiliate signup. Creates partner row + ref_code. Resend confirmation.", "files": ["src/app/api/partners/"], "auth": "Public", "connectsTo": ["db-partners", "ext-resend", "lib-slack"] },
+    { "id": "api-services-order", "cat": "api", "name": "POST /api/services/order", "desc": "Paid concierge / done-for-you setup order. Creates website_orders row + Stripe Checkout.", "files": ["src/app/api/services/"], "auth": "Public", "connectsTo": ["db-website-orders", "ext-stripe", "lib-slack"] },
+    { "id": "api-onboarding", "cat": "api", "name": "POST /api/onboarding", "desc": "Onboarding form submission.", "files": ["src/app/api/onboarding/"], "auth": "Public" },
+    { "id": "api-setup", "cat": "api", "name": "POST /api/setup", "desc": "Completes host account setup (creates first property + room atomically).", "files": ["src/app/api/setup/"], "auth": "Authenticated", "connectsTo": ["db-properties", "db-rooms", "ext-resend", "lib-slack"] },
+    { "id": "api-import", "cat": "api", "name": "POST /api/import", "desc": "Bulk booking import from CSV (migration from Lodgify / Beds24 / spreadsheets).", "files": ["src/app/api/import/"], "auth": "Authenticated", "connectsTo": ["lib-import", "db-bookings"] },
+
+    { "id": "api-health", "cat": "api", "name": "GET /api/health", "desc": "Liveness + integration check: Supabase, Stripe, Resend, Twilio, Anthropic, Slack reachable.", "files": ["src/app/api/health/"], "auth": "Public", "connectsTo": ["ext-supabase-auth", "ext-stripe", "ext-resend", "ext-twilio", "ext-anthropic", "ext-slack"] },
+    { "id": "api-debug-base-url", "cat": "api", "name": "GET /api/debug/base-url", "desc": "Returns the resolved NEXT_PUBLIC_SITE_URL as { base_url }. Protected by x-smoke-secret header. Used by the staging-smoke CI workflow (e2e/staging-smoke.yml) to verify email base-URL env is pointing at the correct environment.", "files": ["src/app/api/debug/base-url/"], "auth": "Smoke secret (x-smoke-secret header)", "connectsTo": [] },
+    { "id": "api-csp-report", "cat": "api", "name": "POST /api/csp-report", "desc": "Browser CSP violation reports → Sentry.", "files": ["src/app/api/csp-report/"], "auth": "Public", "connectsTo": ["ext-sentry"] },
+    { "id": "api-sentry-webhook", "cat": "api", "name": "POST /api/sentry/webhook", "desc": "Inbound Sentry alert. HMAC-verified. Reads owner_id/property_id tags → routes to pilot-{nadia|andrea|oscar} via lib/pilot-hosts + lib/slack.", "files": ["src/app/api/sentry/webhook/"], "auth": "Webhook (HMAC)", "connectsTo": ["ext-sentry", "lib-slack", "lib-pilot-hosts"] },
+    { "id": "api-demo-create", "cat": "api", "name": "GET/POST /api/demo/create", "desc": "Spins up isolated demo property + sample bookings for a new visitor. Cleaned by /api/cron/cleanup-demos daily.", "files": ["src/app/api/demo/create/"], "auth": "Public", "connectsTo": ["db-properties", "db-bookings", "db-demo-codes"] },
+
+    { "id": "api-upload", "cat": "api", "name": "POST /api/upload", "desc": "Image upload to Supabase Storage (room photos, branding logo, ID docs).", "files": ["src/app/api/upload/"], "auth": "Authenticated", "connectsTo": ["storage-room-photos", "storage-documents", "ext-supabase-storage"] },
+    { "id": "api-address-suggest", "cat": "api", "name": "GET /api/address/suggest · /details", "desc": "Server-side proxy for Google Places autocomplete + details. Keeps API key off the client.", "files": ["src/app/api/address/"], "auth": "Public (rate-limited)", "connectsTo": ["ext-google-places", "lib-rate-limit"] },
+    { "id": "api-search", "cat": "api", "name": "GET /api/search", "desc": "Full-text search across bookings + guests + rooms. Powers Cmd+K palette.", "files": ["src/app/api/search/"], "auth": "Authenticated", "connectsTo": ["db-bookings", "db-guests"] },
+    { "id": "api-guests", "cat": "api", "name": "GET /api/guests", "desc": "Guest CRM listing.", "files": ["src/app/api/guests/"], "auth": "Authenticated", "connectsTo": ["db-guests"] },
+    { "id": "api-documents-signed-url", "cat": "api", "name": "GET /api/documents/signed-url", "desc": "Time-limited signed URL for private documents (ID uploads).", "files": ["src/app/api/documents/"], "auth": "Authenticated", "connectsTo": ["storage-documents", "ext-supabase-storage"] },
+    { "id": "api-reviews-list", "cat": "api", "name": "GET /api/reviews-list", "desc": "Manager view of all property reviews.", "files": ["src/app/api/reviews-list/"], "auth": "Authenticated", "connectsTo": ["db-reviews"] },
+
+    { "id": "cron-cleanup-demos", "cat": "cron", "name": "cleanup-demos", "desc": "Deletes demo properties + dependent data older than 24h (except persistent ones).", "files": ["src/app/api/cron/cleanup-demos/"], "schedule": "0 3 * * *  (03:00 UTC daily)", "connectsTo": ["lib-cron-auth", "db-properties"] },
+    { "id": "cron-ical-import", "cat": "cron", "name": "ical-import (every 30 min)", "desc": "Pulls every active import iCal feed. Writes ical_blocks. maxDuration 120s.", "files": ["src/app/api/ical/import/"], "schedule": "*/30 * * * *  (every 30 min)", "connectsTo": ["api-ical-import", "db-ical-feeds"] },
+    { "id": "cron-review-requests", "cat": "cron", "name": "review-requests", "desc": "Emails review request to guests who checked out yesterday.", "files": ["src/app/api/cron/review-requests/"], "schedule": "0 10 * * *  (10:00 UTC daily)", "connectsTo": ["ext-resend", "db-bookings"] },
+    { "id": "cron-charge-balances", "cat": "cron", "name": "charge-balances", "desc": "Auto-charges pending Stripe balances when payment_due_at is reached. maxDuration 300s.", "files": ["src/app/api/cron/charge-balances/"], "schedule": "0 9 * * *  (09:00 UTC daily)", "connectsTo": ["ext-stripe", "lib-slack", "db-bookings", "db-payments"] },
+    { "id": "cron-balance-reminders", "cat": "cron", "name": "balance-reminders", "desc": "Reminds guests T-3d to pay remaining balance. maxDuration 300s.", "files": ["src/app/api/cron/balance-reminders/"], "schedule": "0 8 * * *  (08:00 UTC daily)", "connectsTo": ["ext-resend", "db-bookings"] },
+    { "id": "cron-expire-pending", "cat": "cron", "name": "expire-pending-payments", "desc": "Marks overdue pending bookings (bank transfer / on arrival) as expired.", "files": ["src/app/api/cron/expire-pending-payments/"], "schedule": "0 7 * * *  (07:00 UTC daily)", "connectsTo": ["db-bookings", "lib-slack"] },
+    { "id": "cron-ai-cost-alert", "cat": "cron", "name": "ai-cost-alert", "desc": "End-of-day check: Slacks if daily AI API spend exceeded threshold.", "files": ["src/app/api/cron/ai-cost-alert/"], "schedule": "55 23 * * *  (23:55 UTC daily)", "connectsTo": ["db-ai-usage", "lib-slack"] },
+    { "id": "cron-guest-doc-reminders", "cat": "cron", "name": "guest-doc-reminders", "desc": "T-3 / T-1 / D-0 reminder cascade for un-uploaded guest docs. Tracks reminder_t3_sent_at etc.", "files": ["src/app/api/cron/guest-doc-reminders/"], "schedule": "30 9 * * *  (09:30 UTC daily)", "connectsTo": ["ext-resend", "db-booking-guests"] },
+    { "id": "cron-checkin-auto-advance", "cat": "cron", "name": "checkin-auto-advance", "desc": "Just after midnight UTC: auto-advances confirmed bookings into 'ready' state on their check-in day.", "files": ["src/app/api/cron/checkin-auto-advance/"], "schedule": "5 0 * * *  (00:05 UTC daily)", "connectsTo": ["db-bookings"] },
+    { "id": "cron-access-info-send", "cat": "cron", "name": "access-info-send", "desc": "Emails property access info (Wi-Fi, door codes) to arriving guests. Respects manifest_strict — does NOT send if Italian manifest not verified.", "files": ["src/app/api/cron/access-info-send/"], "schedule": "0 9 * * *  (09:00 UTC daily)", "connectsTo": ["ext-resend", "db-bookings", "db-properties"] },
+
+    { "id": "wh-stripe", "cat": "webhook", "name": "Stripe events → /api/stripe/webhook", "desc": "Signature-verified via STRIPE_WEBHOOK_SECRET. Idempotent. payment_intent.*, charge.*, invoice.*, customer.subscription.*.", "connectsTo": ["api-stripe-webhook", "ext-stripe"] },
+    { "id": "wh-stripe-connect", "cat": "webhook", "name": "Stripe Connect → /api/stripe/connect/webhook", "desc": "account.updated, capability.updated. Drives per-host onboarding banner.", "connectsTo": ["api-stripe-connect-webhook", "ext-stripe-connect"] },
+    { "id": "wh-sentry", "cat": "webhook", "name": "Sentry alerts → /api/sentry/webhook", "desc": "HMAC-verified. Routes by owner_id/property_id tag to per-pilot-host Slack channels.", "connectsTo": ["api-sentry-webhook", "ext-sentry", "lib-slack", "lib-pilot-hosts"] },
+    { "id": "wh-supabase-email", "cat": "webhook", "name": "Supabase email hook → /api/auth/email-hook", "desc": "Auth email events; we rewrite to Resend with branded templates.", "connectsTo": ["api-auth-email-hook", "ext-supabase-auth", "ext-resend"] },
+    { "id": "wh-csp", "cat": "webhook", "name": "Browser CSP reports → /api/csp-report", "desc": "Report-only CSP violations from end-user browsers. Forwarded to Sentry.", "connectsTo": ["api-csp-report", "ext-sentry"] },
+
+    { "id": "lib-supabase-server", "cat": "service", "name": "Supabase server client", "desc": "Cookie-bound SSR client (createServerClient). Refreshes auth token per request.", "files": ["src/lib/supabase/server.ts"], "connectsTo": ["ext-supabase-pg", "ext-supabase-auth"] },
+    { "id": "lib-supabase-admin", "cat": "service", "name": "Supabase admin client", "desc": "Service-role client. Bypasses RLS. Used by webhooks, crons, ops endpoints.", "files": ["src/lib/supabase/admin.ts"], "connectsTo": ["ext-supabase-pg"] },
+    { "id": "lib-auth-guard", "cat": "service", "name": "Auth guards", "desc": "requireAuth() helper — 401 if no session, 403 if AAL2 required but not completed.", "files": ["src/lib/auth/"], "connectsTo": ["ext-supabase-auth"] },
+    { "id": "lib-guide-token", "cat": "service", "name": "Guest-token signer", "desc": "HMAC-SHA256 signed booking tokens. 14-day TTL. validateGuideToken() / validateBookingGuestToken().", "files": ["src/lib/guide-token.ts"] },
+    { "id": "lib-rate-limit", "cat": "service", "name": "Rate limiter", "desc": "Upstash Ratelimit (sliding window). In-memory fallback for dev. recordFailureAndMaybeLock() for OTP brute-force protection.", "files": ["src/lib/rate-limit.ts"], "connectsTo": ["ext-upstash-redis", "ext-sentry"] },
+    { "id": "lib-cron-auth", "cat": "service", "name": "Cron auth", "desc": "Bearer CRON_SECRET + x-vercel-cron header verification.", "files": ["src/lib/cron-auth.ts"] },
+    { "id": "lib-audit", "cat": "service", "name": "Audit log", "desc": "Non-blocking writes to audit_logs. Actions: login, booking.{create,update,cancel}, room.*, team.{invite,remove}, settings.update, payment.received, export.csv.", "files": ["src/lib/audit-log.ts"], "connectsTo": ["db-audit-logs"] },
+    { "id": "lib-slack", "cat": "service", "name": "Slack notifier", "desc": "POSTs to per-host pilot webhooks (NADIA/ANDREA/OSCAR) via notifySlackForHost(). Falls back to default. 6 message types.", "files": ["src/lib/slack.ts"], "connectsTo": ["ext-slack"] },
+    { "id": "lib-pilot-hosts", "cat": "service", "name": "Pilot host registry", "desc": "In-code map of pilot owners → Slack channel env var. Used by Sentry routing and booking notifications.", "files": ["src/lib/pilot-hosts.ts"] },
+    { "id": "lib-sentry-context", "cat": "service", "name": "Sentry host tagger", "desc": "setHostContext({owner_id, property_id}) attaches tags so /api/sentry/webhook can route.", "files": ["src/lib/sentry-context.ts"], "connectsTo": ["ext-sentry"] },
+    { "id": "lib-ai-provider", "cat": "service", "name": "AI provider manager", "desc": "Orchestrator over Anthropic. Logs each call to ai_usage_logs with cost estimate.", "files": ["src/lib/ai/provider-manager.ts"], "connectsTo": ["ext-anthropic", "db-ai-usage"] },
+    { "id": "lib-ai-extract", "cat": "service", "name": "Document field extractor (Claude)", "desc": "extract-document-fields — sends ID image to Claude vision, returns structured fields.", "files": ["src/lib/ai/extract-document-fields.ts"], "connectsTo": ["ext-anthropic"] },
+    { "id": "lib-ai-face-match", "cat": "service", "name": "Face match orchestrator", "desc": "Didit face-compare (biometric score) + Claude (semantic notes). Since #293: didit-client.ts uses x-api-key (NOT OAuth2); single DIDIT_API_KEY env var. FACE_MATCH_PROVIDER=claude for emergency rollback. Verified E2E 28 May: liveness 91/100 + face-match 92/100 Approved.", "files": ["src/lib/ai/face-match.ts", "src/lib/ai/face-match-didit.ts", "src/lib/ai/face-match-claude.ts", "src/lib/ai/didit-client.ts", "src/lib/ai/liveness-didit.ts"], "connectsTo": ["ext-anthropic", "ext-didit"] },
+    { "id": "lib-ai-rate-suggestions", "cat": "service", "name": "AI seasonal rate suggestions (Business)", "desc": "generateRateSuggestions — fences roomName in prompt, Zod-validates each suggestion (start/end ISO date, nightly_price clamped 0..10000). buildOccupancySummary in room-occupancy.ts computes the 12-month input. Behind ai_dynamic_pricing feature flag.", "files": ["src/lib/pricing/ai-rate-suggestions.ts", "src/lib/pricing/room-occupancy.ts"], "connectsTo": ["lib-ai-provider", "ext-anthropic"] },
+    { "id": "component-video-selfie", "cat": "component", "name": "VideoSelfieCapture", "desc": "3-second MediaRecorder video preview + extracted JPEG frame for Didit. MIME negotiation (webm/vp9, mp4/h264 for Safari). Cleanup on unmount (stream tracks + URL.revokeObjectURL). File-picker fallback on camera denied or MediaRecorder unsupported. Used by Step1bSelfie in the stay-portal wizard and /guest-doc/[token].", "files": ["src/components/portal/VideoSelfieCapture.tsx"], "connectsTo": ["api-stay-extract-doc"] },
+    { "id": "component-push-prompt", "cat": "component", "name": "PushPermissionPrompt", "desc": "One-time dismissible Alert on /manager/home asking for browser push permission. Gated on isPushSupported() + Notification.permission==='default' + no prior dismissal in localStorage. Calls subscribeToPush() on Enable.", "files": ["src/components/manager/PushPermissionPrompt.tsx"], "connectsTo": ["lib-push-client"] },
+    { "id": "component-phone-verify-inline", "cat": "component", "name": "PhoneVerifyInline", "desc": "Inline phone-OTP block mounted by ReviewStep in the booking widget, shown only when the guest selects an unpaid pay option (pay at property / bank transfer). All plans — phone_verification is not plan-gated. Server-side gate in submitBooking: unpaid bookings require guest.phone_verified; Twilio outage falls back to email verification. Calls existing endpoints: check-verification → send OTP → check OTP.", "files": ["src/components/booking-widget/PhoneVerifyInline.tsx"], "connectsTo": ["api-verify-phone-send", "api-verify-phone-check", "api-guests-check-verification"] },
+    { "id": "lib-stripe", "cat": "service", "name": "Stripe SDK wrapper", "desc": "Server-side Stripe client. process-checkout-session, refund helpers.", "files": ["src/lib/stripe.ts", "src/lib/stripe/"], "connectsTo": ["ext-stripe"] },
+    { "id": "lib-stripe-connect", "cat": "service", "name": "Stripe Connect", "desc": "Direct Charges + Connected Account onboarding helpers.", "files": ["src/lib/stripe/"], "connectsTo": ["ext-stripe-connect"] },
+    { "id": "lib-email", "cat": "service", "name": "Email templates + Resend", "desc": "Booking confirmation, team invite, verification link, review request, balance reminder, access info.", "files": ["src/lib/email/"], "connectsTo": ["ext-resend"] },
+    { "id": "lib-email-verification", "cat": "service", "name": "Email verification", "desc": "Token generation + validation for guest email verification.", "files": ["src/lib/email-verification.ts"] },
+    { "id": "lib-push", "cat": "service", "name": "Web Push", "desc": "VAPID-keyed Push Service sender + client subscription helper.", "files": ["src/lib/push/"], "connectsTo": ["db-push-subscriptions"] },
+    { "id": "lib-notifications", "cat": "service", "name": "Notification fan-out", "desc": "Routes each notification across enabled channels (in_app / push / email / sms). Writes notification_delivery_logs.", "files": ["src/lib/notifications/"], "connectsTo": ["lib-push", "lib-email", "ext-twilio", "db-notification-delivery-logs"] },
+    { "id": "lib-twilio", "cat": "service", "name": "Twilio (SMS + Verify)", "desc": "Phone OTP send/check via Twilio Verify. Graceful degrade if keys missing.", "files": ["src/lib/twilio.ts"], "connectsTo": ["ext-twilio"] },
+    { "id": "lib-translation", "cat": "service", "name": "Translation", "desc": "Detect message language + translate via Claude. Caches per-locale in messages.translations JSONB.", "files": ["src/lib/translation.ts"], "connectsTo": ["ext-anthropic"] },
+    { "id": "lib-compliance-alloggiati", "cat": "service", "name": "Compliance (Alloggiati + ROS export)", "desc": "Alloggiati Web SOAP client (national police register, the only automated channel) + shared loadComplianceBooking loader + generateAlloggiatiTxt tracciato generator (also used for the ROS 1000 assisted-export download). ROS 1000 SOAP auto-submit removed (SPID-only).", "files": ["src/lib/compliance/"], "connectsTo": ["ext-alloggiati", "ext-ros1000", "db-compliance-submissions"] },
+    { "id": "lib-cancellation-policy", "cat": "service", "name": "Cancellation policy", "desc": "Per-property policy computation. Drives refund amount in /booking/cancel.", "files": ["src/lib/cancellation-policy.ts"] },
+    { "id": "lib-geo-pricing", "cat": "service", "name": "Geo pricing", "desc": "Vercel x-vercel-ip-country → CHF for Switzerland, EUR otherwise. Used on /pricing and Stripe Checkout.", "files": ["src/lib/geo-pricing.ts"] },
+    { "id": "lib-currency", "cat": "service", "name": "Currency helpers", "desc": "formatMoney / currencySymbol / normalizeCurrency. Canonical booking-money formatting. Consumed by widget, manager UI, emails, PDF receipt, push/Slack notifications, AI prompts. Properties carry currency ('EUR'|'CHF'); PropertyScopeProvider exposes currencyFor(); stats API returns per-currency segments (never sums EUR+CHF).", "files": ["src/lib/currency.ts"], "connectsTo": ["db-properties"] },
+    { "id": "lib-city-tax", "cat": "service", "name": "City-tax engine", "desc": "Pure tourist-tax module. readCityTaxConfig() parses property settings (per-person-night rate, exempt-age, max nights, online|onsite collection); calcCityTax() computes amount from guests × taxable nights. city-tax-report.ts aggregates a property's monthly person-nights + tax due (JSON + CSV) from booking snapshots. Single source of truth: widget total, submitBooking snapshot, checkout line item, and report all read this — never re-derive.", "files": ["src/lib/pricing/city-tax.ts", "src/lib/pricing/city-tax-report.ts"], "connectsTo": ["db-bookings", "db-properties"] },
+    { "id": "lib-plans", "cat": "service", "name": "Plan & feature gating", "desc": "requireFeature() + requireLimit(). Free/Pro/Business/Enterprise tiers with 27 features and resource caps.", "files": ["src/lib/plans/"], "connectsTo": ["db-properties"] },
+    { "id": "lib-pdf", "cat": "service", "name": "PDF generation", "desc": "pdf-lib + pdfjs-dist. Receipt PDFs.", "files": ["src/lib/pdf/"], "connectsTo": ["storage-documents"] },
+    { "id": "lib-pdf-meldeschein", "cat": "service", "name": "Meldeschein PDF module", "desc": "buildMeldescheinModel (maps ComplianceBooking → MeldescheinModel, canton from property settings) + generateMeldescheinPdf (bilingual DE/FR A4 form via pdf-lib). Bilingual DE/FR labels (WinAnsi supports the diacritics). Canton injected from settings.canton (CH properties).", "files": ["src/lib/pdf/meldeschein.ts"], "connectsTo": ["lib-compliance-alloggiati"] },
+    { "id": "lib-i18n", "cat": "service", "name": "i18n", "desc": "React context + localStorage. EN/IT/DE/FR translations for app UI. Marketing uses URL prefix. Includes unit-lexicon module (deriveUnitTerm/getUnitForms/unitParams) for room-vs-unit adaptive labels; useUnitLexicon hook is the manager-side entry point.", "files": ["src/lib/i18n/"] },
+    { "id": "lib-listing", "cat": "service", "name": "AI listing generator", "desc": "Generates room/property descriptions in multiple locales.", "files": ["src/lib/listing/"], "connectsTo": ["ext-anthropic"] },
+    { "id": "lib-import", "cat": "service", "name": "Booking import", "desc": "CSV/spreadsheet import pipeline for migrating from other PMS.", "files": ["src/lib/import/"] },
+    { "id": "lib-agreements", "cat": "service", "name": "Stay terms", "desc": "composeStayTerms() builds localized stay-terms text (clauses + house rules + cancellation, host-overridable). Acceptance stored as a template_snapshot + IP/UA on the rental_agreements row at booking time. No PDF.", "files": ["src/lib/agreements/"], "connectsTo": ["db-rental-agreements"] },
+    { "id": "lib-analytics", "cat": "service", "name": "PostHog wrapper", "desc": "Event tracking helper.", "files": ["src/lib/analytics/"], "connectsTo": ["ext-posthog"] },
+
+    { "id": "ext-supabase-pg", "cat": "external", "name": "Supabase Postgres", "desc": "Primary database. Project refs: agtahelcbqaqhwaqqius (staging), ffprvxvsjvaswwmzeizx (production, Frankfurt eu-central-1). RLS on all tables.", "tags": ["@supabase/supabase-js v2.102"], "connectsTo": ["lib-supabase-server", "lib-supabase-admin"] },
+    { "id": "ext-supabase-auth", "cat": "external", "name": "Supabase Auth", "desc": "Email OTP + Google OAuth + TOTP MFA. Auth config code-managed via supabase/auth-config*.json + sync-supabase-auth.sh.", "tags": ["@supabase/ssr v0.10"] },
+    { "id": "ext-supabase-realtime", "cat": "external", "name": "Supabase Realtime", "desc": "Broadcasts inserts on the messages table → Inbox UI updates live.", "connectsTo": ["db-messages"] },
+    { "id": "ext-supabase-storage", "cat": "external", "name": "Supabase Storage", "desc": "Buckets: room-photos (public, 5MB), documents (private, 10MB).", "connectsTo": ["storage-room-photos", "storage-documents"] },
+    { "id": "ext-stripe", "cat": "external", "name": "Stripe", "desc": "Checkout Sessions, PaymentIntents, Refunds, Subscriptions (Pro/Business plans), Billing Portal.", "tags": ["stripe v22.0"], "webhook": "POST /api/stripe/webhook (signature-verified, idempotent)" },
+    { "id": "ext-stripe-connect", "cat": "external", "name": "Stripe Connect (Express)", "desc": "Direct Charges to host's Connected Account. account.updated webhook → drives onboarding banner.", "webhook": "POST /api/stripe/connect/webhook" },
+    { "id": "ext-resend", "cat": "external", "name": "Resend", "desc": "Transactional email @bedly.io. All flows: OTP, booking confirmation, team invite, receipts, reviews, balance reminders.", "tags": ["resend v6.10"] },
+    { "id": "ext-twilio", "cat": "external", "name": "Twilio Verify", "desc": "SMS OTP for phone verification during pre-check-in.", "tags": ["twilio v5.13"] },
+    { "id": "ext-anthropic", "cat": "external", "name": "Anthropic Claude", "desc": "AI replies, listing copy, translations, concierge, document field extraction, face semantic check. Logged + cost-tracked.", "tags": ["@ai-sdk/anthropic v3.0", "ai v6.0"] },
+    { "id": "ext-didit", "cat": "external", "name": "Didit", "desc": "Biometric identity verification: passive liveness detection (liveness-didit.ts) + 1:1 face-compare (face-match-didit.ts). OAuth2 client credentials. Soft-fail: any error → review verdict.", "tags": ["REST — apx.didit.me/v1", "env: DIDIT_CLIENT_ID, DIDIT_CLIENT_SECRET"] },
+    { "id": "ext-sentry", "cat": "external", "name": "Sentry", "desc": "Client + server + edge SDK. 10% trace sample. PII scrubbing on email/phone. Webhook routes alerts to pilot Slack channels.", "tags": ["@sentry/nextjs v10.48"], "webhook": "POST /api/sentry/webhook (HMAC-SHA256)" },
+    { "id": "ext-posthog", "cat": "external", "name": "PostHog", "desc": "Product analytics + feature flags. Allowed in CSP connect-src.", "tags": ["posthog-js v1.368"] },
+    { "id": "ext-upstash-redis", "cat": "external", "name": "Upstash Redis", "desc": "Sliding-window rate limits + failure counters. Fail-open with Sentry alert if unreachable.", "tags": ["@upstash/ratelimit v2.0", "@upstash/redis v1.37"] },
+    { "id": "ext-slack", "cat": "external", "name": "Slack", "desc": "Outbound webhooks: default channel + per-pilot-host channels (#pilot-nadia, #pilot-andrea, #pilot-oscar). Inbound from Sentry.", "tags": ["env: SLACK_WEBHOOK_PILOT_{NADIA|ANDREA|OSCAR}"] },
+    { "id": "ext-google-places", "cat": "external", "name": "Google Places", "desc": "Address autocomplete + details (proxied via /api/address/* to keep key server-side).", "tags": ["REST"] },
+    { "id": "ext-alloggiati", "cat": "external", "name": "Alloggiati Web (Italy)", "desc": "Italian Ministry of Interior guest registry. Per-property credentials. SOAP 1.1 endpoint at alloggiatiweb.poliziadistato.it.", "tags": ["SOAP/WCF"] },
+    { "id": "ext-ros1000", "cat": "external", "name": "ROS 1000 / Ross1000 (regional)", "desc": "Regional tourist-flow registers (ex Turismo5). SPID/CIE-gated (human login) — no server-to-server submission. Bedly generates a tracciato .txt the host uploads manually after SPID login (assisted export).", "tags": ["manual upload", "SPID"] },
+    { "id": "ext-ical-feeds", "cat": "external", "name": "OTA iCal endpoints", "desc": "Booking.com / Airbnb / Vrbo public iCal URLs we pull (import) and publish (export). MVP channel sync — Channex / direct OTA APIs planned post-launch.", "tags": ["ical-generator v10", "node-ical v0.26"] },
+
+    { "id": "db-properties", "cat": "database", "name": "properties", "desc": "Rental property root. owner_user_id, address, photos, settings, Stripe Connect status, access_info JSONB, alloggiati credentials, region_code, max_booking_window_days, archived_at (soft-delete, set by account deletion Branch B to retain legally-required fiscal data). country (ISO-2, nullable, mig 099), currency ('EUR'|'CHF' NOT NULL default 'EUR', mig 099). booking_model DEPRECATED (superseded by rooms.unit_kind, mig 097).", "tags": ["RLS: owner + team_members via get_my_property_ids()"], "connectsTo": ["db-rooms", "db-team-members", "db-bookings", "db-extras"] },
+    { "id": "db-rooms", "cat": "database", "name": "rooms", "desc": "Rental units within properties. price, weekend_price, max_guests, amenities[], photos[], active, unit_kind ('room'|'unit', mig 097), bathrooms (mig 097). Per-room access_info JSONB override.", "tags": ["FK → properties", "RLS: owner"], "connectsTo": ["db-properties", "db-bookings", "db-room-rate-periods"] },
+    { "id": "db-guests", "cat": "database", "name": "guests", "desc": "Host's CRM. email (unique), name, phone, language, visits_count, last_stay, marketing_consent.", "tags": ["RLS"], "connectsTo": ["db-bookings"] },
+    { "id": "db-bookings", "cat": "database", "name": "bookings", "desc": "Reservations. booking_ref (unique), status (pending|confirmed|checked-in|checked-out|cancelled), checkin_status, channel, extras (JSONB), payment_due_at, access_info_sent_at, precheckin_completed_at, stripe_session_id, city_tax_amount, city_tax_collect (mig 100).", "tags": ["FK → rooms, guests", "RLS", "Index: room+dates, status, access_send_queue, checkin_status_date"], "connectsTo": ["db-rooms", "db-guests", "db-booking-guests", "db-payments", "db-messages", "db-reviews"] },
+    { "id": "db-booking-guests", "cat": "database", "name": "booking_guests", "desc": "Per-stay guest manifest for Italian TULPS Art. 109 + Portuguese SIBA. Full name, birth, doc info, face_verified, ai_verification_status, doc_upload_token (unique per adult), reminder_t3/t1/d0_sent_at.", "tags": ["FK → bookings, parent_guest_id self-ref for minors", "RLS"], "connectsTo": ["db-bookings", "db-guest-documents"] },
+    { "id": "db-extras", "cat": "database", "name": "extras", "desc": "Add-ons (breakfast, parking). unit (person/night | night | one-way | flat).", "tags": ["FK → properties", "RLS"], "connectsTo": ["db-properties"] },
+    { "id": "db-room-rate-periods", "cat": "database", "name": "room_rate_periods", "desc": "Seasonal pricing overrides. recurring_yearly flag matches by month/day.", "tags": ["FK → rooms", "RLS"], "connectsTo": ["db-rooms"] },
+
+    { "id": "db-payments", "cat": "database", "name": "payments", "desc": "Stripe / bank transfer / manual transaction records. kind (charge|refund), status, stripe_id (unique).", "tags": ["FK → bookings", "RLS"], "connectsTo": ["db-bookings"] },
+    { "id": "db-compliance-submissions", "cat": "database", "name": "compliance_submissions", "desc": "Audit log of Alloggiati/ROS1000 calls. authority, submission_ref, success, error_message.", "tags": ["FK → bookings, properties", "RLS owner select"], "connectsTo": ["db-bookings", "db-properties"] },
+    { "id": "db-stripe-webhook-logs", "cat": "database", "name": "stripe_webhook_logs", "desc": "Idempotency + debugging. stripe_event_id (unique), status (processing|success|error), payload JSONB, processing_time_ms.", "tags": ["RLS service_role only"] },
+    { "id": "db-gift-codes", "cat": "database", "name": "gift_codes + gift_code_redemptions", "desc": "Promo codes (e.g., PILOT2026). plan, expires_at, max_uses. Redemptions prevent double-upgrade via (code, user_id) unique.", "tags": ["RLS: deny all authenticated, admin only"] },
+
+    { "id": "db-guest-documents", "cat": "database", "name": "guest_documents", "desc": "Uploaded ID files. doc_type, front/back/selfie photos, signature, ai_result JSONB, token (unique for anon flow).", "tags": ["FK → bookings, guests", "RLS: manager all, anon via token"], "connectsTo": ["storage-documents"] },
+    { "id": "db-rental-agreements", "cat": "database", "name": "rental_agreements", "desc": "Accepted stay terms. template_snapshot (full text at acceptance), status (accepted), accepted_method (widget), accepted_ip, accepted_user_agent. pdf_url deprecated (no PDF generated).", "tags": ["FK → bookings (unique)", "RLS"], "connectsTo": ["db-bookings"] },
+
+    { "id": "db-messages", "cat": "database", "name": "messages", "desc": "Real-time chat. sender (guest|manager|ai), channel (web|whatsapp|sms), detected_lang, translations JSONB. Realtime publication enabled.", "tags": ["FK → bookings, properties", "RLS"], "connectsTo": ["db-bookings", "ext-supabase-realtime"] },
+    { "id": "db-notification-delivery-logs", "cat": "database", "name": "notification_delivery_logs", "desc": "Per-channel delivery audit. channel, category, recipient, status, provider, latency_ms.", "tags": ["RLS service_role only"] },
+    { "id": "db-push-subscriptions", "cat": "database", "name": "push_subscriptions", "desc": "Web Push endpoints per user-device. endpoint (unique), p256dh, auth, user_agent.", "tags": ["FK → auth.users", "RLS user-owns"] },
+
+    { "id": "db-team-members", "cat": "database", "name": "team_members", "desc": "Property collaborators. role (manager|collaborator), permissions[], active. Email-invited via /api/team.", "tags": ["FK → properties, auth.users", "RLS"], "connectsTo": ["db-properties"] },
+
+    { "id": "db-host-profiles", "cat": "database", "name": "host_profiles", "desc": "Public profile per user. handle (unique, DNS-safe), canonical /h/<handle> URL.", "tags": ["RLS: public select, owner write"] },
+    { "id": "db-partners", "cat": "database", "name": "partners + referrals", "desc": "Affiliate registry + per-property/user referral tracking with commission_rate, expires_at (12 mo).", "tags": ["RLS service_role only"] },
+    { "id": "db-website-orders", "cat": "database", "name": "website_orders", "desc": "Paid done-for-you site-build leads. status (pending → paid → designing → building → review → launched).", "tags": ["RLS service_role only"] },
+    { "id": "db-waitlist", "cat": "database", "name": "waitlist", "desc": "Pre-launch email captures from /coming-soon.", "tags": ["RLS service_role only"] },
+
+    { "id": "db-tasks", "cat": "database", "name": "tasks", "desc": "Property maintenance + chores. type, due_date, status, priority. Optional FKs to room/booking.", "tags": ["FK → properties, team_members", "RLS"], "connectsTo": ["db-properties"] },
+    { "id": "db-expenses", "cat": "database", "name": "expenses", "desc": "Financial tracking. category, amount, date, optional booking link.", "tags": ["FK → properties", "RLS"] },
+    { "id": "db-audit-logs", "cat": "database", "name": "audit_logs", "desc": "Security-relevant action trail. action, resource_type, resource_id, metadata JSONB, ip.", "tags": ["RLS service_role only"], "connectsTo": ["lib-audit"] },
+
+    { "id": "db-ical-feeds", "cat": "database", "name": "ical_feeds", "desc": "OTA calendar sync config. direction (import|export), channel, url (NULL for export), export_token (unique).", "tags": ["FK → rooms, properties", "RLS"], "connectsTo": ["db-rooms"] },
+    { "id": "db-ical-blocks", "cat": "database", "name": "ical_blocks", "desc": "Imported VEVENT blocks. external_uid (unique per feed), check_in, check_out.", "tags": ["FK → ical_feeds, rooms", "RLS"], "connectsTo": ["db-ical-feeds"] },
+
+    { "id": "db-reviews", "cat": "database", "name": "reviews", "desc": "Guest feedback. rating 1–5, comment, source (direct).", "tags": ["FK → bookings, guests", "RLS: host select via FK, anon insert"], "connectsTo": ["db-bookings"] },
+
+    { "id": "db-ai-usage", "cat": "database", "name": "ai_usage_logs", "desc": "Per-call AI cost tracking. provider, feature, model, input/output tokens, cost_estimate_usd, status, latency_ms.", "tags": ["FK → properties, auth.users", "RLS service_role only"] },
+    { "id": "db-demo-codes", "cat": "database", "name": "demo_access_codes", "desc": "Pre-minted sales-demo login codes (staging). (email, code) unique.", "tags": ["RLS service_role only"] },
+
+    { "id": "storage-room-photos", "cat": "storage", "name": "Bucket: room-photos", "desc": "Public bucket, 5MB max per file. Property + room images for booking widget.", "connectsTo": ["ext-supabase-storage"] },
+    { "id": "storage-documents", "cat": "storage", "name": "Bucket: documents", "desc": "Private bucket, 10MB max. Signed-URL access. ID uploads, selfie videos.", "connectsTo": ["ext-supabase-storage"] }
+  ],
+
+  "flows": [
+    {
+      "id": "flow-book",
+      "name": "Guest books a room",
+      "desc": "End-to-end: guest lands on widget → picks dates → pays → confirmation lands on phone within seconds.",
+      "steps": [
+        { "node": "actor-guest", "action": "Opens widget at /book/[propertyId] (or QR / link from host)." },
+        { "node": "page-book", "action": "Selects dates + room + extras. Mobile-first (390px) UI." },
+        { "node": "middleware", "action": "Public API fast-path skips supabase.getUser() for widget calls — keeps LCP < 1.5s." },
+        { "node": "api-availability", "action": "GET /api/availability returns open dates, considering ical_blocks (OTA holds) + room_rate_periods." },
+        { "node": "api-property-public", "action": "Returns pricing + extras + cancellation policy." },
+        { "node": "api-bookings", "action": "POST creates booking row (status=pending), opens conversation, inserts into queue tables." },
+        { "node": "api-stripe-checkout", "action": "Creates Stripe Checkout Session as Direct Charge on host's Connected Account. Returns hosted URL." },
+        { "node": "ext-stripe", "action": "Guest pays on Stripe-hosted checkout." },
+        { "node": "wh-stripe", "action": "payment_intent.succeeded fires." },
+        { "node": "api-stripe-webhook", "action": "Verifies signature, dedupes via stripe_webhook_logs, marks booking confirmed, writes payments row." },
+        { "node": "lib-email", "action": "Sends booking confirmation email via Resend with guide token URL." },
+        { "node": "lib-slack", "action": "Notifies host's pilot Slack channel via notifySlackForHost()." },
+        { "node": "lib-notifications", "action": "Web Push + in-app notification to host." },
+        { "node": "actor-host", "action": "Host sees the booking on /manager/home within seconds." }
+      ]
+    },
+    {
+      "id": "flow-precheckin",
+      "name": "Pre-check-in & Italian compliance",
+      "desc": "How an Italian booking moves from confirmed → access info sent, with TULPS Art. 109 manifest collection.",
+      "steps": [
+        { "node": "actor-guest", "action": "Receives booking confirmation email with /guide/[bookingId] link." },
+        { "node": "page-guide", "action": "Opens guide. Sees 'complete pre-check-in' CTA." },
+        { "node": "page-guestdoc", "action": "Per-guest /guest-doc/[token] link (unique per booking_guests row, adults only)." },
+        { "node": "api-guest-doc", "action": "Validates per-guest doc_upload_token (HMAC, bound to row)." },
+        { "node": "api-stay-extract-doc", "action": "Uploads ID image. Server invokes Didit face-compare + liveness + Claude field extraction." },
+        { "node": "ext-didit", "action": "Returns face similarity score + liveness verdict for the selfie." },
+        { "node": "ext-anthropic", "action": "Returns structured fields (name, DOB, doc number, nationality)." },
+        { "node": "api-stay-manifest", "action": "PATCH writes booking_guests row, sets ai_verification_status=verified or manual_review." },
+        { "node": "db-booking-guests", "action": "Row updated with face_match_score, face_verified=true, consent_given_at." },
+        { "node": "cron-access-info-send", "action": "Daily 09:00 UTC cron. ONLY sends access info if properties.manifest_strict=false OR all guests verified." },
+        { "node": "ext-resend", "action": "Sends access-info email (Wi-Fi, door code, parking)." },
+        { "node": "lib-compliance-alloggiati", "action": "Manager triggers SOAP submission to Alloggiati Web (per-property credentials)." },
+        { "node": "db-compliance-submissions", "action": "Records submission_ref + success." }
+      ]
+    },
+    {
+      "id": "flow-host-onboarding",
+      "name": "Host signs up and onboards",
+      "desc": "From landing page to ready-to-receive-bookings.",
+      "steps": [
+        { "node": "actor-host", "action": "Hits /pricing, clicks Sign Up." },
+        { "node": "page-login", "action": "/login with email. Receives OTP via Resend." },
+        { "node": "api-auth-send-otp", "action": "Rate-limited (3/60s). OTP stored in Supabase Auth." },
+        { "node": "api-auth-verify-otp", "action": "Verifies, creates session cookie. Audit log: login." },
+        { "node": "middleware", "action": "Detects: authenticated user, no owned property, no team membership → 302 /setup." },
+        { "node": "page-setup", "action": "Wizard: property → first unit (setupSchemaV3 flat units[] array, V2 EntireUnitForm removed) → branding." },
+        { "node": "api-setup", "action": "Atomically creates properties + rooms rows. Notifies Slack." },
+        { "node": "api-stripe-connect-create", "action": "Spawns Stripe Express account, returns onboarding-link URL." },
+        { "node": "ext-stripe-connect", "action": "Host completes verification on Stripe-hosted onboarding." },
+        { "node": "wh-stripe-connect", "action": "account.updated fires → /api/stripe/connect/webhook updates properties.stripe_charges_enabled." },
+        { "node": "page-manager-home", "action": "Host lands on dashboard with onboarding checklist." }
+      ]
+    },
+    {
+      "id": "flow-inbox",
+      "name": "Real-time inbox & AI reply",
+      "desc": "Guest sends a message; host gets it in real-time with an AI-drafted reply.",
+      "steps": [
+        { "node": "actor-guest", "action": "Types in /chat/[bookingId] (or via /guide chat widget)." },
+        { "node": "api-messages", "action": "POST inserts into messages with detected_lang." },
+        { "node": "lib-translation", "action": "If host language differs, Claude translates and caches in messages.translations[locale]." },
+        { "node": "db-messages", "action": "Insert triggers Supabase Realtime broadcast on the messages channel." },
+        { "node": "ext-supabase-realtime", "action": "Pushes the row to subscribed clients." },
+        { "node": "page-manager-inbox", "action": "Host's /manager/inbox shows the new message live (no refresh)." },
+        { "node": "api-ai-reply", "action": "Host clicks 'AI suggest' → POST returns a tone-matched draft from Claude." },
+        { "node": "lib-plans", "action": "Gated to Pro+; rejected with 403 otherwise. Cost logged to ai_usage_logs." },
+        { "node": "lib-push", "action": "Web Push notification to other host devices." }
+      ]
+    },
+    {
+      "id": "flow-stripe-event",
+      "name": "Inbound Stripe webhook (charge succeeded)",
+      "desc": "Lifecycle of a payment_intent.succeeded event from Stripe edge to host's Slack.",
+      "steps": [
+        { "node": "ext-stripe", "action": "Emits payment_intent.succeeded with metadata.booking_ref." },
+        { "node": "wh-stripe", "action": "POST /api/stripe/webhook with Stripe-Signature header." },
+        { "node": "api-stripe-webhook", "action": "stripe.webhooks.constructEvent() validates with STRIPE_WEBHOOK_SECRET." },
+        { "node": "db-stripe-webhook-logs", "action": "INSERT row keyed by stripe_event_id (unique). Idempotency guarantee — duplicate events no-op." },
+        { "node": "db-bookings", "action": "UPDATE booking.status='confirmed', paid=true." },
+        { "node": "db-payments", "action": "INSERT payments row (method='stripe', kind='charge')." },
+        { "node": "lib-email", "action": "Send booking confirmation email." },
+        { "node": "lib-slack", "action": "notifySlackForHost() posts to per-host channel." },
+        { "node": "lib-notifications", "action": "Fan-out: web push to host devices + in_app row + email to host." },
+        { "node": "db-notification-delivery-logs", "action": "Each channel attempt logged with latency_ms." }
+      ]
+    },
+    {
+      "id": "flow-error-sentry",
+      "name": "Error in production → pilot host's Slack",
+      "desc": "How a runtime exception in a host-scoped route reaches the right Slack channel.",
+      "steps": [
+        { "node": "lib-sentry-context", "action": "Handler called setHostContext({owner_id, property_id}) early. Tags attached to the current Sentry scope." },
+        { "node": "ext-sentry", "action": "Unhandled error captured by @sentry/nextjs onRequestError hook (src/instrumentation.ts). PII (email, phone) scrubbed before send." },
+        { "node": "ext-sentry", "action": "Sentry alert rule fires for new issue. Configured webhook to /api/sentry/webhook with HMAC signature." },
+        { "node": "wh-sentry", "action": "POST hits us." },
+        { "node": "api-sentry-webhook", "action": "Verifies HMAC-SHA256 via timingSafeEqual against SENTRY_WEBHOOK_SECRET. Reads tags." },
+        { "node": "lib-pilot-hosts", "action": "Looks up owner_id → host slug (nadia/andrea/oscar) → SLACK_WEBHOOK_PILOT_<SLUG>." },
+        { "node": "lib-slack", "action": "POSTs formatted error message to per-host channel. Falls back to default if unmapped." }
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+(function () {
+  // ===== Safe DOM helper — no innerHTML, all values via textContent =====
+  function el(tag, opts) {
+    const node = document.createElement(tag);
+    if (!opts) return node;
+    if (opts.class) node.className = opts.class;
+    if (opts.text != null) node.textContent = String(opts.text);
+    if (opts.title) node.title = opts.title;
+    if (opts.id) node.id = opts.id;
+    if (opts.style) {
+      for (const k in opts.style) node.style.setProperty(k, opts.style[k]);
+    }
+    if (opts.attrs) {
+      for (const k in opts.attrs) node.setAttribute(k, opts.attrs[k]);
+    }
+    if (opts.dataset) {
+      for (const k in opts.dataset) node.dataset[k] = opts.dataset[k];
+    }
+    if (opts.on) {
+      for (const k in opts.on) node.addEventListener(k, opts.on[k]);
+    }
+    if (opts.children) {
+      for (const c of opts.children) {
+        if (c == null) continue;
+        node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+    }
+    return node;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const NODES = DATA.nodes;
+  const NODES_BY_ID = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const CATS = DATA.categories;
+
+  const CAT_COUNTS = {};
+  for (const n of NODES) CAT_COUNTS[n.cat] = (CAT_COUNTS[n.cat] || 0) + 1;
+
+  // ===== HERO STATS =====
+  const heroStatsEl = document.getElementById('hero-stats');
+  for (const s of DATA.meta.stats) {
+    heroStatsEl.appendChild(el('div', {
+      class: 'stat',
+      children: [
+        el('div', { class: 'stat-num', text: s.num }),
+        el('div', { class: 'stat-label', text: s.label }),
+        el('div', { class: 'stat-sub', text: s.sub || '' })
+      ]
+    }));
+  }
+
+  // ===== LAYERED OVERVIEW =====
+  const stackEl = document.getElementById('stack');
+  for (const layer of DATA.layers) {
+    const c = CATS[layer.category];
+    const count = CAT_COUNTS[layer.category] || 0;
+    const row = el('div', {
+      class: 'stack-row',
+      on: { click: () => {
+        filterToCategory(layer.category);
+        document.getElementById('explorer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } },
+      children: [
+        el('div', {
+          class: 'lr-label',
+          children: [
+            el('span', { class: 'lr-swatch', style: { background: c.color } }),
+            el('span', { class: 'lr-name', text: layer.name })
+          ]
+        }),
+        el('div', { class: 'lr-desc', text: layer.desc }),
+        el('div', { class: 'lr-count', text: count + ' components' })
+      ]
+    });
+    stackEl.appendChild(row);
+  }
+
+  // ===== FILTER CHIPS =====
+  let activeFilter = 'all';
+  const filterbarEl = document.getElementById('filterbar');
+  function renderChips() {
+    clear(filterbarEl);
+    const all = el('div', {
+      class: 'chip' + (activeFilter === 'all' ? ' active' : ''),
+      on: { click: () => filterToCategory('all') },
+      children: [
+        el('span', { text: 'All' }),
+        el('span', { class: 'ct', text: NODES.length })
+      ]
+    });
+    filterbarEl.appendChild(all);
+    for (const catId in CATS) {
+      const c = CATS[catId];
+      const ct = CAT_COUNTS[catId] || 0;
+      if (!ct) continue;
+      filterbarEl.appendChild(el('div', {
+        class: 'chip' + (activeFilter === catId ? ' active' : ''),
+        on: { click: () => filterToCategory(catId) },
+        children: [
+          el('span', { class: 'dot', style: { background: c.color } }),
+          el('span', { text: c.name }),
+          el('span', { class: 'ct', text: ct })
+        ]
+      }));
+    }
+  }
+  function filterToCategory(cat) {
+    activeFilter = cat;
+    renderChips();
+    renderExplorer();
+  }
+
+  // ===== EXPLORER =====
+  const explorerEl = document.getElementById('explorer');
+  const compCountEl = document.getElementById('comp-count');
+  const searchEl = document.getElementById('q');
+
+  function renderExplorer() {
+    const q = (searchEl.value || '').trim().toLowerCase();
+    const groups = {};
+    let total = 0;
+    for (const n of NODES) {
+      if (activeFilter !== 'all' && n.cat !== activeFilter) continue;
+      if (q) {
+        const hay = (n.name + ' ' + (n.desc || '') + ' ' + (n.files || []).join(' ') + ' ' + (n.tags || []).join(' ') + ' ' + n.id).toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      (groups[n.cat] = groups[n.cat] || []).push(n);
+      total++;
+    }
+    compCountEl.textContent = total + ' component' + (total === 1 ? '' : 's') + (q ? ' matching “' + searchEl.value + '”' : '');
+    clear(explorerEl);
+    if (!total) {
+      explorerEl.appendChild(el('div', { class: 'empty', text: 'No components match. Try clearing the search or pick a different category.' }));
+      return;
+    }
+    const order = ['actor','frontend','middleware','api','webhook','cron','service','external','database','storage'];
+    for (const catId of order) {
+      const list = groups[catId];
+      if (!list || !list.length) continue;
+      const c = CATS[catId];
+      const header = el('div', {
+        class: 'cat-group-head',
+        children: [
+          el('span', { class: 'swatch', style: { background: c.color } }),
+          el('h3', { text: c.name }),
+          el('span', { class: 'count', text: '· ' + list.length }),
+          el('span', { class: 'desc', text: c.desc })
+        ]
+      });
+      const grid = el('div', { class: 'card-grid' });
+      for (const n of list) grid.appendChild(makeCard(n, c));
+      explorerEl.appendChild(el('div', { class: 'cat-group', children: [header, grid] }));
+    }
+  }
+  function makeCard(node, cat) {
+    const metaChildren = [];
+    if (node.auth) {
+      metaChildren.push(el('span', { class: 'tag ' + authClass(node.auth), text: node.auth }));
+    }
+    if (node.schedule) {
+      metaChildren.push(el('span', { class: 'tag', text: node.schedule }));
+    }
+    for (const t of (node.tags || []).slice(0, 2)) {
+      metaChildren.push(el('span', { class: 'tag', text: t }));
+    }
+    return el('div', {
+      class: 'card',
+      dataset: { id: node.id },
+      style: { '--bar': cat.color },
+      on: { click: () => openDetail(node.id) },
+      children: [
+        el('div', { class: 'card-name', text: node.name }),
+        el('div', { class: 'card-desc', text: node.desc || '' }),
+        el('div', { class: 'card-meta', children: metaChildren })
+      ]
+    });
+  }
+  function authClass(auth) {
+    const s = String(auth).toLowerCase();
+    if (s.includes('public')) return 'auth-public';
+    if (s.includes('token')) return 'auth-token';
+    if (s.includes('webhook')) return 'auth-webhook';
+    if (s.includes('cron')) return 'auth-cron';
+    if (s.includes('manager') || s.includes('ops')) return 'auth-manager';
+    if (s.includes('service') || s.includes('auth')) return 'auth-user';
+    return '';
+  }
+
+  // ===== FLOW TRACER =====
+  const flowPickEl = document.getElementById('flow-pick');
+  const flowDescEl = document.getElementById('flow-desc');
+  const flowStepsEl = document.getElementById('flow-steps');
+  let activeFlow = DATA.flows[0] && DATA.flows[0].id;
+
+  function renderFlowPicker() {
+    clear(flowPickEl);
+    for (const f of DATA.flows) {
+      const btn = el('button', {
+        class: f.id === activeFlow ? 'active' : '',
+        text: f.name,
+        on: { click: () => { activeFlow = f.id; renderFlowPicker(); renderFlow(); } }
+      });
+      flowPickEl.appendChild(btn);
+    }
+  }
+  function renderFlow() {
+    const f = DATA.flows.find(x => x.id === activeFlow);
+    if (!f) return;
+    flowDescEl.textContent = f.desc;
+    clear(flowStepsEl);
+    f.steps.forEach((s, i) => {
+      const node = NODES_BY_ID[s.node];
+      const c = node ? CATS[node.cat] : null;
+      const num = el('div', {
+        class: 'flow-step-num',
+        text: i + 1,
+        style: c ? { background: c.color } : {}
+      });
+      const titleSpan = el('strong', { text: node ? node.name : s.node });
+      const whoSpan = el('span', { class: 'who', text: c ? c.name : '' });
+      const actionDiv = el('div', { class: 'action', text: s.action });
+      const body = el('div', { class: 'flow-step-body', children: [titleSpan, whoSpan, actionDiv] });
+      const stepEl = el('div', {
+        class: 'flow-step',
+        children: [num, body]
+      });
+      if (node) {
+        stepEl.addEventListener('click', () => openDetail(node.id));
+      }
+      flowStepsEl.appendChild(stepEl);
+    });
+  }
+
+  // ===== DETAIL PANEL =====
+  const panelEl = document.getElementById('panel');
+  const overlayEl = document.getElementById('overlay');
+  const phCatEl = document.getElementById('ph-cat');
+  const phNameEl = document.getElementById('ph-name');
+  const phBodyEl = document.getElementById('ph-body');
+  document.getElementById('ph-close').addEventListener('click', closePanel);
+  overlayEl.addEventListener('click', closePanel);
+  function closePanel() {
+    panelEl.classList.remove('open');
+    overlayEl.classList.remove('open');
+  }
+  function openDetail(id) {
+    const n = NODES_BY_ID[id];
+    if (!n) return;
+    const c = CATS[n.cat];
+
+    clear(phCatEl);
+    phCatEl.appendChild(el('span', { class: 'ph-cat-swatch', style: { background: c.color } }));
+    phCatEl.appendChild(document.createTextNode(' ' + c.name));
+
+    phNameEl.textContent = n.name;
+
+    clear(phBodyEl);
+    phBodyEl.appendChild(el('h4', { text: 'What it is' }));
+    phBodyEl.appendChild(el('p', { text: n.desc || '' }));
+
+    const kv = [];
+    if (n.auth) kv.push(['Auth', n.auth]);
+    if (n.schedule) kv.push(['Schedule', n.schedule]);
+    if (n.webhook) kv.push(['Webhook', n.webhook]);
+    if (n.tags && n.tags.length) kv.push(['Tags', n.tags.join(', ')]);
+    if (kv.length) {
+      phBodyEl.appendChild(el('h4', { text: 'Meta' }));
+      const dl = el('dl', { class: 'kv' });
+      for (const [k, v] of kv) {
+        dl.appendChild(el('dt', { text: k }));
+        dl.appendChild(el('dd', { text: v }));
+      }
+      phBodyEl.appendChild(dl);
+    }
+
+    if (n.details) {
+      phBodyEl.appendChild(el('h4', { text: 'Details' }));
+      const dl = el('dl', { class: 'kv' });
+      for (const k in n.details) {
+        dl.appendChild(el('dt', { text: k }));
+        dl.appendChild(el('dd', { text: n.details[k] }));
+      }
+      phBodyEl.appendChild(dl);
+    }
+
+    if (n.files && n.files.length) {
+      phBodyEl.appendChild(el('h4', { text: 'Files' }));
+      const wrap = el('div', { class: 'files' });
+      for (const f of n.files) wrap.appendChild(el('code', { text: f }));
+      phBodyEl.appendChild(wrap);
+    }
+
+    const out = (n.connectsTo || []).map(id => NODES_BY_ID[id]).filter(Boolean);
+    const back = NODES.filter(x => (x.connectsTo || []).includes(n.id));
+    if (out.length) {
+      phBodyEl.appendChild(el('h4', { text: 'Talks to' }));
+      phBodyEl.appendChild(makeRelatedRow(out));
+    }
+    if (back.length) {
+      phBodyEl.appendChild(el('h4', { text: 'Talked to by' }));
+      phBodyEl.appendChild(makeRelatedRow(back));
+    }
+
+    panelEl.classList.add('open');
+    overlayEl.classList.add('open');
+  }
+  function makeRelatedRow(nodes) {
+    const wrap = el('div', { class: 'related' });
+    for (const n of nodes) {
+      const c = CATS[n.cat];
+      wrap.appendChild(el('span', {
+        class: 'related-pill',
+        on: { click: () => openDetail(n.id) },
+        children: [
+          el('span', { class: 'pill-dot', style: { background: c.color } }),
+          document.createTextNode(n.name)
+        ]
+      }));
+    }
+    return wrap;
+  }
+
+  // ===== SEARCH =====
+  let searchTimer;
+  searchEl.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderExplorer, 120);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchEl) {
+      e.preventDefault();
+      searchEl.focus();
+      searchEl.select();
+    }
+    if (e.key === 'Escape') {
+      if (panelEl.classList.contains('open')) closePanel();
+      else if (document.activeElement === searchEl) searchEl.blur();
+    }
+  });
+
+  // ===== DENSITY =====
+  document.querySelectorAll('.density-toggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.density-toggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const compact = btn.dataset.density === 'compact';
+      document.querySelectorAll('.card').forEach(c => {
+        c.style.padding = compact ? '8px 12px' : '12px 14px';
+      });
+    });
+  });
+
+  // ===== EXPORT JSON =====
+  document.getElementById('export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bedly-architecture.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  renderChips();
+  renderExplorer();
+  renderFlowPicker();
+  renderFlow();
+})();
+</script>
+
+</body>
+</html>
