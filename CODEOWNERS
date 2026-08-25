@@ -1,0 +1,6 @@
+# Codeowners for major areas
+/docs/ @team-docs
+/src/app/manager/ @team-frontend
+/src/components/ @team-design
+/src/lib/ @team-backend
+/supabase/migrations/ @team-db

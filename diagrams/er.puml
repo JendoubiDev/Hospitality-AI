@@ -1,0 +1,29 @@
+@startuml
+' Simple ER diagram for core tables
+entity properties {
+  *id : uuid
+  --
+  name
+  plan
+}
+entity rooms {
+  *id : uuid
+  property_id : uuid
+  name
+}
+entity bookings {
+  *id : uuid
+  room_id : uuid
+  guest_id : uuid
+  check_in : date
+  check_out : date
+}
+entity guests {
+  *id : uuid
+  name
+  email
+}
+properties ||--o{ rooms : has
+rooms ||--o{ bookings : has
+guests ||--o{ bookings : stays
+@enduml
